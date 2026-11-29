@@ -1,9 +1,9 @@
 ---
 type: practice
-title: Accept only y/n/s/k tokens when resolving curator conflicts
+title: >-
+  Accept only y/n/s/k tokens when resolving curator conflicts
 description: >-
-  Parse conflict replies strictly as y/n/s/k (or long forms / empty for
-  default); re-prompt on anything else.
+  Parse conflict replies strictly as y/n/s/k or long forms; empty applies the displayed default; re-prompt otherwise.
 tags:
   - kk-curate
   - conflicts
@@ -17,11 +17,11 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-When walking pending conflicts in `.ai/kenkeep/conflicts/`, accept only: empty/`y`/`Y`/`yes` → accept; `n`/`N`/`no` → reject; `s`/`S`/`skip` → skip; `k`/`K`/`keep` → keep as record. Any other reply (including prose like "looks good" or "skip this one") must trigger a re-prompt of the same conflict with the same default highlighted.
+When walking the open conflicts that `npx kenkeep conflict prepare` lists, accept only: `y`/`Y`/`yes` → accept; `n`/`N`/`no` → reject; `s`/`S`/`skip` → skip; `k`/`K`/`keep` → keep; empty → the displayed default. Never map an empty reply to accept on its own. Any other reply (including prose like "looks good" or "skip this one") must trigger a re-prompt of the same conflict with the same default highlighted.
 
 **Why:** Inferring intent from prose risks miscategorizing a contradiction and silently rewriting or discarding nodes. The strict contract prevents that.
 
-**How to apply:** Always show both the existing node (once per group) and the proposed contradiction before asking. Capitalize the default letter in the bracket group (e.g. `[Y/n/s/k]`).
+**How to apply:** Always show both the existing node (once per group) and the proposed contradiction before asking. Capitalize the default's letter in the bracket group and name it, e.g. `[y/N/s/k] (default: reject)`.
 
 <!-- kk:citations:start -->
 # Citations

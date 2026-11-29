@@ -7,20 +7,13 @@ macOS and Linux; Windows is out of scope.
 
 ## Start here
 
+<!-- prettier-ignore-start -->
 <!-- >>> kenkeep:kk-index >>> -->
+You are required to load [.ai/kenkeep/ENTRY.md](.ai/kenkeep/ENTRY.md), the small curated entry catalog for this repo. Enter there and descend using progressive disclosure principles.
 
-You are required to load [.ai/kenkeep/ENTRY.md](.ai/kenkeep/ENTRY.md), the small curated entry
-catalog for this repo. Enter there and descend using progressive disclosure principles.
-
-> kenkeep navigation: the injected body above is the root index node, the top-level catalog of
-> branches and root-level leaves. Do not expect the whole knowledge base here; descend on demand.
-> Read the root index node, pick one or more branches whose intent and tags match your task (several
-> branches can be relevant), and read those branch `index.md` nodes. Descend further only where the
-> task needs it, opening only the leaves you have confirmed are relevant. Follow each leaf's
-> `relates_to` and `depends_on` cross edges to reach related leaves in other branches. You decide
-> how deep to go per branch.
-
+> kenkeep navigation: the injected body above is the root index node, the top-level catalog of branches and root-level leaves. Do not expect the whole knowledge base here; descend on demand. Read the root index node, pick one or more branches whose intent and tags match your task (several branches can be relevant), and read those branch `index.md` nodes. Descend further only where the task needs it, opening only the leaves you have confirmed are relevant. Follow each leaf's `relates_to` and `depends_on` cross edges to reach related leaves in other branches. You decide how deep to go per branch.
 <!-- <<< kenkeep:kk-index <<< -->
+<!-- prettier-ignore-end -->
 
 - [docs/PRD.md](docs/PRD.md) is the product requirements source of truth.
 - [README.md](README.md) documents installation, usage, configuration, and assistant skills.
@@ -117,6 +110,7 @@ IPC, and state contracts. Descend to the leaves relevant to the change.
 | Location                      | Responsibility                                                              |
 | ----------------------------- | --------------------------------------------------------------------------- |
 | `packages/types/src/index.ts` | Canonical shared types; zero runtime dependencies                           |
+| `packages/config/src/`        | Browser-safe default `AppConfig` shared by core and react                   |
 | `packages/core/src/`          | Node-only review engine, git, configuration, XML, and filesystem operations |
 | `packages/react/src/`         | Browser-safe review UI, React context, hooks, and components                |
 | `packages/serve/src/`         | HTTP CLI, loopback transport, lifecycle, and browser adapter                |
@@ -139,7 +133,7 @@ IPC, and state contracts. Descend to the leaves relevant to the change.
   Preserve those boundaries and the documented exceptions in the package instructions.
 - Extract shared logic before extending overlapping functionality. Prefer small, focused functions
   and straightforward solutions. Keep the intentionally duplicated file-type utilities in core and
-  react synchronized. Keep `packages/react/src/config-defaults.ts` browser-safe and pure data.
+  react synchronized. Keep `packages/config/src/index.ts` browser-safe and pure data.
 - Use Electron Forge as the desktop build entry point. Bundling changes belong in its referenced
   `webpack.main.config.ts`, `webpack.renderer.config.ts`, and `webpack.preload.config.ts`.
 - Use shadcn/ui for interactive controls, Prism for syntax highlighting, and the existing MDEditor
@@ -194,7 +188,7 @@ Consult Kenkeep's [review XML index](.ai/kenkeep/nodes/review-xml/index.md) for 
 anchor rules, and its [skills index](.ai/kenkeep/nodes/skills/index.md) for review workflows.
 
 - Keep the review schema at `.agents/skills/self-review-apply/assets/self-review-v3.xsd`
-  byte-identical to `XSD_SCHEMA` in `packages/core/src/xml-serializer.ts`. Keep the guide schema at
+  byte-identical to `XSD_SCHEMA` in `packages/core/src/review-schema.ts`. Keep the guide schema at
   `.agents/skills/self-review-guide/assets/self-review-guide-v1.xsd` byte-identical to
   `GUIDE_XSD_SCHEMA` in `packages/core/src/guide-schema.ts`. The sync tests are in
   `packages/core/src/xsd-schema.test.ts`.

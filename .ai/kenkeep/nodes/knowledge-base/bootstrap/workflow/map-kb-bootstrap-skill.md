@@ -1,8 +1,9 @@
 ---
 type: map
-title: kk-bootstrap skill
+title: >-
+  kk-bootstrap skill
 description: >-
-  Supervised seeding from existing Markdown, with validated node writes.
+  Supervised seeding from Markdown and memory files through node write, complete-doc and index rebuild.
 tags:
   - knowledge-base
   - skills
@@ -16,7 +17,6 @@ kk_relates_to:
   - practice-never-auto-resolve-contradictions-during-bootstrap
   - practice-never-overwrite-an-existing-node-during-bootstrap
   - map-cli-static-skip-list-for-bootstrap-candidates
-  - map-default-bootstrap-scope
   - practice-defer-file-discovery-to-the-cli-s-bootstrap-incremental-dry-run
   - practice-read-entry-points-first-then-sample-and-follow-cross-references
   - practice-stick-to-markdown-documentation-do-not-read-code-files-during-bootstrap
@@ -28,14 +28,15 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-`kk-bootstrap` surveys existing Markdown using `finddocs`, skips documents already recorded at the same hash, and drafts new practice or map nodes. Persist through `node write`, then rebuild navigation. Skip overlap with existing nodes. The user reviews the files, accepts by leaving them and rejects by deleting them.
+`kk-bootstrap` surveys the Markdown that `finddocs` lists and the changed harness memory files that `memory list` returns. It skips documents already finished at the same hash and drafts practice or map nodes, in sub-agents or inline as `.ai/kenkeep/.config/prompts/sub-agent-delegation.md` decides.
+
+Persist each draft with `node write --source-doc <relpath> --source-hash <sha>`. Finalize each document with `bootstrap complete-doc <relpath> --hash <sha>`, including zero-node documents, and each memory file with `memory mark`. Then run `index rebuild`. Skip overlap with existing nodes. The user accepts a file by leaving it and rejects it by deleting it. From a terminal, `npx kenkeep bootstrap [--from <scope>]` launches the skill.
 
 <!-- kk:citations:start -->
 # Citations
 
 [1] [.agents/skills/kk-bootstrap/SKILL.md](../../../../../../.agents/skills/kk-bootstrap/SKILL.md)
 <!-- kk:citations:end -->
-
 <!-- kk:related:start -->
 # Related
 
@@ -44,7 +45,6 @@ kk_confidence: high
 - Related: [practice-never-auto-resolve-contradictions-during-bootstrap](../admission/practice-never-auto-resolve-contradictions-during-bootstrap.md)
 - Related: [practice-never-overwrite-an-existing-node-during-bootstrap](../admission/practice-never-overwrite-an-existing-node-during-bootstrap.md)
 - Related: [map-cli-static-skip-list-for-bootstrap-candidates](../discovery/map-cli-static-skip-list-for-bootstrap-candidates.md)
-- Related: [map-default-bootstrap-scope](../discovery/map-default-bootstrap-scope.md)
 - Related: [practice-defer-file-discovery-to-the-cli-s-bootstrap-incremental-dry-run](../discovery/practice-defer-file-discovery-to-the-cli-s-bootstrap-incremental-dry-run.md)
 - Related: [practice-read-entry-points-first-then-sample-and-follow-cross-references](../discovery/practice-read-entry-points-first-then-sample-and-follow-cross-references.md)
 - Related: [practice-stick-to-markdown-documentation-do-not-read-code-files-during-bootstrap](../discovery/practice-stick-to-markdown-documentation-do-not-read-code-files-during-bootstrap.md)

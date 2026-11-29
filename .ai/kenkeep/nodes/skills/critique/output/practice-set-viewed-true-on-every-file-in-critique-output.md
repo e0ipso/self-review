@@ -19,9 +19,7 @@ kk_confidence: high
 ---
 Every `<file>` element in the generated `review.xml` must have `viewed="true"`. The rationale stated in the skill: "the assistant 'viewed' them all".
 
-**Why:** Differentiates the critique workflow from a human reviewer's progressive review where only some files are marked viewed.
-
-**How to apply:** When emitting XML from [self-review-critique skill](../configuration/map-self-review-critique-skill.md), unconditionally set `viewed="true"` on every file, regardless of whether the file generated any comments.
+**How to apply:** When emitting XML from [self-review-critique skill](../configuration/map-self-review-critique-skill.md), unconditionally set `viewed="true"` on every file, including files without comments (self-closing `<file ... />`).
 
 <!-- kk:citations:start -->
 # Citations

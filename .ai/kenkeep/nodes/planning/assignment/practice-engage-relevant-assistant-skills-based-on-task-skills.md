@@ -17,7 +17,7 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-When processing tasks in the current phase, analyze the aggregated set of `skills` across tasks to determine whether any global or project-level assistant skills should be engaged for execution.
+When processing tasks in the current phase, analyze the aggregated set of `skills` across tasks to determine whether any relevant harness skills (global or project) should be engaged for execution.
 
 This is called out as `[IMPORTANT]` in the hook documentation, meaning skill engagement is a required step of the pre-assignment flow, not optional.
 

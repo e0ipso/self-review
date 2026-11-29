@@ -26,9 +26,8 @@ Do not use raw HTML elements for buttons, inputs, dropdowns, dialogs, or similar
 
 [1] [AGENTS.md](../../../../../../AGENTS.md)
 <!-- kk:citations:end -->
-
 <!-- kk:related:start -->
 # Related
 
-- Related: [map-self-review-react-package](../../../packages/architecture/map-self-review-react-package.md)
+- Related: [map-self-review-react-package](../../../packages/architecture/boundaries/map-self-review-react-package.md)
 <!-- kk:related:end -->

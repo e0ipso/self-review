@@ -3,7 +3,7 @@ type: practice
 title: 'Treat self-review as a CLI-first, one-shot tool'
 description: >-
   self-review launches from the terminal, writes review output to a file, then
-  exits. No servers or persistent state.
+  exits. No persistent state; serve listens only for one review.
 tags:
   - cli
   - workflow
@@ -19,9 +19,9 @@ kk_confidence: high
 ---
 self-review is designed as a Unix-style CLI tool: "Launched from the terminal, writes review output to a file. Behaves like a Unix tool." The workflow is one-shot: open → review → close → done.
 
-**Why:** The design principles explicitly state "One-shot. Open → review → close → done. No servers, no persistent state."
+**Why:** The README design principles state "One-shot. Open → review → close → done. No persistent state." `self-review-serve` runs a listener, but only on loopback and only for one review: submitting writes the output file and stops the process.
 
-**How to apply:** Don't add long-running server modes, persistent background processes, or stateful daemons. Features should fit the open/review/close lifecycle.
+**How to apply:** Don't add persistent background processes, stateful daemons, or listeners that outlive one review. Features should fit the open/review/close lifecycle.
 
 <!-- kk:citations:start -->
 # Citations

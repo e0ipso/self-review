@@ -17,7 +17,9 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-The skill explicitly directs reviewers to skip files that look correct rather than force comments. Prioritize bugs and security over style nitpicks. Keep comment bodies concise (1-3 sentences).
+The skill explicitly directs reviewers to skip files that look correct rather than force comments. Prioritize bugs and security over style nitpicks. Keep comment bodies concise (1-3 sentences), leading with the evidence. Use file-level comments (no line attributes) only for architectural or design concerns spanning the whole file.
+
+The skill's evidence bar applies: every comment names a concrete, reachable trigger. Evidenced but unconfirmed findings stay at `confidence="low"` under `question` or `nit`; unevidenced ones are dropped.
 
 **Why:** Forced comments dilute signal for the human reviewer who must then triage each item.
 

@@ -33,5 +33,5 @@ switches before it looks for a subcommand.
 <!-- kk:related:start -->
 # Related
 
-- Related: [map-self-review-cli-invocations](/app/cli/map-self-review-cli-invocations.md)
+- Related: [map-self-review-cli-invocations](map-self-review-cli-invocations.md)
 <!-- kk:related:end -->

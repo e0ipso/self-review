@@ -19,9 +19,9 @@ kk_confidence: high
 ---
 When critiquing, attach a `<suggestion>` (with `<original-code>` and `<proposed-code>`) to every comment where a concrete code change can be proposed. The human reviewer accepts or rejects each suggestion individually in the self-review UI.
 
-**Why:** Suggestions are the unit of mechanically applicable feedback; comments without suggestions become discussion-only items.
+**Why:** [self-review-apply](../../apply/map-self-review-apply-skill.md) replaces `original-code` with `proposed-code` by text match, so a suggestion is directly applicable after review.
 
-**How to apply:** Prefer suggestion-backed comments over prose-only comments whenever the fix is unambiguous.
+**How to apply:** Prefer suggestion-backed comments over prose-only comments whenever the fix is unambiguous. Only root comments carry `<suggestion>`; a `<reply>` proposes code as a fenced block in its body.
 
 <!-- kk:citations:start -->
 # Citations

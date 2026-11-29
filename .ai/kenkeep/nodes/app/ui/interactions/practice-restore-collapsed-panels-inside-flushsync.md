@@ -19,16 +19,16 @@ kk_confidence: high
 ---
 The imperative `expand()` on a react-resizable-panels handle is not synchronous. It writes the new size
 into the library's store and the width reaches the DOM on the render that store update schedules, a
-microtask after `dispatchEvent` returns: a probe measured the panel's `flexGrow` still `0` at the return
+microtask after `expand()` returns: a probe measured the panel's `flexGrow` still `0` at the return
 and `50` only on the next tick. Anything that expands a panel and then measures rects in the next
 statement sees the collapsed geometry. The jump-to-file hint key is the live case.
 
-`Layout` wraps the restore in `flushSync` so the width and the `inert` flag commit inside the dispatch.
+`Layout.expandFileTree` wraps `expand()` in `flushSync` so the width and the `inert` flag commit before it returns. It registers through `FileTreeExpansionContext`; `useKeyboardNavigation` calls `expansion.expand()` and measures the tree right after. The legacy `expand-file-tree` root event calls the same function for older custom layouts.
 Deferring the measurement a frame instead also works, at the cost of one painted frame showing an
 expanded tree with no hints on it.
 
 <!-- kk:related:start -->
 # Related
 
-- Related: [map-vimium-style-keyboard-navigation](/app/ui/interactions/map-vimium-style-keyboard-navigation.md)
+- Related: [map-vimium-style-keyboard-navigation](map-vimium-style-keyboard-navigation.md)
 <!-- kk:related:end -->

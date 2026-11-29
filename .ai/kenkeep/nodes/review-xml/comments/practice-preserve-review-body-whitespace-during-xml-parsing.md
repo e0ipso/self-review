@@ -2,8 +2,8 @@
 type: practice
 title: Preserve review body whitespace during XML parsing
 description: >-
-  Disable XML value trimming so comment and reply Markdown bodies round-trip
-  byte-identically.
+  The review XML decoder disables value trimming so comment and reply Markdown
+  bodies round-trip byte-identically.
 tags:
   - self-review
   - xml
@@ -12,20 +12,21 @@ tags:
 kk_schema_version: 3
 kk_id: practice-preserve-review-body-whitespace-during-xml-parsing
 kk_derived_from:
-  - .ai/kenkeep/_sessions/20260731-2121-77699372-867d-4d60-9007-5aa0b672863d.md
+  - packages/core/src/review-xml-decoder.ts
+  - packages/core/src/xml-parser.test.ts
 kk_relates_to:
   - map-review-xml-format-and-xsd
 kk_depends_on: []
 kk_confidence: high
 ---
-Configure review XML parsing with `trimValues: false`. Comment and reply bodies may contain Markdown indentation, fenced code, or intentional leading and trailing spaces; trimming changes the conversation and violates the byte-identical round-trip contract.
+`parseReviewXmlString` in `packages/core/src/review-xml-decoder.ts` configures fast-xml-parser with `trimValues: false` (also `parseTagValue: false`, `parseAttributeValue: false`, `processEntities: false`). Comment and reply bodies can contain Markdown indentation, fenced code, or intentional leading and trailing spaces. Trimming would change the conversation and break the byte-identical round trip. `xml-parser.test.ts` covers reply-body whitespace.
 
 <!-- kk:citations:start -->
 # Citations
 
-[1] [.ai/kenkeep/_sessions/20260731-2121-77699372-867d-4d60-9007-5aa0b672863d.md](../../../_sessions/20260731-2121-77699372-867d-4d60-9007-5aa0b672863d.md)
+[1] [packages/core/src/review-xml-decoder.ts](../../../../../packages/core/src/review-xml-decoder.ts)
+[2] [packages/core/src/xml-parser.test.ts](../../../../../packages/core/src/xml-parser.test.ts)
 <!-- kk:citations:end -->
-
 <!-- kk:related:start -->
 # Related
 

@@ -15,7 +15,6 @@ kk_derived_from:
 kk_relates_to:
   - map-post-plan-hook
   - practice-check-plans-for-architecture-and-code-reuse-improvements
-  - practice-review-plans-against-prd-and-test-features-updates
   - practice-write-prds-without-tasks-or-phases-during-plan-creation
 kk_depends_on: []
 kk_confidence: medium
@@ -29,12 +28,10 @@ It references the plan template at `.ai/strikethroo/config/templates/PLAN_TEMPLA
 
 [1] [.ai/strikethroo/config/hooks/PRE_PLAN.md](../../../../strikethroo/config/hooks/PRE_PLAN.md)
 <!-- kk:citations:end -->
-
 <!-- kk:related:start -->
 # Related
 
 - Related: [map-post-plan-hook](map-post-plan-hook.md)
 - Related: [practice-check-plans-for-architecture-and-code-reuse-improvements](practice-check-plans-for-architecture-and-code-reuse-improvements.md)
-- Related: [practice-review-plans-against-prd-and-test-features-updates](practice-review-plans-against-prd-and-test-features-updates.md)
 - Related: [practice-write-prds-without-tasks-or-phases-during-plan-creation](practice-write-prds-without-tasks-or-phases-during-plan-creation.md)
 <!-- kk:related:end -->

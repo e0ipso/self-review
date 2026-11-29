@@ -1,8 +1,9 @@
 ---
 type: map
-title: Kenkeep CLI
+title: >-
+  Kenkeep CLI
 description: >-
-  Deterministic commands discover documents, validate schemas and maintain nodes.
+  Deterministic commands discover documents, validate schemas, persist nodes and rebuild navigation.
 tags:
   - knowledge-base
   - cli
@@ -12,15 +13,14 @@ kk_derived_from:
   - .agents/skills/kk-bootstrap/SKILL.md
   - .agents/skills/kk-curate/SKILL.md
 kk_relates_to:
-  - map-cli-static-skip-list
+  - map-cli-static-skip-list-for-bootstrap-candidates
   - map-kb-detect-harness-helper-script
-  - map-kb-harness-detection-script-at-tmp-kb-detect-harness-mjs
   - practice-resolve-the-active-kb-harness-and-pass-harness-harness-to-every-cli-call
   - map-ai-knowledge-base-directory
 kk_depends_on: []
 kk_confidence: high
 ---
-`npx kenkeep finddocs --with-hashes` lists candidate documents. `schema` and `validate` expose and check contracts. `curate-dedup` stamps consumed sessions and separates conflicts; `curate-persist` writes surviving actions. `index rebuild` regenerates navigation. These deterministic commands run directly in the current process; `curate` and `bootstrap` launch skills in a selected harness.
+`npx kenkeep finddocs --with-hashes` lists candidate documents. `schema` and `validate` expose and check contracts. `node write` and `bootstrap complete-doc` persist bootstrap output. `drafts collect`, `curate-dedup` and `curate-persist` run the curation pipeline, `conflict prepare` and `conflict resolve` handle contradictions, and `rebalance trigger` and `rebalance move` change structure. `index rebuild` regenerates navigation; `lint`, `doctor` and `freshness` check health. These deterministic commands run directly in the current process. `curate`, `bootstrap` and `node add` launch the matching skill in a selected harness.
 
 <!-- kk:citations:start -->
 # Citations
@@ -28,13 +28,11 @@ kk_confidence: high
 [1] [.agents/skills/kk-bootstrap/SKILL.md](../../../../../.agents/skills/kk-bootstrap/SKILL.md)
 [2] [.agents/skills/kk-curate/SKILL.md](../../../../../.agents/skills/kk-curate/SKILL.md)
 <!-- kk:citations:end -->
-
 <!-- kk:related:start -->
 # Related
 
-- Related: [map-cli-static-skip-list](map-cli-static-skip-list.md)
+- Related: [map-cli-static-skip-list-for-bootstrap-candidates](../bootstrap/discovery/map-cli-static-skip-list-for-bootstrap-candidates.md)
 - Related: [map-kb-detect-harness-helper-script](map-kb-detect-harness-helper-script.md)
-- Related: [map-kb-harness-detection-script-at-tmp-kb-detect-harness-mjs](map-kb-harness-detection-script-at-tmp-kb-detect-harness-mjs.md)
 - Related: [practice-resolve-the-active-kb-harness-and-pass-harness-harness-to-every-cli-call](practice-resolve-the-active-kb-harness-and-pass-harness-harness-to-every-cli-call.md)
 - Related: [map-ai-knowledge-base-directory](../structure/map-ai-knowledge-base-directory.md)
 <!-- kk:related:end -->

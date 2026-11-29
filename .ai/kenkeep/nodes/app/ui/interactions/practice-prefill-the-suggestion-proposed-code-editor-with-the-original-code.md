@@ -25,9 +25,8 @@ The XML output preserves both the original lines (from the diff) and the propose
 
 [1] [docs/PRD.md](../../../../../../docs/PRD.md)
 <!-- kk:citations:end -->
-
 <!-- kk:related:start -->
 # Related
 
-- Related: [map-self-review-react-package](../../../packages/architecture/map-self-review-react-package.md)
+- Related: [map-self-review-react-package](../../../packages/architecture/boundaries/map-self-review-react-package.md)
 <!-- kk:related:end -->

@@ -2,7 +2,7 @@
 #
 # This workflow runs Lint, Unit Tests, and Webapp E2E Tests on every push to main
 # and every PR targeting main. Electron E2E Tests run after a merge to main, or
-# on demand, but not on a pull request; see AGENTS.md, "E2E Tests", for why.
+# on demand, but not on a pull request; the electron-e2e job explains why.
 
 name: CI
 

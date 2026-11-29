@@ -1,9 +1,9 @@
 ---
 type: practice
-title: Sort and group pending conflicts before resolving
+title: >-
+  Walk open conflicts in the order conflict prepare gives
 description: >-
-  Sort pending conflicts by target_node_id, proposed_kind, detected_at; show the
-  shared existing node once per group.
+  conflict prepare sorts open conflicts by target_node_id, proposal type and detected_at, grouped by target.
 tags:
   - kk-curate
   - conflicts
@@ -17,11 +17,11 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-List markdown files under `.ai/kenkeep/conflicts/`, keep only those whose `status` is `pending`, then sort by: (1) `target_node_id` alphabetic (nulls last); (2) `proposed_kind`; (3) `detected_at`. Consecutive conflicts sharing a non-null `target_node_id` form a group: show the existing node body ONCE at the top, then walk each proposed contradiction individually. Conflicts with `target_node_id: null` are walked alone.
+`npx kenkeep conflict prepare` lists the open conflicts (`status: pending` or `skipped`) under `.ai/kenkeep/conflicts/`, sorted by `target_node_id`, then proposal type, then `detected_at`. Consecutive conflicts sharing a `target_node_id` form a group: show the existing node once, on `first_in_group`, then walk each proposed contradiction individually. Walk the list in the given order.
 
 **Why:** Avoids re-displaying the same existing node for every contradiction against it, keeping the reviewer's context coherent.
 
-**How to apply:** Skip the entire conflicts section if no pending files remain after filtering.
+**How to apply:** When `count` is 0, print `No open conflicts.` and skip conflict resolution. If the primitive exits non-zero, show its stderr guidance verbatim and do not edit those files.
 
 <!-- kk:citations:start -->
 # Citations

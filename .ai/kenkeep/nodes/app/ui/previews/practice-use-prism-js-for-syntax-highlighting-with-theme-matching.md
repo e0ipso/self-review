@@ -17,7 +17,7 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-Use Prism.js for all syntax highlighting in the diff viewer. Language detection is by file extension. The Prism theme must match the app's current light/dark theme.
+Use Prism.js for all syntax highlighting in the diff viewer. Language detection is by file extension (`getLanguageFromPath` in `utils/file-type-utils.ts`). The Prism theme must match the app's current light/dark theme: `packages/react/src/vendor/prism-light-scoped.css` (Prism default, under `.self-review:not(.dark)`) and `prism-dark-scoped.css` (One Dark, under `.self-review.dark`).
 
 **Why:** Consistency with the rest of the UI theme and predictable highlighting behavior.
 

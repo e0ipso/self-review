@@ -19,7 +19,7 @@
   //
   // The glob is "*.ts" rather than a fixed name list so a config added at the
   // root later joins this program without anyone remembering to list it.
-  // Nothing else lives at the repository root.
+  // Only build configs and their helpers (macos-signing.ts) live there.
   //
   // ES2022, not the root config's ES6: these run under Node through ts-node
   // (Forge), vitest and Playwright, never in a browser.

@@ -10,18 +10,18 @@
 _None._
 
 ## Conventions (how we build)
-- Open [**Force unified view for added and deleted files**](practice-force-unified-view-for-added-and-deleted-files.md) to learn about: Files with changeType added or deleted always render in unified view regardless of the user's selected mode. #ui #diff-view
 - Open [**Use Prism.js for syntax highlighting with theme matching**](practice-use-prism-js-for-syntax-highlighting-with-theme-matching.md) to learn about: Detect language by file extension and match Prism theme to the app's light/dark mode. #strikethroo #syntax-highlighting #prism
+- Open [**Force unified view for added and deleted files**](practice-force-unified-view-for-added-and-deleted-files.md) to learn about: Files with changeType added or deleted always render in unified view regardless of the user's selected mode. #ui #diff-view
 
 ## Components (what exists)
 - Open [**Rendered file previews**](map-rendered-file-previews.md) to learn about: Markdown, HTML, raster images, and SVG support Raw/Rendered toggles for newly added files. #strikethroo #rendered-preview #file-types
-- Open [**Rendered image and SVG previews for added files**](map-rendered-image-and-svg-previews-for-added-files.md) to learn about: Raster images load via diff:load-image as base64 data URIs; SVG content from addition lines renders via img+data-URI to block scripts. #preview #image #svg
+- Open [**Rendered image and SVG previews for added files**](map-rendered-image-and-svg-previews-for-added-files.md) to learn about: Raster images load through the adapter's loadImage as base64 data URIs; SVG content from addition lines renders via img+data-URI to block scripts. #preview #image #svg
 - Open [**Rendered text view for added Markdown and HTML files**](map-rendered-text-view-for-added-markdown-and-html-files.md) to learn about: Newly added .md/.markdown and .html/.htm files get a Raw/Rendered toggle with source-line-mapped gutter for line comments. #preview #markdown #html #rendered
 
 ## By topic
 
 ### #preview
-- Open [**Rendered image and SVG previews for added files**](map-rendered-image-and-svg-previews-for-added-files.md) — Raster images load via diff:load-image as base64 data URIs; SVG content from addition lines renders via img+data-URI to block scripts.
+- Open [**Rendered image and SVG previews for added files**](map-rendered-image-and-svg-previews-for-added-files.md) — Raster images load through the adapter's loadImage as base64 data URIs; SVG content from addition lines renders via img+data-URI to block scripts.
 - Open [**Rendered text view for added Markdown and HTML files**](map-rendered-text-view-for-added-markdown-and-html-files.md) — Newly added .md/.markdown and .html/.htm files get a Raw/Rendered toggle with source-line-mapped gutter for line comments.
 ### #strikethroo
 - Open [**PRE_PLAN hook**](../../../planning/authoring/map-pre-plan-hook.md) — Pre-planning hook that establishes scope control, simplicity principles, and PRD-only output before plan creation.
@@ -34,9 +34,9 @@ _None._
 ### #html
 - Open [**Rendered text view for added Markdown and HTML files**](map-rendered-text-view-for-added-markdown-and-html-files.md) — Newly added .md/.markdown and .html/.htm files get a Raw/Rendered toggle with source-line-mapped gutter for line comments.
 ### #image
-- Open [**Rendered image and SVG previews for added files**](map-rendered-image-and-svg-previews-for-added-files.md) — Raster images load via diff:load-image as base64 data URIs; SVG content from addition lines renders via img+data-URI to block scripts.
+- Open [**Rendered image and SVG previews for added files**](map-rendered-image-and-svg-previews-for-added-files.md) — Raster images load through the adapter's loadImage as base64 data URIs; SVG content from addition lines renders via img+data-URI to block scripts.
 ### #markdown
-- Open [**Preserve review body whitespace during XML parsing**](../../../review-xml/comments/practice-preserve-review-body-whitespace-during-xml-parsing.md) — Disable XML value trimming so comment and reply Markdown bodies round-trip byte-identically.
+- Open [**Preserve review body whitespace during XML parsing**](../../../review-xml/comments/practice-preserve-review-body-whitespace-during-xml-parsing.md) — The review XML decoder disables value trimming so comment and reply Markdown bodies round-trip byte-identically.
 - Open [**Rendered text view for added Markdown and HTML files**](map-rendered-text-view-for-added-markdown-and-html-files.md) — Newly added .md/.markdown and .html/.htm files get a Raw/Rendered toggle with source-line-mapped gutter for line comments.
 ### #prism
 - Open [**Use Prism.js for syntax highlighting with theme matching**](practice-use-prism-js-for-syntax-highlighting-with-theme-matching.md) — Detect language by file extension and match Prism theme to the app's light/dark mode.
@@ -45,10 +45,10 @@ _None._
 ### #rendered-preview
 - Open [**Rendered file previews**](map-rendered-file-previews.md) — Markdown, HTML, raster images, and SVG support Raw/Rendered toggles for newly added files.
 ### #svg
-- Open [**Rendered image and SVG previews for added files**](map-rendered-image-and-svg-previews-for-added-files.md) — Raster images load via diff:load-image as base64 data URIs; SVG content from addition lines renders via img+data-URI to block scripts.
+- Open [**Rendered image and SVG previews for added files**](map-rendered-image-and-svg-previews-for-added-files.md) — Raster images load through the adapter's loadImage as base64 data URIs; SVG content from addition lines renders via img+data-URI to block scripts.
 ### #syntax-highlighting
 - Open [**Use Prism.js for syntax highlighting with theme matching**](practice-use-prism-js-for-syntax-highlighting-with-theme-matching.md) — Detect language by file extension and match Prism theme to the app's light/dark mode.
 ### #ui
 - Open [**Force unified view for added and deleted files**](practice-force-unified-view-for-added-and-deleted-files.md) — Files with changeType added or deleted always render in unified view regardless of the user's selected mode.
-- Open [**@self-review/react package**](../../../packages/architecture/map-self-review-react-package.md) — Embeddable React UI layer: diff viewer, file tree, commenting, syntax highlighting.
+- Open [**@self-review/react package**](../../../packages/architecture/boundaries/map-self-review-react-package.md) — Embeddable React UI layer: diff viewer, file tree, commenting, syntax highlighting.
 - Open [**Use shadcn/ui components instead of raw HTML for UI**](../interactions/practice-use-shadcn-ui-components-instead-of-raw-html-for-ui.md) — All buttons, inputs, dropdowns, dialogs, etc. must use shadcn/ui; no raw HTML equivalents.

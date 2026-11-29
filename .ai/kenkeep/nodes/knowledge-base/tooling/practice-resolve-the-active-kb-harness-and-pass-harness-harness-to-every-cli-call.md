@@ -1,10 +1,9 @@
 ---
 type: practice
 title: >-
-  Select the harness for harness-specific kenkeep commands
+  Select the harness for kenkeep launcher commands
 description: >-
-  Use explicit harness selection for launcher commands; deterministic commands
-  need no override.
+  Launchers resolve --harness, environment, then cliDefaultHarness; deterministic commands need no harness.
 tags:
   - knowledge-base
   - harness
@@ -13,7 +12,7 @@ kk_schema_version: 3
 kk_id: >-
   practice-resolve-the-active-kb-harness-and-pass-harness-harness-to-every-cli-call
 kk_derived_from:
-  - .ai/kenkeep/scripts/kk-detect-harness.mjs
+  - .ai/kenkeep/config.yaml
   - .agents/skills/kk-curate/SKILL.md
   - .agents/skills/kk-bootstrap/SKILL.md
 kk_relates_to:
@@ -21,16 +20,15 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-For a harness-specific launcher, pass `--harness <id>` when environment detection is insufficient. The shipped detector is `.ai/kenkeep/scripts/kk-detect-harness.mjs`. In-host curation and bootstrap instructions call deterministic primitives directly without requiring a harness argument on every call.
+`curate`, `bootstrap` and `node add` launch a skill in a harness chosen in this order: `--harness <id>`, environment detection, `cliDefaultHarness` from `.ai/kenkeep/config.yaml`, then the first registered adapter (`claude`). Registered IDs are claude, codex, copilot, cursor and opencode. From a plain terminal, pass `--harness <id>` when that order would pick the wrong harness. In-host curation and bootstrap call deterministic primitives directly, with no harness argument.
 
 <!-- kk:citations:start -->
 # Citations
 
-[1] [.ai/kenkeep/scripts/kk-detect-harness.mjs](../../../scripts/kk-detect-harness.mjs)
+[1] [.ai/kenkeep/config.yaml](../../../config.yaml)
 [2] [.agents/skills/kk-curate/SKILL.md](../../../../../.agents/skills/kk-curate/SKILL.md)
 [3] [.agents/skills/kk-bootstrap/SKILL.md](../../../../../.agents/skills/kk-bootstrap/SKILL.md)
 <!-- kk:citations:end -->
-
 <!-- kk:related:start -->
 # Related
 

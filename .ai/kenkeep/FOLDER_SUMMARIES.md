@@ -32,6 +32,19 @@ summaries:
     cross-cutting engineering conventions on scope, simplicity, code reuse,
     testing, and commits; read when deciding how to implement or verify any
     change
+  engineering/build-and-release: >-
+    type-check programs, bundling, packaging, platform scope and release
+    artifacts; read before changing tsconfig, Forge, Nix, CI system packages or
+    release uploads
+  engineering/code-quality: >-
+    scope, simplicity, code reuse, comment and subprocess safety rules; read
+    when deciding how to implement any change
+  engineering/git-workflow: >-
+    commit message rules, git hooks, worktrees, linting and formatting gates;
+    read before committing, opening a PR or working in a worktree
+  engineering/testing: >-
+    test layers, e2e setup and hermetic test rules; read before writing, running
+    or debugging unit or e2e tests
   knowledge-base: >-
     kenkeep capture, curation, node layout and maintenance commands; read when
     processing sessions or maintaining project knowledge
@@ -62,6 +75,16 @@ summaries:
   packages/architecture: >-
     workspace and browser-package architecture; read when changing package
     boundaries, adapters, or review state
+  packages/architecture/boundaries: >-
+    workspace package layout, import boundaries, exports conditions and the
+    duplicated file-type utilities; read before adding a dependency or import
+    between packages
+  packages/architecture/core-diff: >-
+    core diff path encoding, line splitting and remote diff ordering; read
+    before changing diff parsing, suggestion apply or remote bootstrap in core
+  packages/architecture/react-ui: >-
+    the ReviewAdapter contract, the React entry components and review-state
+    immutability; read before changing host adapters or shared UI state
   packages/styling: >-
     react package styling and theme isolation; read when changing CSS builds,
     Tailwind, or portal rendering
@@ -127,6 +150,10 @@ summaries:
 - `app/ui/lifecycle`: review save and exit behavior; read when changing Finish Review or window-close flows
 - `app/ui/previews`: rendered previews and diff presentation rules; read when changing preview modes or syntax highlighting
 - `engineering`: cross-cutting engineering conventions on scope, simplicity, code reuse, testing, and commits; read when deciding how to implement or verify any change
+- `engineering/build-and-release`: type-check programs, bundling, packaging, platform scope and release artifacts; read before changing tsconfig, Forge, Nix, CI system packages or release uploads
+- `engineering/code-quality`: scope, simplicity, code reuse, comment and subprocess safety rules; read when deciding how to implement any change
+- `engineering/git-workflow`: commit message rules, git hooks, worktrees, linting and formatting gates; read before committing, opening a PR or working in a worktree
+- `engineering/testing`: test layers, e2e setup and hermetic test rules; read before writing, running or debugging unit or e2e tests
 - `knowledge-base`: kenkeep capture, curation, node layout and maintenance commands; read when processing sessions or maintaining project knowledge
 - `knowledge-base/bootstrap`: the bootstrap skill's scope, reading strategy, and node-authoring safeguards; read when seeding the knowledge base from existing documentation
 - `knowledge-base/bootstrap/admission`: bootstrap candidate admission and collision handling; read when deciding which extracted nodes to keep
@@ -137,6 +164,9 @@ summaries:
 - `knowledge-base/tooling`: the knowledge-base CLI surface, harness detection, and skip lists; read when invoking knowledge-base commands from a skill
 - `packages`: the npm workspace packages, their import boundaries, CSS build pipeline, and adapter pattern; read when changing shared package code or its dependencies
 - `packages/architecture`: workspace and browser-package architecture; read when changing package boundaries, adapters, or review state
+- `packages/architecture/boundaries`: workspace package layout, import boundaries, exports conditions and the duplicated file-type utilities; read before adding a dependency or import between packages
+- `packages/architecture/core-diff`: core diff path encoding, line splitting and remote diff ordering; read before changing diff parsing, suggestion apply or remote bootstrap in core
+- `packages/architecture/react-ui`: the ReviewAdapter contract, the React entry components and review-state immutability; read before changing host adapters or shared UI state
 - `packages/styling`: react package styling and theme isolation; read when changing CSS builds, Tailwind, or portal rendering
 - `packages/types`: shared type package constraints; read when changing cross-package data structures
 - `planning`: the plan and blueprint lifecycle, its lifecycle hooks, and task-quality rules; read when creating, decomposing, or executing a plan

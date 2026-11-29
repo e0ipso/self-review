@@ -17,16 +17,15 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-Typing `:` + 2 characters in the comment editor triggers an inline autocomplete dropdown via the `useEmojiAutocomplete` hook and `EmojiAutocomplete` component. Emoji data comes from `@emoji-mart/data`. A custom remark plugin (`remark-emoji.ts`) converts `:shortcode:` text to Unicode emojis in all rendered markdown views (`CommentDisplay` and `RenderedMarkdownView`).
+Typing `:` + 2 or more word characters in the comment editor triggers an inline autocomplete dropdown (up to 8 matches) via the `useEmojiAutocomplete` hook and `EmojiAutocomplete` component. Emoji data comes from `@emoji-mart/data` through `utils/emoji-data.ts`. A custom remark plugin (`utils/remark-emoji.ts`) converts `:shortcode:` text to Unicode emojis in rendered markdown: `CommentDisplay`, `ReplyDisplay`, the rendered Markdown file preview (`PositionedTextContent`), and `GuideOverviewContent`.
 
 <!-- kk:citations:start -->
 # Citations
 
 [1] [AGENTS.md](../../../../../../AGENTS.md)
 <!-- kk:citations:end -->
-
 <!-- kk:related:start -->
 # Related
 
-- Related: [map-self-review-react-package](../../../packages/architecture/map-self-review-react-package.md)
+- Related: [map-self-review-react-package](../../../packages/architecture/boundaries/map-self-review-react-package.md)
 <!-- kk:related:end -->
