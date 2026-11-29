@@ -21,7 +21,7 @@ function needsQuoting(byte: number): boolean {
  * verbatim. Anything else becomes a double-quoted C-style token with control
  * characters, quotes, backslashes and non-ASCII UTF-8 bytes escaped.
  *
- * This inverts `decodeGitPath` in diff-parser.ts. Without it, a filename
+ * This inverts `decodeGitPath` in diff-parser-core.ts. Without it, a filename
  * containing a newline ends the header line mid-name and the parser recovers
  * a name no file on disk answers to.
  */

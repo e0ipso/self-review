@@ -1,4 +1,4 @@
-// src/main/payload-sizing.ts
+// packages/core/src/payload-sizing.ts
 // Payload size estimation and threshold checking for large review guards.
 
 import { stderrReporter } from './diagnostics';

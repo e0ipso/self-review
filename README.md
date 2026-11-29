@@ -438,17 +438,20 @@ your-project/
     └── skills/
         └── self-review-apply/
             ├── SKILL.md
-            └── self-review-v3.xsd
+            └── assets/
+                ├── self-review-v1.xsd
+                ├── self-review-v2.xsd
+                └── self-review-v3.xsd
 </code>
 
 The skill will:
 
-1. Read the XSD schema to understand the review format
-2. Parse your review XML
-3. Categorize and prioritize comments, honouring `--min-severity` / `--min-confidence` floors when
-   given
-4. Output a task plan showing parallel and sequential work groups
-5. Execute the changes, applying suggestions first, then addressing open-ended feedback
+1. Read your review XML and validate it against the bundled XSD with `xmllint`
+2. Load the reviewed diff or files for context
+3. Apply `--min-severity` / `--min-confidence` floors when given, parking the comments below them
+4. Create one task per file with comments and work on independent files in parallel, applying
+   suggestions first, then addressing open-ended feedback
+5. Summarize the applied changes, answers, and parked comments
 
 </details>
 
@@ -475,7 +478,7 @@ and names the option and the file. Your own arguments and user config are not re
 - `theme`: light, dark, or system (default: system)
 - `diff-view`: split or unified (default: split)
 - `font-size`: font size in pixels for diff code (default: 14; the row height grows with it, and a
-  value that is not a positive number falls back to the default)
+  value that is not a positive number displays at the default size)
 - `output-file`: path for the review XML output (default: `./review.xml`)
 - `guide-file`: path to the walkthrough guide sidecar (default: derived from `output-file` as
   `<output-basename>.guide.xml`, e.g. `review.guide.xml`)
@@ -494,10 +497,11 @@ and names the option and the file. Your own arguments and user config are not re
 - `max-total-lines`: maximum total diff lines before the large payload guard triggers (default:
   100000). Set to `0` to disable.
 
-When either threshold is exceeded, a confirmation dialog appears. Cancelling exits the app;
-continuing enters large-payload mode with lazy content loading: every file starts collapsed, and a
-file's hunks are fetched when you open it. A fetch that fails shows its error with a Retry button
-and is not retried on its own.
+When either threshold is exceeded, a confirmation dialog appears. Cancelling at startup exits the
+app; cancelling a directory or PR/MR opened from the window keeps the current review; continuing
+enters large-payload mode with lazy content loading: every file starts collapsed, and a file's hunks
+are fetched when you open it. A fetch that fails shows its error with a Retry button and is not
+retried on its own.
 
 <details>
 <summary>Example: Custom comment categories</summary>
