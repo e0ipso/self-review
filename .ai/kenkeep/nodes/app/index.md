@@ -20,8 +20,8 @@
 
 ## Components (what exists)
 - Open [**self-review**](map-self-review.md) to learn about: Local-only Electron desktop app providing a GitHub-style PR review UI for local git diffs and directory reviews. #strikethroo #app #overview
-- Open [**self-review application**](map-self-review-application.md) to learn about: Local-only Electron desktop app providing a GitHub-style PR review UI for local git diffs and directory reviews. #overview #app
 - Open [**Suggestion-apply write boundary**](map-suggestion-apply-write-boundary.md) to learn about: applySuggestion does the byte-compare and the write; resolveApplyDestination and setApplyDestination decide where, and never inside a temporary clone. #core #apply-suggestion #file-writes #remote-mode
+- Open [**self-review application**](map-self-review-application.md) to learn about: Local-only Electron desktop app providing a GitHub-style PR review UI for local git diffs and directory reviews. #overview #app
 
 ## By topic
 
@@ -44,12 +44,12 @@
 - Open [**self-review**](map-self-review.md) — Local-only Electron desktop app providing a GitHub-style PR review UI for local git diffs and directory reviews.
 - Open [**self-review application**](map-self-review-application.md) — Local-only Electron desktop app providing a GitHub-style PR review UI for local git diffs and directory reviews.
 ### #apply-suggestion
-- Open [**Split file text on \\n only and keep each line's trailing \\r**](../packages/architecture/practice-split-file-text-on-n-only-and-keep-each-line-s-trailing-r.md) — apply-suggestion, the diff parser and the thread mapper all carry a CRLF file's \\r inside the line, which is what makes the byte compare work.
 - Open [**Suggestion-apply write boundary**](map-suggestion-apply-write-boundary.md) — applySuggestion does the byte-compare and the write; resolveApplyDestination and setApplyDestination decide where, and never inside a temporary clone.
+- Open [**Split file text on \\n only and keep each line's trailing \\r**](../packages/architecture/core-diff/practice-split-file-text-on-n-only-and-keep-each-line-s-trailing-r.md) — apply-suggestion, the diff parser and the thread mapper all carry a CRLF file's \\r inside the line, which is what makes the byte compare work.
 ### #core
 - Open [**Suggestion-apply write boundary**](map-suggestion-apply-write-boundary.md) — applySuggestion does the byte-compare and the write; resolveApplyDestination and setApplyDestination decide where, and never inside a temporary clone.
-- Open [**Split file text on \\n only and keep each line's trailing \\r**](../packages/architecture/practice-split-file-text-on-n-only-and-keep-each-line-s-trailing-r.md) — apply-suggestion, the diff parser and the thread mapper all carry a CRLF file's \\r inside the line, which is what makes the byte compare work.
-- Open [**Put work that needs the reviewed diff after loadDiff in bootstrapRemoteDiff**](../packages/architecture/practice-put-work-that-needs-the-reviewed-diff-after-loaddiff-in-bootstrapremotediff.md) — startRemoteSession runs before any diff exists; anything that anchors against files belongs in bootstrapRemoteDiff after loadDiff.
+- Open [**Split file text on \\n only and keep each line's trailing \\r**](../packages/architecture/core-diff/practice-split-file-text-on-n-only-and-keep-each-line-s-trailing-r.md) — apply-suggestion, the diff parser and the thread mapper all carry a CRLF file's \\r inside the line, which is what makes the byte compare work.
+- Open [**Put work that needs the reviewed diff after loadDiff in loadRemoteReview**](../packages/architecture/core-diff/practice-put-work-that-needs-the-reviewed-diff-after-loaddiff-in-bootstrapremotediff.md) — startRemoteSession runs before any diff exists; anything that anchors against files belongs in loadRemoteReview after loadDiff and the ignore filter.
 ### #file-writes
 - Open [**Suggestion-apply write boundary**](map-suggestion-apply-write-boundary.md) — applySuggestion does the byte-compare and the write; resolveApplyDestination and setApplyDestination decide where, and never inside a temporary clone.
 ### #filesystem
@@ -60,7 +60,7 @@
 - Open [**Make no network connections at runtime**](practice-make-no-network-connections-at-runtime.md) — The app is local-first: no network calls except the startup version check and user-triggered remote PR/MR review; nothing is sent to the forge.
 ### #remote-mode
 - Open [**Suggestion-apply write boundary**](map-suggestion-apply-write-boundary.md) — applySuggestion does the byte-compare and the write; resolveApplyDestination and setApplyDestination decide where, and never inside a temporary clone.
-- Open [**Put work that needs the reviewed diff after loadDiff in bootstrapRemoteDiff**](../packages/architecture/practice-put-work-that-needs-the-reviewed-diff-after-loaddiff-in-bootstrapremotediff.md) — startRemoteSession runs before any diff exists; anything that anchors against files belongs in bootstrapRemoteDiff after loadDiff.
+- Open [**Put work that needs the reviewed diff after loadDiff in loadRemoteReview**](../packages/architecture/core-diff/practice-put-work-that-needs-the-reviewed-diff-after-loaddiff-in-bootstrapremotediff.md) — startRemoteSession runs before any diff exists; anything that anchors against files belongs in loadRemoteReview after loadDiff and the ignore filter.
 ### #scope
 - Open [**Default bootstrap scope**](../knowledge-base/bootstrap/discovery/map-default-bootstrap-scope.md) — Without a scope argument, finddocs scans from the repository root.
 - Open [**Stick to markdown documentation; do not read code files during bootstrap**](../knowledge-base/bootstrap/discovery/practice-stick-to-markdown-documentation-do-not-read-code-files-during-bootstrap.md) — Bootstrap extracts what's already been written down — read only markdown docs, not source code.

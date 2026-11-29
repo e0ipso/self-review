@@ -32,7 +32,6 @@ Location: `packages/types/`, with all type definitions in `src/index.ts`.
 
 [1] [packages/types/AGENTS.md](../../../../../packages/types/AGENTS.md)
 <!-- kk:citations:end -->
-
 <!-- kk:related:start -->
 # Related
 
@@ -40,5 +39,5 @@ Location: `packages/types/`, with all type definitions in `src/index.ts`.
 - Related: [practice-do-not-import-sibling-packages-from-self-review-types](practice-do-not-import-sibling-packages-from-self-review-types.md)
 - Related: [practice-keep-all-self-review-types-definitions-in-src-index-ts](practice-keep-all-self-review-types-definitions-in-src-index-ts.md)
 - Related: [practice-keep-self-review-types-free-of-runtime-dependencies](practice-keep-self-review-types-free-of-runtime-dependencies.md)
-- Related: [map-npm-workspaces-packages](../architecture/map-npm-workspaces-packages.md)
+- Related: [map-npm-workspaces-packages](../architecture/boundaries/map-npm-workspaces-packages.md)
 <!-- kk:related:end -->

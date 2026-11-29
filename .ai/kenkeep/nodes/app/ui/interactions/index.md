@@ -35,7 +35,7 @@ _None._
 ### #comments
 - Open [**Pair line-number attributes correctly in review comments**](../../../review-xml/line-anchors/practice-pair-line-number-attributes-correctly-in-review-comments.md) — Use exactly one complete new-line or old-line pair on line comments; omit both pairs for file-level comments.
 - Open [**Pair line-number attributes correctly on review comments**](../../../review-xml/line-anchors/practice-pair-line-number-attributes-correctly-on-review-comments.md) — A comment has exactly one pair: new-line-start/end for added/context lines OR old-line-start/end for deleted lines. Never both.
-- Open [**Line comments reference either old or new line numbers, never both**](../../../review-xml/line-anchors/practice-line-comments-reference-either-old-or-new-line-numbers-never-both.md) — Comments on added/context lines use new-line-start/end; comments on deleted lines use old-line-start/end. File-level comments have neither.
+- Open [**Use old vs new line numbers based on the commented line type**](../../../review-xml/line-anchors/practice-use-old-vs-new-line-numbers-based-on-the-commented-line-type.md) — Added/context lines use newLineStart/End; deleted lines use oldLineStart/End; exactly one pair, never both.
 ### #dom
 - Open [**.self-review wrapper div**](../../../packages/styling/map-self-review-wrapper-div.md) — Scoping wrapper rendered by ConfigProvider for CSS containment and dark-mode toggling.
 - Open [**Restore collapsed panels inside flushSync**](practice-restore-collapsed-panels-inside-flushsync.md) — react-resizable-panels' expand() only writes to its store; flush the render before measuring rects.
@@ -51,11 +51,11 @@ _None._
 - Open [**Vimium-style keyboard navigation**](map-vimium-style-keyboard-navigation.md) — f activates line-comment hints, g activates file-jump hints, j/k smooth scroll, Ctrl/Cmd+F opens find-in-page, Escape dismisses.
 ### #panels
 - Open [**Restore collapsed panels inside flushSync**](practice-restore-collapsed-panels-inside-flushsync.md) — react-resizable-panels' expand() only writes to its store; flush the render before measuring rects.
-- Open [**Drive resizable panels through the imperative handle in jsdom**](../../../engineering/practice-drive-resizable-panels-through-the-imperative-handle-in-jsdom.md) — react-resizable-panels needs a ResizeObserver stub under jsdom and never fires onResize there.
+- Open [**Drive resizable panels through the imperative handle in jsdom**](../../../engineering/testing/practice-drive-resizable-panels-through-the-imperative-handle-in-jsdom.md) — react-resizable-panels needs a ResizeObserver stub under jsdom and never fires onResize there.
 ### #react
 - Open [**Restore collapsed panels inside flushSync**](practice-restore-collapsed-panels-inside-flushsync.md) — react-resizable-panels' expand() only writes to its store; flush the render before measuring rects.
-- Open [**Drive resizable panels through the imperative handle in jsdom**](../../../engineering/practice-drive-resizable-panels-through-the-imperative-handle-in-jsdom.md) — react-resizable-panels needs a ResizeObserver stub under jsdom and never fires onResize there.
-- Open [**@self-review/react package**](../../../packages/architecture/map-self-review-react-package.md) — Embeddable React UI layer: diff viewer, file tree, commenting, syntax highlighting.
+- Open [**Drive resizable panels through the imperative handle in jsdom**](../../../engineering/testing/practice-drive-resizable-panels-through-the-imperative-handle-in-jsdom.md) — react-resizable-panels needs a ResizeObserver stub under jsdom and never fires onResize there.
+- Open [**@self-review/react package**](../../../packages/architecture/boundaries/map-self-review-react-package.md) — Embeddable React UI layer: diff viewer, file tree, commenting, syntax highlighting.
 ### #shadcn
 - Open [**Use shadcn/ui components instead of raw HTML for UI**](practice-use-shadcn-ui-components-instead-of-raw-html-for-ui.md) — All buttons, inputs, dropdowns, dialogs, etc. must use shadcn/ui; no raw HTML equivalents.
 ### #split-view
@@ -66,7 +66,7 @@ _None._
 - Open [**Apply review suggestions bottom-to-top by line number**](../../../skills/apply/practice-apply-review-suggestions-bottom-to-top-by-line-number.md) — Sort suggestions by line number descending before applying so earlier edits don't invalidate later line references.
 ### #ui
 - Open [**Force unified view for added and deleted files**](../previews/practice-force-unified-view-for-added-and-deleted-files.md) — Files with changeType added or deleted always render in unified view regardless of the user's selected mode.
-- Open [**@self-review/react package**](../../../packages/architecture/map-self-review-react-package.md) — Embeddable React UI layer: diff viewer, file tree, commenting, syntax highlighting.
+- Open [**@self-review/react package**](../../../packages/architecture/boundaries/map-self-review-react-package.md) — Embeddable React UI layer: diff viewer, file tree, commenting, syntax highlighting.
 - Open [**Use shadcn/ui components instead of raw HTML for UI**](practice-use-shadcn-ui-components-instead-of-raw-html-for-ui.md) — All buttons, inputs, dropdowns, dialogs, etc. must use shadcn/ui; no raw HTML equivalents.
 ### #ux
 - Open [**Prefill the suggestion proposed-code editor with the original code**](practice-prefill-the-suggestion-proposed-code-editor-with-the-original-code.md) — When the user activates a suggestion, prefill the proposed-code field with the original so they can edit in place.

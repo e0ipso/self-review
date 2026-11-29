@@ -27,9 +27,9 @@ At runtime the app writes the review XML at the configured `output-file` path (d
 
 [1] [AGENTS.md](../../../../AGENTS.md)
 <!-- kk:citations:end -->
-
 <!-- kk:related:start -->
 # Related
 
 - Related: [map-self-review](map-self-review.md)
+- Related: [map-suggestion-apply-write-boundary](map-suggestion-apply-write-boundary.md)
 <!-- kk:related:end -->

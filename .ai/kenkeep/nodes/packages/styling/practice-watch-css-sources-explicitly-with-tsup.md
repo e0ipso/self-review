@@ -29,5 +29,5 @@ the import graph needs the same treatment.
 <!-- kk:related:start -->
 # Related
 
-- Related: [map-css-build-pipeline-for-self-review-react](/packages/styling/map-css-build-pipeline-for-self-review-react.md)
+- Related: [map-css-build-pipeline-for-self-review-react](map-css-build-pipeline-for-self-review-react.md)
 <!-- kk:related:end -->

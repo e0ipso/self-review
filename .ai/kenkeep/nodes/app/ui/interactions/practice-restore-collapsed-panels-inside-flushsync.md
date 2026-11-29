@@ -30,5 +30,5 @@ expanded tree with no hints on it.
 <!-- kk:related:start -->
 # Related
 
-- Related: [map-vimium-style-keyboard-navigation](/app/ui/interactions/map-vimium-style-keyboard-navigation.md)
+- Related: [map-vimium-style-keyboard-navigation](map-vimium-style-keyboard-navigation.md)
 <!-- kk:related:end -->

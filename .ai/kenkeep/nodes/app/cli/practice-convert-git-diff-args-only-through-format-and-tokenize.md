@@ -32,6 +32,6 @@ config line degrades to a best-effort argument list instead of taking startup do
 <!-- kk:related:start -->
 # Related
 
-- Related: [map-review-xml-format-and-xsd](/review-xml/schema/map-review-xml-format-and-xsd.md)
-- Related: [map-self-review-cli-invocations](/app/cli/map-self-review-cli-invocations.md)
+- Related: [map-review-xml-format-and-xsd](../../review-xml/schema/map-review-xml-format-and-xsd.md)
+- Related: [map-self-review-cli-invocations](map-self-review-cli-invocations.md)
 <!-- kk:related:end -->

@@ -45,18 +45,18 @@ _None._
 - Open [**Prioritize the largest diffs when reviewing many files**](../../skills/critique/review-strategy/practice-prioritize-the-largest-diffs-when-reviewing-many-files.md) — For diffs with >15 files, read files with the largest diffs first; for very large files, read only ±50 lines around changed regions.
 ### #architecture
 - Open [**Two-process Electron architecture**](map-two-process-electron-architecture.md) — Main process runs CLI/git/IPC/file I/O; renderer is a React + TypeScript UI sandboxed via preload contextBridge.
-- Open [**Use the ReviewAdapter pattern for platform-specific operations**](../../packages/architecture/practice-use-the-reviewadapter-pattern-for-platform-specific-operations.md) — Abstract expand-context, image loading, and output-path changes via ReviewAdapter.
+- Open [**Use the ReviewAdapter pattern for platform-specific operations**](../../packages/architecture/react-ui/practice-use-the-reviewadapter-pattern-for-platform-specific-operations.md) — Abstract expand-context, image loading, and output-path changes via ReviewAdapter.
 - Open [**Do not import sibling packages from @self-review/types**](../../packages/types/practice-do-not-import-sibling-packages-from-self-review-types.md) — The types package is a leaf dependency and must never import from @self-review/core or @self-review/react.
 ### #duplication
-- Open [**Extract shared logic before duplicating across call sites**](../../engineering/practice-extract-shared-logic-before-duplicating-across-call-sites.md) — Refactor existing code into reusable utilities before building overlapping features; never copy-paste and modify.
-- Open [**Keep file-type detection utilities duplicated across core and react packages**](../../packages/architecture/practice-keep-file-type-detection-utilities-duplicated-across-core-and-react-packages.md) — getRenderedTextMode, isPreviewableImage, isPreviewableSvg, getLanguageFromPath are intentionally duplicated.
+- Open [**Extract shared logic before duplicating across call sites**](../../engineering/code-quality/practice-extract-shared-logic-before-duplicating-across-call-sites.md) — Refactor existing code into reusable utilities before building overlapping features; never copy-paste and modify.
 - Open [**Use src/shared/types.ts as the single source of truth for shared types**](practice-use-src-shared-types-ts-as-the-single-source-of-truth-for-shared-types.md) — All main and renderer code imports shared types from src/shared/types.ts; never duplicate definitions.
+- Open [**Keep file-type-utils.ts duplicates in sync across core and react**](../../packages/architecture/boundaries/practice-keep-file-type-utils-ts-duplicates-in-sync-across-core-and-react.md) — The file-type detection utilities are intentionally duplicated in core and react; update both copies together.
 ### #electron
 - Open [**Re-exec with headless Ozone for windowless subcommands**](../cli/practice-re-exec-with-headless-ozone-for-windowless-subcommands.md) — Packaged fuses disable RunAsNode, so ELECTRON_RUN_AS_NODE cannot make a subcommand headless; cli-dispatch re-execs.
-- Open [**asarUnpack is electron-builder's key; @electron/packager spells it asar.unpack**](../../engineering/practice-use-asar-unpack-not-asarunpack-in-forge-config.md) — Forge drops an asarUnpack key on the floor. The packager option is asar: { unpack }, and this repo needs neither.
+- Open [**asarUnpack is electron-builder's key; @electron/packager spells it asar.unpack**](../../engineering/build-and-release/practice-use-asar-unpack-not-asarunpack-in-forge-config.md) — Forge drops an asarUnpack key on the floor. The packager option is asar: { unpack }, and this repo needs neither.
 - Open [**Two-process Electron architecture**](map-two-process-electron-architecture.md) — Main process runs CLI/git/IPC/file I/O; renderer is a React + TypeScript UI sandboxed via preload contextBridge.
 ### #imports
-- Open [**Do not import from @self-review/core in the react package**](../../packages/architecture/practice-do-not-import-from-self-review-core-in-the-react-package.md) — Importing core risks pulling Node-only code into the browser bundle.
+- Open [**Do not import from @self-review/core in the react package**](../../packages/architecture/boundaries/practice-do-not-import-from-self-review-core-in-the-react-package.md) — Importing core risks pulling Node-only code into the browser bundle.
 - Open [**Import only the compiled dist/styles.css from host apps**](../../packages/styling/practice-import-only-the-compiled-dist-styles-css-from-host-apps.md) — src/styles.css and src/build-styles.css are build inputs only; never import them.
 - Open [**Do not import sibling packages from @self-review/types**](../../packages/types/practice-do-not-import-sibling-packages-from-self-review-types.md) — The types package is a leaf dependency and must never import from @self-review/core or @self-review/react.
 ### #large-diff
@@ -71,7 +71,7 @@ _None._
 - Open [**Do not store renderer state outside React context**](practice-do-not-store-renderer-state-outside-react-context.md) — All review state (comments, suggestions, viewed flags) lives in React context; no localStorage or globals.
 ### #security
 - Open [**Never import electron directly in the renderer**](practice-never-import-electron-directly-in-the-renderer.md) — Renderer must only access IPC via the preload contextBridge electronAPI object.
-- Open [**Spawn git with an argv array, never a shell string**](../../engineering/practice-spawn-git-with-an-argv-array-never-a-shell-string.md) — Diff arguments reach git through execFile; joining argv into a command line let a command substitution run.
+- Open [**Spawn git with an argv array, never a shell string**](../../engineering/code-quality/practice-spawn-git-with-an-argv-array-never-a-shell-string.md) — Diff arguments reach git through execFile; joining argv into a command line let a command substitution run.
 ### #state
 - Open [**Do not store renderer state outside React context**](practice-do-not-store-renderer-state-outside-react-context.md) — All review state (comments, suggestions, viewed flags) lives in React context; no localStorage or globals.
 ### #types

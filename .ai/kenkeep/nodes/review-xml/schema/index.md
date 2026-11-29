@@ -54,7 +54,7 @@ _None._
 - Open [**POST_PLAN hook**](../../planning/authoring/map-post-plan-hook.md) — Require self-validation steps and decide whether docs or AGENTS.md need updates.
 ### #sync
 - Open [**Keep the v3 XSD schema in sync across its two locations**](practice-keep-the-xsd-schema-in-sync-across-its-two-locations.md) — Keep the canonical v3 XSD and the serializer's embedded XSD byte-identical, and preserve the OpenCode skill symlinks.
-- Open [**Keep file-type-utils.ts duplicates in sync across core and react**](../../packages/architecture/practice-keep-file-type-utils-ts-duplicates-in-sync-across-core-and-react.md) — The file is intentionally duplicated; both copies must be updated together.
+- Open [**Keep file-type-utils.ts duplicates in sync across core and react**](../../packages/architecture/boundaries/practice-keep-file-type-utils-ts-duplicates-in-sync-across-core-and-react.md) — The file-type detection utilities are intentionally duplicated in core and react; update both copies together.
 ### #validation
 - Open [**Validate generated review.xml against the XSD before finishing**](../../skills/critique/output/practice-validate-generated-review-xml-against-the-xsd-before-finishing.md) — Run xmllint against .agents/skills/self-review-apply/assets/self-review-v3.xsd after writing the file; fix and re-validate on failure.
 - Open [**Validate generated review.xml against the XSD with xmllint**](../../skills/critique/output/practice-validate-generated-review-xml-against-the-xsd-with-xmllint.md) — Run \`xmllint --schema ... --noout\` against the v3 output; fix and re-validate failures, or warn and continue when xmllint is unavailable.

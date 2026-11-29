@@ -42,6 +42,6 @@ authorities; no apply path may ever resolve inside the temporary clone.
 <!-- kk:related:start -->
 # Related
 
-- Related: [practice-limit-file-writes-to-the-review-xml-and-assets-directory](/app/practice-limit-file-writes-to-the-review-xml-and-assets-directory.md)
-- Related: [practice-split-file-text-on-n-only-and-keep-each-line-s-trailing-r](/packages/architecture/practice-split-file-text-on-n-only-and-keep-each-line-s-trailing-r.md)
+- Related: [practice-limit-file-writes-to-the-review-xml-and-assets-directory](practice-limit-file-writes-to-the-review-xml-and-assets-directory.md)
+- Related: [practice-split-file-text-on-n-only-and-keep-each-line-s-trailing-r](../packages/architecture/core-diff/practice-split-file-text-on-n-only-and-keep-each-line-s-trailing-r.md)
 <!-- kk:related:end -->

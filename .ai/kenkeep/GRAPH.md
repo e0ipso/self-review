@@ -1,11 +1,11 @@
 ---
 schema_version: 3
-nodes_hash: 'sha256:ae12c338e1021e3423f39223081f9c08420ccef344e9d232785f370570c8db1c'
-node_count: 203
+nodes_hash: 'sha256:c8c671140fadd819919a287d8e0ef5190216f772c0d5404f2239e51d3b2e6314'
+node_count: 204
 ---
 # kenkeep Graph
 
-Total nodes: 203
+Total nodes: 204
 
 ## map-ai-knowledge-base-cli
 
@@ -42,6 +42,15 @@ Total nodes: 203
 - **tags:** knowledge-base, cli, skip-list, bootstrap
 - **relates_to:** map-kb-bootstrap-skill
 - **derived_from:** .agents/skills/kk-bootstrap/SKILL.md
+
+## map-color-contrast-bdd-feature-runs-axe-in-a-real-browser
+
+- **kind:** map
+- **title:** Color-contrast BDD feature runs axe in a real browser
+- **path:** engineering/testing/map-color-contrast-bdd-feature-runs-axe-in-a-real-browser.md
+- **tags:** accessibility, contrast, e2e, axe, theming
+- **relates_to:** map-testing-layers-unit-e2e, practice-use-prism-js-for-syntax-highlighting-with-theme-matching, practice-fix-the-root-cause-in-tests-never-write-test-specific-code-in-production
+- **derived_from:** 389ba3e7-3f4f-46a6-a5c4-f3d76ea74e09:map:0
 
 ## map-comment-author-attribution
 
@@ -227,7 +236,7 @@ Total nodes: 203
 
 - **kind:** map
 - **title:** npm workspaces packages
-- **path:** packages/architecture/map-npm-workspaces-packages.md
+- **path:** packages/architecture/boundaries/map-npm-workspaces-packages.md
 - **tags:** strikethroo, packages, workspace
 - **relates_to:** map-self-review-react-package, map-self-review-types-package, practice-do-not-import-from-self-review-core-in-the-react-package
 - **derived_from:** AGENTS.md
@@ -326,7 +335,7 @@ Total nodes: 203
 
 - **kind:** map
 - **title:** ReviewAdapter interface
-- **path:** packages/architecture/map-reviewadapter-interface.md
+- **path:** packages/architecture/react-ui/map-reviewadapter-interface.md
 - **tags:** interface, adapter, platform
 - **relates_to:** map-self-review-react-package, practice-use-the-reviewadapter-pattern-for-platform-specific-operations
 - **derived_from:** packages/react/AGENTS.md
@@ -335,7 +344,7 @@ Total nodes: 203
 
 - **kind:** map
 - **title:** ReviewPanel and SingleFileReview entry components
-- **path:** packages/architecture/map-reviewpanel-and-singlefilereview-entry-components.md
+- **path:** packages/architecture/react-ui/map-reviewpanel-and-singlefilereview-entry-components.md
 - **tags:** component, entrypoint
 - **relates_to:** map-self-review-react-package
 - **derived_from:** packages/react/AGENTS.md
@@ -398,9 +407,9 @@ Total nodes: 203
 
 - **kind:** map
 - **title:** @self-review/react package
-- **path:** packages/architecture/map-self-review-react-package.md
+- **path:** packages/architecture/boundaries/map-self-review-react-package.md
 - **tags:** packages, react, ui
-- **relates_to:** map-emoji-shortcode-support-in-comments, map-vimium-style-keyboard-navigation, map-vimium-style-keyboard-shortcuts, practice-clamp-multi-line-drag-selection-to-a-single-hunk-and-a-single-side, practice-prefill-the-suggestion-proposed-code-editor-with-the-original-code, practice-use-shadcn-ui-components-instead-of-raw-html-for-ui, map-npm-workspaces-packages, map-reviewadapter-interface, map-reviewpanel-and-singlefilereview-entry-components, practice-do-not-import-from-self-review-core-in-the-react-package, practice-do-not-use-node-js-apis-in-self-review-react, practice-keep-file-type-detection-utilities-duplicated-across-core-and-react-packages, practice-keep-file-type-utils-ts-duplicates-in-sync-across-core-and-react, practice-keep-review-comment-mutations-immutable, practice-use-the-reviewadapter-pattern-for-platform-specific-operations
+- **relates_to:** map-emoji-shortcode-support-in-comments, map-vimium-style-keyboard-navigation, map-vimium-style-keyboard-shortcuts, practice-clamp-multi-line-drag-selection-to-a-single-hunk-and-a-single-side, practice-prefill-the-suggestion-proposed-code-editor-with-the-original-code, practice-use-shadcn-ui-components-instead-of-raw-html-for-ui, map-npm-workspaces-packages, map-reviewadapter-interface, map-reviewpanel-and-singlefilereview-entry-components, practice-do-not-import-from-self-review-core-in-the-react-package, practice-do-not-use-node-js-apis-in-self-review-react, practice-keep-file-type-utils-ts-duplicates-in-sync-across-core-and-react, practice-keep-review-comment-mutations-immutable, practice-use-the-reviewadapter-pattern-for-platform-specific-operations
 - **derived_from:** packages/react/AGENTS.md
 
 ## map-self-review-types-package
@@ -478,7 +487,7 @@ Total nodes: 203
 
 - **kind:** map
 - **title:** Testing layers (unit + e2e)
-- **path:** engineering/map-testing-layers-unit-e2e.md
+- **path:** engineering/testing/map-testing-layers-unit-e2e.md
 - **tags:** strikethroo, testing, layers
 - **relates_to:** map-self-review
 - **derived_from:** AGENTS.md
@@ -505,7 +514,7 @@ Total nodes: 203
 
 - **kind:** map
 - **title:** Seven tsc programs behind five typecheck npm scripts
-- **path:** engineering/map-type-check-programs-and-scripts.md
+- **path:** engineering/build-and-release/map-type-check-programs-and-scripts.md
 - **tags:** typescript, tsconfig, typecheck, ci, build
 - **relates_to:** practice-fix-webpack-type-checking-in-the-root-tsconfig-json-not-in-a-webpack-config
 
@@ -612,7 +621,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Check each package with its own tsconfig; the root program only follows imports
-- **path:** engineering/practice-check-each-package-with-its-own-tsconfig.md
+- **path:** engineering/build-and-release/practice-check-each-package-with-its-own-tsconfig.md
 - **tags:** typescript, tsconfig, typecheck, packages, ci
 - **relates_to:** map-type-check-programs-and-scripts, map-npm-workspaces-packages
 
@@ -772,7 +781,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Do not import from @self-review/core in the react package
-- **path:** packages/architecture/practice-do-not-import-from-self-review-core-in-the-react-package.md
+- **path:** packages/architecture/boundaries/practice-do-not-import-from-self-review-core-in-the-react-package.md
 - **tags:** react, imports, bundling
 - **relates_to:** map-self-review-react-package, map-npm-workspaces-packages
 - **derived_from:** packages/react/AGENTS.md
@@ -790,7 +799,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Check the existing Forge bundler before changing build tooling
-- **path:** engineering/practice-do-not-install-or-use-webpack.md
+- **path:** engineering/build-and-release/practice-do-not-install-or-use-webpack.md
 - **tags:** strikethroo, build, webpack
 - **relates_to:** map-self-review
 - **derived_from:** AGENTS.md, forge.config.ts, webpack.main.config.ts
@@ -808,7 +817,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Do not use Node.js APIs in @self-review/react
-- **path:** packages/architecture/practice-do-not-use-node-js-apis-in-self-review-react.md
+- **path:** packages/architecture/boundaries/practice-do-not-use-node-js-apis-in-self-review-react.md
 - **tags:** react, browser, constraints
 - **relates_to:** map-self-review-react-package
 - **derived_from:** packages/react/AGENTS.md
@@ -826,7 +835,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Don't support Windows
-- **path:** engineering/practice-don-t-support-windows.md
+- **path:** engineering/build-and-release/practice-don-t-support-windows.md
 - **tags:** platform, scope
 - **relates_to:** map-self-review
 - **derived_from:** docs/PRD.md
@@ -835,7 +844,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Drive resizable panels through the imperative handle in jsdom
-- **path:** engineering/practice-drive-resizable-panels-through-the-imperative-handle-in-jsdom.md
+- **path:** engineering/testing/practice-drive-resizable-panels-through-the-imperative-handle-in-jsdom.md
 - **tags:** testing, jsdom, react, panels
 - **relates_to:** practice-restore-collapsed-panels-inside-flushsync, map-testing-layers-unit-e2e
 
@@ -852,7 +861,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Encode diff header paths with quoteGitPath
-- **path:** packages/architecture/practice-encode-diff-header-paths-with-quotegitpath.md
+- **path:** packages/architecture/core-diff/practice-encode-diff-header-paths-with-quotegitpath.md
 - **tags:** git, diff, paths, encoding
 - **relates_to:** practice-convert-git-diff-args-only-through-format-and-tokenize
 
@@ -869,7 +878,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Exclude generated assistant tooling from ESLint
-- **path:** engineering/practice-exclude-generated-assistant-tooling-from-eslint.md
+- **path:** engineering/git-workflow/practice-exclude-generated-assistant-tooling-from-eslint.md
 - **tags:** lint, tooling
 - **relates_to:** map-self-review
 - **derived_from:** .ai/kenkeep/_sessions/20260605-1109-549df86a-a0e7-445e-b9f7-06a3caf757f4.md
@@ -878,7 +887,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Extract shared logic before duplicating across call sites
-- **path:** engineering/practice-extract-shared-logic-before-duplicating-across-call-sites.md
+- **path:** engineering/code-quality/practice-extract-shared-logic-before-duplicating-across-call-sites.md
 - **tags:** strikethroo, code-reuse, duplication
 - **relates_to:** map-self-review
 - **derived_from:** AGENTS.md
@@ -887,7 +896,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Favor simple, maintainable solutions over clever ones
-- **path:** engineering/practice-favor-simple-maintainable-solutions-over-clever-ones.md
+- **path:** engineering/code-quality/practice-favor-simple-maintainable-solutions-over-clever-ones.md
 - **tags:** simplicity, code-quality, maintainability
 - **relates_to:** map-self-review
 - **derived_from:** .ai/strikethroo/config/hooks/PRE_PLAN.md
@@ -896,7 +905,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Fix the root cause in tests, never write test-specific code in production
-- **path:** engineering/practice-fix-the-root-cause-in-tests-never-write-test-specific-code-in-production.md
+- **path:** engineering/testing/practice-fix-the-root-cause-in-tests-never-write-test-specific-code-in-production.md
 - **tags:** strikethroo, testing, root-cause
 - **relates_to:** map-self-review
 - **derived_from:** AGENTS.md
@@ -905,7 +914,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Fix webpack type-checking in the root tsconfig.json, not in a webpack config
-- **path:** engineering/practice-fix-webpack-type-checking-in-the-root-tsconfig-json-not-in-a-webpack-config.md
+- **path:** engineering/build-and-release/practice-fix-webpack-type-checking-in-the-root-tsconfig-json-not-in-a-webpack-config.md
 - **tags:** build, webpack, typescript, tsconfig
 
 ## practice-follow-the-allowed-task-status-transitions
@@ -930,7 +939,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Formatting is enforced by lint-staged and CI
-- **path:** engineering/practice-formatting-is-enforced-by-lint-staged-and-ci.md
+- **path:** engineering/git-workflow/practice-formatting-is-enforced-by-lint-staged-and-ci.md
 - **tags:** formatting, prettier, husky, ci
 - **relates_to:** practice-use-conventional-commit-naming-for-pr-titles
 
@@ -965,7 +974,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Implement only what the user explicitly requests
-- **path:** engineering/practice-implement-only-what-the-user-explicitly-requests.md
+- **path:** engineering/code-quality/practice-implement-only-what-the-user-explicitly-requests.md
 - **tags:** scope, planning, yagni
 - **relates_to:** map-self-review
 - **derived_from:** .ai/strikethroo/config/hooks/PRE_PLAN.md
@@ -983,7 +992,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Install libgtk-3-0, never libgtk-3-0t64
-- **path:** engineering/practice-install-libgtk-3-0-never-libgtk-3-0t64.md
+- **path:** engineering/build-and-release/practice-install-libgtk-3-0-never-libgtk-3-0t64.md
 - **tags:** apt, ubuntu, debian, devcontainer, ci, electron
 - **relates_to:** practice-run-the-webapp-e2e-project-in-the-dev-container
 
@@ -991,7 +1000,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Install Playwright's Chromium and its system libraries before the first e2e run
-- **path:** engineering/practice-install-playwright-chromium-and-its-system-libraries-before-the-first-e2e-run.md
+- **path:** engineering/testing/practice-install-playwright-chromium-and-its-system-libraries-before-the-first-e2e-run.md
 - **tags:** testing, e2e, playwright, devcontainer, setup
 - **relates_to:** practice-run-the-webapp-e2e-project-in-the-dev-container, map-testing-layers-unit-e2e
 
@@ -1004,37 +1013,37 @@ Total nodes: 203
 - **relates_to:** map-self-review-types-package
 - **derived_from:** packages/types/AGENTS.md
 
+## practice-keep-code-comments-short-and-commit-no-audit-artifacts
+
+- **kind:** practice
+- **title:** Keep code comments short and commit no audit artifacts
+- **path:** engineering/code-quality/practice-keep-code-comments-short-and-commit-no-audit-artifacts.md
+- **tags:** code-style, comments, pull-requests
+- **relates_to:** practice-favor-simple-maintainable-solutions-over-clever-ones, practice-formatting-is-enforced-by-lint-staged-and-ci
+- **derived_from:** 905d4e13-58ab-4c39-8036-ed85c83fc391:practice:0
+
 ## practice-keep-extra-worktrees-out-of-the-repo-root
 
 - **kind:** practice
 - **title:** Keep extra worktrees out of the repo root
-- **path:** engineering/practice-keep-extra-worktrees-out-of-the-repo-root.md
+- **path:** engineering/git-workflow/practice-keep-extra-worktrees-out-of-the-repo-root.md
 - **tags:** worktree, tooling, lint, node-modules
 - **relates_to:** practice-formatting-is-enforced-by-lint-staged-and-ci
-
-## practice-keep-file-type-detection-utilities-duplicated-across-core-and-react-packages
-
-- **kind:** practice
-- **title:** Keep file-type detection utilities duplicated across core and react packages
-- **path:** packages/architecture/practice-keep-file-type-detection-utilities-duplicated-across-core-and-react-packages.md
-- **tags:** strikethroo, file-type-utils, duplication
-- **relates_to:** map-self-review-react-package
-- **derived_from:** AGENTS.md
 
 ## practice-keep-file-type-utils-ts-duplicates-in-sync-across-core-and-react
 
 - **kind:** practice
 - **title:** Keep file-type-utils.ts duplicates in sync across core and react
-- **path:** packages/architecture/practice-keep-file-type-utils-ts-duplicates-in-sync-across-core-and-react.md
-- **tags:** duplication, sync, utils
+- **path:** packages/architecture/boundaries/practice-keep-file-type-utils-ts-duplicates-in-sync-across-core-and-react.md
+- **tags:** file-type-utils, duplication, sync, utils
 - **relates_to:** map-self-review-react-package
-- **derived_from:** packages/react/AGENTS.md
+- **derived_from:** packages/react/AGENTS.md, AGENTS.md
 
 ## practice-keep-review-comment-mutations-immutable
 
 - **kind:** practice
 - **title:** Keep review comment mutations immutable
-- **path:** packages/architecture/practice-keep-review-comment-mutations-immutable.md
+- **path:** packages/architecture/react-ui/practice-keep-review-comment-mutations-immutable.md
 - **tags:** react, review-state, callbacks, immutability
 - **relates_to:** map-reviewpanel-and-singlefilereview-entry-components, map-self-review-react-package
 - **derived_from:** .ai/kenkeep/_sessions/20260731-2121-77699372-867d-4d60-9007-5aa0b672863d.md
@@ -1088,7 +1097,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Lead each platform installation section with Homebrew
-- **path:** engineering/practice-lead-each-platform-installation-section-with-homebrew.md
+- **path:** engineering/build-and-release/practice-lead-each-platform-installation-section-with-homebrew.md
 - **tags:** installation, docs
 - **relates_to:** map-self-review
 - **derived_from:** .ai/kenkeep/_sessions/20260708-1437-9647da26-51b1-4b65-98ac-0909f4a05935.md
@@ -1259,7 +1268,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Pin Nix fetchzip hashes to the unpacked directory
-- **path:** engineering/practice-pin-nix-fetchzip-hashes-to-the-unpacked-directory.md
+- **path:** engineering/build-and-release/practice-pin-nix-fetchzip-hashes-to-the-unpacked-directory.md
 - **tags:** nix, packaging, flake, build
 - **relates_to:** practice-upload-release-zips-using-the-makerzip-filenames
 
@@ -1303,16 +1312,17 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Put the types condition first in every package exports block
-- **path:** packages/architecture/practice-put-the-types-condition-first-in-every-package-exports-block.md
+- **path:** packages/architecture/boundaries/practice-put-the-types-condition-first-in-every-package-exports-block.md
 - **tags:** packages, exports, typescript, packaging
 - **relates_to:** map-npm-workspaces-packages
 
 ## practice-put-work-that-needs-the-reviewed-diff-after-loaddiff-in-bootstrapremotediff
 
 - **kind:** practice
-- **title:** Put work that needs the reviewed diff after loadDiff in bootstrapRemoteDiff
-- **path:** packages/architecture/practice-put-work-that-needs-the-reviewed-diff-after-loaddiff-in-bootstrapremotediff.md
+- **title:** Put work that needs the reviewed diff after loadDiff in loadRemoteReview
+- **path:** packages/architecture/core-diff/practice-put-work-that-needs-the-reviewed-diff-after-loaddiff-in-bootstrapremotediff.md
 - **tags:** core, remote-mode, ordering, gotcha
+- **relates_to:** practice-encode-diff-header-paths-with-quotegitpath, map-suggestion-apply-write-boundary
 
 ## practice-re-exec-with-headless-ozone-for-windowless-subcommands
 
@@ -1433,7 +1443,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Run npm run prepare in a fresh worktree or the pre-commit hook silently skips
-- **path:** engineering/practice-run-npm-run-prepare-in-a-fresh-worktree-or-the-pre-commit-hook-is-silently-skipped.md
+- **path:** engineering/git-workflow/practice-run-npm-run-prepare-in-a-fresh-worktree-or-the-pre-commit-hook-is-silently-skipped.md
 - **tags:** git, worktree, husky, hooks, gotcha
 - **relates_to:** practice-keep-extra-worktrees-out-of-the-repo-root, practice-formatting-is-enforced-by-lint-staged-and-ci
 
@@ -1441,7 +1451,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Both e2e projects run in the dev container; the Electron tier needs two apt packages
-- **path:** engineering/practice-run-the-webapp-e2e-project-in-the-dev-container.md
+- **path:** engineering/testing/practice-run-the-webapp-e2e-project-in-the-dev-container.md
 - **tags:** testing, e2e, playwright, devcontainer
 - **relates_to:** map-testing-layers-unit-e2e, practice-install-libgtk-3-0-never-libgtk-3-0t64
 
@@ -1458,7 +1468,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Scrub git's repository env vars before spawning git in tests
-- **path:** engineering/practice-scrub-git-repository-env-vars-before-spawning-git-in-tests.md
+- **path:** engineering/testing/practice-scrub-git-repository-env-vars-before-spawning-git-in-tests.md
 - **tags:** testing, git, hooks, hermetic-tests
 - **relates_to:** map-testing-layers-unit-e2e
 
@@ -1556,7 +1566,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Spawn git with an argv array, never a shell string
-- **path:** engineering/practice-spawn-git-with-an-argv-array-never-a-shell-string.md
+- **path:** engineering/code-quality/practice-spawn-git-with-an-argv-array-never-a-shell-string.md
 - **tags:** security, git, subprocess, shell-injection
 - **relates_to:** practice-convert-git-diff-args-only-through-format-and-tokenize
 
@@ -1573,7 +1583,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Split file text on \n only and keep each line's trailing \r
-- **path:** packages/architecture/practice-split-file-text-on-n-only-and-keep-each-line-s-trailing-r.md
+- **path:** packages/architecture/core-diff/practice-split-file-text-on-n-only-and-keep-each-line-s-trailing-r.md
 - **tags:** core, apply-suggestion, line-endings, diff-parser
 - **relates_to:** practice-encode-diff-header-paths-with-quotegitpath
 
@@ -1599,7 +1609,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Commitlint rejects agent attribution in the message and the author email
-- **path:** engineering/practice-strip-agent-attribution-from-commit-messages.md
+- **path:** engineering/git-workflow/practice-strip-agent-attribution-from-commit-messages.md
 - **tags:** git, commitlint, husky, commits
 - **relates_to:** practice-run-npm-run-prepare-in-a-fresh-worktree-or-the-pre-commit-hook-is-silently-skipped, practice-use-conventional-commit-naming-for-pr-titles
 
@@ -1634,7 +1644,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Upload release ZIPs using the MakerZIP filenames
-- **path:** engineering/practice-upload-release-zips-using-the-makerzip-filenames.md
+- **path:** engineering/build-and-release/practice-upload-release-zips-using-the-makerzip-filenames.md
 - **tags:** release, packaging
 - **relates_to:** map-self-review
 - **derived_from:** .ai/kenkeep/_sessions/20260708-0612-8ba72cf2-8c9f-43fa-ae1b-570ec4ddab17.md
@@ -1643,7 +1653,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** asarUnpack is electron-builder's key; @electron/packager spells it asar.unpack
-- **path:** engineering/practice-use-asar-unpack-not-asarunpack-in-forge-config.md
+- **path:** engineering/build-and-release/practice-use-asar-unpack-not-asarunpack-in-forge-config.md
 - **tags:** electron, forge, packaging, asar, xmllint
 - **relates_to:** practice-do-not-install-or-use-webpack
 
@@ -1660,7 +1670,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Use conventional commit naming for PR titles
-- **path:** engineering/practice-use-conventional-commit-naming-for-pr-titles.md
+- **path:** engineering/git-workflow/practice-use-conventional-commit-naming-for-pr-titles.md
 - **tags:** strikethroo, pr, conventional-commits
 - **relates_to:** map-self-review
 - **derived_from:** AGENTS.md
@@ -1732,7 +1742,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Use the ReviewAdapter pattern for platform-specific operations
-- **path:** packages/architecture/practice-use-the-reviewadapter-pattern-for-platform-specific-operations.md
+- **path:** packages/architecture/react-ui/practice-use-the-reviewadapter-pattern-for-platform-specific-operations.md
 - **tags:** architecture, adapter, platform
 - **relates_to:** map-self-review-react-package, map-reviewadapter-interface
 - **derived_from:** packages/react/AGENTS.md
@@ -1785,7 +1795,7 @@ Total nodes: 203
 
 - **kind:** practice
 - **title:** Write node_modules without a trailing slash in .gitignore
-- **path:** engineering/practice-write-node-modules-without-a-trailing-slash-in-gitignore.md
+- **path:** engineering/git-workflow/practice-write-node-modules-without-a-trailing-slash-in-gitignore.md
 - **tags:** git, gitignore, worktree, tooling
 - **relates_to:** practice-run-npm-run-prepare-in-a-fresh-worktree-or-the-pre-commit-hook-is-silently-skipped, practice-keep-extra-worktrees-out-of-the-repo-root
 

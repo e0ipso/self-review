@@ -10,8 +10,8 @@
 _None._
 
 ## Conventions (how we build)
-- Open [**Force unified view for added and deleted files**](practice-force-unified-view-for-added-and-deleted-files.md) to learn about: Files with changeType added or deleted always render in unified view regardless of the user's selected mode. #ui #diff-view
 - Open [**Use Prism.js for syntax highlighting with theme matching**](practice-use-prism-js-for-syntax-highlighting-with-theme-matching.md) to learn about: Detect language by file extension and match Prism theme to the app's light/dark mode. #strikethroo #syntax-highlighting #prism
+- Open [**Force unified view for added and deleted files**](practice-force-unified-view-for-added-and-deleted-files.md) to learn about: Files with changeType added or deleted always render in unified view regardless of the user's selected mode. #ui #diff-view
 
 ## Components (what exists)
 - Open [**Rendered file previews**](map-rendered-file-previews.md) to learn about: Markdown, HTML, raster images, and SVG support Raw/Rendered toggles for newly added files. #strikethroo #rendered-preview #file-types
@@ -50,5 +50,5 @@ _None._
 - Open [**Use Prism.js for syntax highlighting with theme matching**](practice-use-prism-js-for-syntax-highlighting-with-theme-matching.md) — Detect language by file extension and match Prism theme to the app's light/dark mode.
 ### #ui
 - Open [**Force unified view for added and deleted files**](practice-force-unified-view-for-added-and-deleted-files.md) — Files with changeType added or deleted always render in unified view regardless of the user's selected mode.
-- Open [**@self-review/react package**](../../../packages/architecture/map-self-review-react-package.md) — Embeddable React UI layer: diff viewer, file tree, commenting, syntax highlighting.
+- Open [**@self-review/react package**](../../../packages/architecture/boundaries/map-self-review-react-package.md) — Embeddable React UI layer: diff viewer, file tree, commenting, syntax highlighting.
 - Open [**Use shadcn/ui components instead of raw HTML for UI**](../interactions/practice-use-shadcn-ui-components-instead-of-raw-html-for-ui.md) — All buttons, inputs, dropdowns, dialogs, etc. must use shadcn/ui; no raw HTML equivalents.
