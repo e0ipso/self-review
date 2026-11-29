@@ -1,8 +1,9 @@
 ---
 type: map
-title: Kenkeep harness detector
+title: >-
+  Legacy kk-detect-harness.mjs script
 description: >-
-  The shipped helper resolves explicit hints, environment or CLI defaults.
+  A tracked leftover detector that the current kk skills and CLI launchers do not use.
 tags:
   - knowledge-base
   - harness
@@ -16,7 +17,7 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-Run `node .ai/kenkeep/scripts/kk-detect-harness.mjs --hint <id>`. The helper considers a registered explicit hint first, then environment detection, then `cliDefaultHarness` in the nearest kenkeep project. Registered IDs are claude, codex, copilot, cursor and opencode. An unresolved invocation exits 2. The helper is shipped in the project; it is not materialized under /tmp.
+`.ai/kenkeep/scripts/kk-detect-harness.mjs` is still tracked, but current kenkeep templates ship only `kk-detect-root.mjs` and the `kk-*` skills do not call it. Only the legacy `.cursor/skills/kb-*` copies reference it. It resolves a registered `--hint` first, then environment detection (`CLAUDECODE`, `CURSOR_AGENT`, `CURSOR_VERSION`), then `cliDefaultHarness`, and exits 2 when nothing resolves. The CLI launchers resolve the harness themselves.
 
 <!-- kk:citations:start -->
 # Citations

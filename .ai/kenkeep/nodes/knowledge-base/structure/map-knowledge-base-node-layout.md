@@ -1,8 +1,9 @@
 ---
 type: map
-title: Knowledge node placement
+title: >-
+  Knowledge node placement
 description: >-
-  Stable node IDs live in topical folders, independent of practice/map kind.
+  Stable IDs in topical folders; adds pick or derive a folder, modifies stay in place.
 tags:
   - knowledge-base
   - layout
@@ -16,7 +17,7 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-Write leaves to `.ai/kenkeep/nodes/<topic>/<id>.md`. Existing folders are selected by topic; new nodes without a suitable folder fall back to `nodes/`. A curation modify resolves an existing leaf by ID and updates it in place. Only the final trigger-driven rebalance phase changes structure.
+Leaves live at `.ai/kenkeep/nodes/<folder>/<id>.md`. A curation `add` lands in its chosen `home_folder`. Without one, the writer derives a folder from the leaf's `kk_relates_to`, `kk_depends_on` and tags, and falls back to the `nodes/` root only when that finds nothing. A `modify` rewrites an existing leaf in place by ID and never relocates it. Only the trigger-driven rebalance phase (`rebalance move`) changes folder structure.
 
 <!-- kk:citations:start -->
 # Citations

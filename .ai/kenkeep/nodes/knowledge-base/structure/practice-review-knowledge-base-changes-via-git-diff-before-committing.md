@@ -1,9 +1,9 @@
 ---
 type: practice
-title: Review knowledge-base changes via git diff before committing
+title: >-
+  Review knowledge-base changes via git diff before committing
 description: >-
-  Curator and bootstrap writes land directly in nodes/; accept with git commit,
-  reject with git restore.
+  Writes land directly in nodes/; accept by committing, reject by deleting new files or restoring changed ones.
 tags:
   - knowledge-base
   - git
@@ -12,21 +12,24 @@ kk_schema_version: 3
 kk_id: practice-review-knowledge-base-changes-via-git-diff-before-committing
 kk_derived_from:
   - .ai/kenkeep/README.md
+  - .agents/skills/kk-bootstrap/SKILL.md
+  - .agents/skills/kk-curate/SKILL.md
 kk_relates_to:
   - map-ai-knowledge-base-directory
 kk_depends_on: []
 kk_confidence: high
 ---
-All knowledge-base mutations (curate, bootstrap, manual add) write directly to `.ai/kenkeep/nodes/` and surface as normal file changes in `git status`. The human-in-the-loop step is git itself: inspect with `git diff`, accept by committing, reject with `git restore <file>`.
+Knowledge-base writes (curate, bootstrap, `/kk-add` or `npx kenkeep node add`) land directly in `.ai/kenkeep/nodes/` and show up as ordinary changes in `git status`. Inspect them with `git diff` and accept by committing. Reject a new node by deleting it and a rewritten node with `git restore <file>`.
 
-This applies to curator decisions (`add` creates new files, `modify` rewrites in place), contradictions written under `conflicts/`, and any node produced via `/kk-add` or `npx kenkeep node add`.
+Conflict decisions are applied in-session through `conflict resolve`; the decided records under `conflicts/` stay for the human to commit or delete. Rebalance moves sit in the same uncommitted diff and can be rejected with a path-scoped `git restore`.
 
 <!-- kk:citations:start -->
 # Citations
 
 [1] [.ai/kenkeep/README.md](../../../README.md)
+[2] [.agents/skills/kk-bootstrap/SKILL.md](../../../../../.agents/skills/kk-bootstrap/SKILL.md)
+[3] [.agents/skills/kk-curate/SKILL.md](../../../../../.agents/skills/kk-curate/SKILL.md)
 <!-- kk:citations:end -->
-
 <!-- kk:related:start -->
 # Related
 

@@ -8,18 +8,20 @@ tags:
 kk_schema_version: 3
 kk_id: practice-exclude-generated-assistant-tooling-from-eslint
 kk_derived_from:
-  - .ai/kenkeep/_sessions/20260605-1109-549df86a-a0e7-445e-b9f7-06a3caf757f4.md
+  - eslint.config.mjs
 kk_relates_to:
   - map-self-review
 kk_depends_on: []
 kk_confidence: high
 ---
-Keep generated assistant tooling under .codex, .claude, .cursor, .opencode and .ai outside application ESLint scans. Bundled hooks can contain inline rule directives for plugins the application does not install.
+Keep generated assistant tooling under `.agents`, `.ai`, `.claude`, `.codex`, `.cursor` and
+`.opencode` (the `ignores` list in `eslint.config.mjs`) outside application ESLint scans. Bundled
+hooks can contain inline rule directives for plugins the application does not install.
 
 <!-- kk:citations:start -->
 # Citations
 
-[1] [.ai/kenkeep/_sessions/20260605-1109-549df86a-a0e7-445e-b9f7-06a3caf757f4.md](../../../_sessions/20260605-1109-549df86a-a0e7-445e-b9f7-06a3caf757f4.md)
+[1] [eslint.config.mjs](../../../../../eslint.config.mjs)
 <!-- kk:citations:end -->
 <!-- kk:related:start -->
 # Related

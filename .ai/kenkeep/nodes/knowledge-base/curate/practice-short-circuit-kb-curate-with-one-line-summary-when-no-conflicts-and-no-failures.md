@@ -1,10 +1,9 @@
 ---
 type: practice
 title: >-
-  Finish curation after reporting placements and rebalance
+  End curation early only when nothing is pending or open
 description: >-
-  With no conflicts, report placements and structural results before the final
-  summary.
+  With no pending logs, still review open conflicts; stop with Nothing to do. only when none remain.
 tags:
   - kk-curate
   - fast-path
@@ -19,7 +18,9 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-When no done/unprocessed sessions exist, report that there are no pending logs. Otherwise persist surviving actions, rebuild indices and finish the trigger-driven rebalance phase. If there are no conflicts, report written-node placements, structural results and the curation summary, then stop without entering conflict resolution. Surface persistence failures separately.
+When no done, uncurated session logs remain, print `No pending session logs to curate.` and still run `conflict prepare`, because conflicts left open by earlier runs are reviewed on every run. If it reports `count: 0`, print `Nothing to do.` and stop.
+
+A run that writes nothing is a correct outcome: report "no changes; the knowledge base is current". Skip index rebuild and rebalance when nothing was written and no conflict was accepted. Surface persistence failures separately.
 
 <!-- kk:citations:start -->
 # Citations

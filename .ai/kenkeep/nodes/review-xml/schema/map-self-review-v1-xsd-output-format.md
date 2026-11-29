@@ -1,9 +1,9 @@
 ---
 type: map
-title: self-review-v3 XSD output format
+title: Review XML schema versions (v1, v2, v3)
 description: >-
-  Review output uses self-review-v3.xsd and urn:self-review:v3; v1 and v2 stay
-  frozen, while the current version may gain optional attributes additively.
+  The app reads v1, v2 and v3 and writes v3; v1 and v2 are frozen, and v3 may
+  gain only optional, backward-compatible additions.
 tags:
   - xml
   - schema
@@ -12,21 +12,26 @@ kk_schema_version: 3
 kk_id: map-self-review-v1-xsd-output-format
 kk_derived_from:
   - docs/PRD.md
+  - .agents/skills/self-review-apply/assets/self-review-v3.xsd
+  - packages/core/src/review-xml-decoder.ts
 kk_relates_to:
   - map-review-xml-format-and-xsd
 kk_depends_on: []
 kk_confidence: high
 ---
-Review output conforms to `self-review-v3.xsd` in namespace `urn:self-review:v3`. The schema is bundled with the application and supplied to AI consumers so they can understand the document's structure, semantics, and constraints.
+Review output conforms to `self-review-v3.xsd` in namespace `urn:self-review:v3`. v2 added optional `severity` and `confidence` on `<comment>`. v3 added the optional ordered `<reply>` list.
 
-The application reads v1, v2, and v3 documents but always writes v3. The older v1 and v2 schemas remain frozen so consumers holding older documents retain compatible validators. The current version (v3) may gain optional attributes additively — every previously valid v3 document must stay valid against the amended XSD. The remote PR/MR feature used this: the review root gained optional `remote-url`, `remote-base-sha`, `remote-head-sha`, and `remote-forge` attributes, and comments/replies gained an optional `remote-id`, while purely local output stays byte-identical.
+The decoder (`packages/core/src/review-xml-decoder.ts`) is namespace-blind, so v1, v2 and v3 documents read the same way. The serializer always writes v3. `self-review-v1.xsd` and `self-review-v2.xsd` stay frozen next to v3 in `.agents/skills/self-review-apply/assets/` for consumers of older documents.
+
+v3 may gain only optional attributes, and every v3 document that was valid must stay valid. The remote PR/MR feature amended v3 this way: optional `remote-url`, `remote-base-sha`, `remote-head-sha` and `remote-forge` on the root, and `remote-id` on comments and replies. The serializer omits absent values, so local output does not change.
 
 <!-- kk:citations:start -->
 # Citations
 
 [1] [docs/PRD.md](../../../../../docs/PRD.md)
+[2] [.agents/skills/self-review-apply/assets/self-review-v3.xsd](../../../../../.agents/skills/self-review-apply/assets/self-review-v3.xsd)
+[3] [packages/core/src/review-xml-decoder.ts](../../../../../packages/core/src/review-xml-decoder.ts)
 <!-- kk:citations:end -->
-
 <!-- kk:related:start -->
 # Related
 

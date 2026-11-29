@@ -2,8 +2,8 @@
 type: map
 title: '--resume-from for continuing a prior review'
 description: >-
-  Resume overlays recorded comments and viewed state; line remapping is not
-  implemented.
+  Resume overlays recorded comments and viewed state; unanchored comments show
+  in a labeled section. No line remapping.
 tags:
   - resume
   - cli
@@ -16,7 +16,7 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-`--resume-from <file>` loads comments and viewed state from an existing XML document over the current diff. Current loading overlays recorded line anchors directly; it does not perform context-based remapping. Comments whose lines disappeared can remain in review state without appearing in the line view. The PRD requires orphan detection and visible presentation, but that behavior is not fully implemented. See `src/main/main.ts` and `packages/react/src/components/DiffViewer/FileSection.tsx`.
+`--resume-from <file>` (or `--resume-from=<file>`) loads comments and viewed state from an existing v1/v2/v3 XML document over the current diff. Both `self-review` and `self-review-serve` accept it. `loadResumeDocument` / `adoptResumeDocument` in `packages/core/src/startup.ts` put the parsed comments in `session.resumeComments` and the viewed paths in `session.resumeViewedFiles`. Recorded line anchors are applied directly; there is no context-based remapping. Comments whose lines are not in the loaded diff appear in the "Comments outside the current diff" section of their file and keep their anchors on save (see `packages/react/src/components/DiffViewer/FileSection.tsx`).
 
 <!-- kk:citations:start -->
 # Citations

@@ -21,7 +21,7 @@ Every `<comment>` produced by [self-review-critique skill](../configuration/map-
 
 **Why:** The self-review UI distinguishes AI-authored comments from human comments. When `author` is absent, the UI shows "You" with a person icon (human reviewer).
 
-**How to apply:** Include the attribute on every comment, including file-level ones, when emitting critique output.
+**How to apply:** Include the attribute on every comment, including file-level ones, and on every `<reply>` the model appends to an existing thread. A reply without `author` is read as the human's.
 
 <!-- kk:citations:start -->
 # Citations

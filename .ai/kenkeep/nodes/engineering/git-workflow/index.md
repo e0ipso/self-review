@@ -25,8 +25,8 @@ _None yet._
 
 ### #git
 - Open [**Run npm run prepare in a fresh worktree or the pre-commit hook silently skips**](practice-run-npm-run-prepare-in-a-fresh-worktree-or-the-pre-commit-hook-is-silently-skipped.md) — core.hooksPath points at .husky/_, which husky generates and git never tracks, so a new worktree commits with no hook and no warning.
-- Open [**Apply curator conflicts using the selected reply**](../../knowledge-base/curate/practice-apply-curator-conflict-outcomes-via-targeted-git-commands.md) — Accept updates the target and removes the conflict; reject removes only the conflict.
-- Open [**Review knowledge-base changes via git diff before committing**](../../knowledge-base/structure/practice-review-knowledge-base-changes-via-git-diff-before-committing.md) — Curator and bootstrap writes land directly in nodes/; accept with git commit, reject with git restore.
+- Open [**Commitlint rejects agent attribution in the message and the author email**](practice-strip-agent-attribution-from-commit-messages.md) — Any Co-authored-by trailer or AI tool attribution fails commit-msg; so does an author email carrying an assistant keyword.
+- Open [**Scrub git's repository env vars before spawning git in tests**](../testing/practice-scrub-git-repository-env-vars-before-spawning-git-in-tests.md) — Git's hook environment outranks cwd and git -C; packages/core/vitest.setup.ts strips it so suites stay hermetic.
 ### #husky
 - Open [**Commitlint rejects agent attribution in the message and the author email**](practice-strip-agent-attribution-from-commit-messages.md) — Any Co-authored-by trailer or AI tool attribution fails commit-msg; so does an author email carrying an assistant keyword.
 - Open [**Run npm run prepare in a fresh worktree or the pre-commit hook silently skips**](practice-run-npm-run-prepare-in-a-fresh-worktree-or-the-pre-commit-hook-is-silently-skipped.md) — core.hooksPath points at .husky/_, which husky generates and git never tracks, so a new worktree commits with no hook and no warning.
@@ -43,13 +43,12 @@ _None yet._
 - Open [**Keep extra worktrees out of the repo root**](practice-keep-extra-worktrees-out-of-the-repo-root.md) — ESLint and Prettier walk a nested worktree even when git excludes it, and a hardlinked node_modules is shared.
 - Open [**Exclude generated assistant tooling from ESLint**](practice-exclude-generated-assistant-tooling-from-eslint.md) — Ignore bundled assistant tooling directories in ESLint.
 ### #ci
-- Open [**Seven tsc programs behind five typecheck npm scripts**](../build-and-release/map-type-check-programs-and-scripts.md) — typecheck, typecheck:tests, typecheck:unit, typecheck:packages and typecheck:configs cover seven tsconfig programs; the CI lint job gates on all five.
+- Open [**Nine tsc programs behind five typecheck npm scripts**](../build-and-release/map-type-check-programs-and-scripts.md) — typecheck, typecheck:tests, typecheck:unit, typecheck:packages and typecheck:configs cover nine tsconfig programs; the CI lint job gates on all five.
 - Open [**Check each package with its own tsconfig; the root program only follows imports**](../build-and-release/practice-check-each-package-with-its-own-tsconfig.md) — The root program includes only src/**/*, so package files the app never imports are covered by typecheck:packages alone.
 - Open [**Formatting is enforced by lint-staged and CI**](practice-formatting-is-enforced-by-lint-staged-and-ci.md) — Prettier runs on staged files via .husky/pre-commit and CI runs npm run format:check; printWidth is 100.
 ### #commitlint
 - Open [**Commitlint rejects agent attribution in the message and the author email**](practice-strip-agent-attribution-from-commit-messages.md) — Any Co-authored-by trailer or AI tool attribution fails commit-msg; so does an author email carrying an assistant keyword.
 ### #commits
-- Open [**Complete configured checks and commit each phase**](../../planning/execution/practice-pass-linting-and-create-a-descriptive-conventional-commit-at-the-end-of-each-phase.md) — Run checks defined by the phase hook and create a descriptive conventional commit.
 - Open [**Commitlint rejects agent attribution in the message and the author email**](practice-strip-agent-attribution-from-commit-messages.md) — Any Co-authored-by trailer or AI tool attribution fails commit-msg; so does an author email carrying an assistant keyword.
 ### #conventional-commits
 - Open [**Use conventional commit naming for PR titles**](practice-use-conventional-commit-naming-for-pr-titles.md) — PR titles must follow the conventional commit convention.

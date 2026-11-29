@@ -10,7 +10,7 @@ tags:
 kk_schema_version: 3
 kk_id: practice-lead-each-platform-installation-section-with-homebrew
 kk_derived_from:
-  - .ai/kenkeep/_sessions/20260708-1437-9647da26-51b1-4b65-98ac-0909f4a05935.md
+  - README.md
 kk_relates_to:
   - map-self-review
 kk_depends_on: []
@@ -21,7 +21,7 @@ Homebrew is the primary documented installation method for both macOS and Linux.
 <!-- kk:citations:start -->
 # Citations
 
-[1] [.ai/kenkeep/_sessions/20260708-1437-9647da26-51b1-4b65-98ac-0909f4a05935.md](../../../_sessions/20260708-1437-9647da26-51b1-4b65-98ac-0909f4a05935.md)
+[1] [README.md](../../../../../README.md)
 <!-- kk:citations:end -->
 <!-- kk:related:start -->
 # Related

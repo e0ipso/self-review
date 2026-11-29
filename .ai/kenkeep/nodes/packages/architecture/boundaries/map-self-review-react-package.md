@@ -15,7 +15,6 @@ kk_derived_from:
 kk_relates_to:
   - map-emoji-shortcode-support-in-comments
   - map-vimium-style-keyboard-navigation
-  - map-vimium-style-keyboard-shortcuts
   - practice-clamp-multi-line-drag-selection-to-a-single-hunk-and-a-single-side
   - practice-prefill-the-suggestion-proposed-code-editor-with-the-original-code
   - practice-use-shadcn-ui-components-instead-of-raw-html-for-ui
@@ -30,9 +29,9 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-`@self-review/react` is the reusable UI layer consumed by the Electron renderer and the webapp e2e test harness. It provides `ReviewPanel` as the main entry point and exports individual components for custom composition.
+`@self-review/react` is the reusable UI layer consumed by the Electron renderer, the serve browser client (`packages/serve/src/client/`) and the webapp e2e harness (`tests/webapp/main.tsx`). It provides `ReviewPanel` as the main entry point and exports individual components, providers and hooks for custom composition.
 
-Source lives under `packages/react/src/`, with subdirectories for `components/` (Layout, FileTree, Toolbar, DiffViewer, Comments), `context/`, `hooks/`, and `utils/`.
+Source lives under `packages/react/src/`, with subdirectories for `components/` (Layout, FileTree, Toolbar, DiffViewer, Comments, `ui/` shadcn primitives), `context/`, `hooks/`, `services/`, `localization/`, `lib/`, `utils/` and `vendor/` (scoped Prism and MDEditor CSS).
 
 <!-- kk:citations:start -->
 # Citations
@@ -44,7 +43,6 @@ Source lives under `packages/react/src/`, with subdirectories for `components/` 
 
 - Related: [map-emoji-shortcode-support-in-comments](../../../app/ui/interactions/map-emoji-shortcode-support-in-comments.md)
 - Related: [map-vimium-style-keyboard-navigation](../../../app/ui/interactions/map-vimium-style-keyboard-navigation.md)
-- Related: [map-vimium-style-keyboard-shortcuts](../../../app/ui/interactions/map-vimium-style-keyboard-shortcuts.md)
 - Related: [practice-clamp-multi-line-drag-selection-to-a-single-hunk-and-a-single-side](../../../app/ui/interactions/practice-clamp-multi-line-drag-selection-to-a-single-hunk-and-a-single-side.md)
 - Related: [practice-prefill-the-suggestion-proposed-code-editor-with-the-original-code](../../../app/ui/interactions/practice-prefill-the-suggestion-proposed-code-editor-with-the-original-code.md)
 - Related: [practice-use-shadcn-ui-components-instead-of-raw-html-for-ui](../../../app/ui/interactions/practice-use-shadcn-ui-components-instead-of-raw-html-for-ui.md)

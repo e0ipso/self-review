@@ -26,7 +26,7 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-Hooks capture redacted transcripts to `_sessions/`. `kk-curate` extracts proposals in-host, then drafts add/modify/drop/contradict actions, deduplicates once and persists survivors. Contradictions require user decisions. After rebuilding navigation and any triggered rebalance, the user reviews the uncommitted node changes. Future sessions descend through the generated topical indices.
+Hooks capture redacted transcripts to `_sessions/`. `kk-curate` extracts proposals in-host, stages changed harness memory files, drafts add/modify/drop/contradict actions, deduplicates once and persists survivors. Open conflicts from this run and earlier runs require user decisions. After rebuilding navigation and any triggered rebalance, the user reviews the uncommitted changes. Future sessions descend through the generated topical indices.
 
 <!-- kk:citations:start -->
 # Citations

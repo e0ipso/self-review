@@ -1,8 +1,9 @@
 ---
 type: map
-title: Knowledge base configuration
+title: >-
+  Knowledge base configuration
 description: >-
-  Read project kenkeep configuration, with the user config fallback.
+  config.yaml holds project settings, including harness-discriminated model choices.
 tags:
   - knowledge-base
   - config
@@ -16,7 +17,7 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-Read `.ai/kenkeep/config.yaml`, falling back to `~/.config/kenkeep/config.yaml`, for preferences relevant to the operation. The project config documents harness-discriminated `proposalModel` and `curatorModel` settings and the plain-shell `cliDefaultHarness` selection. Do not assume an undocumented `bootstrapModel.name` setting controls batch agents.
+`.ai/kenkeep/config.yaml` holds project settings: `schema_version`, `curationThreshold`, `logsRetentionDays`, `lintEveryNSessions`, `notifications`, the harness-discriminated `proposalModel`, `curatorModel` and `bootstrapModel` choices, and `cliDefaultHarness` for plain-shell launches. The launchers apply `curatorModel` to `curate` and `node add`, and `bootstrapModel` to `bootstrap`, only when the choice names the active harness. The CLI reads only the project file; the bootstrap skill also tells the agent to read `~/.config/kenkeep/config.yaml` as a fallback.
 
 <!-- kk:citations:start -->
 # Citations

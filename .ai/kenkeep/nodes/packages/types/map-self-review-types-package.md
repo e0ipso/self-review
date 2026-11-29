@@ -23,7 +23,7 @@ kk_confidence: high
 ---
 `@self-review/types` is a workspace package providing the single source of truth for data structures shared across packages and the Electron app.
 
-Consumers: `@self-review/core` and `@self-review/react` depend on it directly, and the Electron app's `src/shared/types.ts` re-exports from it.
+Consumers: `@self-review/config`, `@self-review/core` and `@self-review/react` depend on it directly, and the Electron app's `src/shared/types.ts` re-exports from it by relative path (`packages/types/src/index`).
 
 Location: `packages/types/`, with all type definitions in `src/index.ts`.
 

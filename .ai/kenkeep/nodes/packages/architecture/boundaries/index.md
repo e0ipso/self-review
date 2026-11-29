@@ -17,14 +17,14 @@ _None._
 
 ## Components (what exists)
 - Open [**@self-review/react package**](map-self-review-react-package.md) to learn about: Embeddable React UI layer: diff viewer, file tree, commenting, syntax highlighting. #packages #react #ui
-- Open [**npm workspaces packages**](map-npm-workspaces-packages.md) to learn about: Reusable packages: @self-review/core (logic), @self-review/react (UI), @self-review/types (shared types). #strikethroo #packages #workspace
+- Open [**npm workspaces packages**](map-npm-workspaces-packages.md) to learn about: Workspace packages: types, config, core, react and serve, and how the Electron app and serve consume them. #strikethroo #packages #workspace
 
 ## By topic
 
 ### #packages
 - Open [**@self-review/types package**](../../types/map-self-review-types-package.md) — Shared TypeScript type definitions for the self-review workspace, with zero runtime dependencies.
 - Open [**Keep @self-review/types free of runtime dependencies**](../../types/practice-keep-self-review-types-free-of-runtime-dependencies.md) — The types package must never add runtime dependencies in package.json; it exists solely for type exports.
-- Open [**npm workspaces packages**](map-npm-workspaces-packages.md) — Reusable packages: @self-review/core (logic), @self-review/react (UI), @self-review/types (shared types).
+- Open [**npm workspaces packages**](map-npm-workspaces-packages.md) — Workspace packages: types, config, core, react and serve, and how the Electron app and serve consume them.
 ### #react
 - Open [**Restore collapsed panels inside flushSync**](../../../app/ui/interactions/practice-restore-collapsed-panels-inside-flushsync.md) — react-resizable-panels' expand() only writes to its store; flush the render before measuring rects.
 - Open [**Drive resizable panels through the imperative handle in jsdom**](../../../engineering/testing/practice-drive-resizable-panels-through-the-imperative-handle-in-jsdom.md) — react-resizable-panels needs a ResizeObserver stub under jsdom and never fires onResize there.
@@ -37,7 +37,7 @@ _None._
 - Open [**Do not use Node.js APIs in @self-review/react**](practice-do-not-use-node-js-apis-in-self-review-react.md) — The react package is browser-only; no fs, child_process, or path imports.
 ### #duplication
 - Open [**Extract shared logic before duplicating across call sites**](../../../engineering/code-quality/practice-extract-shared-logic-before-duplicating-across-call-sites.md) — Refactor existing code into reusable utilities before building overlapping features; never copy-paste and modify.
-- Open [**Use src/shared/types.ts as the single source of truth for shared types**](../../../app/architecture/practice-use-src-shared-types-ts-as-the-single-source-of-truth-for-shared-types.md) — All main and renderer code imports shared types from src/shared/types.ts; never duplicate definitions.
+- Open [**Use src/shared/types.ts as the single source of truth for shared types**](../../../app/architecture/practice-use-src-shared-types-ts-as-the-single-source-of-truth-for-shared-types.md) — Desktop main, preload, and renderer import shared types through src/shared/types.ts, which re-exports packages/types; never duplicate definitions.
 - Open [**Keep file-type-utils.ts duplicates in sync across core and react**](practice-keep-file-type-utils-ts-duplicates-in-sync-across-core-and-react.md) — The file-type detection utilities are intentionally duplicated in core and react; update both copies together.
 ### #exports
 - Open [**Put the types condition first in every package exports block**](practice-put-the-types-condition-first-in-every-package-exports-block.md) — Export conditions resolve in declaration order, and a misordered block still type-checks at exit 0, so nothing here catches it.
@@ -45,8 +45,8 @@ _None._
 - Open [**Keep file-type-utils.ts duplicates in sync across core and react**](practice-keep-file-type-utils-ts-duplicates-in-sync-across-core-and-react.md) — The file-type detection utilities are intentionally duplicated in core and react; update both copies together.
 ### #imports
 - Open [**Do not import from @self-review/core in the react package**](practice-do-not-import-from-self-review-core-in-the-react-package.md) — Importing core risks pulling Node-only code into the browser bundle.
+- Open [**Do not import sibling packages from @self-review/types**](../../types/practice-do-not-import-sibling-packages-from-self-review-types.md) — The types package is a leaf dependency and must never import from a sibling workspace package.
 - Open [**Import only the compiled dist/styles.css from host apps**](../../styling/practice-import-only-the-compiled-dist-styles-css-from-host-apps.md) — src/styles.css and src/build-styles.css are build inputs only; never import them.
-- Open [**Do not import sibling packages from @self-review/types**](../../types/practice-do-not-import-sibling-packages-from-self-review-types.md) — The types package is a leaf dependency and must never import from @self-review/core or @self-review/react.
 ### #packaging
 - Open [**Re-exec with headless Ozone for windowless subcommands**](../../../app/cli/practice-re-exec-with-headless-ozone-for-windowless-subcommands.md) — Packaged fuses disable RunAsNode, so ELECTRON_RUN_AS_NODE cannot make a subcommand headless; cli-dispatch re-execs.
 - Open [**Upload release ZIPs using the MakerZIP filenames**](../../../engineering/build-and-release/practice-upload-release-zips-using-the-makerzip-filenames.md) — Upload MakerZIP archives directly by glob without renaming them.
@@ -56,10 +56,10 @@ _None._
 - Open [**POST_PHASE hook**](../../../planning/execution/map-post-phase-hook.md) — Create a phase commit and update blueprint progress before advancing.
 - Open [**POST_PLAN hook**](../../../planning/authoring/map-post-plan-hook.md) — Require self-validation steps and decide whether docs or AGENTS.md need updates.
 ### #sync
-- Open [**Keep the v3 XSD schema in sync across its two locations**](../../../review-xml/schema/practice-keep-the-xsd-schema-in-sync-across-its-two-locations.md) — Keep the canonical v3 XSD and the serializer's embedded XSD byte-identical, and preserve the OpenCode skill symlinks.
 - Open [**Keep file-type-utils.ts duplicates in sync across core and react**](practice-keep-file-type-utils-ts-duplicates-in-sync-across-core-and-react.md) — The file-type detection utilities are intentionally duplicated in core and react; update both copies together.
+- Open [**Keep the review and guide XSDs in sync with their embedded copies**](../../../review-xml/schema/practice-keep-the-xsd-schema-in-sync-across-its-two-locations.md) — Each on-disk skill XSD must equal its embedded core string (plus a final newline); the OpenCode skill directories stay symlinks.
 ### #typescript
-- Open [**Seven tsc programs behind five typecheck npm scripts**](../../../engineering/build-and-release/map-type-check-programs-and-scripts.md) — typecheck, typecheck:tests, typecheck:unit, typecheck:packages and typecheck:configs cover seven tsconfig programs; the CI lint job gates on all five.
+- Open [**Nine tsc programs behind five typecheck npm scripts**](../../../engineering/build-and-release/map-type-check-programs-and-scripts.md) — typecheck, typecheck:tests, typecheck:unit, typecheck:packages and typecheck:configs cover nine tsconfig programs; the CI lint job gates on all five.
 - Open [**Check each package with its own tsconfig; the root program only follows imports**](../../../engineering/build-and-release/practice-check-each-package-with-its-own-tsconfig.md) — The root program includes only src/**/*, so package files the app never imports are covered by typecheck:packages alone.
 - Open [**Fix webpack type-checking in the root tsconfig.json, not in a webpack config**](../../../engineering/build-and-release/practice-fix-webpack-type-checking-in-the-root-tsconfig-json-not-in-a-webpack-config.md) — fork-ts-checker defaults configFile to <context>/tsconfig.json and all three webpack configs set context to the project root.
 ### #ui
@@ -70,4 +70,4 @@ _None._
 - Open [**Keep file-type-utils.ts duplicates in sync across core and react**](practice-keep-file-type-utils-ts-duplicates-in-sync-across-core-and-react.md) — The file-type detection utilities are intentionally duplicated in core and react; update both copies together.
 ### #workspace
 - Open [**@self-review/types package**](../../types/map-self-review-types-package.md) — Shared TypeScript type definitions for the self-review workspace, with zero runtime dependencies.
-- Open [**npm workspaces packages**](map-npm-workspaces-packages.md) — Reusable packages: @self-review/core (logic), @self-review/react (UI), @self-review/types (shared types).
+- Open [**npm workspaces packages**](map-npm-workspaces-packages.md) — Workspace packages: types, config, core, react and serve, and how the Electron app and serve consume them.

@@ -10,6 +10,7 @@ kk_schema_version: 3
 kk_id: practice-do-not-import-from-self-review-core-in-the-react-package
 kk_derived_from:
   - packages/react/AGENTS.md
+  - packages/react/src/architecture.test.ts
 kk_relates_to:
   - map-self-review-react-package
   - map-npm-workspaces-packages
@@ -20,10 +21,13 @@ Never import from `@self-review/core` inside `@self-review/react`, even a single
 
 For shared type definitions, use `@self-review/types` instead.
 
+`packages/react/src/architecture.test.ts` enforces this: it fails on any runtime (non-type-only) import of `@self-review/core` or a `@self-review/core/*` subpath, and on relative imports that leave `packages/react/src` other than into `packages/config/src`.
+
 <!-- kk:citations:start -->
 # Citations
 
 [1] [packages/react/AGENTS.md](../../../../../../packages/react/AGENTS.md)
+[2] [packages/react/src/architecture.test.ts](../../../../../../packages/react/src/architecture.test.ts)
 <!-- kk:citations:end -->
 <!-- kk:related:start -->
 # Related

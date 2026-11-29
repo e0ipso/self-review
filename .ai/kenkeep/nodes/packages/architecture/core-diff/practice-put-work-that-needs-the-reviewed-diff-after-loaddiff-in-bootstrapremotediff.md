@@ -12,7 +12,9 @@ tags:
 kk_schema_version: 3
 kk_id: >-
   practice-put-work-that-needs-the-reviewed-diff-after-loaddiff-in-bootstrapremotediff
-kk_derived_from: []
+kk_derived_from:
+  - packages/core/src/remote-mode.ts
+  - packages/core/src/fetch-comments.ts
 kk_relates_to:
   - practice-encode-diff-header-paths-with-quotegitpath
   - map-suggestion-apply-write-boundary

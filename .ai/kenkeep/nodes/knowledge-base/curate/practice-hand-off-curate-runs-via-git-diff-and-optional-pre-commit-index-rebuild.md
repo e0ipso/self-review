@@ -1,8 +1,9 @@
 ---
 type: practice
-title: Report curation results after rebuilding navigation
+title: >-
+  Report curation results after rebuilding navigation
 description: >-
-  Report counts, placements, structural actions and failures for review.
+  Report counts, placements, failures, open conflicts and structural moves for review.
 tags:
   - kk-curate
   - handoff
@@ -18,7 +19,7 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: medium
 ---
-After persistence, rebuild indices and run the rebalance trigger. Report counts, each written leaf placement, any failures or pending conflicts, and structural actions. Review changes under `.ai/kenkeep/`. The current repository lint-staged configuration does not rebuild kenkeep indices, so do not rely on committing to refresh them.
+After resolving open conflicts, run `index rebuild` and then `rebalance trigger`; skip both when nothing was written or accepted. Report the dedup counts, nodes written and dropped, each written leaf's placement, persistence failures, skipped batches, open conflicts and structural moves. The user reviews the changes under `.ai/kenkeep/` and accepts with `git commit`. The repository `.lintstagedrc` only runs Prettier, so committing does not rebuild kenkeep indices.
 
 <!-- kk:citations:start -->
 # Citations

@@ -19,10 +19,11 @@ kk_depends_on: []
 kk_confidence: high
 ---
 `packagerConfig` in `forge.config.ts` is passed straight to `@electron/packager`, whose only
-unpacking knob is the object form of `asar`: `asar?: boolean | AsarOptions` with `unpack` and
-`unpackDir` inside it (`node_modules/@electron/packager/dist/types.d.ts`). `asarUnpack` is
-electron-builder's spelling and appears nowhere in the packager. Forge accepts a stray `asarUnpack`
-and drops it. Nothing warns, and nothing lands outside the archive.
+unpacking knob is the object form of `asar`: `asar?: boolean | AsarOptions` in
+`node_modules/@electron/packager/dist/types.d.ts`, where `AsarOptions` is `@electron/asar`'s
+`CreateOptions` with `unpack` and `unpackDir` (`node_modules/@electron/asar/lib/asar.d.ts`).
+`asarUnpack` is electron-builder's spelling and appears nowhere in the packager. Forge accepts a
+stray `asarUnpack` and drops it. Nothing warns, and nothing lands outside the archive.
 
 This repo carried `asarUnpack: ['**/xmllint.wasm']` for its whole life without effect. A packaged
 tree has no `app.asar.unpacked` directory and ships the file at

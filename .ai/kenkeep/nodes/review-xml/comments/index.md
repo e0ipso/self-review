@@ -10,45 +10,40 @@
 _None._
 
 ## Conventions (how we build)
-- Open [**Preserve review body whitespace during XML parsing**](practice-preserve-review-body-whitespace-during-xml-parsing.md) to learn about: Disable XML value trimming so comment and reply Markdown bodies round-trip byte-identically. #self-review #xml #parsing #markdown
-- Open [**Require a category on every comment**](practice-require-a-category-on-every-comment.md) to learn about: Every comment must have exactly one category, selected via radio-button semantics with the first configured category as default. #xml #categories
-- Open [**Use the new path for renamed files in review XML**](practice-use-the-new-path-for-renamed-files-in-review-xml.md) to learn about: For change-type="renamed" entries, the path attribute carries the new path, not the original path. #self-review #xml #renames
-- Open [**XML-escape all text content in review.xml**](practice-xml-escape-all-text-content-in-review-xml.md) to learn about: Escape &, <, >, ", and ' in body, code, and category text when constructing the XML by hand. #self-review #xml #escaping
+- Open [**Preserve review body whitespace during XML parsing**](practice-preserve-review-body-whitespace-during-xml-parsing.md) to learn about: The review XML decoder disables value trimming so comment and reply Markdown bodies round-trip byte-identically. #self-review #xml #parsing #markdown
+- Open [**Require a category on every comment**](practice-require-a-category-on-every-comment.md) to learn about: Every comment has exactly one category; the selector cannot deselect, and the first usable configured category is the default. #xml #categories
+- Open [**Use the new path for renamed and copied files in review XML**](practice-use-the-new-path-for-renamed-files-in-review-xml.md) to learn about: For change-type="renamed" or "copied", the path attribute carries the new path, not the original path. #self-review #xml #renames
+- Open [**XML-escape all text content in review.xml**](practice-xml-escape-all-text-content-in-review-xml.md) to learn about: Escape &, <, >, ", and ' in text written into review.xml; the app serializer also escapes CR, and LF and TAB in attributes. #self-review #xml #escaping
 
 ## Components (what exists)
-- Open [**Comment author attribution**](map-comment-author-attribution.md) to learn about: Critique-generated comments include an author attribute (model name); absent author shows 'You' with a person icon. #strikethroo #comments #author
+- Open [**Comment author attribution**](map-comment-author-attribution.md) to learn about: An author attribute (the model name) marks a comment or reply as AI-written; without it the UI shows 'You' with a person icon. #self-review #comments #author
 
 ## By topic
 
-### #xml
-- Open [**review.xml format and XSD**](../schema/map-review-xml-format-and-xsd.md) — v3 XML review documents contain files, comments, suggestions, attachments, and ordered flat reply threads.
-- Open [**self-review XML v3 schema**](../schema/map-self-review-xml-v1-schema.md) — The canonical v3 XSD defines files, comments, suggestions, attachments, and ordered reply threads.
-- Open [**Pair line-number attributes correctly in review comments**](../line-anchors/practice-pair-line-number-attributes-correctly-in-review-comments.md) — Use exactly one complete new-line or old-line pair on line comments; omit both pairs for file-level comments.
 ### #self-review
 - Open [**Set viewed="true" on every file in critique output**](../../skills/critique/output/practice-set-viewed-true-on-every-file-in-critique-output.md) — When generating review.xml from /self-review-critique, mark all files with viewed="true" since the assistant "viewed" them all.
-- Open [**Attach a suggestion block whenever a concrete fix is possible**](../../skills/critique/suggestions/practice-attach-a-suggestion-block-whenever-a-concrete-fix-is-possible.md) — For every critique comment where a fix can be proposed, include a \`<suggestion>\` so the human can accept or reject it individually.
-- Open [**Use <suggestion> blocks whenever a concrete fix can be proposed**](../../skills/critique/suggestions/practice-use-suggestion-blocks-whenever-a-concrete-fix-can-be-proposed.md) — For each comment with an actionable fix, include a <suggestion> so the human reviewer can accept or reject the change individually.
+- Open [**Validate generated review.xml against the XSD before finishing**](../../skills/critique/output/practice-validate-generated-review-xml-against-the-xsd-before-finishing.md) — Run xmllint against .agents/skills/self-review-apply/assets/self-review-v3.xsd after writing the file; fix and re-validate on failure.
+- Open [**Validate XML output against the XSD before writing**](../schema/practice-validate-xml-output-against-the-xsd-before-writing.md) — A schema violation throws and nothing is written; a validator that fails to load only warns, and the XML is written without validation.
+### #xml
+- Open [**review.xml format and XSD**](../schema/map-review-xml-format-and-xsd.md) — v3 review documents: source metadata on the root, direct file children, comments with suggestions, attachments, and ordered flat replies.
+- Open [**Validate generated review.xml against the XSD before finishing**](../../skills/critique/output/practice-validate-generated-review-xml-against-the-xsd-before-finishing.md) — Run xmllint against .agents/skills/self-review-apply/assets/self-review-v3.xsd after writing the file; fix and re-validate on failure.
+- Open [**Validate XML output against the XSD before writing**](../schema/practice-validate-xml-output-against-the-xsd-before-writing.md) — A schema violation throws and nothing is written; a validator that fails to load only warns, and the XML is written without validation.
 ### #author
-- Open [**Comment author attribution**](map-comment-author-attribution.md) — Critique-generated comments include an author attribute (model name); absent author shows 'You' with a person icon.
-- Open [**Set the comment \`author\` attribute to the model name**](../../skills/critique/output/practice-set-the-comment-author-attribute-to-the-model-name.md) — Every comment generated by the critique skill must include an \`author\` attribute identifying the model (e.g., "Claude Sonnet 4.6").
+- Open [**Comment author attribution**](map-comment-author-attribution.md) — An author attribute (the model name) marks a comment or reply as AI-written; without it the UI shows 'You' with a person icon.
 ### #categories
 - Open [**Default critique categories**](../../skills/critique/configuration/map-default-critique-categories.md) — Six built-in comment categories used when .self-review.yaml is absent: question, bug, security, style, task, nit.
 - Open [**Read categories from .self-review.yaml before generating critique**](../../skills/critique/configuration/practice-read-categories-from-self-review-yaml-before-generating-critique.md) — If .self-review.yaml exists, use only its declared categories; otherwise fall back to the six built-in defaults.
-- Open [**Use categories from .self-review.yaml when present**](../../skills/critique/configuration/practice-use-categories-from-self-review-yaml-when-present.md) — If \`.self-review.yaml\` exists with a \`categories\` array, use only those category names. Otherwise, fall back to the documented defaults.
+- Open [**Require a category on every comment**](practice-require-a-category-on-every-comment.md) — Every comment has exactly one category; the selector cannot deselect, and the first usable configured category is the default.
 ### #comments
-- Open [**Pair line-number attributes correctly in review comments**](../line-anchors/practice-pair-line-number-attributes-correctly-in-review-comments.md) — Use exactly one complete new-line or old-line pair on line comments; omit both pairs for file-level comments.
-- Open [**Pair line-number attributes correctly on review comments**](../line-anchors/practice-pair-line-number-attributes-correctly-on-review-comments.md) — A comment has exactly one pair: new-line-start/end for added/context lines OR old-line-start/end for deleted lines. Never both.
-- Open [**Use old vs new line numbers based on the commented line type**](../line-anchors/practice-use-old-vs-new-line-numbers-based-on-the-commented-line-type.md) — Added/context lines use newLineStart/End; deleted lines use oldLineStart/End; exactly one pair, never both.
+- Open [**Comment author attribution**](map-comment-author-attribution.md) — An author attribute (the model name) marks a comment or reply as AI-written; without it the UI shows 'You' with a person icon.
+- Open [**Treat every review comment as actionable, including questions**](../../skills/apply/practice-treat-every-review-comment-as-actionable-including-questions.md) — Question-category comments often imply a code change is needed; answer purely informational ones in the summary.
+- Open [**Pair line-number attributes correctly in review comments**](../line-anchors/practice-pair-line-number-attributes-correctly-in-review-comments.md) — Line comments carry exactly one complete new-line or old-line pair; file-level comments carry neither. The app enforces this, not the XSD.
 ### #escaping
-- Open [**XML-escape all text content in review.xml**](practice-xml-escape-all-text-content-in-review-xml.md) — Escape &, <, >, ", and ' in body, code, and category text when constructing the XML by hand.
+- Open [**XML-escape all text content in review.xml**](practice-xml-escape-all-text-content-in-review-xml.md) — Escape &, <, >, ", and ' in text written into review.xml; the app serializer also escapes CR, and LF and TAB in attributes.
 ### #markdown
-- Open [**Preserve review body whitespace during XML parsing**](practice-preserve-review-body-whitespace-during-xml-parsing.md) — Disable XML value trimming so comment and reply Markdown bodies round-trip byte-identically.
+- Open [**Preserve review body whitespace during XML parsing**](practice-preserve-review-body-whitespace-during-xml-parsing.md) — The review XML decoder disables value trimming so comment and reply Markdown bodies round-trip byte-identically.
 - Open [**Rendered text view for added Markdown and HTML files**](../../app/ui/previews/map-rendered-text-view-for-added-markdown-and-html-files.md) — Newly added .md/.markdown and .html/.htm files get a Raw/Rendered toggle with source-line-mapped gutter for line comments.
 ### #parsing
-- Open [**Preserve review body whitespace during XML parsing**](practice-preserve-review-body-whitespace-during-xml-parsing.md) — Disable XML value trimming so comment and reply Markdown bodies round-trip byte-identically.
+- Open [**Preserve review body whitespace during XML parsing**](practice-preserve-review-body-whitespace-during-xml-parsing.md) — The review XML decoder disables value trimming so comment and reply Markdown bodies round-trip byte-identically.
 ### #renames
-- Open [**Use the new path for renamed files in review XML**](practice-use-the-new-path-for-renamed-files-in-review-xml.md) — For change-type="renamed" entries, the path attribute carries the new path, not the original path.
-### #strikethroo
-- Open [**PRE_PLAN hook**](../../planning/authoring/map-pre-plan-hook.md) — Pre-planning hook that establishes scope control, simplicity principles, and PRD-only output before plan creation.
-- Open [**POST_PHASE hook**](../../planning/execution/map-post-phase-hook.md) — Create a phase commit and update blueprint progress before advancing.
-- Open [**POST_PLAN hook**](../../planning/authoring/map-post-plan-hook.md) — Require self-validation steps and decide whether docs or AGENTS.md need updates.
+- Open [**Use the new path for renamed and copied files in review XML**](practice-use-the-new-path-for-renamed-files-in-review-xml.md) — For change-type="renamed" or "copied", the path attribute carries the new path, not the original path.

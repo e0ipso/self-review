@@ -21,15 +21,18 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-The root `tsconfig.json` sets `include: ["src/**/*"]`. It still reaches most package source, but only
-transitively, through what `src/` imports: 114 of the 128 non-test files under `packages/*/src` land
-in the root program and 14 do not. `packages/core/src/browser.ts` is one of the 14. Put a type error
-there and `npm run typecheck` stays at exit 0 while `npm run typecheck:packages` exits 2.
+The root `tsconfig.json` sets `include: ["src/**/*"]`. It still reaches most package source, but
+only transitively, through what `src/` imports. Files the app never imports stay out: almost all of
+`packages/serve/src`, and in core and react files such as `packages/core/src/validation.ts` and
+`packages/react/src/components/ui/select.tsx` (`tsc -p tsconfig.json --listFilesOnly`). A type error
+in one of them leaves `npm run typecheck` green; only `npm run typecheck:packages` catches it.
 
 So the narrow root include is only safe while every package carries its own program in
-`typecheck:packages`. A fourth package means a fourth `tsc -p` in that script. Each package
-`include` also reaches its own tooling configs, `tsup.config.ts` plus `vitest.config.ts` and
-`vitest.setup.ts` where they exist, so those files are type-checked too.
+`typecheck:packages`, which today runs five programs. A new package means another `tsc -p` in that
+script. The types, config, core and react `include` lists also reach their own tooling configs,
+`tsup.config.ts` plus `vitest.config.ts` and `vitest.setup.ts` where they exist. The serve `include`
+does not, so `packages/serve/tsup.config.ts`, `vitest.config.ts` and `vite.client.config.ts` are in
+no program.
 
 **Why:** Whether a file is type-checked should not depend on whether the Electron app happens to
 import it. The per-package program makes coverage a property of the package.

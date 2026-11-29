@@ -1,8 +1,9 @@
 ---
 type: practice
-title: Use documented configuration when drafting bootstrap nodes
+title: >-
+  Read kenkeep configuration before drafting bootstrap nodes
 description: >-
-  Apply current project preferences and the shared delegation contract.
+  Apply project preferences; bootstrapModel only selects the model of the launched harness.
 tags:
   - knowledge-base
   - config
@@ -13,22 +14,25 @@ kk_id: >-
 kk_derived_from:
   - .agents/skills/kk-bootstrap/SKILL.md
   - .ai/kenkeep/.config/prompts/sub-agent-delegation.md
+  - .ai/kenkeep/config.yaml
 kk_relates_to:
   - map-kb-bootstrap-skill
+  - map-knowledge-base-config-locations
 kk_depends_on: []
 kk_confidence: high
 ---
-Read `.ai/kenkeep/config.yaml` or the user fallback for relevant preferences. Follow `.ai/kenkeep/.config/prompts/sub-agent-delegation.md` for the available-tool probe and batch limits. The current bootstrap skill does not define a `bootstrapModel.name` override; do not invent that setting.
+Read `.ai/kenkeep/config.yaml` (the skill names `~/.config/kenkeep/config.yaml` as the fallback) and apply the relevant preferences. `bootstrapModel` is a harness-discriminated model choice that `npx kenkeep bootstrap` passes to the harness it launches. It does not configure the skill's sub-agents. Follow `.ai/kenkeep/.config/prompts/sub-agent-delegation.md` for the sub-agent probe, the cap of five sub-agents per turn and the inline fallback.
 
 <!-- kk:citations:start -->
 # Citations
 
 [1] [.agents/skills/kk-bootstrap/SKILL.md](../../../../../../.agents/skills/kk-bootstrap/SKILL.md)
 [2] [.ai/kenkeep/.config/prompts/sub-agent-delegation.md](../../../../.config/prompts/sub-agent-delegation.md)
+[3] [.ai/kenkeep/config.yaml](../../../../config.yaml)
 <!-- kk:citations:end -->
-
 <!-- kk:related:start -->
 # Related
 
 - Related: [map-kb-bootstrap-skill](map-kb-bootstrap-skill.md)
+- Related: [map-knowledge-base-config-locations](../../structure/map-knowledge-base-config-locations.md)
 <!-- kk:related:end -->
