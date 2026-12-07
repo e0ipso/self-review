@@ -1,0 +1,4 @@
+interface:
+  display_name: "Critique Diff"
+  short_description: "Critique a git diff into self-review XML"
+  default_prompt: "Use $self-review-critique to critique the changes on this branch against main."

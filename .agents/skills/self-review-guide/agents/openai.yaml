@@ -1,0 +1,4 @@
+interface:
+  display_name: "Review Walkthrough Guide"
+  short_description: "Order a diff into a guided review walkthrough"
+  default_prompt: "Use $self-review-guide to write a walkthrough guide for the changes on this branch."

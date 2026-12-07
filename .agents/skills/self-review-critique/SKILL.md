@@ -1,8 +1,7 @@
 ---
 name: self-review-critique
 description: Critique a git diff and generate review.xml with comments and suggestions for human validation in self-review
-metadata:
-  argument-hint: "[git-diff-args...]"
+argument-hint: "[git-diff-args...]"
 ---
 
 # Critique a Git Diff

@@ -1,8 +1,7 @@
 ---
 name: self-review-guide
 description: Analyze a git diff and generate a walkthrough guide sidecar (review.guide.xml) that orders the files into named reading groups with rationales, one-liners, and an overview for self-review's guided mode
-metadata:
-  argument-hint: "[git-diff-args... | pr-or-mr-url]"
+argument-hint: "[git-diff-args... | pr-or-mr-url]"
 ---
 
 # Generate a Review Walkthrough Guide

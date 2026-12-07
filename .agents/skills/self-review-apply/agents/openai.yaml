@@ -1,0 +1,6 @@
+interface:
+  display_name: "Apply Review Feedback"
+  short_description: "Turn self-review XML feedback into tasks"
+  default_prompt: "Use $self-review-apply to apply the feedback in review.xml."
+policy:
+  allow_implicit_invocation: false
