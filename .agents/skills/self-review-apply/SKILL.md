@@ -1,9 +1,8 @@
 ---
 name: self-review-apply
 description: Parse self-review XML feedback and execute the review comments as organized tasks
-metadata:
-  disable-model-invocation: "true"
-  argument-hint: "[review.xml path] [--min-severity=<level>] [--min-confidence=<level>]"
+disable-model-invocation: true
+argument-hint: "[review.xml path] [--min-severity=<level>] [--min-confidence=<level>]"
 ---
 
 # Apply Self-Review Feedback
