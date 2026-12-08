@@ -13,10 +13,6 @@ and its own review, either one `self-review-serve` server per step or the deskto
 a time, so a human reviews a large change one layer at a time. The run ends with a table of the
 steps, their descriptions, diff stats and review state.
 
-The stack is review scaffolding, never a rewrite. The working tree, the index and every existing
-branch stay exactly as they were (the run's own files go in a git-ignored directory, step 5), and
-the stack's whole diff is exactly the diff the arguments name.
-
 `scripts/stack.cjs` (relative to this skill's directory, `<skill-dir>` below) does the mechanical
 work. Run it with `node` from inside the repository. When filling in a command below, quote each
 substituted path or ref as a literal shell argument. Preserve the quoting on the step diff
