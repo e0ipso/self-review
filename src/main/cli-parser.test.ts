@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { INVALID_CLI_VALUE_CASES } from '../../packages/core/src/test-support/cli-cases';
 import { extractDesktopArgs, parseAppArgs, parseEarlyExit } from './cli-parser';
 const url = 'https://github.com/o/r/pull/42';
 it('parses supplied argv through Finder, Chromium and development launch forms', () => {
@@ -16,6 +17,7 @@ it('parses supplied argv through Finder, Chromium and development launch forms',
   expect(parseAppArgs(args)).toEqual({
     args: {
       resumeFrom: 'x.xml',
+      outputPath: null,
       gitDiffArgs: [],
       subcommand: null,
       remoteUrl: url,
@@ -35,6 +37,7 @@ it('preserves ignored extra fetch operands and unknown flags', () => {
     parseAppArgs(['fetch-comments', '--unknown', url, 'ignored', '--all-threads']).args
   ).toEqual({
     resumeFrom: null,
+    outputPath: null,
     gitDiffArgs: [],
     subcommand: 'fetch-comments',
     remoteUrl: url,
@@ -65,4 +68,22 @@ it('returns diagnostics and early-exit intent without process effects', () => {
   expect(parseEarlyExit(['--resume-from', '--help'])).toBeNull();
   expect(parseEarlyExit(['--version', '--help'])).toBe('help');
   expect(parseEarlyExit(['--', '--help'])).toBeNull();
+});
+it.each(INVALID_CLI_VALUE_CASES)('refuses an invalid value in $argv', ({ argv, flag }) => {
+  const result = parseAppArgs(argv);
+  expect(result.exitCode).toBe(1);
+  expect(result.diagnostics).toEqual([`Error: ${flag} requires a file path argument`]);
+  expect(result.args.outputPath).toBeNull();
+});
+it('uses the output path in remote review and leaves fetch-comments operands alone', () => {
+  expect(parseAppArgs(['-o', 'x.xml', url]).args).toMatchObject({
+    outputPath: 'x.xml',
+    remoteUrl: url,
+    gitDiffArgs: [],
+  });
+  expect(parseAppArgs(['fetch-comments', url, '-o', 'x.xml']).args.outputPath).toBeNull();
+});
+it('skips the output flag and its value when looking for early-exit flags', () => {
+  expect(parseEarlyExit(['-o', 'x.xml', '--help'])).toBe('help');
+  expect(parseEarlyExit(['-o', '--help'])).toBeNull();
 });

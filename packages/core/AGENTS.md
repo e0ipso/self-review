@@ -49,7 +49,7 @@ src/
 ├── xml-errors.ts         # ReviewXmlError / XmlIllegalCharacterError (library never process.exits)
 ├── anchor-validation.ts  # validateLineAnchor / validateLineRange, shared by resume import and Apply
 ├── config.ts             # YAML config loading & merging over the shared defaults (packages/config/src/index.ts); loadConfigWithProvenance records each value's origin (user file / project file / default)
-├── startup.ts            # The startup steps both front ends share: resolveOutputTarget (user output-file explicit, project/default inherited), resolveStartupDiffArgs (project default-diff-args may not name --output/--ext-diff/--textconv), loadLocalReview, loadResumeDocument; the two CLIs' intentional differences are tabled here
+├── startup.ts            # The startup steps both front ends share: resolveOutputTarget (user output-file explicit, project/default inherited), resolveStartupDiffArgs (project default-diff-args may not name --output/--ext-diff/--textconv), loadLocalReview, loadResumeDocument; the two CLIs' intentional differences are noted here
 ├── startup-mode.ts       # resolveStartupSource / determineMode: git, directory, file or welcome, from the classifier's first positional
 ├── cli-options.ts        # extractApplicationOptions: both CLIs' own flags out of a git argv (-- ends them, option values kept, --flag=value)
 ├── synthetic-diff.ts     # Diffs for non-git directories

@@ -227,11 +227,13 @@ jobs:
       # after `make`, whose clean step would otherwise delete out/npm.
       - name: Build and pack workspace packages
         run: |
+          workspaces=()
           for pkg in packages/types packages/config packages/core packages/react packages/serve; do
             (cd "$pkg" && npm run build)
+            workspaces+=(--workspace "$pkg")
           done
           mkdir -p out/npm
-          npm pack --workspaces --json --pack-destination out/npm > out/npm/manifest.json
+          npm pack "${workspaces[@]}" --json --pack-destination out/npm > out/npm/manifest.json
           jq -r '.[] | "\(.name)@\(.version) -> \(.filename)"' out/npm/manifest.json >&2
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

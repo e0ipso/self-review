@@ -7,6 +7,7 @@ export interface SharedCliCase {
   argv: string[];
   gitDiffArgs: string[];
   resumeFrom: string | null;
+  outputPath?: string;
 }
 
 export const SHARED_CLI_CASES: SharedCliCase[] = [
@@ -46,4 +47,36 @@ export const SHARED_CLI_CASES: SharedCliCase[] = [
     gitDiffArgs: ['-S', '--resume-from', '--src-prefix', '-h'],
     resumeFrom: null,
   },
+  ...[
+    ['-o', 'out.xml', 'HEAD'],
+    ['--output', 'out.xml', 'HEAD'],
+    ['--output=out.xml', 'HEAD'],
+    ['HEAD', '-o', 'out.xml'],
+  ].map(argv => ({
+    name: `extracts the output path from ${argv.join(' ')}`,
+    argv,
+    gitDiffArgs: ['HEAD'],
+    resumeFrom: null,
+    outputPath: 'out.xml',
+  })),
+  ...[
+    ['-S', '--output', 'HEAD'],
+    ['-S', '-o'],
+    ['--', '--output', 'x.xml'],
+    ['--', '-o', 'x.xml'],
+  ].map(argv => ({
+    name: `keeps ${argv.join(' ')} in the git arguments`,
+    argv,
+    gitDiffArgs: argv,
+    resumeFrom: null,
+  })),
+];
+
+export const INVALID_CLI_VALUE_CASES = [
+  { argv: ['--output'], flag: '--output' },
+  { argv: ['--output='], flag: '--output' },
+  { argv: ['-o'], flag: '-o' },
+  { argv: ['-o', ''], flag: '-o' },
+  { argv: ['--staged', '--resume-from'], flag: '--resume-from' },
+  { argv: ['--resume-from='], flag: '--resume-from' },
 ];

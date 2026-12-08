@@ -562,7 +562,7 @@ The XSD schema file (`self-review-v3.xsd`) is bundled with the application and w
 
 From highest to lowest priority:
 
-1. **CLI arguments** (e.g., git diff arguments replace `default-diff-args`; the serve CLI's `--output` replaces `output-file`)
+1. **CLI arguments.** Git diff arguments replace `default-diff-args`. Both hosts use `--output` to override the initial `output-file` path.
 2. **Project-level config** (`.self-review.yaml`)
 3. **User-level config** (`~/.config/self-review/config.yaml`)
 4. **Built-in defaults**

@@ -3,10 +3,16 @@ import { classifyGitDiffArgs } from '../../packages/core/src/git-diff-args';
 import {
   ApplicationOptionError,
   extractApplicationOptions,
+  REVIEW_CLI_OPTIONS,
 } from '../../packages/core/src/cli-options';
 
 export interface CliArgs {
   resumeFrom: string | null;
+  /**
+   * `-o`/`--output` as typed, unresolved: the initial output path, an explicit target the save
+   * dialog can still change. `null` means the configured `output-file` decides.
+   */
+  outputPath: string | null;
   gitDiffArgs: string[];
   /**
    * Explicit subcommand routing, decided at the top of parsing. `null` means
@@ -109,15 +115,6 @@ export function extractDesktopArgs(argv: readonly string[], defaultApp: boolean)
   return dropLeadingChromiumSwitches(appArgs);
 }
 
-// The flag table for both front ends is in packages/core/src/startup.ts.
-const VALUE_FLAGS = { '--resume-from': 'resumeFrom' } as const;
-const EARLY_EXIT_FLAGS = {
-  '--help': 'help',
-  '-h': 'help',
-  '--version': 'version',
-  '-v': 'version',
-} as const;
-
 export interface CliParseResult {
   args: CliArgs;
   diagnostics: string[];
@@ -152,6 +149,7 @@ export function parseAppArgs(args: string[]): CliParseResult {
 
     return result({
       resumeFrom: null,
+      outputPath: null,
       gitDiffArgs: [],
       subcommand: 'fetch-comments',
       remoteUrl,
@@ -160,10 +158,14 @@ export function parseAppArgs(args: string[]): CliParseResult {
   }
 
   let resumeFrom: string | null;
+  let outputPath: string | null;
   let gitDiffArgs: string[];
   try {
-    const extracted = extractApplicationOptions(args, { valueFlags: VALUE_FLAGS });
+    const extracted = extractApplicationOptions(args, {
+      valueFlags: REVIEW_CLI_OPTIONS.valueFlags,
+    });
     resumeFrom = extracted.values.resumeFrom;
+    outputPath = extracted.values.outputPath;
     gitDiffArgs = extracted.rest;
   } catch (error) {
     if (!(error instanceof ApplicationOptionError)) throw error;
@@ -171,6 +173,7 @@ export function parseAppArgs(args: string[]): CliParseResult {
     exitCode = 1;
     return result({
       resumeFrom: null,
+      outputPath: null,
       gitDiffArgs: [],
       subcommand: null,
       remoteUrl: null,
@@ -202,15 +205,19 @@ export function parseAppArgs(args: string[]): CliParseResult {
     }
   }
 
-  return result({ resumeFrom, gitDiffArgs, subcommand: null, remoteUrl, allThreads: false });
+  return result({
+    resumeFrom,
+    outputPath,
+    gitDiffArgs,
+    subcommand: null,
+    remoteUrl,
+    allThreads: false,
+  });
 }
 
 export function parseEarlyExit(args: string[]): 'help' | 'version' | null {
   try {
-    const { flags } = extractApplicationOptions(args, {
-      valueFlags: VALUE_FLAGS,
-      booleanFlags: EARLY_EXIT_FLAGS,
-    });
+    const { flags } = extractApplicationOptions(args, REVIEW_CLI_OPTIONS);
     return flags.help ? 'help' : flags.version ? 'version' : null;
   } catch {
     return null;
