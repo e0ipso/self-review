@@ -26,7 +26,7 @@ kk_confidence: high
 ---
 Use `self-review --staged`, `self-review main` or `self-review HEAD^` for git diffs; arguments other than self-review's own flags pass to `git diff`. `--resume-from <file>` loads an existing review, and `-o`/`--output <file>` sets the initial output path, which the save dialog can still change. An untracked file argument opens file review; outside a git repo, a directory argument opens directory review, and no argument opens the welcome screen. A GitHub PR or GitLab MR URL as the first positional opens remote review. `self-review fetch-comments <URL> [--all-threads]` writes fetched threads headlessly and must be the first argument. `-h`/`--help` and `-v`/`--version` print to stderr. Output defaults to `./review.xml`.
 
-`self-review-serve` (`packages/serve/src/args.ts`) takes the same git diff arguments, `--resume-from` and `-o`/`--output <file>`, which it keeps for the process. It has no forge URL mode and no `fetch-comments`. The host differences are tabled at the top of `packages/core/src/startup.ts`. Desktop flags are parsed in `src/main/cli-parser.ts`, which also drops leading Chromium switches and macOS `-psn_` arguments.
+`self-review-serve` (`packages/serve/src/args.ts`) takes the same git diff arguments, `--resume-from` and `-o`/`--output <file>`, which it keeps for the process. It has no forge URL mode and no `fetch-comments`. The host differences are noted at the top of `packages/core/src/startup.ts`. Desktop flags are parsed in `src/main/cli-parser.ts`, which also drops leading Chromium switches and macOS `-psn_` arguments.
 
 <!-- kk:citations:start -->
 # Citations

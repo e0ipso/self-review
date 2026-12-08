@@ -19,7 +19,7 @@ _None._
 - Open [**Re-exec with headless Ozone for windowless subcommands**](practice-re-exec-with-headless-ozone-for-windowless-subcommands.md) to learn about: Packaged fuses disable RunAsNode, so ELECTRON_RUN_AS_NODE cannot make a subcommand headless; cli-dispatch re-execs. #electron #cli #packaging #headless
 
 ## Components (what exists)
-- Open [**self-review CLI invocations**](map-self-review-cli-invocations.md) to learn about: Review local diffs, files, directories or forge URLs, or fetch comments headlessly; self-review-serve adds --output. #cli #flags
+- Open [**self-review CLI invocations**](map-self-review-cli-invocations.md) to learn about: Review local diffs, files, directories or forge URLs, or fetch comments headlessly; both CLIs take -o/--output. #cli #flags
 - Open [**--resume-from for continuing a prior review**](map-resume-from-for-continuing-a-prior-review.md) to learn about: Resume overlays recorded comments and viewed state; unanchored comments show in a labeled section. No line remapping. #resume #cli
 - Open [**Local startup modes: git, file, directory, welcome**](map-three-startup-modes-git-directory-welcome.md) to learn about: resolveStartupSource picks git, file, directory or welcome mode from the first positional argument and the cwd; a forge URL selects remote mode first. #mode #git #directory #welcome #file
 
@@ -57,7 +57,7 @@ _None._
 ### #file
 - Open [**Local startup modes: git, file, directory, welcome**](map-three-startup-modes-git-directory-welcome.md) — resolveStartupSource picks git, file, directory or welcome mode from the first positional argument and the cwd; a forge URL selects remote mode first.
 ### #flags
-- Open [**self-review CLI invocations**](map-self-review-cli-invocations.md) — Review local diffs, files, directories or forge URLs, or fetch comments headlessly; self-review-serve adds --output.
+- Open [**self-review CLI invocations**](map-self-review-cli-invocations.md) — Review local diffs, files, directories or forge URLs, or fetch comments headlessly; both CLIs take -o/--output.
 ### #headless
 - Open [**Re-exec with headless Ozone for windowless subcommands**](practice-re-exec-with-headless-ozone-for-windowless-subcommands.md) — Packaged fuses disable RunAsNode, so ELECTRON_RUN_AS_NODE cannot make a subcommand headless; cli-dispatch re-execs.
 ### #launcher

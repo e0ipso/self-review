@@ -22,7 +22,6 @@ export interface CheckImportsOptions {
 
 // Svelte and Vue single-file components hold JS/TS imports too.
 const SOURCE = /\.(?:[cm]?[jt]sx?|svelte|vue)$/;
-// \p{L}\p{N}_ is Python's Unicode \w, which the original heuristic used.
 const FROM =
   /\b(?:import|export)\s+(?:type\s+)?([\p{L}\p{N}_$*{}\s,]*?)\s*from\s*(['"])([^'"\n]+)\2/gu;
 const BARE = /\bimport\s*(?:\(\s*)?(['"])([^'"\n]+)\1/g;
@@ -30,8 +29,14 @@ const DECLARED =
   /\bexport\s+(?:declare\s+)?(?:default\s+)?(?:async\s+)?(?:abstract\s+)?(?:const|let|var|function\*?|class|type|interface|enum|namespace)\s+([\p{L}\p{N}_$]+)/gu;
 const LISTED = /\bexport\s+(?:type\s+)?\{([^}]*)\}/g;
 const STAR = /\bexport\s+\*\s+from\b/;
-const EMITTED_JS = /\.[cm]?js$/;
-const CANDIDATES = [
+const COMPONENT = /\.(?:svelte|vue)$/;
+const EMITTED_JS = /^(.*)(\.[cm]?js)$/s;
+const SOURCE_SUFFIXES: Record<string, readonly string[]> = {
+  '.js': ['.ts', '.tsx', '.d.ts'],
+  '.mjs': ['.mts', '.d.mts'],
+  '.cjs': ['.cts', '.d.cts'],
+};
+const RESOLUTION_SUFFIXES = [
   '',
   '.ts',
   '.tsx',
@@ -42,6 +47,10 @@ const CANDIDATES = [
   '.svelte',
   '.vue',
   '.d.ts',
+  '.mts',
+  '.cts',
+  '.d.mts',
+  '.d.cts',
   '/index.ts',
   '/index.tsx',
   '/index.js',
@@ -74,7 +83,6 @@ export function exportedNames(text: string): { names: Set<string>; hasStar: bool
   return { names, hasStar: STAR.test(text) };
 }
 
-/** posixpath.normpath: `..` and `.` folded, no trailing slash. */
 function normalize(file: string): string {
   const normal = path.posix.normalize(file);
   return normal.length > 1 && normal.endsWith('/') ? normal.slice(0, -1) : normal;
@@ -101,15 +109,12 @@ export function resolveImport(
     const rest = source.slice(alias.prefix.length);
     target = normalize(directory === '' ? rest : `${directory}/${rest}`);
   }
-  const stems = [target];
-  // TypeScript ESM imports name the emitted .js file.
-  if (EMITTED_JS.test(target)) stems.push(target.replace(EMITTED_JS, ''));
-  for (const stem of stems) {
-    for (const suffix of CANDIDATES) {
-      if (tree.has(stem + suffix)) return { target: stem + suffix, found: true };
-    }
-  }
-  return { target, found: false };
+  const emitted = EMITTED_JS.exec(target);
+  const candidates = emitted
+    ? [target, ...SOURCE_SUFFIXES[emitted[2]].map(suffix => emitted[1] + suffix)]
+    : RESOLUTION_SUFFIXES.map(suffix => target + suffix);
+  const match = candidates.find(candidate => tree.has(candidate));
+  return match === undefined ? { target, found: false } : { target: match, found: true };
 }
 
 function compileIgnores(patterns: readonly string[]): RegExp[] {
@@ -151,9 +156,8 @@ function fileProblems(
       problems.push(`${ref}: ${file} imports ${source}, which does not exist at this step`);
       continue;
     }
-    // Only a changed file can lack a name at one step; a Svelte component's exports are
-    // not read from its text.
-    if (target === null || !changed.has(target) || target.endsWith('.svelte')) continue;
+    // Check named exports in changed JS/TS modules. Components need a framework build.
+    if (target === null || !changed.has(target) || COMPONENT.test(target)) continue;
     const wanted = bracedNames(clause, 0);
     if (wanted.length === 0) continue;
     const { names, hasStar } = exportedNames(show(ref, target));
@@ -172,7 +176,7 @@ function fileProblems(
 /** `check-imports <spec>`: 1 when any problem was reported, else 0. */
 export function cmdCheckImports({ specFile, aliases, ignores }: CheckImportsOptions): number {
   const patterns = compileIgnores(ignores);
-  const spec = loadSpec(specFile, { requireDiffArgs: false });
+  const spec = loadSpec(specFile);
   const base = stackBase(spec);
   const top = branchName(spec, spec.steps[spec.steps.length - 1]);
   const changed = new Set(changedPaths(base, top, []).map(change => change.path));

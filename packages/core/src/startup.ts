@@ -1,28 +1,9 @@
 // Startup decisions that must come out the same in desktop and serve (audit R15); each host
 // keeps its own transport and dialogs.
 //
-// The command lines differ on purpose. Both take `-o`/`--output <file>` (or `--output=<file>`) as
-// an explicit output target and `--resume-from <file>` (or `=<file>`), stop reading their own
-// flags at `--`, and pass everything else to `git diff`. Beyond that:
-//
-// | Flag or input                         | Desktop (`self-review`)              | Serve
-// (`self-review-serve`)        |
-// | ------------------------------------- | ------------------------------------ |
-// ---------------------------------- |
-// | `--output <file>`, `-o`, `--output=`  | yes (initial path; the save dialog   | yes (fixed for
-// the process)        |
-// |                                       | can change it)                       |
-// |
-// | `--help`/`-h`, `--version`/`-v`       | yes                                  | yes
-// |
-// | forge PR/MR URL as first positional   | yes (remote GUI mode)                | no (passed to
-// git)                 |
-// | `fetch-comments <url> [--all-threads]`| yes (headless subcommand, args[0])   | no
-// |
-// | leading Chromium switches             | dropped (the launcher's, not git's)  | n/a
-// |
-// | nothing to review (`welcome`)         | directory picker                     | startup error
-// |
+// Both hosts accept --output/-o, --resume-from, --help and --version before --.
+// Desktop can change the initial output path in its save dialog. Desktop also
+// handles forge URLs, fetch-comments, Chromium switches and the welcome picker.
 
 import { resolve } from 'path';
 import { isolatedReporter } from './effect-diagnostics';

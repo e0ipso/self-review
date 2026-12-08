@@ -371,8 +371,8 @@ Electron window is not an option: a remote box, a container, or a machine with n
 npx @self-review/serve --staged
 ```
 
-It takes the same git diff arguments as `self-review`, plus `-o`/`--output` for where to write the
-review and `--resume-from` to carry a previous one in:
+Both commands accept the same git diff arguments, `-o`/`--output` to set the output path, and
+`--resume-from` to continue a review.
 
 ```bash
 npx @self-review/serve                            # unstaged changes

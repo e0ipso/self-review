@@ -7,10 +7,7 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
-    "noEmit": true,
-    "paths": {
-      "@self-review/types": ["../types/src/index.ts"]
-    }
+    "noEmit": true
   },
   "include": ["src/**/*", "tsup.config.ts", "vitest.config.ts", "vitest.setup.ts"],
   "exclude": ["src/**/*.test.ts"]

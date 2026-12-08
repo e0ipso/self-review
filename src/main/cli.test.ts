@@ -138,6 +138,7 @@ describe('cli', () => {
 
         expect(args.gitDiffArgs).toEqual(shared.gitDiffArgs);
         expect(args.resumeFrom).toBe(shared.resumeFrom);
+        expect(args.outputPath).toBe(shared.outputPath ?? null);
         expect(args.remoteUrl).toBeNull();
         expect(args.subcommand).toBeNull();
         expect(process.exit).not.toHaveBeenCalled();

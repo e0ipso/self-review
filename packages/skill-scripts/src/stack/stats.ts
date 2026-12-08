@@ -1,6 +1,6 @@
 // Diff sizes for the resolve report and the summary table.
 
-import { gitValue } from './git';
+import { gitValue, ROOT_PATHS } from './git';
 
 export interface DiffSize {
   files: number;
@@ -10,16 +10,7 @@ export interface DiffSize {
 
 /** `git diff --shortstat` between two trees or commits, optionally limited to pathspecs. */
 export function shortstat(from: string, to: string, paths: readonly string[] = []): DiffSize {
-  const text = gitValue([
-    '-c',
-    'diff.relative=false',
-    'diff',
-    '--shortstat',
-    from,
-    to,
-    '--',
-    ...paths,
-  ]);
+  const text = gitValue([...ROOT_PATHS, 'diff', '--shortstat', from, to, '--', ...paths]);
   const count = (kind: string): number => {
     const match = new RegExp(`(\\d+) ${kind}`).exec(text);
     return match ? Number(match[1]) : 0;

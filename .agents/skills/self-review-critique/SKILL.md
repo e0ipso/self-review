@@ -63,17 +63,11 @@ Read `$ARGUMENTS` for git diff args. If empty, default to unstaged changes (plai
 The arguments support the same format as self-review CLI: `--staged`, `HEAD~3`,
 `main..feature-branch`, `-- path/to/file`, etc.
 
-**Optional inputs.** Two inputs belong to this skill, not to git, and are spelled so `git diff`
-rejects them. They may appear anywhere before a `--`, as `--name <value>` or `--name=<value>`,
-and are removed from `$ARGUMENTS` before the remaining arguments are used as git diff args
-anywhere in this skill (the guide run in step 1, the `git diff` in step 4 and `git-diff-args` in
-step 7). Without either, every step behaves exactly as written.
+Extract these optional inputs before `--`. Accept `--name <value>` and `--name=<value>`.
+Keep git option values with their options. Use the remaining arguments for the diff.
 
-- `--review-output <file>`: the `review.xml` to write. Step 3 uses it instead of `output-file`,
-  and step 1 passes the matching guide path to the guide skill.
-- `--content-ref <ref>`: the commit or ref holding the reviewed content. Every read of a changed
-  file's content (step 5, and `original-code` in step 7) uses `git show <ref>:<path>` instead of
-  the working tree.
+- `--review-output <file>` sets the review path.
+- `--content-ref <ref>` names the snapshot for file reads, including `original-code` in step 7.
 
 A GitHub PR / GitLab MR URL is also accepted, inherited through the guide-first step: the guide
 skill's "URL source" recipe (`../self-review-guide/SKILL.md`, step 3) materializes the URL into

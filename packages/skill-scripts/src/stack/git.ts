@@ -15,22 +15,14 @@ export interface GitCallOptions {
   input?: string;
 }
 
-export interface GitResult<T> {
-  status: number;
-  stdout: T;
-  stderr: string;
-}
-
 // Big enough for `ls-tree -r` or `diff --raw` of a very large repository.
 const MAX_BUFFER = 1024 * 1024 * 1024;
 
-function spawnGit(
-  args: readonly string[],
-  options: GitCallOptions,
-  encoding: 'utf8' | 'buffer'
-): GitResult<string | Buffer> {
+// Report paths from the repository root, even when run from a subdirectory.
+export const ROOT_PATHS = ['-c', 'diff.relative=false'];
+
+function spawnGit(args: readonly string[], options: GitCallOptions) {
   const result = spawnSync('git', [...args], {
-    encoding: encoding === 'utf8' ? 'utf8' : 'buffer',
     env: options.env ? { ...process.env, ...options.env } : process.env,
     input: options.input,
     maxBuffer: MAX_BUFFER,
@@ -44,8 +36,9 @@ function spawnGit(
 }
 
 /** Run git and return its result whatever the exit status. */
-export function tryGit(args: readonly string[], options: GitCallOptions = {}): GitResult<string> {
-  return spawnGit(args, options, 'utf8') as GitResult<string>;
+export function tryGit(args: readonly string[], options: GitCallOptions = {}) {
+  const result = spawnGit(args, options);
+  return { ...result, stdout: result.stdout.toString('utf8') };
 }
 
 function failure(args: readonly string[], stderr: string): StackError {
@@ -61,7 +54,7 @@ export function git(args: readonly string[], options: GitCallOptions = {}): stri
 
 /** `git` for output compared byte for byte, so no path is altered by decoding. */
 export function gitBytes(args: readonly string[], options: GitCallOptions = {}): Buffer {
-  const result = spawnGit(args, options, 'buffer') as GitResult<Buffer>;
+  const result = spawnGit(args, options);
   if (result.status !== 0) throw failure(args, result.stderr);
   return result.stdout;
 }

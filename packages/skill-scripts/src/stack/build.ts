@@ -4,9 +4,9 @@
 // working tree, the real index, HEAD and every existing ref are never written.
 
 import * as path from 'path';
-import { formatGitDiffArgs } from '../../../core/src/git-argument-text';
 import { StackError, git, gitValue, nulSplit, shortSha, tryGit, withTempDir } from './git';
 import { NO_CHANGES, changedPaths, rawDiff, resolveDiff } from './resolve';
+import { formatShellArgs } from './shell-args';
 import { branchName, loadSpec, type StackSpec, type StackStep } from './spec';
 
 interface BuiltStep {
@@ -159,7 +159,7 @@ function report(
   const baseShort = shortSha(base);
   const width = Math.max(...steps.map(step => step.branch.length));
   const lines = [
-    `Built ${steps.length} steps on ${baseShort} for \`${formatGitDiffArgs(['git', 'diff', ...spec.diffArgs])}\`:`,
+    `Built ${steps.length} steps on ${baseShort} for \`${formatShellArgs(['git', 'diff', ...spec.diffArgs])}\`:`,
     ...steps.map(
       step => `  ${step.branch.padEnd(width)}  ${shortSha(step.commit)}  ${step.subject}`
     ),
@@ -168,7 +168,7 @@ function report(
   ];
   let previous = baseShort;
   for (const step of steps) {
-    lines.push(`  ${formatGitDiffArgs([...passThrough, `${previous}..${step.branch}`])}`);
+    lines.push(`  ${formatShellArgs([...passThrough, `${previous}..${step.branch}`])}`);
     previous = step.branch;
   }
   return `${lines.join('\n')}\n`;
@@ -176,7 +176,7 @@ function report(
 
 /** `build <spec.json>`: 0 once every branch exists; a refusal creates nothing. */
 export function cmdBuild(specFile: string): number {
-  const spec = loadSpec(specFile, { requireDiffArgs: true });
+  const spec = loadSpec(specFile);
   const { base, target, paths, passThrough, summary } = resolveDiff(spec.diffArgs);
   const changes = new Map(changedPaths(base, target, paths).map(c => [c.path, c.status]));
   if (changes.size === 0) throw new StackError(NO_CHANGES);

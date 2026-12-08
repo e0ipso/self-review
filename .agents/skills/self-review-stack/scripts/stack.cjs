@@ -26,15 +26,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 
 // src/stack/build.ts
-var path7 = __toESM(require("path"), 1);
-
-// ../core/src/git-argument-text.ts
-function needsQuoting(arg) {
-  return arg.length === 0 || /[\s'"\\]/.test(arg);
-}
-function formatGitDiffArgs(args) {
-  return args.map((arg) => needsQuoting(arg) ? `'${arg.replace(/'/g, "'\\''")}'` : arg).join(" ");
-}
+var path3 = __toESM(require("path"), 1);
 
 // src/stack/git.ts
 var import_child_process = require("child_process");
@@ -44,9 +36,9 @@ var path = __toESM(require("path"), 1);
 var StackError = class extends Error {
 };
 var MAX_BUFFER = 1024 * 1024 * 1024;
-function spawnGit(args, options, encoding) {
+var ROOT_PATHS = ["-c", "diff.relative=false"];
+function spawnGit(args, options) {
   const result = (0, import_child_process.spawnSync)("git", [...args], {
-    encoding: encoding === "utf8" ? "utf8" : "buffer",
     env: options.env ? { ...process.env, ...options.env } : process.env,
     input: options.input,
     maxBuffer: MAX_BUFFER
@@ -59,7 +51,8 @@ function spawnGit(args, options, encoding) {
   };
 }
 function tryGit(args, options = {}) {
-  return spawnGit(args, options, "utf8");
+  const result = spawnGit(args, options);
+  return { ...result, stdout: result.stdout.toString("utf8") };
 }
 function failure(args, stderr) {
   return new StackError(`git ${args.join(" ")} failed:
@@ -71,7 +64,7 @@ function git(args, options = {}) {
   return result.stdout;
 }
 function gitBytes(args, options = {}) {
-  const result = spawnGit(args, options, "buffer");
+  const result = spawnGit(args, options);
   if (result.status !== 0) throw failure(args, result.stderr);
   return result.stdout;
 }
@@ -112,8 +105,8 @@ function withTempDir(work) {
 }
 
 // src/stack/resolve.ts
-var import_fs3 = require("fs");
-var path6 = __toESM(require("path"), 1);
+var import_fs2 = require("fs");
+var path2 = __toESM(require("path"), 1);
 
 // ../core/src/git-option-policy.ts
 var OPTION_POLICY = {
@@ -242,96 +235,61 @@ function findUnsupportedGitDiffOptions(args) {
   return [...new Set(offending.map((option) => option.index))].map((index) => args[index]);
 }
 
-// ../core/src/process-tree.ts
-var import_node_child_process = require("child_process");
-var import_promises = require("fs/promises");
-var import_promises2 = require("timers/promises");
+// ../core/src/git-argument-text.ts
+function scanGitDiffArgs(value) {
+  const args = [];
+  let current = "";
+  let started = false;
+  let quote = null;
+  let danglingEscape = false;
+  for (let i = 0; i < value.length; i++) {
+    const char = value[i];
+    if (quote === "'") {
+      if (char === "'") quote = null;
+      else current += char;
+      continue;
+    }
+    if (quote === '"') {
+      if (char === "\\" && (value[i + 1] === '"' || value[i + 1] === "\\")) {
+        current += value[++i];
+      } else if (char === '"') {
+        quote = null;
+      } else {
+        current += char;
+      }
+      continue;
+    }
+    if (char === "'" || char === '"') {
+      quote = char;
+      started = true;
+      continue;
+    }
+    if (char === "\\" && i + 1 < value.length) {
+      current += value[++i];
+      started = true;
+      continue;
+    }
+    if (/\s/.test(char)) {
+      if (started) {
+        args.push(current);
+        current = "";
+        started = false;
+      }
+      continue;
+    }
+    if (char === "\\") danglingEscape = true;
+    current += char;
+    started = true;
+  }
+  if (started) args.push(current);
+  const syntaxError = quote !== null ? `unterminated ${quote === "'" ? "single" : "double"} quote` : danglingEscape ? "trailing escape" : null;
+  return { args, syntaxError };
+}
+function tokenizeGitDiffArgs(value) {
+  return scanGitDiffArgs(value).args;
+}
 
-// ../core/src/command-runner.ts
-var MAX_OUTPUT_BYTES = 50 * 1024 * 1024;
-
-// ../core/src/input-budgets.ts
-var KIB = 1024;
-var MIB = 1024 * KIB;
-var MAX_SOURCE_ENTRIES = 5e4;
-var BINARY_SNIFF_BYTES = 8 * KIB;
-var MAX_SOURCE_FILE_BYTES = 5 * MIB;
-var MAX_SOURCE_TOTAL_BYTES = 64 * MIB;
-var MAX_GIT_DIFF_OUTPUT_BYTES = 50 * MIB;
-var MAX_GUIDE_BYTES = 1 * MIB;
-var MAX_RESUME_XML_BYTES = 16 * MIB;
-var MAX_PUBLICATION_ASSET_BYTES = 64 * MIB;
-var MAX_IMAGE_BYTES = 10 * MIB;
-var MAX_SOURCE_FILE_LINES = 1e5;
-var MAX_SOURCE_TOTAL_LINES = 25e4;
-var MAX_DIFF_FILES = 1e4;
-var MAX_DIFF_HUNKS = 5e4;
-var MAX_DIFF_DIAGNOSTICS = 1e3;
-var MAX_DIFF_DIAGNOSTIC_CHARS = 8 * KIB;
-var DEFAULT_SOURCE_BUDGETS = Object.freeze({
-  maxEntries: MAX_SOURCE_ENTRIES,
-  maxFileBytes: MAX_SOURCE_FILE_BYTES,
-  maxTotalBytes: MAX_SOURCE_TOTAL_BYTES,
-  maxGitDiffOutputBytes: MAX_GIT_DIFF_OUTPUT_BYTES,
-  maxFileLines: MAX_SOURCE_FILE_LINES,
-  maxTotalLines: MAX_SOURCE_TOTAL_LINES,
-  maxDiffFiles: MAX_DIFF_FILES,
-  maxDiffHunks: MAX_DIFF_HUNKS,
-  maxDiagnostics: MAX_DIFF_DIAGNOSTICS
-});
-
-// ../core/src/safe-fs.ts
-var nodeFs = __toESM(require("fs"), 1);
-var import_node_crypto2 = require("crypto");
-var path4 = __toESM(require("path"), 1);
-
-// ../core/src/bounded-read.ts
-var import_fs2 = require("fs");
-var import_util = require("util");
-
-// ../core/src/local-loading-lifetime.ts
-var import_promises3 = require("timers/promises");
-
-// ../core/src/bounded-read.ts
-var READ_FLAGS = import_fs2.constants.O_RDONLY | (import_fs2.constants.O_NONBLOCK ?? 0);
-var readAsync = (0, import_util.promisify)(import_fs2.read);
-
-// ../core/src/safe-fs-async.ts
-var fs2 = __toESM(require("fs/promises"), 1);
-var import_node_fs = require("fs");
-var path3 = __toESM(require("path"), 1);
-var import_node_crypto = require("crypto");
-
-// ../core/src/safe-fs-read.ts
-var fs = __toESM(require("fs/promises"), 1);
-var import_promises4 = require("timers/promises");
-var path2 = __toESM(require("path"), 1);
-var nodeReadFsLayer = {
-  readAllocation: "bounded",
-  open: (target, flags, mode) => fs.open(target, flags, mode),
-  lstat: (target) => fs.lstat(target),
-  realpath: (target) => fs.realpath(target)
-};
-
-// ../core/src/safe-fs-legacy.ts
-var import_promises5 = require("timers/promises");
-
-// ../core/src/safe-fs.ts
-var { O_WRONLY, O_CREAT, O_EXCL, O_NOFOLLOW, O_RDONLY } = nodeFs.constants;
-
-// ../core/src/node-scan-fs.ts
-var import_promises6 = require("fs/promises");
-var nodeScanFsLayer = {
-  ...nodeReadFsLayer,
-  stat: (target) => (0, import_promises6.stat)(target),
-  opendir: (target) => (0, import_promises6.opendir)(target),
-  readlink: (target) => (0, import_promises6.readlink)(target, { encoding: "buffer" })
-};
-
-// ../core/src/loaded-snapshot.ts
-var import_node_path = __toESM(require("path"), 1);
-
-// ../core/src/source-identity.ts
+// ../core/src/git-diff-sides.ts
 var WORKING_TREE = { kind: "working-tree" };
 var INDEX = { kind: "index" };
 var HEAD = { kind: "revision", rev: "HEAD", implicit: true };
@@ -388,18 +346,14 @@ function describeRevisionSides(revs, cached, useMergeBase) {
   return unknownSides(`a combined diff of ${revs.length} revisions has no single old side`);
 }
 
+// src/stack/shell-args.ts
+function formatShellArgs(args) {
+  return args.map((arg) => /^[A-Za-z0-9_./:=,@+%-]+$/.test(arg) ? arg : `'${arg.replace(/'/g, "'\\''")}'`).join(" ");
+}
+
 // src/stack/stats.ts
 function shortstat(from, to, paths = []) {
-  const text = gitValue([
-    "-c",
-    "diff.relative=false",
-    "diff",
-    "--shortstat",
-    from,
-    to,
-    "--",
-    ...paths
-  ]);
+  const text = gitValue([...ROOT_PATHS, "diff", "--shortstat", from, to, "--", ...paths]);
   const count = (kind) => {
     const match = new RegExp(`(\\d+) ${kind}`).exec(text);
     return match ? Number(match[1]) : 0;
@@ -425,32 +379,41 @@ var SELECTING_OPTIONS = /* @__PURE__ */ new Set([
   "--ita-invisible-in-index",
   "--ita-visible-in-index"
 ]);
-var ROOT_PATHS = ["-c", "diff.relative=false"];
-function isRevision(arg) {
-  if (arg.includes("..") && !(0, import_fs3.existsSync)(arg)) return true;
-  return commitOrNull(arg) !== null;
-}
 function classify(argv, parsed) {
   const end = parsed.separatorIndex ?? argv.length;
+  const positionals = parsed.positionalIndices.filter((index) => index < end);
+  const implicitPaths = positionals.length > 0 ? tokenizeGitDiffArgs(
+    git([
+      "rev-parse",
+      "--no-revs",
+      "--no-flags",
+      "--sq",
+      ...positionals.map((index) => argv[index]),
+      ...parsed.separatorIndex === null ? [] : ["--"]
+    ])
+  ) : [];
+  const firstPath = positionals.length - implicitPaths.length;
+  if (parsed.separatorIndex === null) {
+    const ambiguous = positionals.slice(0, firstPath).map((index) => argv[index]).find(import_fs2.existsSync);
+    if (ambiguous !== void 0) {
+      throw new StackError(
+        `'${ambiguous}' names both a revision and a file. Use -- to separate them.`
+      );
+    }
+  }
+  const pathIndices = new Set(positionals.slice(firstPath));
+  const positionalIndices = new Set(positionals);
+  const paths = [...implicitPaths, ...argv.slice(end + 1)];
   const optionNames = /* @__PURE__ */ new Map();
   for (const option of parsed.options) {
     optionNames.set(option.index, [...optionNames.get(option.index) ?? [], option.name]);
   }
-  const positionals = new Set(parsed.positionalIndices);
-  const revisions = [];
-  const paths = [];
-  const pathIndices = /* @__PURE__ */ new Set();
   const passThrough = [];
   let keeping = false;
   for (let i = 0; i < end; i++) {
     const names = optionNames.get(i);
-    if (positionals.has(i)) {
+    if (positionalIndices.has(i)) {
       keeping = false;
-      if (isRevision(argv[i])) revisions.push(argv[i]);
-      else {
-        paths.push(argv[i]);
-        pathIndices.add(i);
-      }
     } else if (names !== void 0) {
       keeping = !names.some((name) => STACK_OPTIONS.has(name));
       if (keeping) passThrough.push(argv[i]);
@@ -458,9 +421,8 @@ function classify(argv, parsed) {
       passThrough.push(argv[i]);
     }
   }
-  paths.push(...argv.slice(end + 1));
   const sidesArgv = argv.slice(0, end).filter((_, index) => !pathIndices.has(index));
-  return { sidesArgv, revisions, paths, passThrough };
+  return { sidesArgv, paths, passThrough };
 }
 function refuseUnstackable(argv, parsed) {
   const names = new Set(parsed.options.map((option) => option.name));
@@ -475,9 +437,7 @@ function refuseUnstackable(argv, parsed) {
   const selecting = [...names].filter((name) => SELECTING_OPTIONS.has(name));
   if (selecting.length > 0) {
     throw new StackError(
-      selecting.map(
-        (name) => `${name}: selects which changes the diff contains rather than how they are shown, so a stack of every change cannot reproduce it; leave it out, and to stack only some paths, name them after --`
-      ).join("\n")
+      `${selecting.join(", ")}: these options select changes and cannot be stacked. To limit the stack to specific paths, name them after --`
     );
   }
   const unsupported = findUnsupportedGitDiffOptions(argv);
@@ -488,10 +448,10 @@ function refuseUnstackable(argv, parsed) {
   }
 }
 function snapshot(worktree) {
-  const realIndex = path6.resolve(gitValue(["rev-parse", "--git-path", "index"]));
+  const realIndex = path2.resolve(gitValue(["rev-parse", "--git-path", "index"]));
   return withTempDir((dir) => {
-    const copy = path6.join(dir, "index");
-    if ((0, import_fs3.existsSync)(realIndex)) (0, import_fs3.copyFileSync)(realIndex, copy);
+    const copy = path2.join(dir, "index");
+    if ((0, import_fs2.existsSync)(realIndex)) (0, import_fs2.copyFileSync)(realIndex, copy);
     const env = { GIT_INDEX_FILE: copy };
     if (worktree) {
       git(["-C", gitValue(["rev-parse", "--show-toplevel"]), "add", "--update"], { env });
@@ -562,10 +522,7 @@ function describeSide(side) {
 function resolveDiff(argv) {
   const parsed = parseGitDiffArgs(argv);
   refuseUnstackable(argv, parsed);
-  const { sidesArgv, revisions, paths, passThrough } = classify(argv, parsed);
-  if (revisions.length > 2) {
-    throw new StackError(`at most two revisions bound a diff, got ${revisions.join(" ")}`);
-  }
+  const { sidesArgv, paths, passThrough } = classify(argv, parsed);
   const { oldSide, newSide } = describeGitDiffSides(sidesArgv);
   const base = resolveBase(oldSide);
   const target = resolveTarget(newSide);
@@ -578,17 +535,19 @@ function resolveDiff(argv) {
   };
 }
 function changedPaths(base, target, paths) {
-  const tokens = git([
-    ...ROOT_PATHS,
-    "diff",
-    "--name-status",
-    "--no-renames",
-    "-z",
-    base,
-    target,
-    "--",
-    ...paths
-  ]).split("\0");
+  const tokens = nulSplit(
+    git([
+      ...ROOT_PATHS,
+      "diff",
+      "--name-status",
+      "--no-renames",
+      "-z",
+      base,
+      target,
+      "--",
+      ...paths
+    ])
+  );
   const changes = [];
   for (let i = 0; i + 1 < tokens.length; i += 2) {
     changes.push({ status: tokens[i], path: tokens[i + 1] });
@@ -619,8 +578,8 @@ function cmdResolve(argv) {
     return 3;
   }
   const lines = [`base     ${base}`, `target   ${target}  (${summary})`];
-  if (paths.length > 0) lines.push(`paths    ${formatGitDiffArgs(paths)}`);
-  lines.push(`options  ${passThrough.length > 0 ? formatGitDiffArgs(passThrough) : "(none)"}`);
+  if (paths.length > 0) lines.push(`paths    ${formatShellArgs(paths)}`);
+  lines.push(`options  ${passThrough.length > 0 ? formatShellArgs(passThrough) : "(none)"}`);
   lines.push(`diff     ${diffstat(shortstat(base, target, paths))}`);
   for (const change of changes) lines.push(`${change.status}	${change.path}`);
   process.stdout.write(`${lines.join("\n")}
@@ -629,7 +588,7 @@ function cmdResolve(argv) {
 }
 
 // src/stack/spec.ts
-var import_fs4 = require("fs");
+var import_fs3 = require("fs");
 function isObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -655,12 +614,10 @@ function stepProblems(step, index) {
   }
   return problems;
 }
-function specProblems(spec, requireDiffArgs) {
+function specProblems(spec) {
   if (!isObject(spec)) return ["the spec must be a JSON object"];
   const problems = [];
-  if (requireDiffArgs || spec.diff_args !== void 0) {
-    if (!isStringArray(spec.diff_args)) problems.push('"diff_args" must be an array of strings');
-  }
+  if (!isStringArray(spec.diff_args)) problems.push('"diff_args" must be an array of strings');
   if (!isNonEmptyString(spec.prefix)) problems.push('"prefix" must be a non-empty string');
   if (spec.trailers !== void 0 && !isStringArray(spec.trailers)) {
     problems.push('"trailers" must be an array of strings');
@@ -672,19 +629,19 @@ function specProblems(spec, requireDiffArgs) {
   }
   return problems;
 }
-function loadSpec(file, options) {
+function loadSpec(file) {
   let parsed;
   try {
-    parsed = JSON.parse((0, import_fs4.readFileSync)(file, "utf8"));
+    parsed = JSON.parse((0, import_fs3.readFileSync)(file, "utf8"));
   } catch (error) {
     throw new StackError(`${file}: ${error.message}`);
   }
-  const problems = specProblems(parsed, options.requireDiffArgs);
+  const problems = specProblems(parsed);
   if (problems.length > 0) throw new StackError(`${file}:
   ${problems.join("\n  ")}`);
   const json = parsed;
   return {
-    diffArgs: json.diff_args ?? [],
+    diffArgs: json.diff_args,
     prefix: json.prefix,
     trailers: json.trailers ?? [],
     steps: json.steps.map((step) => ({
@@ -781,7 +738,7 @@ function buildCommits(spec, base, target, changes) {
   const entries = treeEntries(target);
   const zero = "0".repeat(base.length);
   return withTempDir((dir) => {
-    const env = { GIT_INDEX_FILE: path7.join(dir, "index") };
+    const env = { GIT_INDEX_FILE: path3.join(dir, "index") };
     git(["read-tree", base], { env });
     let parent = base;
     return spec.steps.map((step) => {
@@ -807,7 +764,7 @@ function report(spec, base, passThrough, summary, steps) {
   const baseShort = shortSha(base);
   const width = Math.max(...steps.map((step) => step.branch.length));
   const lines = [
-    `Built ${steps.length} steps on ${baseShort} for \`${formatGitDiffArgs(["git", "diff", ...spec.diffArgs])}\`:`,
+    `Built ${steps.length} steps on ${baseShort} for \`${formatShellArgs(["git", "diff", ...spec.diffArgs])}\`:`,
     ...steps.map(
       (step) => `  ${step.branch.padEnd(width)}  ${shortSha(step.commit)}  ${step.subject}`
     ),
@@ -816,14 +773,14 @@ function report(spec, base, passThrough, summary, steps) {
   ];
   let previous = baseShort;
   for (const step of steps) {
-    lines.push(`  ${formatGitDiffArgs([...passThrough, `${previous}..${step.branch}`])}`);
+    lines.push(`  ${formatShellArgs([...passThrough, `${previous}..${step.branch}`])}`);
     previous = step.branch;
   }
   return `${lines.join("\n")}
 `;
 }
 function cmdBuild(specFile) {
-  const spec = loadSpec(specFile, { requireDiffArgs: true });
+  const spec = loadSpec(specFile);
   const { base, target, paths, passThrough, summary } = resolveDiff(spec.diffArgs);
   const changes = new Map(changedPaths(base, target, paths).map((c) => [c.path, c.status]));
   if (changes.size === 0) throw new StackError(NO_CHANGES);
@@ -845,15 +802,21 @@ function cmdBuild(specFile) {
 }
 
 // src/stack/check-imports.ts
-var path8 = __toESM(require("path"), 1);
+var path4 = __toESM(require("path"), 1);
 var SOURCE = /\.(?:[cm]?[jt]sx?|svelte|vue)$/;
 var FROM = /\b(?:import|export)\s+(?:type\s+)?([\p{L}\p{N}_$*{}\s,]*?)\s*from\s*(['"])([^'"\n]+)\2/gu;
 var BARE = /\bimport\s*(?:\(\s*)?(['"])([^'"\n]+)\1/g;
 var DECLARED = /\bexport\s+(?:declare\s+)?(?:default\s+)?(?:async\s+)?(?:abstract\s+)?(?:const|let|var|function\*?|class|type|interface|enum|namespace)\s+([\p{L}\p{N}_$]+)/gu;
 var LISTED = /\bexport\s+(?:type\s+)?\{([^}]*)\}/g;
 var STAR = /\bexport\s+\*\s+from\b/;
-var EMITTED_JS = /\.[cm]?js$/;
-var CANDIDATES = [
+var COMPONENT = /\.(?:svelte|vue)$/;
+var EMITTED_JS = /^(.*)(\.[cm]?js)$/s;
+var SOURCE_SUFFIXES = {
+  ".js": [".ts", ".tsx", ".d.ts"],
+  ".mjs": [".mts", ".d.mts"],
+  ".cjs": [".cts", ".d.cts"]
+};
+var RESOLUTION_SUFFIXES = [
   "",
   ".ts",
   ".tsx",
@@ -864,6 +827,10 @@ var CANDIDATES = [
   ".svelte",
   ".vue",
   ".d.ts",
+  ".mts",
+  ".cts",
+  ".d.mts",
+  ".d.cts",
   "/index.ts",
   "/index.tsx",
   "/index.js",
@@ -891,29 +858,25 @@ function exportedNames(text) {
   }
   return { names, hasStar: STAR.test(text) };
 }
-function normalize3(file) {
-  const normal = path8.posix.normalize(file);
+function normalize(file) {
+  const normal = path4.posix.normalize(file);
   return normal.length > 1 && normal.endsWith("/") ? normal.slice(0, -1) : normal;
 }
 function resolveImport(source, importer, aliases, tree) {
   let target;
   if (source.startsWith(".")) {
-    target = normalize3(path8.posix.join(path8.posix.dirname(importer), source));
+    target = normalize(path4.posix.join(path4.posix.dirname(importer), source));
   } else {
     const alias = aliases.find((candidate) => source.startsWith(candidate.prefix));
     if (!alias) return { target: null, found: true };
     const directory = alias.directory.replace(/\/+$/, "");
     const rest = source.slice(alias.prefix.length);
-    target = normalize3(directory === "" ? rest : `${directory}/${rest}`);
+    target = normalize(directory === "" ? rest : `${directory}/${rest}`);
   }
-  const stems = [target];
-  if (EMITTED_JS.test(target)) stems.push(target.replace(EMITTED_JS, ""));
-  for (const stem of stems) {
-    for (const suffix of CANDIDATES) {
-      if (tree.has(stem + suffix)) return { target: stem + suffix, found: true };
-    }
-  }
-  return { target, found: false };
+  const emitted = EMITTED_JS.exec(target);
+  const candidates = emitted ? [target, ...SOURCE_SUFFIXES[emitted[2]].map((suffix) => emitted[1] + suffix)] : RESOLUTION_SUFFIXES.map((suffix) => target + suffix);
+  const match = candidates.find((candidate) => tree.has(candidate));
+  return match === void 0 ? { target, found: false } : { target: match, found: true };
 }
 function compileIgnores(patterns) {
   return patterns.map((pattern) => {
@@ -942,7 +905,7 @@ function fileProblems(ref, file, tree, changed, aliases, ignores) {
       problems.push(`${ref}: ${file} imports ${source}, which does not exist at this step`);
       continue;
     }
-    if (target === null || !changed.has(target) || target.endsWith(".svelte")) continue;
+    if (target === null || !changed.has(target) || COMPONENT.test(target)) continue;
     const wanted = bracedNames(clause, 0);
     if (wanted.length === 0) continue;
     const { names, hasStar } = exportedNames(show(ref, target));
@@ -959,7 +922,7 @@ function fileProblems(ref, file, tree, changed, aliases, ignores) {
 }
 function cmdCheckImports({ specFile, aliases, ignores }) {
   const patterns = compileIgnores(ignores);
-  const spec = loadSpec(specFile, { requireDiffArgs: false });
+  const spec = loadSpec(specFile);
   const base = stackBase(spec);
   const top = branchName(spec, spec.steps[spec.steps.length - 1]);
   const changed = new Set(changedPaths(base, top, []).map((change) => change.path));
@@ -982,34 +945,39 @@ function cmdCheckImports({ specFile, aliases, ignores }) {
 }
 
 // src/stack/table.ts
-var import_fs5 = require("fs");
-var path9 = __toESM(require("path"), 1);
-var SERVE_EVENT = /Review ready at (\S+)|Review complete/g;
-function serveStatus(specDir, slug) {
-  const completed = `completed (\`${slug}.review.xml\`)`;
+var import_fs4 = require("fs");
+var path5 = __toESM(require("path"), 1);
+var REVIEW_EVENT = /^\[serve\] (?:Review ready at (\S+)|Review complete\b)|^\[main\] Review written to (.+)$/gm;
+function reviewStatus(specDir, slug) {
+  const review = `${slug}.review.xml`;
   let log;
   try {
-    log = (0, import_fs5.readFileSync)(path9.join(specDir, `${slug}.serve.log`), "utf8");
-  } catch {
-    return (0, import_fs5.existsSync)(path9.join(specDir, `${slug}.review.xml`)) ? completed : "not started";
+    log = (0, import_fs4.readFileSync)(path5.join(specDir, `${slug}.review.log`), "utf8");
+  } catch (error) {
+    return error.code === "ENOENT" ? "not started" : "cannot read review log";
   }
-  const last = [...log.matchAll(SERVE_EVENT)].pop();
-  if (last === void 0) return "not ready, see log";
-  return last[1] ?? completed;
+  const last = [...log.matchAll(REVIEW_EVENT)].pop();
+  if (last === void 0) return "no save or review URL, see log";
+  const [, url, desktopPath] = last;
+  if (url !== void 0) return url;
+  if (desktopPath !== void 0 && desktopPath !== path5.join(specDir, review)) {
+    return "saved to another file, see log";
+  }
+  return `completed (\`${review}\`)`;
 }
 function cell(text) {
   return text.replace(/\|/g, "\\|").replace(/\s*\r?\n\s*/g, " ");
 }
 function cmdTable(specFile) {
-  const spec = loadSpec(specFile, { requireDiffArgs: false });
-  const specDir = path9.dirname(path9.resolve(specFile));
+  const spec = loadSpec(specFile);
+  const specDir = path5.dirname(path5.resolve(specFile));
   const base = stackBase(spec);
-  const rows = ["| # | Step | Description | Diff | Review URL |", "|---|---|---|---|---|"];
+  const rows = ["| # | Step | Description | Diff | Review |", "|---|---|---|---|---|"];
   let previous = base;
   spec.steps.forEach((step, index) => {
     const ref = branchName(spec, step);
     const size = diffstat(shortstat(previous, ref));
-    const status = serveStatus(specDir, step.slug);
+    const status = reviewStatus(specDir, step.slug);
     rows.push(`| ${index + 1} | \`${ref}\` | ${cell(step.description)} | ${size} | ${status} |`);
     previous = ref;
   });
@@ -1025,95 +993,21 @@ var USAGE = `usage: stack.cjs resolve <git-diff-args...>
        stack.cjs check-imports <spec.json> [--alias PREFIX=DIR]... [--ignore REGEX]...
        stack.cjs table <spec.json>
 
-Builds a stack of local review branches for one git diff. Run it from inside the
-repository. It never writes the working tree, the index, HEAD or an existing ref.
+Run inside the repository.
+  resolve        Report the base, target, options and changed paths.
+  build          Validate the spec and create all step branches together.
+  check-imports  Check relative and aliased JS/TS imports in each step.
+  table          Print step sizes and review status.
 
-Commands:
+A spec contains "diff_args", "prefix" and "steps". Each step needs "slug",
+"subject" and "files" from the repository root. "trailers" and "description"
+are optional. See the self-review-stack skill for a complete example.
 
-  resolve <git-diff-args...>
-      Print what the stack would hold, then one "<status>\\t<path>" line per
-      changed path (status as in git diff --name-status --no-renames):
-
-        base     <commit the stack starts from>
-        target   <tree the stack ends at>  (<what is compared>)
-        paths    <pathspecs>                   (only when pathspecs were given)
-        options  <pass-through options>        (or "(none)")
-        diff     <N> files changed +<insertions> -<deletions>
-        M	src/retry.ts
-
-      Prints "No changes to stack." and exits 3 when the diff is empty.
-
-  build <spec.json>
-      Validate the spec against the diff its "diff_args" name, build one commit
-      per step on a throwaway index, confirm the stack reproduces the diff, then
-      create the branch <prefix>/<slug> for every step (all of them or none).
-      Prints each branch, its short SHA and subject, and the diff arguments for
-      each step: the pass-through options, then <previous>..<step branch>, where
-      step 1's previous is the base's short SHA.
-
-  check-imports <spec.json> [--alias PREFIX=DIR]... [--ignore REGEX]...
-      A JS/TS heuristic over a built stack, read with regular expressions. At
-      every step, report each import of a file that does not exist yet and each
-      named import a changed file does not export yet, then "<N> problem(s)":
-
-        retry-stack/02-retry: src/client.ts imports ./backoff, which does not exist at this step
-        retry-stack/02-retry: src/client.ts imports retry from ./retry.js, which src/retry.ts does not export at this step
-        2 problem(s)
-
-      Exits 1 when it reports a problem. An import that is neither relative nor
-      under an --alias (e.g. --alias @/=src/) is a package and is not checked.
-      --ignore skips specifiers a JavaScript regular expression matches (e.g.
-      --ignore '\\$types$'). Both repeat.
-
-  table <spec.json>
-      Print the stack as a Markdown table: one row per step with its description,
-      diff size and review state, then the total. The review state comes from
-      files beside the spec. When <slug>.serve.log exists, the last of its
-      "Review ready at <url>" and "Review complete" lines decides: the URL, or
-      "completed (\`<slug>.review.xml\`)"; "not ready, see log" when it has
-      neither. Without a log, "completed (...)" when <slug>.review.xml exists,
-      else "not started".
-
-Diff arguments, with their git diff meanings:
-
-  (none)              the index to the working tree (unstaged changes); the
-                      index is committed on HEAD as the stack's base
-  --staged [<rev>]    <rev>, default HEAD, to the index (also --cached)
-  <rev>               <rev> to the working tree
-  <a>..<b>, <a> <b>   <a> to <b>
-  <a>...<b>           the merge base of <a> and <b> to <b>
-  --merge-base        start from the merge base of the revision and <b>, or HEAD
-  -- <paths>          only changes under these paths; a positional that names
-                      no revision is a path too, as in git
-
-Options that select which paths or changes a diff contains are refused, since
-the stack holds every change; name paths after -- instead: --diff-filter, -S,
--G, --pickaxe-all, --pickaxe-regex, --find-object, --relative, --skip-to,
---ignore-submodules, --ita-invisible-in-index and --ita-visible-in-index.
-Every other option (-w, -U10, -M, ...) changes how a diff is shown: it stays
-out of the stack and is passed through to each step's diff arguments, spelled
-as given. Untracked files are not part of a git diff. Also refused: --no-index,
--R, more than two revisions, --cached with a range, --merge-base with no
-revision, and output formats self-review cannot load (--stat, --name-only, ...).
-
-The spec is a JSON file. "trailers" and "description" are optional; "files" are
-paths from the repository root, as resolve prints them. Every changed path must
-be in exactly one step, and no branch may exist under the prefix yet:
-
-  {
-    "diff_args": ["main...feature/retry"],
-    "prefix": "retry-stack",
-    "trailers": [],
-    "steps": [
-      {"slug": "01-design", "subject": "docs: add design notes",
-       "description": "The design the code follows.", "files": ["docs/retry.md"]},
-      {"slug": "02-retry", "subject": "feat: retry failed requests",
-       "files": ["src/retry.ts", "src/client.ts"]}
-    ]
-  }
-
-Exit status: 0 success, 1 refusal or error (reason on stderr) or problems found by
-check-imports, 2 usage error, 3 resolve found no changes.`;
+Exit status:
+  0  Success
+  1  Error or import check findings
+  2  Usage error
+  3  No changes to stack (resolve only)`;
 var UsageError = class extends Error {
 };
 function parseCheckImports(args) {

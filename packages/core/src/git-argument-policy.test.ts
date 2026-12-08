@@ -118,6 +118,26 @@ describe('pure argument policy', () => {
     ).toEqual([]);
   });
 
+  it.each([
+    [['--diff-filter', 'M'], '--diff-filter', 'M'],
+    [['--diff-filter=d'], '--diff-filter', 'd'],
+    [['-Sx'], '-S', 'x'],
+    [['-S', 'x'], '-S', 'x'],
+    [['-wSx'], '-S', 'x'],
+    [['-S', '--relative'], '-S', '--relative'],
+    [['-Gx'], '-G', 'x'],
+    [['-G', 'x'], '-G', 'x'],
+    [['--find-object', 'abc'], '--find-object', 'abc'],
+    [['--relative'], '--relative', undefined],
+    [['--skip-to=c.txt'], '--skip-to', 'c.txt'],
+    [['--ignore-submodules'], '--ignore-submodules', undefined],
+  ] as const)('parses diff option values in %j', (argv, name, value) => {
+    const parsed = parseGitDiffArgs([...argv, 'HEAD']);
+    expect(parsed.positionalIndices).toEqual([argv.length]);
+    expect(parsed.options.at(-1)?.name).toBe(name);
+    expect(parsed.options.at(-1)?.value).toBe(value);
+  });
+
   it('preserves tolerant malformed text and exact Unicode/empty/literal argv round trips', () => {
     expect(tokenizeGitDiffArgs('"open')).toEqual(['open']);
     expect(tokenizeGitDiffArgs("'open")).toEqual(['open']);

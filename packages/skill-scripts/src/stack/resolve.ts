@@ -10,19 +10,21 @@ import {
   parseGitDiffArgs,
   type ParsedGitDiffArgs,
 } from '../../../core/src/git-argument-policy';
-import { formatGitDiffArgs } from '../../../core/src/git-argument-text';
-import { describeGitDiffSides, type GitDiffSideSpec } from '../../../core/src/source-identity';
+import { tokenizeGitDiffArgs } from '../../../core/src/git-argument-text';
+import { describeGitDiffSides, type GitDiffSideSpec } from '../../../core/src/git-diff-sides';
 import {
+  ROOT_PATHS,
   StackError,
   commitOf,
-  commitOrNull,
   git,
   gitBytes,
   gitValue,
+  nulSplit,
   treeOf,
   tryGit,
   withTempDir,
 } from './git';
+import { formatShellArgs } from './shell-args';
 import { diffstat, shortstat } from './stats';
 
 export interface ResolvedDiff {
@@ -64,49 +66,58 @@ const SELECTING_OPTIONS = new Set([
   '--ita-visible-in-index',
 ]);
 
-// Every diff the helper runs reports paths from the repository root, whatever the config.
-const ROOT_PATHS = ['-c', 'diff.relative=false'];
-
 interface ClassifiedArgs {
   /** The arguments without pathspecs: what decides the two sides. */
   sidesArgv: string[];
-  revisions: string[];
   paths: string[];
   passThrough: string[];
 }
 
-/** A range, unless a path by that name exists (`../docs`), or a name for a commit. */
-function isRevision(arg: string): boolean {
-  if (arg.includes('..') && !existsSync(arg)) return true;
-  return commitOrNull(arg) !== null;
-}
-
 /**
- * Split the arguments into revisions, pathspecs and pass-through options. A positional
- * before `--` is a revision when it is a range or names a commit, and a path otherwise, as
- * git itself reads it. An option's separate value stays with its option.
+ * Ask Git which trailing positionals are pathspecs. `--sq` preserves spaces and line
+ * breaks in paths. Send only positionals so Git cannot act on the caller's diff flags.
  */
 function classify(argv: readonly string[], parsed: ParsedGitDiffArgs): ClassifiedArgs {
   const end = parsed.separatorIndex ?? argv.length;
+  const positionals = parsed.positionalIndices.filter(index => index < end);
+  const implicitPaths =
+    positionals.length > 0
+      ? tokenizeGitDiffArgs(
+          git([
+            'rev-parse',
+            '--no-revs',
+            '--no-flags',
+            '--sq',
+            ...positionals.map(index => argv[index]),
+            ...(parsed.separatorIndex === null ? [] : ['--']),
+          ])
+        )
+      : [];
+  const firstPath = positionals.length - implicitPaths.length;
+  if (parsed.separatorIndex === null) {
+    const ambiguous = positionals
+      .slice(0, firstPath)
+      .map(index => argv[index])
+      .find(existsSync);
+    if (ambiguous !== undefined) {
+      throw new StackError(
+        `'${ambiguous}' names both a revision and a file. Use -- to separate them.`
+      );
+    }
+  }
+  const pathIndices = new Set(positionals.slice(firstPath));
+  const positionalIndices = new Set(positionals);
+  const paths = [...implicitPaths, ...argv.slice(end + 1)];
   const optionNames = new Map<number, string[]>();
   for (const option of parsed.options) {
     optionNames.set(option.index, [...(optionNames.get(option.index) ?? []), option.name]);
   }
-  const positionals = new Set(parsed.positionalIndices);
-  const revisions: string[] = [];
-  const paths: string[] = [];
-  const pathIndices = new Set<number>();
   const passThrough: string[] = [];
   let keeping = false;
   for (let i = 0; i < end; i++) {
     const names = optionNames.get(i);
-    if (positionals.has(i)) {
+    if (positionalIndices.has(i)) {
       keeping = false;
-      if (isRevision(argv[i])) revisions.push(argv[i]);
-      else {
-        paths.push(argv[i]);
-        pathIndices.add(i);
-      }
     } else if (names !== undefined) {
       keeping = !names.some(name => STACK_OPTIONS.has(name));
       if (keeping) passThrough.push(argv[i]);
@@ -114,9 +125,8 @@ function classify(argv: readonly string[], parsed: ParsedGitDiffArgs): Classifie
       passThrough.push(argv[i]); // the separate value of the option before it
     }
   }
-  paths.push(...argv.slice(end + 1));
   const sidesArgv = argv.slice(0, end).filter((_, index) => !pathIndices.has(index));
-  return { sidesArgv, revisions, paths, passThrough };
+  return { sidesArgv, paths, passThrough };
 }
 
 /** Refuse what cannot become a stack, before running anything that writes objects. */
@@ -133,14 +143,8 @@ function refuseUnstackable(argv: readonly string[], parsed: ParsedGitDiffArgs): 
   const selecting = [...names].filter(name => SELECTING_OPTIONS.has(name));
   if (selecting.length > 0) {
     throw new StackError(
-      selecting
-        .map(
-          name =>
-            `${name}: selects which changes the diff contains rather than how they are shown, ` +
-            'so a stack of every change cannot reproduce it; leave it out, and to stack only ' +
-            'some paths, name them after --'
-        )
-        .join('\n')
+      `${selecting.join(', ')}: these options select changes and cannot be stacked. ` +
+        'To limit the stack to specific paths, name them after --'
     );
   }
   const unsupported = findUnsupportedGitDiffOptions(argv);
@@ -238,10 +242,7 @@ function describeSide(side: GitDiffSideSpec): string {
 export function resolveDiff(argv: readonly string[]): ResolvedDiff {
   const parsed = parseGitDiffArgs(argv);
   refuseUnstackable(argv, parsed);
-  const { sidesArgv, revisions, paths, passThrough } = classify(argv, parsed);
-  if (revisions.length > 2) {
-    throw new StackError(`at most two revisions bound a diff, got ${revisions.join(' ')}`);
-  }
+  const { sidesArgv, paths, passThrough } = classify(argv, parsed);
   const { oldSide, newSide } = describeGitDiffSides(sidesArgv);
   const base = resolveBase(oldSide);
   const target = resolveTarget(newSide);
@@ -256,17 +257,19 @@ export function resolveDiff(argv: readonly string[]): ResolvedDiff {
 
 /** The paths that differ, with their `--name-status` letter, renames split. */
 export function changedPaths(base: string, target: string, paths: readonly string[]): Change[] {
-  const tokens = git([
-    ...ROOT_PATHS,
-    'diff',
-    '--name-status',
-    '--no-renames',
-    '-z',
-    base,
-    target,
-    '--',
-    ...paths,
-  ]).split('\0');
+  const tokens = nulSplit(
+    git([
+      ...ROOT_PATHS,
+      'diff',
+      '--name-status',
+      '--no-renames',
+      '-z',
+      base,
+      target,
+      '--',
+      ...paths,
+    ])
+  );
   const changes: Change[] = [];
   for (let i = 0; i + 1 < tokens.length; i += 2) {
     changes.push({ status: tokens[i], path: tokens[i + 1] });
@@ -301,8 +304,8 @@ export function cmdResolve(argv: readonly string[]): number {
     return 3;
   }
   const lines = [`base     ${base}`, `target   ${target}  (${summary})`];
-  if (paths.length > 0) lines.push(`paths    ${formatGitDiffArgs(paths)}`);
-  lines.push(`options  ${passThrough.length > 0 ? formatGitDiffArgs(passThrough) : '(none)'}`);
+  if (paths.length > 0) lines.push(`paths    ${formatShellArgs(paths)}`);
+  lines.push(`options  ${passThrough.length > 0 ? formatShellArgs(passThrough) : '(none)'}`);
   lines.push(`diff     ${diffstat(shortstat(base, target, paths))}`);
   for (const change of changes) lines.push(`${change.status}\t${change.path}`);
   process.stdout.write(`${lines.join('\n')}\n`);

@@ -351,7 +351,11 @@ export {
 export type { ResolvedDiffArgs, LoadedLocalReview } from './startup';
 
 // Application flag extraction shared by both command lines
-export { extractApplicationOptions, ApplicationOptionError } from './cli-options';
+export {
+  extractApplicationOptions,
+  ApplicationOptionError,
+  REVIEW_CLI_OPTIONS,
+} from './cli-options';
 export type { ApplicationOptionsSpec, ExtractedApplicationOptions } from './cli-options';
 
 // Walkthrough guide sidecar discovery and tolerant loading

@@ -216,7 +216,6 @@ anchor rules, and its [skills index](.ai/kenkeep/nodes/skills/index.md) for revi
   creates orientation, [critique](.agents/skills/self-review-critique/SKILL.md) creates feedback,
   [apply](.agents/skills/self-review-apply/SKILL.md) consumes it, and
   [stack](.agents/skills/self-review-stack/SKILL.md) splits a large diff into review steps that each
-  get a guide. The stack skill's per-run output lives in the self-ignoring `.self-review/.stack/`
-  directory and is never committed. `.agents/skills/` holds the real files; preserve the
-  `.opencode/skills/self-review-*` symlinks.
+  get a guide. `.agents/skills/` holds the real files. Preserve the `.opencode/skills/self-review-*`
+  symlinks.
 - Use conventional commit naming for PR titles.

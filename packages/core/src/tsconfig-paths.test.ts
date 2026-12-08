@@ -18,11 +18,10 @@ const REPO_ROOT = path.resolve(__dirname, '../../..');
 const TYPES_ENTRY = path.join(REPO_ROOT, 'packages/types/src/index.ts');
 
 /**
- * The tsconfigs that must carry the mapping. The types package's own config
- * is exempt: it compiles the source the others point at, and mapping the
- * package to itself would be circular.
+ * Types compiles the source directly. Skill scripts import pure git helpers
+ * and have no dependency on the types package.
  */
-const EXEMPT = 'packages/types/tsconfig.json';
+const EXEMPT = ['packages/types/tsconfig.json', 'packages/skill-scripts/tsconfig.json'];
 
 /** Every tsconfig in the workspace, in the two places they are allowed to sit. */
 function findTsconfigs(): string[] {
@@ -49,10 +48,10 @@ function readCompilerOptions(relativePath: string): {
   return parsed.config.compilerOptions ?? {};
 }
 
-const MAPPED = findTsconfigs().filter(relative => relative !== EXEMPT);
+const MAPPED = findTsconfigs().filter(relative => !EXEMPT.includes(relative));
 
 describe('@self-review/types path mapping', () => {
-  it('is declared by every workspace tsconfig but the types package itself', () => {
+  it('is declared by every workspace tsconfig that depends on types', () => {
     // Pinned so a new package cannot join the workspace with a config that
     // silently resolves the types package to its dist output.
     expect(MAPPED).toEqual([
@@ -62,9 +61,8 @@ describe('@self-review/types path mapping', () => {
       'packages/core/tsconfig.json',
       'packages/react/tsconfig.json',
       'packages/serve/tsconfig.json',
-      'packages/skill-scripts/tsconfig.json',
     ]);
-    expect(fs.existsSync(path.join(REPO_ROOT, EXEMPT))).toBe(true);
+    for (const relative of EXEMPT) expect(fs.existsSync(path.join(REPO_ROOT, relative))).toBe(true);
   });
 
   it.each(MAPPED)('%s resolves @self-review/types to packages/types/src/index.ts', relative => {

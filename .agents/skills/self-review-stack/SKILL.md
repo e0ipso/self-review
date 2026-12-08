@@ -18,9 +18,9 @@ branch stay exactly as they were (the run's own files go in a git-ignored direct
 the stack's whole diff is exactly the diff the arguments name.
 
 `scripts/stack.cjs` (relative to this skill's directory, `<skill-dir>` below) does the mechanical
-work: resolving the arguments, building the branches, an optional import check, and printing the
-table. Run it with `node` from inside the repository. `node <skill-dir>/scripts/stack.cjs --help`
-prints its full usage.
+work. Run it with `node` from inside the repository. When filling in a command below, quote each
+substituted path or ref as a literal shell argument. Preserve the quoting on the step diff
+arguments that `build` prints.
 
 ## Hard Rules
 
@@ -61,8 +61,8 @@ A stack needs a little more from the arguments than a single diff does:
   holds, with their `git diff` meanings. When a side is the working tree or the index,
   `stack.cjs` snapshots it from a copy of the index, and unstaged changes are stacked on a commit
   of the index, since every step must be a commit.
-- **Options that select which paths or changes appear** (`--diff-filter`, `-S`, `-G`,
-  `--relative`, `--skip-to`, ...; `stack.cjs --help` lists them) are refused, since the stack
+- **Options that select which paths or changes appear** (such as `--diff-filter`, `-S` and
+  `--relative`) are refused, since the stack
   holds every change. To stack only some paths, name them after `--`.
 - **Every other option** (`-w`, `-U10`, `-M`) changes how a diff is shown. It stays out of the
   stack and is passed through to each step's guide and review.
@@ -80,9 +80,9 @@ Two choices come from the user's request, not from the arguments:
 
 ## 2. Get the Diff
 
-Use the Bash tool to run:
+Pass the parsed arguments to the Bash tool. Quote each argument for the shell.
 ```bash
-node <skill-dir>/scripts/stack.cjs resolve $ARGUMENTS
+node <skill-dir>/scripts/stack.cjs resolve <git-diff-args>
 ```
 
 If it prints "No changes to stack." (exit status 3), report that and stop. If it refuses (exit
@@ -140,8 +140,6 @@ the working tree or the index):
 
 - **A short form of the branch name plus `-stack`**: a few words, with `/` and other separators
   turned into `-` (`feature/retry` → `feature-retry-stack`).
-- **A ticket key**, matching `[A-Z][A-Z0-9]+-\d+`, plus `-stack`, only when the branch name has
-  one (`ABC-123--add-retry` → `ABC-123-stack`).
 - **`pr-<N>-stack` or `mr-<N>-stack`** for a URL source.
 - When the diff ends at a commit no branch names, the commit's short SHA plus `-stack`.
 
@@ -178,7 +176,7 @@ commits, and out of the untracked files self-review would otherwise list in ever
 contents are per-run scratch: the server logs record local paths and each server's session key,
 which works only while that server runs.
 
-The directory holds the spec, the guides, the server logs and, once the user completes them, the
+The directory holds the spec, the guides, the review logs and, once the user completes them, the
 reviews. Every review launch runs from `<root>` with `-o "<outdir>/<slug>.review.xml"`, so the
 repository's own `.self-review.yaml` applies and the step diff args are read from the root.
 self-review discovers a guide next to its output path at startup, so a step reviewed with
@@ -227,21 +225,9 @@ branches only after confirming the stack reproduces the diff. It refuses, creati
 a changed path is in no step or in two, a listed path is not part of the diff, or a branch
 already exists under the prefix. Fix the spec and run it again.
 
-On success it prints:
-
-```
-Built 2 steps on 81fa0c4 for `git diff origin/main...feature/retry`:
-  feature-retry-stack/01-design  11d7001  docs: add design notes
-  feature-retry-stack/02-retry   b840b0d  feat: add retry policy
-The stack reproduces the diff: feature/retry against the merge base of origin/main and feature/retry.
-Diff args for each step's guide and server:
-  81fa0c4..feature-retry-stack/01-design
-  feature-retry-stack/01-design..feature-retry-stack/02-retry
-```
-
-Each step's diff args are the pass-through options, then `<previous>..<step-branch>`, where step
-1's `<previous>` is the base commit's short SHA. They are already shell-quoted. Steps 8 and 9
-pass them exactly as printed, to the guide and to the review alike.
+Use the arguments under `Diff args for each step's guide and server:` in steps 8 and 9.
+Each step gets the pass-through options followed by `<previous>..<step-branch>`.
+The first range starts at the base commit. Copy each step's arguments with their shell quoting.
 
 ## 7. Check Each Step Stands on Its Own
 
@@ -272,14 +258,11 @@ expression heuristic that needs no install. Use the Bash tool to run:
 node <skill-dir>/scripts/stack.cjs check-imports "<outdir>/stack.json"
 ```
 
-Both options are optional and repeatable. Add an `--alias` for each entry in the `paths` of the
-project's `tsconfig.json` (`"@/*": ["src/*"]` becomes `--alias @/=src/`) and in any bundler alias
-configuration; without one, only relative imports are checked. `--ignore` takes a regular
-expression for import specifiers that resolve to generated modules. Example (SvelteKit): add
-`--alias '$lib/=src/lib/' --ignore '\$types$'` for its `$lib` alias and generated `./$types`.
-It prints one line per problem and `<N> problem(s)`, and exits 1 when it found any. Each problem
-is either a false positive (a generated module, or an export its patterns missed; confirm with
-`git show <step-branch>:<path>`) or an ordering problem, handled as above.
+By default, the check reads relative imports. Add repeatable `--alias PREFIX=DIR` options for
+configured aliases. For example, use `--alias @/=src/` for `"@/*": ["src/*"]`. Use repeatable
+`--ignore REGEX` options for generated imports, such as `--ignore '\.generated$'`.
+The check exits 1 when it reports a problem. Confirm each problem with
+`git show <step-branch>:<path>` before changing the stack.
 
 Say in the summary which check ran. If the project has no checker, or it cannot run here, say
 that instead. Never claim the steps compile if nothing compiled them.
@@ -293,7 +276,6 @@ arguments:
 --guide-output "<outdir>/<slug>.review.guide.xml" --content-ref <prefix>/<slug> <step-diff-args>
 ```
 
-- `--guide-output` is the path self-review discovers next to `-o "<outdir>/<slug>.review.xml"`.
 - `--content-ref` makes the guide read each file from the step branch, since the working tree is
   not the step.
 - `<step-diff-args>` are the step's diff args from `build`, as printed.
@@ -327,7 +309,8 @@ If `git ls-files --others --exclude-standard` (run in `<root>`) prints anything,
 reviewer that self-review lists those untracked files as new files in every step, and that the
 "Hide New Files" toolbar toggle hides them.
 
-Open a step only once its guide validates.
+Open a step only once its guide validates. If critique pre-seeded the review, add
+`--resume-from "<outdir>/<slug>.review.xml"` after `-o "<outdir>/<slug>.review.xml"`.
 
 ### Serve mode
 
@@ -337,14 +320,12 @@ Start one server per step in the background, from the repository root, and recor
 ID for cleanup. Use the Bash tool to run:
 ```bash
 cd "<root>" && { nohup self-review-serve -o "<outdir>/<slug>.review.xml" <step-diff-args> \
-  > "<outdir>/<slug>.serve.log" 2>&1 & echo $! > "<outdir>/<slug>.serve.pid"; }
+  > "<outdir>/<slug>.review.log" 2>&1 & echo $! > "<outdir>/<slug>.serve.pid"; }
 ```
-
-With pre-seeded comments, add `--resume-from "<outdir>/<slug>.review.xml"` after the `-o` option.
 
 When the harness has its own background mode, run the same `self-review-serve` command in it
 without `nohup`, the trailing `&` and the PID file, keeping the redirect to
-`<outdir>/<slug>.serve.log`: `stack.cjs table` reads the review URL from that file, and the
+`<outdir>/<slug>.review.log`: `stack.cjs table` reads the review URL from that file, and the
 harness stops the process. Start each server as soon as its guide validates, while later guides
 are still being written.
 
@@ -361,36 +342,20 @@ If the log ends in an error instead, the server has exited. Report the error for
 Open one step at a time, in order, and wait for each to finish before opening the next. Use the
 Bash tool to run, in the foreground:
 ```bash
-cd "<root>" && self-review -o "<outdir>/<slug>.review.xml" <step-diff-args>
+cd "<root>" && self-review -o "<outdir>/<slug>.review.xml" <step-diff-args> \
+  2> "<outdir>/<slug>.review.log"
 ```
 
-With pre-seeded comments, add `--resume-from "<outdir>/<slug>.review.xml"` after the `-o` option.
-
-The command returns when the reviewer finishes the review, which writes
-`<outdir>/<slug>.review.xml`, or quits. If that file does not exist afterwards, ask the user
-whether to reopen the step or continue to the next one. If `self-review` is not on `PATH`, tell
-the user and offer serve mode instead.
+Check for `self-review` on `PATH` before launching. If it is unavailable, offer serve mode.
+After the desktop exits, check the fresh log for a line starting with `[main] Review written to `.
+That line gives the actual output path if the reviewer changed it in the save dialog.
+If there is no save line, ask whether to reopen the step or continue.
 
 ## 10. Output Summary
 
 Use the Bash tool to run:
 ```bash
 cd "<root>" && node <skill-dir>/scripts/stack.cjs table "<outdir>/stack.json"
-```
-
-It prints one row per step and a total. The last column is the review state, read from the files
-beside the spec. A step's `<slug>.serve.log` decides when it exists: its review URL while the
-server is open, `completed` and the file name once the server logged `Review complete`, and
-`not ready, see log` before either. Without a log, the step is `completed` when
-`<slug>.review.xml` exists, else `not started`. A review file a critique pre-seeded therefore
-does not hide the URL:
-
-```
-| # | Step | Description | Diff | Review URL |
-|---|---|---|---|---|
-| 1 | `feature-retry-stack/01-design` | The design notes the retry policy follows. | 1 file changed +40 -0 | http://127.0.0.1:41873/#cap=… |
-| 2 | `feature-retry-stack/02-retry` | The retry policy and the client that adopts it, with their tests. | 3 files changed +212 -9 | http://127.0.0.1:41875/#cap=… |
-| | **Total** | | **4 files changed +252 -9** | |
 ```
 
 Print the table, then briefly:
@@ -408,8 +373,9 @@ Print the table, then briefly:
   needs an `ssh -L` forward of its port, and that each URL carries its session key after `#cap=`;
 - for a URL source in a temporary clone, the clone's path, to remove once the reviews are done
   and applied, since the review files live inside it;
-- how to clean up: stop any server still running with `kill $(cat "<outdir>"/*.serve.pid)`
-  (a server that already finished is gone, and `kill` only reports it), delete the branches with
-  `git branch -D $(git branch --list '<prefix>/*' --format='%(refname:short)')`, then remove the
-  output directory with `rm -rf "<outdir>"`. The ignored `.self-review/.stack/` and its
-  `.gitignore` can stay for the next run.
+- in serve mode, how to stop each running server. For harness-managed launches, use the
+  harness. For direct launches, use the PID file for that step after verifying the process
+  still belongs to the review. With `npx`, the PID belongs to the launcher. Check that the
+  server has stopped too;
+- how to delete the stack branches and output directory. List the exact stack branch names
+  as shell-quoted arguments to `git branch -D --`, then give `rm -rf -- "<outdir>"`.

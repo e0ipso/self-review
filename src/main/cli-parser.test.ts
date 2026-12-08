@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { INVALID_CLI_VALUE_CASES } from '../../packages/core/src/test-support/cli-cases';
 import { extractDesktopArgs, parseAppArgs, parseEarlyExit } from './cli-parser';
 const url = 'https://github.com/o/r/pull/42';
 it('parses supplied argv through Finder, Chromium and development launch forms', () => {
@@ -68,53 +69,21 @@ it('returns diagnostics and early-exit intent without process effects', () => {
   expect(parseEarlyExit(['--version', '--help'])).toBe('help');
   expect(parseEarlyExit(['--', '--help'])).toBeNull();
 });
-it('takes -o, --output and --output= as the initial output path, never git arguments', () => {
-  for (const args of [
-    ['-o', 'x.xml', 'main..HEAD'],
-    ['--output', 'x.xml', 'main..HEAD'],
-    ['--output=x.xml', 'main..HEAD'],
-    ['main..HEAD', '-o', 'x.xml'],
-  ]) {
-    const result = parseAppArgs(args);
-    expect(result.exitCode).toBeNull();
-    expect(result.args.outputPath).toBe('x.xml');
-    expect(result.args.gitDiffArgs).toEqual(['main..HEAD']);
-  }
-  expect(parseAppArgs(['--output', 'x.xml']).args).toMatchObject({
-    outputPath: 'x.xml',
-    gitDiffArgs: [],
-  });
-  expect(parseAppArgs(['--output=x.xml']).args.outputPath).toBe('x.xml');
+it.each(INVALID_CLI_VALUE_CASES)('refuses an invalid value in $argv', ({ argv, flag }) => {
+  const result = parseAppArgs(argv);
+  expect(result.exitCode).toBe(1);
+  expect(result.diagnostics).toEqual([`Error: ${flag} requires a file path argument`]);
+  expect(result.args.outputPath).toBeNull();
+});
+it('uses the output path in remote review and leaves fetch-comments operands alone', () => {
   expect(parseAppArgs(['-o', 'x.xml', url]).args).toMatchObject({
     outputPath: 'x.xml',
     remoteUrl: url,
     gitDiffArgs: [],
   });
-  expect(parseAppArgs(['main..HEAD']).args.outputPath).toBeNull();
-});
-it('refuses an output flag with no or an empty value', () => {
-  for (const [args, flag] of [
-    [['--output='], '--output'],
-    [['-o'], '-o'],
-    [['--output'], '--output'],
-  ] as const) {
-    const result = parseAppArgs([...args]);
-    expect(result.exitCode).toBe(1);
-    expect(result.diagnostics).toEqual([`Error: ${flag} requires a file path argument`]);
-    expect(result.args.outputPath).toBeNull();
-  }
-});
-it('leaves a git option value and everything after -- with git', () => {
-  expect(parseAppArgs(['-S', '--output']).args).toMatchObject({
-    outputPath: null,
-    gitDiffArgs: ['-S', '--output'],
-  });
-  expect(parseAppArgs(['-S', '-o']).args.gitDiffArgs).toEqual(['-S', '-o']);
-  expect(parseAppArgs(['--', '-o', 'x.xml']).args).toMatchObject({
-    outputPath: null,
-    gitDiffArgs: ['--', '-o', 'x.xml'],
-  });
   expect(parseAppArgs(['fetch-comments', url, '-o', 'x.xml']).args.outputPath).toBeNull();
+});
+it('skips the output flag and its value when looking for early-exit flags', () => {
   expect(parseEarlyExit(['-o', 'x.xml', '--help'])).toBe('help');
   expect(parseEarlyExit(['-o', '--help'])).toBeNull();
 });

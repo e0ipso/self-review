@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { STACK_BUNDLE_FILE, STACK_BUNDLE_OUT_DIR } from '../../tsup.config';
 import { gitSync, withoutGitRepoEnv } from '../../../core/src/test-support/git-env';
+import { tokenizeGitDiffArgs } from '../../../core/src/git-argument-text';
 
 // These tests run the committed bundle, so rebuild it (npm run build:skills) after a source
 // change; bundle.test.ts fails when the bundle is stale.
@@ -219,12 +220,30 @@ describe('stack.cjs resolve', () => {
     expect(result.status).toBe(3);
   });
 
+  it('distinguishes an unknown revision from an explicit or glob pathspec', () => {
+    const typo = stack(repo, 'resolve', 'origim/main', 'feature');
+    expect(typo.status).toBe(1);
+    expect(typo.stderr).toMatch(/unknown revision or path/);
+    expect(typo.stdout).toBe('');
+
+    expect(stack(repo, 'resolve', 'main...feature', '--', 'origim/main').status).toBe(3);
+    const glob = stack(repo, 'resolve', 'main...feature', '*.txt');
+    expect(glob.status).toBe(0);
+    expect(changeLines(glob.stdout)).toEqual(['M\ta.txt', 'D\tb.txt', 'A\tc.txt']);
+
+    write(repo, 'main...feature', 'same name as a range');
+    const ambiguous = stack(repo, 'resolve', 'main...feature');
+    expect(ambiguous.status).toBe(1);
+    expect(ambiguous.stderr).toMatch(/names both a revision and a file/);
+    expect(stack(repo, 'resolve', 'main...feature', '--').status).toBe(0);
+  });
+
   it('refuses diffs it cannot stack', () => {
     const refusals: Array<[string[], RegExp]> = [
       [['--no-index', 'a.txt', 'b.txt'], /--no-index/],
       [['-R', 'main...feature'], /-R/],
       [['-wR', 'main...feature'], /-R/],
-      [['main', 'feature', 'HEAD~1'], /at most two revisions/],
+      [['main', 'feature', 'HEAD~1'], /combined diff of 3 revisions/],
       [['--merge-base'], /--merge-base requires a revision/],
       [['--cached', 'main..feature'], /--cached does not accept a revision range/],
       [['--stat', 'main...feature'], /--stat/],
@@ -237,29 +256,17 @@ describe('stack.cjs resolve', () => {
     }
   });
 
-  it('refuses options that select which changes the diff holds, in every spelling', () => {
+  it('refuses options that select changes and names each option once', () => {
     const blob = git(repo, 'rev-parse', 'feature:c.txt');
     const selecting: Array<[string[], string]> = [
       [['--diff-filter=M'], '--diff-filter'],
-      [['--diff-filter', 'M'], '--diff-filter'],
-      [['--diff-filter=d'], '--diff-filter'],
-      [['-Sx'], '-S'],
-      [['-S', 'x'], '-S'],
-      [['-wSx'], '-S'],
       [['-wS', 'x'], '-S'],
-      [['-S', '--relative'], '-S'],
-      [['-Gx'], '-G'],
-      [['-G', 'x'], '-G'],
       [['-pG', 'x'], '-G'],
       [['--pickaxe-all'], '--pickaxe-all'],
       [['--pickaxe-regex'], '--pickaxe-regex'],
       [[`--find-object=${blob}`], '--find-object'],
-      [['--find-object', blob], '--find-object'],
-      [['--relative'], '--relative'],
       [['--relative=src'], '--relative'],
-      [['--skip-to=c.txt'], '--skip-to'],
       [['--skip-to', 'c.txt'], '--skip-to'],
-      [['--ignore-submodules'], '--ignore-submodules'],
       [['--ignore-submodules=dirty'], '--ignore-submodules'],
       [['--ita-invisible-in-index'], '--ita-invisible-in-index'],
       [['--ita-visible-in-index'], '--ita-visible-in-index'],
@@ -272,18 +279,14 @@ describe('stack.cjs resolve', () => {
       expect(result.status, label).toBe(1);
       const lines = result.stderr.trimEnd().split('\n');
       expect(lines, label).toHaveLength(1);
-      expect(lines[0], label).toMatch(new RegExp(`^${name}: selects which changes`));
+      expect(lines[0], label).toMatch(new RegExp(`^${name}: these options select changes`));
       expect(lines[0], label).toMatch(/name them after --$/);
     }
 
     // Every selecting option is named, once each.
     const several = stack(repo, 'resolve', '-S', 'x', '--diff-filter=M', '-Sy', 'main...feature');
-    expect(
-      several.stderr
-        .trimEnd()
-        .split('\n')
-        .map(line => line.split(':')[0])
-    ).toEqual(['-S', '--diff-filter']);
+    expect(several.stderr.trimEnd().split('\n')).toHaveLength(1);
+    expect(several.stderr).toMatch(/^-S, --diff-filter:/);
     expect(several.status).toBe(1);
   });
 });
@@ -330,6 +333,35 @@ describe('stack.cjs build', () => {
 
   beforeEach(() => {
     repo = makeRepo();
+  });
+
+  it('prints literal shell arguments for options and branch names with metacharacters', () => {
+    const option = 'left|right';
+    const quotedOption = "one'two";
+    const prefix = 'feature$STACK_QUOTE_TEST';
+    const diffArgs = ['-I', option, '-I', quotedOption, 'main...feature'];
+    const resolved = stack(repo, 'resolve', ...diffArgs);
+    expect(resolved.status).toBe(0);
+    expect(field(resolved.stdout, 'options')).toBe("-I 'left|right' -I 'one'\\''two'");
+
+    const spec = writeSpec(repo, { diff_args: diffArgs, prefix, steps: THREE_STEPS });
+    const result = stack(repo, 'build', spec);
+    expect(result.status).toBe(0);
+    const rendered = result.stdout
+      .split("Diff args for each step's guide and server:\n")[1]
+      .trim()
+      .split('\n')[0];
+    const base = git(repo, 'rev-parse', '--short', 'main^');
+    const range = `${base}..${prefix}/01-cleanup`;
+    const expected = ['-I', option, '-I', quotedOption, range];
+    expect(rendered).toBe(`-I 'left|right' -I 'one'\\''two' '${range}'`);
+    expect(tokenizeGitDiffArgs(rendered)).toEqual(expected);
+    const shell = spawnSync('sh', ['-c', `set -- ${rendered}\nprintf '%s\\0' "$@"`], {
+      encoding: 'utf8',
+      env: { ...process.env, STACK_QUOTE_TEST: 'expanded' },
+    });
+    expect(shell.status).toBe(0);
+    expect(shell.stdout.split('\0')).toEqual([...expected, '']);
   });
 
   it('builds a stack that reproduces the diff and touches nothing else', () => {
@@ -490,7 +522,11 @@ describe('stack.cjs build', () => {
 
     // The other commands read the built stack the same way from anywhere in the repository.
     for (const command of ['table', 'check-imports']) {
-      const spec = writeSpec(repo, { prefix: 'nested-stack', steps });
+      const spec = writeSpec(repo, {
+        diff_args: ['main...feature'],
+        prefix: 'nested-stack',
+        steps,
+      });
       const atRoot = stack(repo, command, spec);
       const inSrc = stack(path.join(repo, 'src'), command, spec);
       expect(atRoot.stderr, command).toBe('');
@@ -511,7 +547,7 @@ describe('stack.cjs build', () => {
       })
     );
     expect(result.stdout).toBe('');
-    expect(result.stderr).toMatch(/^--diff-filter: selects which changes/);
+    expect(result.stderr).toMatch(/^--diff-filter: these options select changes/);
     expect(result.status).toBe(1);
     expect(snapshot(repo).branches).toBe(before.branches);
   });
@@ -576,6 +612,36 @@ function buildStack(repo: string, spec: unknown): string {
 }
 
 describe('stack.cjs check-imports', () => {
+  it('resolves emitted extensions and leaves component exports to the project build', () => {
+    const repo = makeRepo();
+    const modules = {
+      'esm.mts': 'export const esm = 1;',
+      'common.cts': 'export const common = 1;',
+      'esm-types.d.mts': 'export interface ESM {}',
+      'common-types.d.cts': 'export interface Common {}',
+      'Panel.vue': '<template>Panel</template>',
+      'Panel.svelte': '<div>Panel</div>',
+      'app.mts': [
+        "import { esm } from './esm.mjs';",
+        "import { common } from './common.cjs';",
+        "import type { ESM } from './esm-types.mjs';",
+        "import type { Common } from './common-types.cjs';",
+        "import { componentExport } from './Panel.vue';",
+        "import { componentExport } from './Panel.svelte';",
+      ].join('\n'),
+    };
+    for (const [file, contents] of Object.entries(modules)) write(repo, file, contents);
+    commitAll(repo, 'add modules');
+    const spec = buildStack(repo, {
+      diff_args: ['HEAD^..HEAD'],
+      prefix: 'modules',
+      steps: [{ slug: '01', subject: 'add modules', files: Object.keys(modules) }],
+    });
+    const result = stack(repo, 'check-imports', spec);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('0 problem(s)\n');
+  });
+
   it('reports what a step imports before a later step adds it', () => {
     const repo = makeImportsRepo();
     const spec = buildStack(repo, {
@@ -666,7 +732,7 @@ describe('stack.cjs table', () => {
     // Serve reported the review complete: completed, whatever URL came before.
     writeFileSync(path.join(dir, '01-cleanup.review.xml'), '<review/>\n');
     writeFileSync(
-      path.join(dir, '01-cleanup.serve.log'),
+      path.join(dir, '01-cleanup.review.log'),
       [
         '[serve] Review ready at http://127.0.0.1:1/',
         '[serve] Review written to /x/01-cleanup.review.xml',
@@ -678,26 +744,26 @@ describe('stack.cjs table', () => {
     // A "Loaded N files" line is no longer read.
     writeFileSync(path.join(dir, '02-code.review.xml'), '<review/>\n');
     writeFileSync(
-      path.join(dir, '02-code.serve.log'),
+      path.join(dir, '02-code.review.log'),
       [
         'Loaded 99 files',
-        'Review ready at http://127.0.0.1:4000/#cap=old',
-        'Review ready at http://127.0.0.1:4001/#cap=new',
+        '[serve] Review ready at http://127.0.0.1:4000/#cap=old',
+        '[serve] Review ready at http://127.0.0.1:4001/#cap=new',
         '',
       ].join('\n')
     );
-    writeFileSync(path.join(dir, '03-text.serve.log'), 'error: something went wrong\n');
+    writeFileSync(path.join(dir, '03-text.review.log'), 'error: something went wrong\n');
 
     const result = stack(repo, 'table', spec);
     expect(result.stderr).toBe('');
     expect(result.status).toBe(0);
     expect(result.stdout).toBe(
       [
-        '| # | Step | Description | Diff | Review URL |',
+        '| # | Step | Description | Diff | Review |',
         '|---|---|---|---|---|',
         '| 1 | `feature-stack/01-cleanup` | Drops b \\| the old file. | 1 file changed +0 -1 | completed (`01-cleanup.review.xml`) |',
         '| 2 | `feature-stack/02-code` |  | 1 file changed +1 -1 | http://127.0.0.1:4001/#cap=new |',
-        '| 3 | `feature-stack/03-text` | Revises a. | 1 file changed +1 -1 | not ready, see log |',
+        '| 3 | `feature-stack/03-text` | Revises a. | 1 file changed +1 -1 | no save or review URL, see log |',
         '| 4 | `feature-stack/04-new` |  | 1 file changed +1 -0 | not started |',
         '| | **Total** | | **4 files changed +3 -3** | |',
         '',

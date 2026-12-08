@@ -52,12 +52,10 @@ function stepProblems(step: unknown, index: number): string[] {
 }
 
 /** Every shape problem of a parsed spec; empty when it is usable. */
-export function specProblems(spec: unknown, requireDiffArgs: boolean): string[] {
+function specProblems(spec: unknown): string[] {
   if (!isObject(spec)) return ['the spec must be a JSON object'];
   const problems: string[] = [];
-  if (requireDiffArgs || spec.diff_args !== undefined) {
-    if (!isStringArray(spec.diff_args)) problems.push('"diff_args" must be an array of strings');
-  }
+  if (!isStringArray(spec.diff_args)) problems.push('"diff_args" must be an array of strings');
   if (!isNonEmptyString(spec.prefix)) problems.push('"prefix" must be a non-empty string');
   if (spec.trailers !== undefined && !isStringArray(spec.trailers)) {
     problems.push('"trailers" must be an array of strings');
@@ -71,18 +69,18 @@ export function specProblems(spec: unknown, requireDiffArgs: boolean): string[] 
 }
 
 /** Read and shape-check a spec file; refuses with every problem listed. */
-export function loadSpec(file: string, options: { requireDiffArgs: boolean }): StackSpec {
+export function loadSpec(file: string): StackSpec {
   let parsed: unknown;
   try {
     parsed = JSON.parse(readFileSync(file, 'utf8'));
   } catch (error) {
     throw new StackError(`${file}: ${(error as Error).message}`);
   }
-  const problems = specProblems(parsed, options.requireDiffArgs);
+  const problems = specProblems(parsed);
   if (problems.length > 0) throw new StackError(`${file}:\n  ${problems.join('\n  ')}`);
   const json = parsed as Json;
   return {
-    diffArgs: (json.diff_args as string[] | undefined) ?? [],
+    diffArgs: json.diff_args as string[],
     prefix: json.prefix as string,
     trailers: (json.trailers as string[] | undefined) ?? [],
     steps: (json.steps as Json[]).map(step => ({
