@@ -364,4 +364,5 @@ export const ENGLISH = {
     'Failed to load SVG preview.',
     'SVG preview'
   ),
+  ...sourceMessages('The output path could not be changed.'),
 } satisfies Record<string, LocalizedMessage>;
