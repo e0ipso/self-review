@@ -227,7 +227,7 @@ export default function App() {
     <LocalizationProvider
       locale={locale.locale}
       direction={locale.direction}
-      messages={resolveDesktopCatalog(locale.locale)}
+      messages={resolveDesktopCatalog(locale.locale, desktopPlatform())}
     >
       <DesktopApp />
     </LocalizationProvider>

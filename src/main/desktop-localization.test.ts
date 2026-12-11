@@ -1,5 +1,10 @@
 import { expect, it } from 'vitest';
-import { createDesktopLocalization, resolveApplicationLocale } from '../shared/localization';
+import {
+  createDesktopLocalization,
+  macShortcutLabel,
+  resolveApplicationLocale,
+  resolveDesktopCatalog,
+} from '../shared/localization';
 import { createMessageFormatter } from '../../packages/react/src/localization/formatter';
 
 it('uses the shared pure formatter with nested English fallbacks and native locale rules', () => {
@@ -59,4 +64,21 @@ it('preserves overrides, missing-key fallback and malformed locale recovery', ()
       'This review contains 1 file and approximately 2 lines.'
     );
   }
+});
+
+it('shows the editor shortcuts with macOS glyphs only on macOS', () => {
+  expect(macShortcutLabel('Add bold text (ctrl + b)')).toBe('Add bold text (⌘B)');
+  expect(macShortcutLabel('Añadir lista ordenada (ctrl + shift + o)')).toBe(
+    'Añadir lista ordenada (⇧⌘O)'
+  );
+  expect(resolveDesktopCatalog('en', 'darwin')['Add bold text (ctrl + b)']).toBe(
+    'Add bold text (⌘B)'
+  );
+  expect(resolveDesktopCatalog('es', 'darwin')['Add italic text (ctrl + i)']).toBe(
+    'Añadir cursiva (⌘I)'
+  );
+  expect(resolveDesktopCatalog('en', 'linux')['Add bold text (ctrl + b)']).toBe(
+    'Add bold text (ctrl + b)'
+  );
+  expect(resolveDesktopCatalog('es', 'darwin')).toBe(resolveDesktopCatalog('es-MX', 'darwin'));
 });
