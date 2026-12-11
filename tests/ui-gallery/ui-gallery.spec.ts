@@ -262,6 +262,28 @@ async function reviewScenarios(page: Page, host: string, theme: Theme): Promise<
 
   await page.locator('[data-testid="file-search"]').fill('auth');
   await capture(page, shotPath(host, theme, '04-file-filter'));
+  await page.locator('[data-testid="file-search"]').fill('');
+
+  await page
+    .locator('[data-testid="file-section-src/auth/login.ts"]')
+    .getByRole('button', { name: 'Delete' })
+    .first()
+    .click();
+  await page.getByTestId('deletion-undo-btn').waitFor({ state: 'visible' });
+  await capture(page, shotPath(host, theme, '09-undo-notice'));
+  await page.locator('body').click({ position: { x: 640, y: 20 } });
+  await page.keyboard.press('Control+z');
+  // Sooner than the offer expires, so only the shortcut can remove it.
+  await page.getByTestId('deletion-undo-btn').waitFor({ state: 'detached', timeout: 5_000 });
+
+  if (host === 'electron') {
+    await page.keyboard.press('Control+f');
+    await page.getByRole('textbox', { name: 'Find in page' }).fill('session');
+    await page.keyboard.press('Enter');
+    await page.getByTestId('find-bar').getByRole('status').filter({ hasText: /of/ }).waitFor();
+    await capture(page, shotPath(host, theme, '10-find-bar'));
+    captureWindow(page, shotPath(host, theme, '10-find-bar-window'));
+  }
 }
 
 for (const theme of THEMES) {

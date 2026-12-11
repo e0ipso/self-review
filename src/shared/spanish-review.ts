@@ -430,4 +430,11 @@ export const SPANISH_REVIEW = {
   'Review saved': 'Revisión guardada',
   'Review not saved': 'Revisión sin guardar',
   'Save outcome unknown': 'Resultado del guardado desconocido',
+  'The save outcome is unknown': 'Se desconoce el resultado del guardado',
+  'Allow retry after checking output': 'Permitir reintento tras revisar la salida',
+  'Allow a retry?': '¿Permitir un reintento?',
+  'Have you checked the terminal and output file and confirmed that this review was not saved? Only allow a retry if the original server is still running.':
+    '¿Has revisado la terminal y el archivo de salida y confirmado que esta revisión no se guardó? Permite un reintento solo si el servidor original sigue en ejecución.',
+  'Allow Retry': 'Permitir reintento',
+  '{count} of {total}': '{count} de {total}',
 } satisfies Record<keyof typeof ENGLISH, LocalizedMessage>;

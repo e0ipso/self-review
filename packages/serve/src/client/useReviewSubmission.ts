@@ -110,14 +110,9 @@ export function useReviewSubmission(
       setStatus(known ? 'failed' : 'uncertain');
     }
   }, [adapter, review, status]);
+  /** Unlocks Finish Review after an unknown outcome. The caller has the reviewer confirm first. */
   const allowRetry = useCallback(() => {
-    if (
-      status !== 'uncertain' ||
-      !window.confirm(
-        'Have you checked the terminal and output file and confirmed that this review was not saved? Only allow a retry if the original server is still running.'
-      )
-    )
-      return;
+    if (status !== 'uncertain') return;
     active.current?.unlock();
     active.current = null;
     pending.current = false;

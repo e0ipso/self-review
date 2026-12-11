@@ -1,6 +1,5 @@
 import React, {
   useCallback,
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -15,7 +14,6 @@ import DiffViewer from './DiffViewer/DiffViewer';
 import FileTreeToggle from './FileTreeToggle';
 import { LoadingState } from './EmptyState';
 import { useFileTreeExpansion } from '../context/FileTreeExpansionContext';
-import { usePortalContainer } from '../context/ConfigContext';
 import { useNoticeAreaRef } from '../context/ReviewNoticeContext';
 import { useReviewSource } from '../context/ReviewContext';
 import { useReviewLoadState } from '../context/ReviewLoadContext';
@@ -24,6 +22,9 @@ import { useLocalization } from '../localization/LocalizationContext';
 export interface LayoutProps {
   /** Content of the unified toolbar row above the content pane. */
   toolbar?: ReactNode;
+  /** A strip shown under the toolbar, above the info bars, such as a find bar. It comes last in
+   *  the DOM, after the status bar. */
+  toolbarAccessory?: ReactNode;
   /** Info bars under the toolbar. Session notices join them through `ReviewNotice`. */
   notices?: ReactNode;
   /** Bottom bar of the content pane. */
@@ -63,9 +64,8 @@ function ReviewContent() {
  * bars, the diff and a status bar. The sidebar toggle stays at the window's leading edge,
  * after the macOS traffic lights; when the sidebar is hidden, the toolbar makes room for it.
  */
-function Layout({ toolbar, notices, statusBar, windowControls }: LayoutProps) {
+function Layout({ toolbar, toolbarAccessory, notices, statusBar, windowControls }: LayoutProps) {
   const expansion = useFileTreeExpansion();
-  const portalContainer = usePortalContainer();
   const noticeAreaRef = useNoticeAreaRef();
   const panelId = useId();
   const fileTreePanelId = `${panelId}-file-tree`;
@@ -114,17 +114,9 @@ function Layout({ toolbar, notices, statusBar, windowControls }: LayoutProps) {
     expansion?.setCollapsed(fileTreeCollapsed);
   }, [expansion, fileTreeCollapsed]);
 
-  // Compatibility for embedded controls that still request expansion through the scoped root.
-  useEffect(() => {
-    const legacyExpand = () => {
-      expandFileTree();
-    };
-    portalContainer?.addEventListener('expand-file-tree', legacyExpand);
-    return () => portalContainer?.removeEventListener('expand-file-tree', legacyExpand);
-  }, [expandFileTree, portalContainer]);
-
   return (
-    <div className='relative flex h-full min-h-0 w-full min-w-0 flex-1 bg-window text-label'>
+    // On macOS the window is clear behind the sidebar, so its material shows the vibrancy.
+    <div className='relative flex h-full min-h-0 w-full min-w-0 flex-1 bg-window text-label mac:bg-transparent'>
       <div
         ref={windowControlsRef}
         className='window-drag absolute start-0 top-0 z-30 flex h-(--sr-toolbar-height) items-center gap-1 ps-[calc(var(--sr-titlebar-inset-start)+12px)] pe-2'
@@ -147,14 +139,16 @@ function Layout({ toolbar, notices, statusBar, windowControls }: LayoutProps) {
           maxSize='420px'
           onResize={syncCollapsed}
         >
-          {/* Opaque sidebar token, not a translucent wash: the .self-review
-              wrapper is display:contents, so anything translucent here blends
-              with the host page behind the panel. The tree stays mounted while
+          {/* Opaque sidebar token, except on macOS, where the material lets the
+              native sidebar vibrancy through (opaque again under reduced
+              transparency). Elsewhere the .self-review wrapper is
+              display:contents, so anything translucent here would blend with the
+              host page behind the panel. The tree stays mounted while
               collapsed so search text, scroll position and review state survive
               the round trip; `inert` keeps the clipped content out of the tab
               order and off the accessibility tree while it is not visible. */}
           <div
-            className='flex h-full flex-col overflow-hidden bg-sidebar text-sidebar-foreground'
+            className='flex h-full flex-col overflow-hidden bg-sidebar text-sidebar-foreground mac:material'
             // `|| undefined` rather than the bare boolean: React 18 stringifies
             // `false` into an `inert="false"` attribute, which browsers treat as
             // inert, and this package supports React 18 hosts.
@@ -173,7 +167,7 @@ function Layout({ toolbar, notices, statusBar, windowControls }: LayoutProps) {
         <Panel id={diffPanelId} minSize='360px'>
           <div className='flex h-full min-w-0 flex-col bg-content'>
             <div
-              className='window-drag flex h-(--sr-toolbar-height) shrink-0 items-center border-b border-separator bg-window ps-3 pe-[max(12px,var(--sr-titlebar-inset-end))]'
+              className='window-drag order-first flex h-(--sr-toolbar-height) shrink-0 items-center border-b border-separator bg-window ps-3 pe-[max(12px,var(--sr-titlebar-inset-end))]'
               style={
                 fileTreeCollapsed && windowControlsWidth
                   ? { paddingInlineStart: windowControlsWidth }
@@ -198,6 +192,11 @@ function Layout({ toolbar, notices, statusBar, windowControls }: LayoutProps) {
               </div>
             </div>
             {statusBar}
+            {/* Shown under the toolbar but last in the DOM: native Find counts a find field's
+                own text as a match, and the field must be the last match for the counter. */}
+            {toolbarAccessory && (
+              <div className='-order-1 flex shrink-0 flex-col'>{toolbarAccessory}</div>
+            )}
           </div>
         </Panel>
       </Group>

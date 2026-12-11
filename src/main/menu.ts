@@ -3,7 +3,7 @@ import { app, Menu, shell, BrowserWindow } from 'electron';
 import { createDesktopLocalization, type DesktopLocalization } from '../shared/localization';
 import { IPC } from '../shared/ipc-channels';
 import type { MenuPosition } from '../shared/window-chrome';
-import { createMenuTemplate, type MenuState } from './menu-template';
+import { createMenuTemplate, type MenuState, type UndoMenuItem } from './menu-template';
 import { runMenuAction } from './action-failure';
 
 const DOCUMENTATION_URL = 'https://github.com/e0ipso/self-review#self-review-';
@@ -12,6 +12,7 @@ const REPOSITORY_URL = 'https://github.com/e0ipso/self-review';
 // The application menu is a process-wide singleton, so its inputs are too.
 let menuMessages: DesktopLocalization | null = null;
 let menuState: MenuState | null = null;
+let menuUndo: UndoMenuItem = null;
 
 function buildMenu(): void {
   const messages = menuMessages ?? createDesktopLocalization();
@@ -33,9 +34,13 @@ function buildMenu(): void {
       command: command => {
         BrowserWindow.getFocusedWindow()?.webContents.send(IPC.WINDOW_MENU_COMMAND, command);
       },
+      undo: command => {
+        BrowserWindow.getFocusedWindow()?.webContents.send(IPC.WINDOW_UNDO_COMMAND, command);
+      },
     },
     messages,
-    menuState
+    menuState,
+    menuUndo
   );
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
@@ -62,6 +67,13 @@ export function setupMenu(messages = createDesktopLocalization()): void {
 export function updateMenuState(state: MenuState): void {
   if (menuState && JSON.stringify(menuState) === JSON.stringify(state)) return;
   menuState = state;
+  buildMenu();
+}
+
+/** Relabels Edit › Undo while deleted feedback can be restored. */
+export function updateUndoMenu(deleted: UndoMenuItem): void {
+  if (deleted === menuUndo) return;
+  menuUndo = deleted;
   buildMenu();
 }
 

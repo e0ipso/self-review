@@ -37,3 +37,10 @@ body {
   padding: 0;
   overflow: hidden;
 }
+
+/* macOS draws the sidebar vibrancy behind a clear window. Every macOS screen
+ * paints its own opaque surfaces, and the sidebar's material lets the
+ * vibrancy through. */
+body:has(.self-review[data-platform='darwin']) {
+  background-color: transparent;
+}

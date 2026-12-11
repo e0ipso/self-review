@@ -3,6 +3,8 @@ import { render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { installBrowserApiStubs } from '../test-helpers';
 import { ReviewPanel } from '../ReviewPanel';
+import { ReviewProviders } from '../ReviewProviders';
+import { ReviewShell } from './ReviewShell';
 import type { ReviewAdapter } from '../adapter';
 
 installBrowserApiStubs();
@@ -56,4 +58,25 @@ it('contains a shell render failure inside the panel', async () => {
   } finally {
     error.mockRestore();
   }
+});
+
+it('shows the toolbar accessory under the toolbar while keeping it last in the DOM', async () => {
+  const adapter: ReviewAdapter = { loadDiff: vi.fn().mockRejectedValue(new Error('')) };
+  render(
+    <ReviewProviders adapter={adapter}>
+      <ReviewShell
+        toolbar={<div data-testid='host-toolbar'>Host toolbar</div>}
+        toolbarAccessory={<div data-testid='find-strip'>Find</div>}
+      />
+    </ReviewProviders>
+  );
+  await screen.findByRole('alert');
+  const strip = screen.getByTestId('find-strip');
+  const toolbarRow = screen.getByTestId('host-toolbar').parentElement!;
+  // Native Find counts the strip's own field; after the diff and status bar it is the last match.
+  expect(following(screen.getByTestId('status-bar'), strip)).toBe(true);
+  expect(toolbarRow.parentElement).toBe(strip.parentElement!.parentElement);
+  // Flex order places it right under the toolbar row and above the info bars.
+  expect(toolbarRow.className).toContain('order-first');
+  expect(strip.parentElement!.className).toContain('-order-1');
 });

@@ -392,13 +392,19 @@ it('keeps an unknown save guarded until the reviewer explicitly confirms a retry
   expect(view.getByTestId('review-interaction').hasAttribute('inert')).toBe(true);
   expect(closeIsGuarded()).toBe(true);
   expect(submissions).toBe(1);
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  const confirm = vi.spyOn(window, 'confirm');
   try {
     fireEvent.click(view.getByRole('button', { name: 'Allow retry after checking output' }));
+    expect(view.getByTestId('allow-retry-confirm').textContent).toContain(
+      'confirmed that this review was not saved'
+    );
+    fireEvent.click(view.getByRole('button', { name: 'Cancel' }));
+    expect(view.queryByTestId('allow-retry-confirm')).toBeNull();
     expect(view.queryByTestId('finish-review-btn')).toBeNull();
     expect(submissions).toBe(1);
-    confirm.mockReturnValue(true);
     fireEvent.click(view.getByRole('button', { name: 'Allow retry after checking output' }));
+    fireEvent.click(view.getByRole('button', { name: 'Allow Retry' }));
+    expect(confirm).not.toHaveBeenCalled();
     expect(view.getByTestId('finish-review-btn')).toBeTruthy();
     expect(view.getByText('Needs a test.')).toBeTruthy();
     expect(closeIsGuarded()).toBe(true);

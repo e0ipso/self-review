@@ -390,6 +390,12 @@ export const ENGLISH = {
     'Saving review…',
     'Review saved',
     'Review not saved',
-    'Save outcome unknown'
+    'Save outcome unknown',
+    'The save outcome is unknown',
+    'Allow retry after checking output',
+    'Allow a retry?',
+    'Have you checked the terminal and output file and confirmed that this review was not saved? Only allow a retry if the original server is still running.',
+    'Allow Retry',
+    '{count} of {total}'
   ),
 } satisfies Record<string, LocalizedMessage>;

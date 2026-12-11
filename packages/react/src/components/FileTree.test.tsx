@@ -114,4 +114,13 @@ describe('FileTree source list', () => {
     const heading = screen.getByText('Changed files');
     expect(heading.nextElementSibling?.textContent).toBe('3');
   });
+
+  it('shows how many files the filter leaves out of the total', () => {
+    renderList();
+    const count = screen.getByTestId('file-count');
+    fireEvent.change(screen.getByTestId('file-search'), { target: { value: 'B.TS' } });
+    expect(count.textContent).toBe('1 of 3');
+    fireEvent.change(screen.getByTestId('file-search'), { target: { value: '' } });
+    expect(count.textContent).toBe('3');
+  });
 });

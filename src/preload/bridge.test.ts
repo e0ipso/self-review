@@ -24,6 +24,7 @@ it('provides independent disposable subscriptions for every push channel', async
     ['onVersionUpdate', IPC.VERSION_UPDATE_AVAILABLE],
     ['onShowAbout', IPC.APP_SHOW_ABOUT],
     ['onMenuCommand', IPC.WINDOW_MENU_COMMAND],
+    ['onUndoCommand', IPC.WINDOW_UNDO_COMMAND],
   ] as const;
   for (const [method, channel] of pairs) {
     const first = vi.fn();
@@ -155,6 +156,8 @@ const originalBindings = [
   ['setWindowChrome', 'send', 'window:chrome-state'],
   ['onMenuCommand', 'subscribe', 'window:menu-command'],
   ['showApplicationMenu', 'send', 'window:show-app-menu'],
+  ['setUndoState', 'send', 'window:undo-state'],
+  ['onUndoCommand', 'subscribe', 'window:undo-command'],
 ] as const;
 
 function transportFixture() {

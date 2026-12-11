@@ -30,6 +30,7 @@ function KeyboardShortcutsHelp() {
   const mod = modKeyLabel(usePlatform());
   const shortcuts = [
     ['Find in page', mod === '⌘' ? '⌘F' : `${mod}+F`],
+    ['Undo', mod === '⌘' ? '⌘Z' : `${mod}+Z`],
     ['Comment on line', 'f'],
     ['Jump to file', 'g'],
     ['Scroll diffs', 'j/k'],

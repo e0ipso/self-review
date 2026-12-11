@@ -1,11 +1,12 @@
 import React from 'react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { DiffFile, DiffLoadPayload, ReviewComment } from '@self-review/types';
 import { ConfigProvider } from './ConfigContext';
 import { ReviewProvider, useReview, type ReviewContextValue } from './ReviewContext';
 import { ReviewAdapterProvider } from './ReviewAdapterContext';
 import CommentDisplay from '../components/Comments/CommentDisplay';
+import { DeletionUndoNotice } from '../components/DeletionUndoNotice';
 import { UNDO_WINDOW_MS } from './DeletionUndoContext';
 import { installBrowserApiStubs } from '../test-helpers';
 
@@ -39,6 +40,7 @@ function Threads() {
       {review.files[0]?.comments.map(item => (
         <CommentDisplay key={item.id} comment={item} />
       ))}
+      <DeletionUndoNotice />
     </>
   );
 }
@@ -127,4 +129,86 @@ it('drops the offer when the review is replaced', async () => {
     push({ files: [file], source: { type: 'directory', sourcePath: '/replacement' } })
   );
   expect(screen.queryByTestId('deletion-undo-btn')).toBeNull();
+});
+
+it('keeps the provider data-only: nothing renders without a notice', () => {
+  render(
+    <ConfigProvider>
+      <ReviewProvider
+        initialFiles={[file]}
+        initialSource={{ type: 'directory', sourcePath: '/r' }}
+        initialComments={[comment('c1')]}
+      >
+        {threadsOnly()}
+      </ReviewProvider>
+    </ConfigProvider>
+  );
+  fireEvent.click(within(screen.getByTestId('comment-c1')).getByRole('button', { name: 'Delete' }));
+  expect(screen.queryByTestId('deletion-undo')).toBeNull();
+});
+
+function threadsOnly() {
+  function Only() {
+    const review = useReview();
+    return (
+      <>
+        {review.files[0]?.comments.map(item => (
+          <CommentDisplay key={item.id} comment={item} />
+        ))}
+      </>
+    );
+  }
+  return <Only />;
+}
+
+describe('undo shortcut', () => {
+  const undoKey = (target: Element = document.body) =>
+    fireEvent.keyDown(target, { key: 'z', ctrlKey: true });
+
+  it('restores the last delete with Ctrl+Z outside text fields', () => {
+    renderThreads([comment('c1'), comment('c2')]);
+    fireEvent.click(
+      within(screen.getByTestId('comment-c1')).getByRole('button', { name: 'Delete' })
+    );
+    expect(order()).toEqual(['comment-c2']);
+    const event = undoKey();
+    expect(event).toBe(false);
+    expect(order()).toEqual(['comment-c1', 'comment-c2']);
+    expect(screen.queryByTestId('deletion-undo-btn')).toBeNull();
+    // Without an offer the key stays with the page.
+    expect(undoKey()).toBe(true);
+  });
+
+  it('leaves Ctrl+Z to a focused text field', () => {
+    renderThreads([comment('c1')]);
+    fireEvent.click(
+      within(screen.getByTestId('comment-c1')).getByRole('button', { name: 'Delete' })
+    );
+    const input = document.createElement('textarea');
+    document.querySelector('.self-review')!.append(input);
+    input.focus();
+    expect(undoKey(input)).toBe(true);
+    expect(order()).toEqual([]);
+    input.remove();
+  });
+
+  it('ignores other modifier combinations', () => {
+    renderThreads([comment('c1')]);
+    fireEvent.click(
+      within(screen.getByTestId('comment-c1')).getByRole('button', { name: 'Delete' })
+    );
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true, shiftKey: true });
+    fireEvent.keyDown(document.body, { key: 'z' });
+    expect(order()).toEqual([]);
+  });
+
+  it('names the restore button Undo and shows the shortcut', () => {
+    renderThreads([comment('c1')]);
+    fireEvent.click(
+      within(screen.getByTestId('comment-c1')).getByRole('button', { name: 'Delete' })
+    );
+    const button = screen.getByRole('button', { name: 'Undo' });
+    expect(button.getAttribute('aria-keyshortcuts')).toBe('Control+Z');
+    expect(button.textContent).toContain('Ctrl+Z');
+  });
 });

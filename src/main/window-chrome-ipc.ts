@@ -2,15 +2,21 @@ import { nativeTheme, type BrowserWindow } from 'electron';
 import { IPC } from '../shared/ipc-channels';
 import type { MenuPosition } from '../shared/window-chrome';
 import type { createIpcBoundary } from './ipc-boundary';
-import type { MenuState } from './menu-template';
-import { popupApplicationMenu, updateMenuState } from './menu';
-import { applyWindowChrome, decodeMenuPosition, decodeWindowChromeState } from './window-chrome';
+import type { MenuState, UndoMenuItem } from './menu-template';
+import { popupApplicationMenu, updateMenuState, updateUndoMenu } from './menu';
+import {
+  applyWindowChrome,
+  decodeMenuPosition,
+  decodeUndoMenuState,
+  decodeWindowChromeState,
+} from './window-chrome';
 
 /** Native effects of the chrome commands, replaceable in tests. */
 export interface WindowChromeNative {
   platform: NodeJS.Platform;
   theme: () => Pick<Electron.NativeTheme, 'themeSource'>;
   updateMenu: (state: MenuState) => void;
+  updateUndo: (deleted: UndoMenuItem) => void;
   popupMenu: (window: BrowserWindow, position: MenuPosition) => void;
 }
 
@@ -18,6 +24,7 @@ const electronChrome: WindowChromeNative = {
   platform: process.platform,
   theme: () => nativeTheme,
   updateMenu: updateMenuState,
+  updateUndo: updateUndoMenu,
   popupMenu: popupApplicationMenu,
 };
 
@@ -35,6 +42,10 @@ export function registerWindowChromeHandlers(
       sidebarVisible: state.sidebarVisible,
       canFinish: state.canFinish,
     });
+  });
+  boundary.onCommand(IPC.WINDOW_UNDO_STATE, decodeUndoMenuState, (event, state) => {
+    boundary.assertPeer(event);
+    native.updateUndo(state.deleted);
   });
   boundary.onCommand(IPC.WINDOW_SHOW_APP_MENU, decodeMenuPosition, (event, position) => {
     native.popupMenu(boundary.assertPeer(event), position);

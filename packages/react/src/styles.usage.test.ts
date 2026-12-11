@@ -28,15 +28,6 @@ const RULES: Array<[name: string, pattern: RegExp]> = [
   ['type size off the ramp', /^text-(?:xs|sm|base|lg|xl|[2-9]xl|\[[^\]]+\])(?:\/\S+)?$/],
 ];
 
-/**
- * Hits in files that other work is still migrating. Each entry names the
- * file and the class as written; remove an entry when its class is gone (the
- * test fails on stale entries).
- */
-const PENDING_MIGRATION: ReadonlyArray<{ file: string; token: string }> = [
-  { file: 'packages/react/src/components/DeletionUndoNotice.tsx', token: 'text-xs' },
-];
-
 /** The utility of a class token: the part after its variants, without `!` or `-`. */
 function utilityOf(token: string): string {
   let depth = 0;
@@ -97,14 +88,11 @@ function hitsIn(file: string): Hit[] {
 }
 
 let scanned: Hit[] | undefined;
-/** Every hit in the scanned roots, parsed once for both checks. */
+/** Every hit in the scanned roots. */
 function allHits(): Hit[] {
   scanned ??= scannedRoots.flatMap(root => sourceFiles(root).flatMap(hitsIn));
   return scanned;
 }
-
-const isPending = (hit: Hit) =>
-  PENDING_MIGRATION.some(entry => entry.file === hit.file && entry.token === hit.token);
 
 describe('design token usage', () => {
   it.each([
@@ -137,17 +125,7 @@ describe('design token usage', () => {
 
   it('keeps raw colors and off-ramp sizes out of component class strings', () => {
     const hits = allHits();
-    const report = hits
-      .filter(hit => !isPending(hit))
-      .map(hit => `${hit.file}:${hit.line} ${hit.token} (${hit.rule})`);
+    const report = hits.map(hit => `${hit.file}:${hit.line} ${hit.token} (${hit.rule})`);
     expect(report).toEqual([]);
-  });
-
-  it('lists only pending migrations that still exist', () => {
-    const hits = allHits();
-    const stale = PENDING_MIGRATION.filter(
-      entry => !hits.some(hit => hit.file === entry.file && hit.token === entry.token)
-    );
-    expect(stale).toEqual([]);
   });
 });

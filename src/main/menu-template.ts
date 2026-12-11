@@ -1,19 +1,81 @@
 import type { MenuItemConstructorOptions } from 'electron';
 import { createDesktopLocalization, type DesktopLocalization } from '../shared/localization';
-import type { MenuCommand, WindowChromeState } from '../shared/window-chrome';
+import type {
+  MenuCommand,
+  UndoCommand,
+  UndoMenuState,
+  WindowChromeState,
+} from '../shared/window-chrome';
 
 export interface MenuActions {
   documentation: () => void | Promise<void>;
   about: () => void | Promise<void>;
   /** Forwards a review command to the focused review window. */
   command: (command: MenuCommand) => void;
+  /** Forwards Edit › Undo to the focused review window while it can restore feedback. */
+  undo: (command: UndoCommand) => void;
 }
+
+/** What Edit › Undo restores, or null for the native text Undo. */
+export type UndoMenuItem = UndoMenuState['deleted'];
 
 /** Review state the menu mirrors. Null until the review window reports it. */
 export type MenuState = Pick<
   WindowChromeState,
   'theme' | 'diffView' | 'wordWrap' | 'sidebarVisible' | 'canFinish'
 >;
+
+/**
+ * Undo restores deleted feedback while that is possible, and is the native text Undo otherwise.
+ * Linux leaves Ctrl+Z unregistered, so a focused text field keeps its own undo and the review
+ * handles the key itself. The macOS key equivalent always reaches the menu, so the review
+ * decides there between text undo and restoring.
+ */
+function undoItem(
+  isMac: boolean,
+  t: DesktopLocalization['t'],
+  actions: MenuActions,
+  undo: UndoMenuItem
+): MenuItemConstructorOptions {
+  if (!undo) return { role: 'undo' };
+  return {
+    label: t(undo === 'comment' ? 'Undo Delete Comment' : 'Undo Delete Reply'),
+    accelerator: 'CmdOrCtrl+Z',
+    ...(!isMac && { registerAccelerator: false }),
+    click: (_item, _window, event) =>
+      actions.undo(event?.triggeredByAccelerator ? 'shortcut' : 'restore'),
+  };
+}
+
+/** Electron's default Edit menu, with an Undo item that can restore deleted feedback. */
+function editMenu(
+  isMac: boolean,
+  { t }: DesktopLocalization,
+  actions: MenuActions,
+  undo: UndoMenuItem
+): MenuItemConstructorOptions[] {
+  return [
+    undoItem(isMac, t, actions, undo),
+    { role: 'redo' },
+    { type: 'separator' },
+    { role: 'cut' },
+    { role: 'copy' },
+    { role: 'paste' },
+    ...(isMac
+      ? ([
+          { role: 'pasteAndMatchStyle' },
+          { role: 'delete' },
+          { role: 'selectAll' },
+          { type: 'separator' },
+          { label: t('Speech'), submenu: [{ role: 'startSpeaking' }, { role: 'stopSpeaking' }] },
+        ] satisfies MenuItemConstructorOptions[])
+      : ([
+          { role: 'delete' },
+          { type: 'separator' },
+          { role: 'selectAll' },
+        ] satisfies MenuItemConstructorOptions[])),
+  ];
+}
 
 /**
  * Pure menu policy. Native Quit remains a role and reaches before-quit interception.
@@ -23,7 +85,8 @@ export function createMenuTemplate(
   options: { isMac: boolean; isPackaged: boolean },
   actions: MenuActions,
   messages: DesktopLocalization = createDesktopLocalization(),
-  state: MenuState | null = null
+  state: MenuState | null = null,
+  undo: UndoMenuItem = null
 ): MenuItemConstructorOptions[] {
   const { isMac } = options;
   const { t } = messages;
@@ -51,7 +114,7 @@ export function createMenuTemplate(
         isMac ? { role: 'close' } : { role: 'quit' },
       ],
     },
-    { role: 'editMenu' },
+    { role: 'editMenu', submenu: editMenu(isMac, messages, actions, undo) },
     {
       label: t('View'),
       submenu: [

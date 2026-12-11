@@ -403,10 +403,14 @@ manual and belongs to the same session and snapshot as before.
 `Layout` registers a synchronous expansion operation in its enclosing review. File hints request
 that operation and collect rectangles only after it acknowledges committed panel geometry and the
 removed `inert` attribute. The operation is scoped to the provider, so an active panel cannot expand
-another review's tree. Custom compositions using the original keyboard hook still retain the scoped
-`expand-file-tree` event fallback; first-party navigation does not dispatch that event. The hook's
-call form and synchronous return remain unchanged. Browser layout, native Find and screen reader
-integration still require host verification.
+another review's tree. The hook's call form and synchronous return remain unchanged. Browser layout,
+native Find and screen reader integration still require host verification.
+
+A custom layout takes part through `useFileTreeExpansion()`: call `register({ expand, toggle })`
+from a layout effect and return the cleanup. `expand()` must commit the visible tree before it
+returns `true`. Without a registered layout, file hints collect the tree as it is. The
+`expand-file-tree` DOM event on the review root is no longer dispatched or handled; a custom layout
+that listened for it, or a control that dispatched it, uses the operation above.
 
 ## Recovery composition
 

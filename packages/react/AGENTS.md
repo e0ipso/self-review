@@ -135,9 +135,8 @@ The UI follows the macOS desktop idiom. The token contract is documented at the 
 - `styles.tokens.test.ts` checks AA contrast for the documented text/background pairs in both
   themes. Add a pair when a token starts carrying text.
 - `styles.usage.test.ts` scans the class strings of `src` and the desktop renderer (`src/renderer`)
-  for raw palette colors, hex values in arbitrary classes and off-ramp type sizes. Its
-  `PENDING_MIGRATION` list holds hits that other work still has to migrate; delete an entry when its
-  class is gone (the test fails on stale entries) and never add one for new code.
+  for raw palette colors, hex values in arbitrary classes and off-ramp type sizes. It has no
+  allowlist: use a token instead of adding an exception.
 - The desktop main process copies `--sr-window`, `--sr-label` and `--sr-toolbar-height` into
   `src/main/window-chrome.ts` to paint the native title bar before the renderer loads.
   `src/main/window-chrome.tokens.test.ts` fails when they differ, so change both together.

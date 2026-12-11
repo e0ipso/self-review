@@ -4,7 +4,7 @@
 // under `sideEffects`; without this import the UI renders unstyled.
 // The capability is taken from the launch URL once, before React mounts, then erased from the address bar.
 
-import React, { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   AlertSheet,
@@ -20,6 +20,7 @@ import {
   Toolbar,
   documentTitle,
   useConfig,
+  useLocalization,
   useReviewDraftGuard,
   useReviewSaveTransaction,
   useReviewTitle,
@@ -170,7 +171,10 @@ function SubmitFailureNotice({ failure }: { failure: SubmitFailure }) {
   );
 }
 
-/** An unknown outcome blocks the review until the reviewer has checked the output. */
+/**
+ * An unknown outcome blocks the review until the reviewer has checked the output. Allowing a
+ * retry asks once more in the same sheet, since a second save could duplicate the first.
+ */
 function UncertainSubmissionSheet({
   failure,
   onAllowRetry,
@@ -178,12 +182,38 @@ function UncertainSubmissionSheet({
   failure: SubmitFailure | null;
   onAllowRetry: () => void;
 }) {
+  const { t } = useLocalization();
+  const [confirming, setConfirming] = useState(false);
+  if (confirming)
+    return (
+      <AlertSheet
+        open
+        saveRecovery
+        title={t('Allow a retry?')}
+        description={t(
+          'Have you checked the terminal and output file and confirmed that this review was not saved? Only allow a retry if the original server is still running.'
+        )}
+        data-testid='allow-retry-confirm'
+        actions={
+          <>
+            <Button variant='secondary' onClick={() => setConfirming(false)}>
+              {t('Cancel')}
+            </Button>
+            <Button onClick={onAllowRetry}>{t('Allow Retry')}</Button>
+          </>
+        }
+      />
+    );
   return (
     <AlertSheet
       open
       saveRecovery
-      title='The save outcome is unknown'
-      actions={<Button onClick={onAllowRetry}>Allow retry after checking output</Button>}
+      title={t('The save outcome is unknown')}
+      actions={
+        <Button onClick={() => setConfirming(true)}>
+          {t('Allow retry after checking output')}
+        </Button>
+      }
     >
       {failure && (
         <div role='alert' data-testid='submit-error' className='text-callout text-label'>

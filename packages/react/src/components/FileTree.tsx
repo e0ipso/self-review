@@ -6,6 +6,7 @@ import { useGuide } from '../context/GuideContext';
 import { keyDiffEntries } from '../utils/diff-entry-keys';
 import { buildGuideDisplaySections } from '../utils/guide-display';
 import { diffFilePath } from '../utils/diff-path';
+import { createPathFilter } from '../utils/path-filter';
 import { useSourceListNavigation, focusSourceList } from '../hooks/useSourceListNavigation';
 import { Input } from './ui/input';
 import { Search } from 'lucide-react';
@@ -16,7 +17,7 @@ import { CountCapsule } from './CountCapsule';
 import FileTreeControls from './FileTreeControls';
 
 export default function FileTree() {
-  const { t, number } = useLocalization();
+  const { t, number, locale } = useLocalization();
   const { diffFiles } = useDiffReview();
   const summaries = useNavigationReview();
   const { toggleViewed } = useReviewCommands();
@@ -27,12 +28,13 @@ export default function FileTree() {
   const headingId = useId();
   const listRef = useRef<HTMLDivElement>(null);
 
+  const filtering = searchQuery.trim() !== '';
   const filteredFiles = useMemo(() => {
-    if (!searchQuery.trim()) return diffFiles;
-    const query = searchQuery.toLowerCase();
+    if (!filtering) return diffFiles;
+    const matches = createPathFilter(searchQuery, locale);
     // A deleted file has an empty newPath; match on the path the tree displays.
-    return diffFiles.filter(file => diffFilePath(file).toLowerCase().includes(query));
-  }, [diffFiles, searchQuery]);
+    return diffFiles.filter(file => matches(diffFilePath(file)));
+  }, [diffFiles, filtering, searchQuery, locale]);
 
   // Ordering/annotation layer: flat mode (or no guide) yields a single
   // headerless section with the files untouched.
@@ -89,7 +91,11 @@ export default function FileTree() {
         <span id={headingId} className='text-caption font-semibold text-label-secondary'>
           {t('Changed files')}
         </span>
-        <CountCapsule data-testid='file-count'>{number(diffFiles.length)}</CountCapsule>
+        <CountCapsule data-testid='file-count'>
+          {filtering
+            ? t('{count} of {total}', { count: filteredFiles.length, total: diffFiles.length })
+            : number(diffFiles.length)}
+        </CountCapsule>
         <div className='ms-auto'>
           <FileTreeControls />
         </div>
