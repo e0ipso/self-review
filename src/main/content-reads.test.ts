@@ -10,6 +10,7 @@ import { createElectronAPI } from '../preload/bridge';
 import { createElectronAdapter } from '../renderer/electron-adapter';
 import { ElectronRequests } from '../renderer/electron-requests';
 import { IPC } from '../shared/ipc-channels';
+import type { DesktopBridge } from '../shared/types';
 import { registerContentHandlers } from './content-ipc';
 import { createIpcBoundary } from './ipc-boundary';
 import { DesktopOperations } from './desktop-operations';
@@ -55,7 +56,7 @@ function fixture(limit = 32) {
     removeListener: renderer.removeListener.bind(renderer),
     invoke,
     send: (channel: string, ...args: unknown[]) => handlers.get(channel)!(event, ...args),
-  } as unknown as IpcRenderer);
+  } as unknown as IpcRenderer) as DesktopBridge; // The preload binds every member.
   const bridge = createElectronAdapter(api);
   return {
     session,

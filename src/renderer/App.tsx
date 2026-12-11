@@ -203,19 +203,17 @@ export default function App() {
   useEffect(() => {
     let active = true;
     const requests = new ElectronRequests();
-    const request =
-      (window.electronAPI.getApplicationLocale
-        ? requests.invoke(() => window.electronAPI.getApplicationLocale!())
-        : undefined) ?? Promise.resolve({ locale: 'en', direction: 'ltr' as const });
-    void request.then(
-      value => {
-        if (active)
-          setLocale({ ...resolveApplicationLocale(value.locale), direction: value.direction });
-      },
-      () => {
-        if (active) setLocale({ locale: 'en', direction: 'ltr' });
-      }
-    );
+    void requests
+      .invoke(() => window.electronAPI.getApplicationLocale())
+      .then(
+        value => {
+          if (active)
+            setLocale({ ...resolveApplicationLocale(value.locale), direction: value.direction });
+        },
+        () => {
+          if (active) setLocale({ locale: 'en', direction: 'ltr' });
+        }
+      );
     return () => {
       active = false;
       requests.dispose();

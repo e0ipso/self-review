@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type {
   ApplicationLocale,
-  ElectronAPI,
+  DesktopBridge,
   DiffLoadPayload,
   AppConfig,
   ResumeLoadPayload,
@@ -51,7 +51,10 @@ function api(locale: ApplicationLocale | undefined, welcome: boolean) {
       };
     };
   return {
-    ...(locale && { getApplicationLocale: vi.fn(async () => locale) }),
+    getApplicationLocale: vi.fn(async () => {
+      if (!locale) throw new Error('Locale unavailable');
+      return locale;
+    }),
     onConfigLoad: subscribe(configs),
     requestConfig: () =>
       queueMicrotask(() => configs.forEach(callback => callback(DEFAULT_CONFIG))),
@@ -78,10 +81,15 @@ function api(locale: ApplicationLocale | undefined, welcome: boolean) {
     onVersionUpdate: () => () => {},
     requestVersionUpdate: vi.fn(),
     stopFindInPage: vi.fn(),
-    submitReview: vi.fn(),
-    saveAndQuit: vi.fn(),
+    readContent: vi.fn(),
+    cancelContentRead: vi.fn(),
+    onContentRefused: () => () => {},
+    saveReview: vi.fn(),
+    acknowledgeReviewSave: vi.fn(),
+    getSaveResult: vi.fn(),
+    onSaveFailed: () => () => {},
     discardAndQuit: vi.fn(),
-  } as unknown as ElectronAPI;
+  } as unknown as DesktopBridge;
 }
 
 it.each(['es-ES', 'es-MX'])(
@@ -105,7 +113,7 @@ it.each(['es-ES', 'es-MX'])(
 );
 
 it.each(['en-GB', 'fr-FR', 'bad_locale', undefined])(
-  'preserves English UI fallback for %s and old bridges without locale support',
+  'preserves English UI fallback for %s and a failed locale request',
   async locale => {
     window.electronAPI = api(locale ? { locale, direction: 'ltr' } : undefined, true);
     render(<App />);

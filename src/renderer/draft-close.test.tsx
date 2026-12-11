@@ -11,11 +11,19 @@ import CloseConfirmDialog from './components/CloseConfirmDialog';
 installBrowserApiStubs();
 afterEach(cleanup);
 
-it('prompts on draft-only close and refuses Finish and Save & Quit before any legacy handoff', () => {
+function saveBridge() {
+  return {
+    saveReview: vi.fn(async () => ({ status: 'saved', receipt: 'saved' }) as const),
+    acknowledgeReviewSave: vi.fn(),
+    getSaveResult: vi.fn(async () => null),
+    onSaveFailed: () => () => {},
+  };
+}
+
+it('prompts on draft-only close and refuses Finish and Save & Quit before any publication', () => {
   let close!: () => void;
   const api = {
-    submitReview: vi.fn(),
-    saveAndQuit: vi.fn(),
+    ...saveBridge(),
     discardAndQuit: vi.fn(),
     onCloseRequested: (callback: () => void) => {
       close = callback;
@@ -52,21 +60,20 @@ it('prompts on draft-only close and refuses Finish and Save & Quit before any le
   });
   fireEvent.click(screen.getByText('Finish'));
   expect(screen.getByRole('alert').textContent).toContain('Termina o cancela los borradores');
-  expect(api.submitReview).not.toHaveBeenCalled();
+  expect(api.saveReview).not.toHaveBeenCalled();
   act(() => close());
   expect(screen.getByTestId('close-confirm-dialog')).toBeTruthy();
   expect(api.discardAndQuit).not.toHaveBeenCalled();
   fireEvent.click(screen.getByTestId('close-confirm-save'));
-  expect(api.submitReview).not.toHaveBeenCalled();
-  expect(api.saveAndQuit).not.toHaveBeenCalled();
+  expect(api.saveReview).not.toHaveBeenCalled();
   expect(screen.getByDisplayValue('Only a draft')).toBeTruthy();
   act(() => close());
   fireEvent.click(screen.getByTestId('close-confirm-discard'));
   expect(api.discardAndQuit).toHaveBeenCalledOnce();
 });
 
-it('retains the no-draft legacy handoff after cancelling the unfinished draft', async () => {
-  const api = { submitReview: vi.fn(), saveAndQuit: vi.fn() };
+it('publishes the review after cancelling the unfinished draft', async () => {
+  const api = saveBridge();
   function Controls() {
     const save = useSaveReview(api);
     return <button onClick={save}>Finish</button>;
@@ -91,7 +98,9 @@ it('retains the no-draft legacy handoff after cancelling the unfinished draft', 
   });
   fireEvent.click(screen.getByTestId('cancel-comment-btn'));
   await act(async () => fireEvent.click(screen.getByText('Finish')));
-  expect(api.submitReview).toHaveBeenCalledOnce();
-  expect(api.submitReview.mock.calls[0][0].files[0].comments).toEqual([]);
-  expect(api.saveAndQuit).toHaveBeenCalledOnce();
+  expect(api.saveReview).toHaveBeenCalledOnce();
+  expect(api.saveReview).toHaveBeenCalledWith(
+    expect.objectContaining({ files: [expect.objectContaining({ comments: [] })] })
+  );
+  expect(api.acknowledgeReviewSave).toHaveBeenCalledWith('saved');
 });

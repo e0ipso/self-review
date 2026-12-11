@@ -32,10 +32,10 @@ it.each(['en', 'es'])(
         return () => {};
       }),
       discardAndQuit: vi.fn(),
-      submitReview: vi.fn(),
-      saveAndQuit: vi.fn(),
       saveReview: vi.fn(() => response),
       acknowledgeReviewSave: vi.fn(),
+      getSaveResult: vi.fn(async () => null),
+      onSaveFailed: () => () => {},
     };
     let finish!: () => void;
     let comment!: () => void;
@@ -85,8 +85,6 @@ it.each(['en', 'es'])(
         ],
       }),
     ]);
-    expect(api.submitReview).not.toHaveBeenCalled();
-    expect(api.saveAndQuit).not.toHaveBeenCalled();
     await act(async () =>
       resolve({ status: 'failed', message: 'Disk full', detail: 'Free space' })
     );
