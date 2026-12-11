@@ -1,6 +1,3 @@
-import { useLayoutEffect, useMemo } from 'react';
-import type { ReviewAdapter } from '../adapter';
-import type { UseReviewStateReturn } from '../hooks/useReviewState';
 import type {
   Attachment,
   DiffHunk,
@@ -10,10 +7,7 @@ import type {
   Suggestion,
 } from '@self-review/types';
 import type { ReviewSessionStore } from './review-session';
-import {
-  createReviewSessionController,
-  type ReviewSessionController,
-} from './review-session-controller';
+import type { ReviewSessionController } from './review-session-controller';
 import type { createReviewStateCommands } from './review-state-commands';
 
 /** Stable mutation contract shared by narrow consumers and the compatibility context. */
@@ -67,32 +61,4 @@ export function createSessionCommands(
       if (owner.current()) store.dispatch({ type: 'destination', destination });
     },
   };
-}
-
-/** Retained for custom hook compositions. The provider binds its existing controller directly. */
-export function useSessionCommands(
-  store: ReviewSessionStore,
-  adapter: ReviewAdapter | null,
-  review: UseReviewStateReturn,
-  sessionId: number,
-  snapshotId: number
-): ReviewCommands {
-  const controller = useMemo(() => createReviewSessionController(store, adapter), [store, adapter]);
-  useLayoutEffect(() => controller.activate(), [controller]);
-  return useMemo(
-    () => createSessionCommands(store, controller, review),
-    [
-      store,
-      controller,
-      sessionId,
-      snapshotId,
-      review.addComment,
-      review.updateComment,
-      review.deleteComment,
-      review.addReply,
-      review.updateReply,
-      review.deleteReply,
-      review.toggleViewed,
-    ]
-  );
 }

@@ -2,7 +2,6 @@ import { useLocalization } from '../../localization/LocalizationContext';
 import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { reviewElement } from '../../utils/review-root';
 import { useReviewExpansion } from '../../context/ReviewDisplayContext';
-export { COLLAPSE_THRESHOLD } from '../../context/ReviewDisplayContext';
 import { useDiffReview } from '../../context/ReviewContext';
 import { useAppearance, usePortalContainer } from '../../context/ConfigContext';
 import { useGuide } from '../../context/GuideContext';

@@ -10,7 +10,7 @@ import { ReviewAdapterProvider } from '../context/ReviewAdapterContext';
 import type { ReviewAdapter } from '../adapter';
 import ImportDiagnosticsBanner from './ImportDiagnosticsBanner';
 
-import { SessionStoreContext, ReviewContext } from '../context/review-context';
+import { SessionStoreContext } from '../context/review-context';
 
 installBrowserApiStubs();
 
@@ -124,31 +124,4 @@ it('subscribes only to diagnostics and resets dismissal on session replacement',
     })
   );
   expect(screen.getByText('Replacement diagnostic')).toBeTruthy();
-});
-
-it('keeps context-only legacy diagnostics and replacement behavior', () => {
-  let review!: import('../context/ReviewContext').ReviewContextValue;
-  function Capture() {
-    review = useReview();
-    return null;
-  }
-  const initial = render(
-    <ConfigProvider>
-      <ReviewProvider initialFiles={payload.files}>
-        <Capture />
-      </ReviewProvider>
-    </ConfigProvider>
-  );
-  const value = review;
-  initial.unmount();
-  const tree = (sessionId: number, diagnostic: string) => (
-    <ReviewContext.Provider value={{ ...value, sessionId, importDiagnostics: [diagnostic] }}>
-      <ImportDiagnosticsBanner />
-    </ReviewContext.Provider>
-  );
-  const view = render(tree(1, 'Legacy diagnostic'));
-  expect(screen.getByText('Legacy diagnostic')).toBeTruthy();
-  fireEvent.click(screen.getByTestId('import-diagnostics-banner-dismiss'));
-  view.rerender(tree(2, 'Next diagnostic'));
-  expect(screen.getByText('Next diagnostic')).toBeTruthy();
 });

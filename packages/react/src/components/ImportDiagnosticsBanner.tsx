@@ -2,19 +2,16 @@ import { useLocalization } from '../localization/LocalizationContext';
 import React, { useState, useContext, useMemo, useSyncExternalStore } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import { Button } from './ui/button';
-import { useReview } from '../context/ReviewContext';
 import { SessionStoreContext } from '../context/review-context';
-import type { ReviewSessionStore } from '../context/review-session';
 
 const NO_DIAGNOSTICS: string[] = [];
 
-/** Dismissible, non-blocking list of resumed comments the importer downgraded to file-level feedback. */
+/** Dismissible, non-blocking list of resumed comments the importer downgraded to file-level feedback.
+ * Subscribes to diagnostics only; a replaced session shows its own list again.
+ */
 export default function ImportDiagnosticsBanner() {
   const store = useContext(SessionStoreContext);
-  return store ? <StoredDiagnostics store={store} /> : <LegacyDiagnostics />;
-}
-
-function StoredDiagnostics({ store }: { store: ReviewSessionStore }) {
+  if (!store) throw new Error('ImportDiagnosticsBanner must be used within ReviewProvider');
   const readImported = () => store.getSnapshot().resumedReview?.importDiagnostics ?? NO_DIAGNOSTICS;
   const readAnchors = () => store.getSnapshot().anchorDiagnostics;
   const readSession = () => store.getSnapshot().sessionId;
@@ -23,11 +20,6 @@ function StoredDiagnostics({ store }: { store: ReviewSessionStore }) {
   const sessionId = useSyncExternalStore(store.subscribe, readSession, readSession);
   const messages = useMemo(() => [...imported, ...anchors], [imported, anchors]);
   return <DiagnosticsBanner key={sessionId} importDiagnostics={messages} />;
-}
-
-function LegacyDiagnostics() {
-  const { importDiagnostics, sessionId } = useReview();
-  return <DiagnosticsBanner key={sessionId} importDiagnostics={importDiagnostics} />;
 }
 
 function DiagnosticsBanner({ importDiagnostics }: { importDiagnostics: string[] }) {

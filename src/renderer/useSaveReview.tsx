@@ -19,7 +19,7 @@ import {
   createDesktopPublicationClient,
   DesktopPublicationError,
 } from './desktop-publication-client';
-import { useInteractionLock } from './useInteractionLock';
+import { useInteractionLock } from '../../packages/react/src/hooks/useInteractionLock';
 
 type SaveAPI = Pick<
   DesktopBridge,

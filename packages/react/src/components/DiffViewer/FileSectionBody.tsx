@@ -1,65 +1,67 @@
 import { useLocalization } from '../../localization/LocalizationContext';
 import React from 'react';
-import type { ReviewComment } from '@self-review/types';
+import type { DiffFile, LineRange, ReviewComment } from '@self-review/types';
+import type { FilePreviewDescriptor } from '../../services/content-preview';
 import CommentDisplay from '../Comments/CommentDisplay';
 import CommentInput from '../Comments/CommentInput';
-import {
-  PreviewContentArea,
-  type DiffContentAreaProps,
-  type PreviewContentAreaProps,
-} from './DiffContentArea';
-import { normalizePreviewProps } from './preview-compat';
+import { ContentStatusBoundary } from './ContentStatusBoundary';
+import { FilePreview } from './FilePreview';
 import PreviewErrorBoundary from './PreviewErrorBoundary';
+import { RawDiffContent } from './RawDiffContent';
+import type { ExpansionDirection, ExpansionPosition } from './expansion-plan';
+import type { LazyLoadState } from './useLazyFileContent';
 
-/** Legacy contentAreaProps remain supported; prefer the preview discriminator overload. */
 export interface FileSectionBodyProps {
+  file: DiffFile;
   filePath: string;
+  preview: FilePreviewDescriptor;
+  renderViewMode: 'raw' | 'rendered';
+  /** The layout after the file's change type is applied. */
+  viewMode: 'split' | 'unified';
+  /** On-demand content state; only meaningful while `file.contentLoaded === false`. */
+  contentLoad: LazyLoadState;
+  onRetryContent: () => void;
   fileComments: ReviewComment[];
-  orphanedComments?: ReviewComment[];
+  orphanedComments: ReviewComment[];
   showingFileComment: boolean;
-  onCancelFileComment: () => void;
-  onFileCommentSubmit: () => void;
-  contentAreaProps: DiffContentAreaProps;
+  onCloseFileComment: () => void;
+  lineComments: {
+    commentRange: LineRange | null;
+    onCancelComment: () => void;
+    onCommentSaved: () => void;
+  };
+  rawSelection: Pick<React.ComponentProps<typeof RawDiffContent>, 'dragState' | 'onDragStart'>;
+  onCommentRange: (start: number, end: number, side: 'old' | 'new') => void;
+  expansion: {
+    isExpandable: boolean;
+    expandLoading: boolean;
+    totalLines: number | null;
+    onExpandContext: (
+      direction: ExpansionDirection,
+      hunkIndex: number,
+      position: ExpansionPosition
+    ) => void;
+  };
 }
 
-type PreviewFileSectionBodyProps = Omit<FileSectionBodyProps, 'contentAreaProps'> & {
-  contentAreaProps: PreviewContentAreaProps;
-};
-
-export function FileSectionBody(props: PreviewFileSectionBodyProps): React.JSX.Element;
-/** @deprecated Pass preview-based contentAreaProps for new compositions. */
-// Keep the legacy signature last so ComponentProps retains the original public property types.
-export function FileSectionBody(props: FileSectionBodyProps): React.JSX.Element;
+/** The expanded body of one file: its file-level feedback, then its preview or raw diff. */
 export function FileSectionBody({
-  contentAreaProps,
-  ...props
-}: FileSectionBodyProps | PreviewFileSectionBodyProps) {
-  return (
-    <FileSectionBodyLayout {...props}>
-      <PreviewErrorBoundary
-        filePath={props.filePath}
-        resetKeys={[
-          contentAreaProps.file,
-          contentAreaProps.renderViewMode,
-          contentAreaProps.viewMode,
-        ]}
-      >
-        <PreviewContentArea {...normalizePreviewProps(contentAreaProps)} />
-      </PreviewErrorBoundary>
-    </FileSectionBodyLayout>
-  );
-}
-
-/** Internal arrangement depends only on its comments and a content slot. */
-export function FileSectionBodyLayout({
+  file,
   filePath,
+  preview,
+  renderViewMode,
+  viewMode,
+  contentLoad,
+  onRetryContent,
   fileComments,
-  orphanedComments = [],
+  orphanedComments,
   showingFileComment,
-  onCancelFileComment,
-  onFileCommentSubmit,
-  children,
-}: Omit<FileSectionBodyProps, 'contentAreaProps'> & { children: React.ReactNode }) {
+  onCloseFileComment,
+  lineComments,
+  rawSelection,
+  onCommentRange,
+  expansion,
+}: FileSectionBodyProps) {
   const { t } = useLocalization();
   return (
     <div className='bg-background file-diff-content rounded-b-lg overflow-hidden'>
@@ -80,7 +82,6 @@ export function FileSectionBodyLayout({
         </section>
       )}
 
-      {/* File-level comments */}
       {fileComments.length > 0 && (
         <div className='p-3 space-y-2 bg-muted/20 border-b border-border'>
           {fileComments.map(comment => (
@@ -89,19 +90,45 @@ export function FileSectionBodyLayout({
         </div>
       )}
 
-      {/* File comment input */}
       {showingFileComment && (
         <div className='p-3 bg-muted/20 border-b border-border'>
           <CommentInput
             filePath={filePath}
             lineRange={null}
-            onCancel={onCancelFileComment}
-            onSubmit={onFileCommentSubmit}
+            onCancel={onCloseFileComment}
+            onSubmit={onCloseFileComment}
           />
         </div>
       )}
 
-      {children}
+      <PreviewErrorBoundary filePath={filePath} resetKeys={[file, renderViewMode, viewMode]}>
+        <ContentStatusBoundary
+          omittedReason={file.omittedReason}
+          contentLoaded={file.contentLoaded}
+          contentLoad={contentLoad}
+          onRetry={onRetryContent}
+        >
+          <FilePreview
+            file={file}
+            descriptor={preview}
+            filePath={filePath}
+            mode={renderViewMode}
+            {...lineComments}
+            onCommentRange={onCommentRange}
+          >
+            <RawDiffContent
+              file={file}
+              viewMode={viewMode}
+              {...lineComments}
+              {...rawSelection}
+              isExpandable={expansion.isExpandable}
+              expandLoading={expansion.expandLoading}
+              totalLines={expansion.totalLines}
+              onExpandContext={expansion.isExpandable ? expansion.onExpandContext : undefined}
+            />
+          </FilePreview>
+        </ContentStatusBoundary>
+      </PreviewErrorBoundary>
     </div>
   );
 }

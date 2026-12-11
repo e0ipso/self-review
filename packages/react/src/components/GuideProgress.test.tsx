@@ -176,7 +176,6 @@ it('supports context-only legacy guide compositions with the same duplicate rule
           <ReviewContext.Provider value={value}>
             <GuideChapterDivider {...chapterProps} />
             <GuideRouteHud />
-            <GuideOverviewContent />
           </ReviewContext.Provider>
         </DiffNavigationProvider>
       </GuideProvider>

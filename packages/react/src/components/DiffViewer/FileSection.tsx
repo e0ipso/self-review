@@ -13,12 +13,8 @@ import { usePreviewRenderer } from '../../context/PreviewRenderingContext';
 import { resolveFilePreview } from '../../services/content-preview';
 import { getGuideAccent } from '../../utils/guide-accents';
 import { useFileSectionExpansion } from './useFileSectionExpansion';
-import { FileSectionHeaderPresentation } from './FileSectionHeader';
-import { FileSectionBodyLayout } from './FileSectionBody';
-import { ContentStatusBoundary } from './ContentStatusBoundary';
-import { FilePreview } from './FilePreview';
-import { RawDiffContent } from './RawDiffContent';
-import PreviewErrorBoundary from './PreviewErrorBoundary';
+import { FileSectionHeader } from './FileSectionHeader';
+import { FileSectionBody } from './FileSectionBody';
 import { createCommentAnchorMatcher } from '../../utils/comment-anchors';
 
 export interface FileSectionProps {
@@ -108,7 +104,7 @@ export default function FileSection({
       data-file-path={filePath}
       data-testid={`file-section-${filePath}`}
     >
-      <FileSectionHeaderPresentation
+      <FileSectionHeader
         bodyId={bodyId}
         file={file}
         filePath={filePath}
@@ -150,47 +146,28 @@ export default function FileSection({
           </p>
         )}
         {expanded && (
-          <FileSectionBodyLayout
+          <FileSectionBody
+            file={file}
             filePath={filePath}
+            preview={preview}
+            renderViewMode={renderViewMode}
+            viewMode={effectiveViewMode}
+            contentLoad={contentLoad}
+            onRetryContent={retryContentLoad}
             fileComments={fileComments}
             orphanedComments={orphanedComments}
             showingFileComment={fileComment.showingFileComment}
-            onCancelFileComment={fileComment.closeFileComment}
-            onFileCommentSubmit={fileComment.closeFileComment}
-          >
-            <PreviewErrorBoundary
-              filePath={filePath}
-              resetKeys={[file, renderViewMode, effectiveViewMode]}
-            >
-              <ContentStatusBoundary
-                omittedReason={file.omittedReason}
-                contentLoaded={file.contentLoaded}
-                contentLoad={contentLoad}
-                onRetry={retryContentLoad}
-              >
-                <FilePreview
-                  file={file}
-                  preview={preview.builtIn}
-                  descriptor={preview}
-                  filePath={filePath}
-                  mode={renderViewMode}
-                  {...lineComments}
-                  onCommentRange={onCommentRange}
-                >
-                  <RawDiffContent
-                    file={file}
-                    viewMode={effectiveViewMode}
-                    {...lineComments}
-                    {...rawSelection}
-                    isExpandable={isExpandable}
-                    expandLoading={expandLoading}
-                    totalLines={totalLines}
-                    onExpandContext={isExpandable ? handleExpandContext : undefined}
-                  />
-                </FilePreview>
-              </ContentStatusBoundary>
-            </PreviewErrorBoundary>
-          </FileSectionBodyLayout>
+            onCloseFileComment={fileComment.closeFileComment}
+            lineComments={lineComments}
+            rawSelection={rawSelection}
+            onCommentRange={onCommentRange}
+            expansion={{
+              isExpandable,
+              expandLoading,
+              totalLines,
+              onExpandContext: handleExpandContext,
+            }}
+          />
         )}
       </div>
     </div>

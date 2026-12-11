@@ -3,7 +3,7 @@ import { writeClipboard } from '../../utils/clipboard';
 import { useOptionalSnapshotKey } from '../../context/ReviewContext';
 import { useLocalization } from '../../localization/LocalizationContext';
 import React, { useState, useEffect, useRef } from 'react';
-import type { DiffFile, ReviewComment } from '@self-review/types';
+import type { DiffFile } from '@self-review/types';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
 import { Separator } from '../ui/separator';
@@ -28,20 +28,15 @@ export interface FileSectionHeaderProps {
   isViewed: boolean;
   isPreviewable: boolean;
   renderViewMode: 'raw' | 'rendered';
-  comments: ReviewComment[];
+  /** The header needs only the count, never the comment entities. */
+  commentCount: number;
   onToggle: () => void;
   onViewedToggle: () => void;
   onAddFileComment: () => void;
   onRenderViewModeChange: (mode: 'raw' | 'rendered') => void;
 }
 
-/** Compatibility facade: comments remains a required exported property. */
-export function FileSectionHeader({ comments, ...props }: FileSectionHeaderProps) {
-  return <FileSectionHeaderPresentation {...props} commentCount={comments.length} />;
-}
-
-/** Internal first-party presentation only needs the count, never comment entities. */
-export function FileSectionHeaderPresentation({
+export function FileSectionHeader({
   bodyId,
   file,
   filePath,
@@ -54,7 +49,7 @@ export function FileSectionHeaderPresentation({
   onViewedToggle,
   onAddFileComment,
   onRenderViewModeChange,
-}: Omit<FileSectionHeaderProps, 'comments'> & { commentCount: number }) {
+}: FileSectionHeaderProps) {
   const { t, number } = useLocalization();
   const { additions, deletions } = getFileStats(file);
   const hasSourcePath = file.changeType === 'renamed' || file.changeType === 'copied';

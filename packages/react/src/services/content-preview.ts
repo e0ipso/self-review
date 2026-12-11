@@ -33,14 +33,13 @@ export interface FilePreviewDescriptor {
   defaultMode: 'raw' | 'rendered';
 }
 
+/** Host renderers apply to added files only; built-in previews follow getContentPreview. */
 export function resolveFilePreview(
   file: DiffFile,
-  renderer: import('./preview-renderer').PreviewRenderer | null = null,
-  builtIn = getContentPreview(file)
+  renderer: import('./preview-renderer').PreviewRenderer | null = null
 ): FilePreviewDescriptor {
+  const builtIn = getContentPreview(file);
   const host = file.changeType === 'added' && renderer?.supports(file, builtIn) ? renderer : null;
-  // Default discovery enforces added-file policy. An explicit discriminator from the legacy
-  // component facade keeps its original meaning; only host renderer matching is added-only.
   return {
     builtIn,
     renderer: host,

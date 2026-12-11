@@ -1,23 +1,21 @@
 import React, { useCallback } from 'react';
 import { useOptionalSnapshotKey } from '../../context/ReviewContext';
 import { useAdapter } from '../../context/ReviewAdapterContext';
-import { usePreviewRenderer } from '../../context/PreviewRenderingContext';
-import { resolveFilePreview, type FilePreviewDescriptor } from '../../services/content-preview';
+import type { FilePreviewDescriptor } from '../../services/content-preview';
 import type { PreviewRenderProps } from '../../services/preview-renderer';
 import RenderedMarkdownView from './RenderedMarkdownView';
 import RenderedImageView from './RenderedImageView';
 import RenderedSvgView from './RenderedSvgView';
 
-interface FilePreviewProps extends PreviewRenderProps {
+interface FilePreviewProps extends Omit<PreviewRenderProps, 'preview'> {
   mode: 'raw' | 'rendered';
-  descriptor?: FilePreviewDescriptor;
+  descriptor: FilePreviewDescriptor;
 }
 
 /** Chooses host or passive built-in preview, with raw content supplied as its fallback. */
 export function FilePreview({
   file,
   filePath,
-  preview,
   descriptor,
   mode,
   commentRange,
@@ -27,15 +25,13 @@ export function FilePreview({
   children,
 }: FilePreviewProps) {
   const adapter = useAdapter();
-  const renderer = usePreviewRenderer();
   const snapshotKey = useOptionalSnapshotKey();
   const handleGutterMouseDown = useCallback(
     (start: number, end: number) => onCommentRange(start, end, 'new'),
     [onCommentRange]
   );
-  const resolved = descriptor ?? resolveFilePreview(file, renderer, preview);
-  const builtIn = resolved.builtIn;
-  const host = resolved.renderer;
+  const builtIn = descriptor.builtIn;
+  const host = descriptor.renderer;
   const renderPreview =
     mode === 'rendered' &&
     (host ||
