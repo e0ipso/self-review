@@ -1,43 +1,45 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { DiffFile } from '@self-review/types';
 import type { FilePreviewDescriptor } from '../../services/content-preview';
+
+const NO_CONTENT: readonly string[] = [];
+
+function sameLines(a: readonly string[], b: readonly string[]): boolean {
+  return a === b || (a.length === b.length && a.every((line, index) => line === b[index]));
+}
 
 // Feedback/viewed updates replace DiffFile objects too. Reset only for a change in reviewed
 // content or preview policy, without remounting the section's expansion or comment composers.
 export function useFilePreviewMode(file: DiffFile, preview: FilePreviewDescriptor) {
-  // Keep string references rather than concatenating or copying the reviewed source. Comparing
-  // values also observes a legacy caller mutating content in place, and ignores metadata clones.
-  const content = preview.available
-    ? file.hunks.flatMap(hunk => hunk.lines.map(line => line.content))
-    : [];
-  const [state, setState] = useState(() => ({
-    path: file.newPath || file.oldPath,
+  // Hunks are immutable session data, so lines are flattened once per hunks array. Value
+  // comparison then ignores a new array that carries the same source.
+  const content = useMemo(
+    () =>
+      preview.available
+        ? file.hunks.flatMap(hunk => hunk.lines.map(line => line.content))
+        : NO_CONTENT,
+    [file.hunks, preview.available]
+  );
+  const path = file.newPath || file.oldPath;
+  const policy = {
+    path,
     content,
     binary: file.isBinary,
     changeType: file.changeType,
     kind: preview.builtIn.kind,
     renderer: preview.renderer,
-    mode: preview.defaultMode,
-  }));
-  const path = file.newPath || file.oldPath;
+  };
+  const [state, setState] = useState(() => ({ ...policy, mode: preview.defaultMode }));
   const changed =
     state.path !== path ||
-    state.content.length !== content.length ||
-    state.content.some((line, index) => line !== content[index]) ||
+    !sameLines(state.content, content) ||
     state.binary !== file.isBinary ||
     state.changeType !== file.changeType ||
     state.kind !== preview.builtIn.kind ||
     state.renderer !== preview.renderer;
-  if (changed)
-    setState({
-      path,
-      content,
-      binary: file.isBinary,
-      changeType: file.changeType,
-      kind: preview.builtIn.kind,
-      renderer: preview.renderer,
-      mode: preview.defaultMode,
-    });
+  // Adjusting state from changed props during render avoids one commit with a stale mode.
+  if (changed) setState({ ...policy, mode: preview.defaultMode });
+  else if (state.content !== content) setState(current => ({ ...current, content }));
   return {
     renderViewMode: changed ? preview.defaultMode : state.mode,
     setRenderViewMode: (mode: 'raw' | 'rendered') => setState(current => ({ ...current, mode })),

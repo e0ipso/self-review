@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useState, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
 import type { DiffFile, DiffHunk } from '@self-review/types';
 import {
   useReviewCommands,
@@ -15,7 +15,7 @@ import {
 } from './diff-utils';
 import { useAdapter } from '../../context/ReviewAdapterContext';
 import { expandContext } from '../../read-service';
-import { planExpansion } from './expansion-plan';
+import { planExpansion, type ExpansionDirection, type ExpansionPosition } from './expansion-plan';
 import { useExpansionScrollAnchor } from './useExpansionScrollAnchor';
 
 interface UseExpandContextParams {
@@ -31,10 +31,43 @@ interface UseExpandContextResult {
   expandError?: boolean;
   totalLines: number | null;
   handleExpandContext: (
-    direction: 'up' | 'down' | 'all',
+    direction: ExpansionDirection,
     hunkIndex: number,
-    position: 'top' | 'between' | 'bottom'
+    position: ExpansionPosition
   ) => void;
+}
+
+/**
+ * Expansion bookkeeping for one review snapshot. Budgets and ranges are keyed by the original
+ * hunk positions, so they survive the hunk merging that expansion causes.
+ */
+interface ExpansionCache {
+  owner: object;
+  originalRanges: HunkChangeRange[];
+  budgets: HunkContextBudget[];
+  rawHunks: DiffHunk[] | null;
+  /** Context size of the cached raw hunks. */
+  fetchedContext: number;
+}
+
+function createExpansionCache(owner: object, hunks: DiffHunk[]): ExpansionCache {
+  return {
+    owner,
+    originalRanges: hunks.map(getHunkChangeRange),
+    budgets: hunks.map(h => ({ above: countLeadingContext(h), below: countTrailingContext(h) })),
+    rawHunks: null,
+    fetchedContext: Math.max(
+      ...hunks.flatMap(h => [countLeadingContext(h), countTrailingContext(h)]),
+      0
+    ),
+  };
+}
+
+interface ExpansionStatus {
+  owner: object;
+  loading: boolean;
+  error: boolean;
+  totalLines: number | null;
 }
 
 export function useExpandContext({
@@ -48,152 +81,132 @@ export function useExpandContext({
   const adapter = useAdapter();
   const sessionId = useReviewSessionId();
   const snapshotId = useReviewSnapshotId();
-  const [expandLoading, setExpandLoading] = useState(false);
-  const [expandError, setExpandError] = useState(false);
-  const [totalLines, setTotalLines] = useState<number | null>(null);
-
-  // Per-hunk directional context budgets, raw hunk cache, and original change ranges.
-  // Keyed by original hunk positions so they survive hunk merging from expansion.
-  const originalRangesRef = useRef<HunkChangeRange[] | null>(null);
-  const hunkBudgetsRef = useRef<HunkContextBudget[] | null>(null);
-  const rawHunksRef = useRef<DiffHunk[] | null>(null);
-  const lastRequestedContextRef = useRef<number>(0);
-
   const owner = useMemo(() => ({}), [sessionId, snapshotId, adapter, filePath]);
-  const ownerRef = useRef(owner);
+
+  // Status from an earlier owner reads as the initial status, without a render-time reset.
+  const [status, setStatus] = useState<ExpansionStatus>(() => ({
+    owner,
+    loading: false,
+    error: false,
+    totalLines: null,
+  }));
+  const current = status.owner === owner ? status : null;
+  const updateStatus = useCallback(
+    (requestOwner: object, change: Partial<Omit<ExpansionStatus, 'owner'>>) =>
+      setStatus(previous => ({
+        ...(previous.owner === requestOwner
+          ? previous
+          : { loading: false, error: false, totalLines: null }),
+        ...change,
+        owner: requestOwner,
+      })),
+    []
+  );
+
+  const cacheRef = useRef<ExpansionCache | null>(null);
   const requestRef = useRef<AbortController | null>(null);
-  const wanted = useRef(expanded);
-  wanted.current = expanded;
-  useEffect(
+  // Latest render values for the async request; synced after commit, never during render.
+  const latest = useRef({ owner, expanded, hunks: file.hunks, mounted: false });
+  useLayoutEffect(() => {
+    latest.current.owner = owner;
+    latest.current.expanded = expanded;
+    latest.current.hunks = file.hunks;
+  });
+  useLayoutEffect(() => {
+    latest.current.mounted = true;
+    return () => {
+      latest.current.mounted = false;
+    };
+  }, []);
+  // Collapsing or replacing the snapshot cancels the request it owned.
+  useLayoutEffect(
     () => () => {
       requestRef.current?.abort();
       requestRef.current = null;
-      setExpandLoading(false);
-      expandLoadingRef.current = false;
     },
     [owner, expanded]
   );
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-  const ownerChanged = ownerRef.current !== owner;
-  if (ownerChanged) {
-    ownerRef.current = owner;
-    originalRangesRef.current = null;
-    hunkBudgetsRef.current = null;
-    rawHunksRef.current = null;
-    lastRequestedContextRef.current = 0;
-    setTotalLines(null);
-    setExpandLoading(false);
-    setExpandError(false);
-  }
-
-  // Initialize per-hunk tracking from the initial hunks (run once)
-  if (originalRangesRef.current === null && file.hunks.length > 0) {
-    originalRangesRef.current = file.hunks.map(h => getHunkChangeRange(h));
-    hunkBudgetsRef.current = file.hunks.map(h => ({
-      above: countLeadingContext(h),
-      below: countTrailingContext(h),
-    }));
-    lastRequestedContextRef.current = Math.max(
-      ...file.hunks.flatMap(h => [countLeadingContext(h), countTrailingContext(h)]),
-      0
-    );
-  }
 
   const scrollAnchor = useExpansionScrollAnchor(sectionRef, file.hunks, owner);
 
-  // Stable refs for callback dependencies
-  const expandLoadingRef = useRef(expandLoading);
-  expandLoadingRef.current = expandLoading;
-  const fileHunksRef = useRef(file.hunks);
-  fileHunksRef.current = file.hunks;
-  const totalLinesRef = useRef(totalLines);
-  totalLinesRef.current = totalLines;
-
   const handleExpandContext = useCallback(
-    async (
-      direction: 'up' | 'down' | 'all',
-      hunkIndex: number,
-      position: 'top' | 'between' | 'bottom'
-    ) => {
-      if (!isExpandable || !wanted.current || expandLoadingRef.current) return;
-      setExpandError(false);
-      const budgets = hunkBudgetsRef.current;
-      const originalRanges = originalRangesRef.current;
-      if (!budgets || !originalRanges) return;
-
-      const currentHunks = fileHunksRef.current;
-
+    async (direction: ExpansionDirection, hunkIndex: number, position: ExpansionPosition) => {
+      const requestOwner = latest.current.owner;
+      const currentHunks = latest.current.hunks;
+      if (!isExpandable || !latest.current.expanded || requestRef.current) return;
+      if (currentHunks.length === 0) return;
+      if (cacheRef.current?.owner !== requestOwner) {
+        cacheRef.current = createExpansionCache(requestOwner, currentHunks);
+      }
+      const cache = cacheRef.current;
       const plan = planExpansion(
         currentHunks,
-        originalRanges,
-        budgets,
+        cache.originalRanges,
+        cache.budgets,
         direction,
         hunkIndex,
         position
       );
-      hunkBudgetsRef.current = plan.budgets;
       scrollAnchor.capture(currentHunks, direction, hunkIndex, position);
-      const { maxBudget } = plan;
 
-      const requestOwner = ownerRef.current;
       const controller = new AbortController();
       requestRef.current = controller;
-      const current = () =>
-        mounted.current &&
-        wanted.current &&
-        ownerRef.current === requestOwner &&
+      const isCurrent = () =>
+        latest.current.mounted &&
+        latest.current.expanded &&
+        latest.current.owner === requestOwner &&
         !controller.signal.aborted &&
         (isCurrentSession?.() ?? true);
-      expandLoadingRef.current = true;
-      setExpandLoading(true);
+      const release = () => {
+        if (requestRef.current === controller) requestRef.current = null;
+      };
+      updateStatus(requestOwner, { loading: true, error: false });
 
-      let rawHunks: DiffHunk[] | null = null;
-      let newTotalLines = totalLinesRef.current;
-
-      if (maxBudget > lastRequestedContextRef.current || !rawHunksRef.current) {
-        // Need fresh data from git
+      let totalLines: number | undefined;
+      if (plan.maxBudget > cache.fetchedContext || !cache.rawHunks) {
         let result = null;
         try {
           result = await expandContext(
             adapter,
-            { filePath, contextLines: maxBudget },
+            { filePath, contextLines: plan.maxBudget },
             controller.signal
           );
         } catch {
           // Genuine failures retain manual retry; obsolete requests never become errors.
         }
-        if (!current()) return;
+        release();
+        if (!isCurrent()) return;
         if (!result) {
-          setExpandError(true);
-          setExpandLoading(false);
-          expandLoadingRef.current = false;
+          // The budgets stay as they were, so a retry asks for the same step again.
+          updateStatus(requestOwner, { loading: false, error: true });
           scrollAnchor.clear();
           return;
         }
-        rawHunks = result.hunks;
-        if (result.totalLines > 0) newTotalLines = result.totalLines;
-        rawHunksRef.current = rawHunks;
-        lastRequestedContextRef.current = maxBudget;
+        cache.rawHunks = result.hunks;
+        cache.fetchedContext = plan.maxBudget;
+        if (result.totalLines > 0) totalLines = result.totalLines;
       } else {
-        // Re-trim existing cached data
-        rawHunks = rawHunksRef.current;
+        release();
       }
 
-      if (!current()) return;
-      const trimmed = trimHunkContext(rawHunks, originalRanges, plan.budgets);
-      updateFileHunks(filePath, trimmed);
-      setTotalLines(newTotalLines);
-      setExpandLoading(false);
-      expandLoadingRef.current = false;
+      if (!isCurrent()) return;
+      cache.budgets = plan.budgets;
+      updateFileHunks(
+        filePath,
+        trimHunkContext(cache.rawHunks, cache.originalRanges, plan.budgets)
+      );
+      updateStatus(requestOwner, {
+        loading: false,
+        ...(totalLines === undefined ? {} : { totalLines }),
+      });
     },
-    [isExpandable, filePath, adapter, isCurrentSession, updateFileHunks, scrollAnchor]
+    [isExpandable, filePath, adapter, isCurrentSession, updateFileHunks, scrollAnchor, updateStatus]
   );
 
-  return { expandLoading, expandError, totalLines, handleExpandContext };
+  return {
+    expandLoading: current?.loading ?? false,
+    expandError: current?.error ?? false,
+    totalLines: current?.totalLines ?? null,
+    handleExpandContext,
+  };
 }

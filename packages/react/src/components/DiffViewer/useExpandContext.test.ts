@@ -210,6 +210,42 @@ describe('useExpandContext', () => {
     expect(mockExpandFileContext).toHaveBeenCalledTimes(2);
   });
 
+  it('does not consume a context step when the expansion fails', async () => {
+    mockExpandFileContext
+      .mockResolvedValueOnce(null)
+      .mockResolvedValue({ hunks: [makeHunk(1, 20)], totalLines: 40 });
+    const changed: DiffHunk = {
+      header: '@@ -10,1 +10,2 @@',
+      oldStart: 10,
+      oldLines: 1,
+      newStart: 10,
+      newLines: 2,
+      lines: [
+        { type: 'context', content: 'a', oldLineNumber: 10, newLineNumber: 10 },
+        { type: 'addition', content: 'b', oldLineNumber: null, newLineNumber: 11 },
+      ],
+    };
+    const file = makeFile([changed]);
+    const { result } = renderHook(() => {
+      const ref = useRef<HTMLDivElement>(null);
+      return useExpandContext({
+        file,
+        filePath: 'src/foo.ts',
+        isExpandable: true,
+        sectionRef: ref,
+      });
+    });
+    await act(async () => {
+      result.current.handleExpandContext('up', 0, 'top');
+    });
+    await waitFor(() => expect(result.current.expandError).toBe(true));
+    await act(async () => {
+      result.current.handleExpandContext('up', 0, 'top');
+    });
+    await waitFor(() => expect(mockUpdateFileHunks).toHaveBeenCalledOnce());
+    expect(mockExpandFileContext.mock.calls.map(call => call[1])).toEqual([6, 6]);
+  });
+
   it('starts with expandLoading false and totalLines null', () => {
     const file = makeFile([makeHunk(1, 3)]);
     const { result } = renderHook(() => {
