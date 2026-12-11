@@ -226,6 +226,7 @@ export const ENGLISH = {
     'Update',
     'Comment',
     'Esc to unfocus',
+    'Loading hidden lines',
     'Comment on old line {line}',
     'Comment on new line {line}',
     'Comments on source lines',

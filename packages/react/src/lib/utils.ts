@@ -9,6 +9,7 @@ const twMerge = extendTailwindMerge({
       text: ['large-title', 'title', 'headline', 'body', 'callout', 'caption'],
       radius: ['sm', 'md', 'lg', 'xl', '2xl'],
       shadow: ['control', 'popover', 'sheet'],
+      leading: ['row'],
     },
   },
 });

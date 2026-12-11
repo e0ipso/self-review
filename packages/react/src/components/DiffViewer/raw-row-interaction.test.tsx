@@ -191,17 +191,26 @@ it.each([UnifiedView, SplitView])(
     fireEvent.click(screen.getByText('Move thread'));
     expect(gutterWork).toHaveBeenCalled();
     expect(
-      screen.getByTestId('comment-icon-new-9').closest('[data-line-type]')?.className
-    ).toContain('shadow-');
+      screen
+        .getByTestId('comment-icon-new-9')
+        .closest('[data-line-type]')
+        ?.hasAttribute('data-commented')
+    ).toBe(true);
     expect(
-      screen.getByTestId('comment-icon-new-7').closest('[data-line-type]')?.className
-    ).not.toContain('shadow-');
+      screen
+        .getByTestId('comment-icon-new-7')
+        .closest('[data-line-type]')
+        ?.hasAttribute('data-commented')
+    ).toBe(false);
     gutterWork.mockClear();
     rerender(tree({ start: 7, end: 8, side: 'new' }));
     expect(gutterWork).toHaveBeenCalled();
     expect(
-      screen.getByTestId('comment-icon-new-7').closest('[data-line-type]')?.className
-    ).toContain('bg-blue-100');
+      screen
+        .getByTestId('comment-icon-new-7')
+        .closest('[data-line-type]')
+        ?.hasAttribute('data-selected')
+    ).toBe(true);
     expect(draft.value).toBe('Keep this draft');
     fireEvent.click(screen.getByText('Wrap and dark'));
     expect(container.querySelector('.self-review.dark')).toBeTruthy();
@@ -287,7 +296,7 @@ it.each([UnifiedView, SplitView])(
     const codes = [...container.querySelectorAll('code')];
     rerender(tree(true));
     const selected = [...container.querySelectorAll('[data-line-type]')].filter(row =>
-      row.className.includes('bg-blue-100')
+      row.hasAttribute('data-selected')
     );
     expect(
       selected.map(row => [
@@ -308,7 +317,7 @@ it.each([UnifiedView, SplitView])(
     rerender(tree(false));
     expect(
       [...container.querySelectorAll('[data-line-type]')].some(row =>
-        row.className.includes('bg-blue-100')
+        row.hasAttribute('data-selected')
       )
     ).toBe(false);
     expect([...container.querySelectorAll('code')]).toEqual(codes);

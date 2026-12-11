@@ -15,7 +15,7 @@ export function AttachmentProcessingStatus({ ingestion }: { ingestion: ImageInge
     decode: 'Image could not be decoded.',
   } as const;
   return (
-    <div className='px-3 text-xs'>
+    <div className='px-3 text-callout text-label'>
       {ingestion.selectionError && (
         <p role='alert'>
           {t('Choose at most {count} images totaling at most {size} MiB.', { count: 8, size: 30 })}
@@ -34,7 +34,7 @@ export function AttachmentProcessingStatus({ ingestion }: { ingestion: ImageInge
                 })}
           </span>
           {job.status === 'error' && (
-            <Button size='sm' variant='outline' onClick={() => ingestion.retry(job.id)}>
+            <Button size='sm' variant='secondary' onClick={() => ingestion.retry(job.id)}>
               {t('Retry')}
             </Button>
           )}

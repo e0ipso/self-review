@@ -64,14 +64,14 @@ export function FileSectionBody({
 }: FileSectionBodyProps) {
   const { t } = useLocalization();
   return (
-    <div className='bg-background file-diff-content rounded-b-lg overflow-hidden'>
+    <div className='file-diff-content overflow-hidden rounded-b-xl bg-content'>
       {orphanedComments.length > 0 && (
         <section
           aria-label={t('Comments outside the current diff')}
-          className='p-3 space-y-2 bg-amber-500/10 border-b border-border'
+          className='space-y-2 border-b border-separator bg-status-modified/12 p-3'
         >
-          <h3 className='text-sm font-medium'>{t('Comments outside the current diff')}</h3>
-          <p className='text-xs text-muted-foreground'>
+          <h3 className='text-headline text-label'>{t('Comments outside the current diff')}</h3>
+          <p className='text-callout text-label-secondary'>
             {t(
               'These recorded line ranges are not in the loaded diff. Their original locations are preserved when you save.'
             )}
@@ -83,7 +83,7 @@ export function FileSectionBody({
       )}
 
       {fileComments.length > 0 && (
-        <div className='p-3 space-y-2 bg-muted/20 border-b border-border'>
+        <div className='space-y-2 border-b border-separator bg-window/60 p-3'>
           {fileComments.map(comment => (
             <CommentDisplay key={comment.id} comment={comment} />
           ))}
@@ -91,7 +91,7 @@ export function FileSectionBody({
       )}
 
       {showingFileComment && (
-        <div className='p-3 bg-muted/20 border-b border-border'>
+        <div className='border-b border-separator bg-window/60 p-3'>
           <CommentInput
             filePath={filePath}
             lineRange={null}

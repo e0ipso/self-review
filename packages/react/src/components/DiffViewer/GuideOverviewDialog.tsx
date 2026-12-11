@@ -18,10 +18,7 @@ export default function GuideOverviewDialog({ open, onOpenChange }: GuideOvervie
   const { t } = useLocalization();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className='block max-h-[85vh] max-w-3xl overflow-y-auto'
-        data-testid='guide-overview-dialog'
-      >
+      <DialogContent className='block max-w-3xl' data-testid='guide-overview-dialog'>
         <DialogTitle className='sr-only'>{t('Review walkthrough')}</DialogTitle>
         <GuideOverviewContent onNavigate={() => onOpenChange(false)} />
       </DialogContent>

@@ -20,7 +20,7 @@ export interface GuideOverviewContentProps {
 }
 
 /**
- * The walkthrough overview's content: mono masthead with route totals, the
+ * The walkthrough overview's content: a title row with route totals, the
  * route map (live against viewed state, stations jump to their group's
  * first file), and the guide-authored orientation prose. Rendered in two
  * places — the trailhead at the top of the review and the recall dialog
@@ -61,26 +61,20 @@ function OverviewContent({
 
   return (
     <div>
-      <div className='flex flex-wrap items-center justify-between gap-2 select-none'>
-        <span className='flex items-center gap-2'>
-          <MapIcon className='h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400' />
-          <span className='font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground'>
-            {t('Review walkthrough')}
-          </span>
-        </span>
-        <span className='font-mono text-[11px] tabular-nums text-muted-foreground'>
+      <div className='flex select-none flex-wrap items-baseline justify-between gap-x-3 gap-y-1'>
+        <h2 className='flex items-center gap-2 text-title text-label'>
+          <MapIcon className='size-4 text-label-secondary' aria-hidden='true' />
+          {t('Review walkthrough')}
+        </h2>
+        <span className='text-caption tabular-nums text-label-secondary'>
           {t('walkthrough totals', { stops: groups.length, files: totalFiles })}
           {!complete && <span> · {t('Line totals unavailable')}</span>}
-          {additions > 0 && (
-            <span className='text-emerald-700 dark:text-emerald-400'> +{number(additions)}</span>
-          )}
-          {deletions > 0 && (
-            <span className='text-red-700 dark:text-red-400'> −{number(deletions)}</span>
-          )}
+          {additions > 0 && <span className='text-status-added'> +{number(additions)}</span>}
+          {deletions > 0 && <span className='text-status-deleted'> −{number(deletions)}</span>}
         </span>
       </div>
 
-      <div className='mt-4'>
+      <div className='mt-3 rounded-xl border border-separator bg-content px-2 py-1'>
         <GuideRouteMap
           groups={groups}
           isGroupComplete={isGroupComplete}
@@ -95,7 +89,7 @@ function OverviewContent({
         />
       </div>
 
-      <div className='guide-overview-prose prose prose-sm dark:prose-invert mt-5 max-w-none'>
+      <div className='guide-overview-prose prose prose-sm dark:prose-invert mt-4 max-w-none text-body'>
         <ReviewedMedia>
           <ReviewMarkdown diagrams>{guide.overview}</ReviewMarkdown>
         </ReviewedMedia>

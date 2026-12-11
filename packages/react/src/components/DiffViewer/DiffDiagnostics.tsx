@@ -13,15 +13,15 @@ export function DiffDiagnostics({ diagnostics, title }: DiffDiagnosticsProps) {
     <div
       role='alert'
       data-testid='diff-diagnostics'
-      className='rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-foreground'
+      className='rounded-md border border-warning/40 bg-warning/10 p-3 text-body text-label'
     >
       <div className='flex items-center gap-2 font-medium'>
-        <AlertTriangle className='h-4 w-4 text-amber-600 dark:text-amber-400' aria-hidden />
+        <AlertTriangle className='size-4 text-warning' aria-hidden />
         <span>{title}</span>
       </div>
-      <ul className='mt-2 list-disc space-y-1 pl-6 text-muted-foreground'>
+      <ul className='mt-2 list-disc space-y-1 pl-6 text-label-secondary'>
         {diagnostics.map((message, index) => (
-          <li key={index} className='font-mono text-xs break-words'>
+          <li key={index} className='font-mono text-callout break-words'>
             {message}
           </li>
         ))}

@@ -15,8 +15,13 @@ describe('SuggestionBlock', () => {
         <SuggestionBlock suggestion={{ originalCode: source, proposedCode: source }} />
       );
       expect(container.querySelector('img, script')).toBeNull();
-      expect(container.querySelector('.suggestion-deletion')?.textContent).toBe('-' + source);
-      expect(container.querySelector('.suggestion-addition')?.textContent).toBe('+' + source);
+      // Markers are named images, so copied text holds only the source.
+      expect(container.querySelector('.suggestion-deletion')?.textContent).toBe(source);
+      expect(container.querySelector('.suggestion-addition')?.textContent).toBe(source);
+      expect(
+        screen.getAllByRole('img', { name: 'Removed line' }).length +
+          screen.getAllByRole('img', { name: 'Added line' }).length
+      ).toBe(2);
     } finally {
       highlight.mockRestore();
     }
@@ -31,8 +36,8 @@ describe('SuggestionBlock', () => {
     render(<SuggestionBlock suggestion={suggestion} language='typescript' />);
 
     const block = screen.getByTestId('suggestion-block');
-    const deletionLine = block.querySelector('.suggestion-deletion span:last-child');
-    const additionLine = block.querySelector('.suggestion-addition span:last-child');
+    const deletionLine = block.querySelector('.suggestion-deletion code');
+    const additionLine = block.querySelector('.suggestion-addition code');
 
     expect(deletionLine?.className).toContain('whitespace-pre');
     expect(additionLine?.className).toContain('whitespace-pre');
@@ -84,7 +89,7 @@ it('never highlights an oversized suggestion line', () => {
   );
   expect(highlight).not.toHaveBeenCalled();
   expect(container.querySelector('script')).toBeNull();
-  expect(container.querySelector('.suggestion-addition')?.textContent).toBe('+' + source);
+  expect(container.querySelector('.suggestion-addition')?.textContent).toBe(source);
 });
 
 it("highlights with the language of the comment's file", () => {

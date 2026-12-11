@@ -101,7 +101,7 @@ function FileSection({
   return (
     <div
       ref={setSectionElement}
-      className={`mx-2 mt-2 border border-border rounded-lg shadow-sm${rawSelection.dragState ? ' select-none' : ''}`}
+      className={`mx-3 mt-3 rounded-xl border border-separator bg-content${rawSelection.dragState ? ' select-none' : ''}`}
       data-file-path={filePath}
       data-testid={`file-section-${filePath}`}
     >
@@ -124,15 +124,15 @@ function FileSection({
       />
 
       {guideDescription && (
-        <div className='flex items-start gap-2.5 border-b border-border bg-muted/30 px-3 py-2'>
+        <div className='flex items-start gap-2.5 border-b border-separator bg-window/50 px-3 py-2'>
           {/* Waypoint dot in the file's group color, tying the file to its
               chapter's leg of the route. */}
           <span
-            className={`mt-1.5 h-2 w-2 shrink-0 rounded-full bg-background ring-2 ${getGuideAccent(getFileGroupIndex(filePath) ?? 0).ring}`}
+            className={`mt-1.5 size-2 shrink-0 rounded-full bg-content ring-2 ${getGuideAccent(getFileGroupIndex(filePath) ?? 0).ring}`}
             aria-hidden='true'
           />
           <span
-            className='text-xs leading-relaxed text-muted-foreground'
+            className='text-callout text-label-secondary'
             data-testid={`file-guide-description-${filePath}`}
           >
             {guideDescription}
@@ -142,7 +142,7 @@ function FileSection({
 
       <div id={bodyId} hidden={!expanded}>
         {expanded && expandError && (
-          <p role='alert' className='m-3 text-sm text-destructive'>
+          <p role='alert' className='m-3 text-body text-danger'>
             {t('Context could not be loaded. Use an expand button to try again.')}
           </p>
         )}

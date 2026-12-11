@@ -4,6 +4,10 @@ import { Check, ChevronRight, Circle } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { usePortalContainer } from '../../context/ConfigContext';
 
+/** The popup surface every menu shares: dropdown, context and secondary-click menus. */
+export const menuPopupClassName =
+  'z-50 min-w-32 overflow-hidden rounded-lg border border-separator bg-popover p-1 text-label shadow-popover transition-opacity duration-150 ease-out data-[ending-style]:opacity-0 data-[starting-style]:opacity-0';
+
 const DropdownMenu = MenuPrimitive.Root;
 const DropdownMenuTrigger = MenuPrimitive.Trigger;
 const DropdownMenuGroup = MenuPrimitive.Group;
@@ -40,14 +44,7 @@ const DropdownMenuSubContent = React.forwardRef<
   return (
     <MenuPrimitive.Portal container={portalContainer}>
       <MenuPrimitive.Positioner className='z-50'>
-        <MenuPrimitive.Popup
-          ref={ref}
-          className={cn(
-            'z-50 min-w-32 overflow-hidden rounded-lg border border-separator bg-popover p-1 text-label shadow-popover transition-opacity duration-150 ease-out data-[ending-style]:opacity-0 data-[starting-style]:opacity-0',
-            className
-          )}
-          {...props}
-        />
+        <MenuPrimitive.Popup ref={ref} className={cn(menuPopupClassName, className)} {...props} />
       </MenuPrimitive.Positioner>
     </MenuPrimitive.Portal>
   );
@@ -66,14 +63,7 @@ const DropdownMenuContent = React.forwardRef<
   return (
     <MenuPrimitive.Portal container={portalContainer}>
       <MenuPrimitive.Positioner sideOffset={sideOffset} side={side} align={align} className='z-50'>
-        <MenuPrimitive.Popup
-          ref={ref}
-          className={cn(
-            'z-50 min-w-32 overflow-hidden rounded-lg border border-separator bg-popover p-1 text-label shadow-popover transition-opacity duration-150 ease-out data-[ending-style]:opacity-0 data-[starting-style]:opacity-0',
-            className
-          )}
-          {...props}
-        />
+        <MenuPrimitive.Popup ref={ref} className={cn(menuPopupClassName, className)} {...props} />
       </MenuPrimitive.Positioner>
     </MenuPrimitive.Portal>
   );
@@ -84,13 +74,16 @@ const DropdownMenuItem = React.forwardRef<
   HTMLDivElement,
   React.ComponentPropsWithoutRef<typeof MenuPrimitive.Item> & {
     inset?: boolean;
+    /** The macOS destructive role: a red label until highlighted. */
+    destructive?: boolean;
   }
->(({ className, inset, ...props }, ref) => (
+>(({ className, inset, destructive, ...props }, ref) => (
   <MenuPrimitive.Item
     ref={ref}
     className={cn(
       'relative flex h-6 select-none items-center gap-2 rounded-sm px-2 text-body outline-none data-[highlighted]:bg-selection data-[highlighted]:text-selection-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&>svg]:size-3.5 [&>svg]:shrink-0',
       inset && 'ps-6',
+      destructive && 'text-danger',
       className
     )}
     {...props}

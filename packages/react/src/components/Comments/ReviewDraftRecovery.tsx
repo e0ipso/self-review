@@ -26,18 +26,21 @@ export function ReviewDraftRecovery() {
   return (
     <section
       aria-label={t('Unfinished drafts')}
-      className='fixed bottom-2 end-2 z-40 max-h-[30vh] max-w-lg overflow-auto rounded-lg border border-border bg-background p-2 space-y-2 shadow-lg'
+      className='fixed bottom-2 end-2 z-40 max-h-[30vh] w-80 max-w-full overflow-auto rounded-lg border border-separator bg-popover p-1 text-body text-label shadow-popover'
     >
       {unfinished.map(draft => (
-        <div key={draft.key}>
-          <span>
+        <div
+          key={draft.key}
+          className='flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md px-2 py-1.5'
+        >
+          <span className='min-w-0 flex-1 truncate' title={draft.location.filePath || undefined}>
             {t('Unfinished draft: {path}', { path: draft.location.filePath || t('Reply') })}
-          </span>{' '}
+          </span>
           {!store.isMounted(draft.key) && (
-            <Button variant='outline' size='sm' onClick={() => setEditing(draft.key)}>
+            <Button variant='secondary' size='sm' onClick={() => setEditing(draft.key)}>
               {t('Continue draft')}
             </Button>
-          )}{' '}
+          )}
           <Button variant='ghost' size='sm' onClick={() => store.clear(draft.key, draft.token)}>
             {t('Cancel draft')}
           </Button>

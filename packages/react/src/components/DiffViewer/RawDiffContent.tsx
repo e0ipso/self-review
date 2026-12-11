@@ -14,13 +14,13 @@ export function RawDiffContent({ viewMode, ...props }: RawDiffContentProps) {
   const { file } = props;
   if (file.isBinary)
     return (
-      <div className='flex items-center justify-center py-12 text-sm text-muted-foreground'>
+      <div className='flex items-center justify-center py-12 text-body text-label-secondary'>
         {t('Binary file \u2014 no diff available')}
       </div>
     );
   if (file.hunks.length === 0 && file.contentLoaded !== false)
     return (
-      <div className='flex items-center justify-center py-12 text-sm text-muted-foreground'>
+      <div className='flex items-center justify-center py-12 text-body text-label-secondary'>
         {t('No changes to display')}
       </div>
     );

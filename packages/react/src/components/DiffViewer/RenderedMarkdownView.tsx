@@ -78,7 +78,7 @@ export default function RenderedMarkdownView({
       {(comments.length > 0 || commentRange) && (
         <section
           aria-label={t('Comments on source lines')}
-          className='space-y-3 border-t border-border bg-muted/30 p-4'
+          className='space-y-3 border-t border-separator bg-window/60 p-4'
         >
           {comments.map(comment => {
             const visibleCode = comment.lineRange
@@ -86,7 +86,7 @@ export default function RenderedMarkdownView({
               : undefined;
             return (
               <div key={comment.id}>
-                <p className='mb-1 text-xs text-muted-foreground'>
+                <p className='mb-1 text-callout text-label-secondary'>
                   {comment.lineRange?.start === comment.lineRange?.end
                     ? t('Line {line}', { line: comment.lineRange!.start })
                     : t('Lines {start} to {end}', {

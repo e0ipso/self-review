@@ -75,7 +75,7 @@ export default function RenderedImageView({ filePath, onLoadImage }: RenderedIma
         aria-label={t('Loading image...')}
         className='flex justify-center items-center p-8'
       >
-        <Loader2 aria-hidden='true' className='h-6 w-6 animate-spin text-muted-foreground' />
+        <Loader2 aria-hidden='true' className='size-6 animate-spin text-label-secondary' />
         <span className='sr-only'>{t('Loading image...')}</span>
       </div>
     );
@@ -86,7 +86,7 @@ export default function RenderedImageView({ filePath, onLoadImage }: RenderedIma
       <div
         role='alert'
         aria-label={t('Image preview unavailable')}
-        className='flex flex-col justify-center items-center p-8 text-sm text-muted-foreground'
+        className='flex flex-col justify-center items-center p-8 text-body text-label-secondary'
       >
         <p>
           {t(
@@ -125,7 +125,7 @@ export default function RenderedImageView({ filePath, onLoadImage }: RenderedIma
         }}
       />
       {dimensions && (
-        <span className='text-xs text-muted-foreground'>
+        <span className='text-callout text-label-secondary'>
           {number(dimensions.w)} × {number(dimensions.h)}
         </span>
       )}

@@ -1,7 +1,8 @@
 import React from 'react';
 import { expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { FileSectionHeader } from './FileSectionHeader';
+import { ConfigProvider } from '../../context/ConfigContext';
 import { installBrowserApiStubs } from '../../test-helpers';
 installBrowserApiStubs();
 
@@ -38,4 +39,44 @@ it('shows the comment count and wires every header action', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Rendered view' }));
   expect(onRenderViewModeChange).toHaveBeenCalledWith('rendered');
   expect(onToggle).toHaveBeenCalledTimes(1);
+});
+
+it('offers the header actions from a context menu', async () => {
+  const onToggle = vi.fn();
+  const onViewedToggle = vi.fn();
+  const onAddFileComment = vi.fn();
+  render(
+    <ConfigProvider>
+      <FileSectionHeader
+        file={{ oldPath: '', newPath: 'a.ts', changeType: 'added', hunks: [], isBinary: false }}
+        filePath='a.ts'
+        expanded
+        isViewed={false}
+        isPreviewable={false}
+        renderViewMode='raw'
+        commentCount={0}
+        onToggle={onToggle}
+        onViewedToggle={onViewedToggle}
+        onAddFileComment={onAddFileComment}
+        onRenderViewModeChange={vi.fn()}
+      />
+    </ConfigProvider>
+  );
+  const open = async () => {
+    fireEvent.contextMenu(screen.getByTestId('file-header-a.ts'));
+    return screen.findByRole('menu');
+  };
+  let menu = await open();
+  expect(
+    within(menu)
+      .getAllByRole('menuitem')
+      .map(item => item.textContent)
+  ).toEqual(['Copy file path', 'Mark as done reviewing', 'Add file comment', 'Collapse a.ts']);
+  fireEvent.click(within(menu).getByRole('menuitem', { name: 'Mark as done reviewing' }));
+  expect(onViewedToggle).toHaveBeenCalledTimes(1);
+  menu = await open();
+  fireEvent.click(within(menu).getByRole('menuitem', { name: 'Add file comment' }));
+  expect(onAddFileComment).toHaveBeenCalledTimes(1);
+  // Opening the menu never toggles the section the way a click on the header does.
+  expect(onToggle).not.toHaveBeenCalled();
 });

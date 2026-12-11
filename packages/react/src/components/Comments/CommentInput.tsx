@@ -115,7 +115,7 @@ export default function CommentInput({
       placeholder={t('Add your review comment... (paste or drop images here)')}
       headerLabel={
         location.lineRange ? (
-          <span className='text-xs font-medium text-muted-foreground whitespace-nowrap'>
+          <span className='whitespace-nowrap text-caption text-label-secondary'>
             {location.lineRange.start === location.lineRange.end
               ? t('Comment on line {line}', { line: location.lineRange.start })
               : t('Comment on lines {start} to {end}', {
@@ -172,9 +172,8 @@ export default function CommentInput({
               }
               setShowSuggestion(!showSuggestion);
             }}
-            className='h-7 gap-1.5 text-xs'
           >
-            <Code2 className='h-3.5 w-3.5' />
+            <Code2 aria-hidden='true' />
             {t(showSuggestion ? 'Remove suggestion' : 'Suggest')}
           </Button>
         )}

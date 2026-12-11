@@ -79,9 +79,9 @@ export default function SplitView({
   };
 
   return (
-    <div className='font-mono text-[13px] leading-[22px] split-view'>
+    <div className='split-view'>
       {highlighting.limited && (
-        <p role='status' className='px-3 py-1 text-xs font-sans text-muted-foreground'>
+        <p role='status' className='px-3 py-1 text-caption text-label-secondary'>
           {t('Highlighting is limited for this file. All source lines remain available.')}
         </p>
       )}
@@ -108,7 +108,10 @@ export default function SplitView({
               <React.Fragment key={`${hunkIndex}-${rowIndex}`}>
                 <div
                   className='flex'
-                  style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 26px' }}
+                  style={{
+                    contentVisibility: 'auto',
+                    containIntrinsicSize: 'auto var(--sr-row-height)',
+                  }}
                 >
                   {/* Old side (left) */}
                   {row.oldLine ? (

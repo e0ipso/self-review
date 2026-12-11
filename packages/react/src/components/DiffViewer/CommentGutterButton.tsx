@@ -22,10 +22,10 @@ export function CommentGutterButton({
       {...props}
       type='button'
       variant='ghost'
-      size='icon'
+      size={null}
       aria-label={label}
       data-comment-gutter
-      className={`h-[22px] w-7 p-0 text-blue-600 dark:text-blue-400 focus-visible:opacity-100 ${className ?? ''}`}
+      className={`w-7 rounded-sm p-0 text-link focus-visible:opacity-100 ${className ?? ''}`}
       onMouseDown={event => {
         if (event.button !== 0) return;
         event.preventDefault();
