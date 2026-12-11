@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Attachment } from '@self-review/types';
 import { useOptionalSnapshotKey, useOptionalApplySession } from '../context/review-session-hooks';
 import { ImageAttachmentError, processImageFile } from '../utils/image-utils';
+import { combineAbortSignals } from '../utils/abort';
 
 export const ATTACHMENT_MAX_COUNT = 8;
 export const ATTACHMENT_MAX_TOTAL_BYTES = 30 * 1024 * 1024;
@@ -89,15 +90,13 @@ export function useImageAttachments({ process = processImageFile, ...options }: 
         publish();
         const jobController = new AbortController();
         owner.activeJob = { id, controller: jobController };
+        const jobSignal = combineAbortSignals([
+          controller.signal,
+          jobController.signal,
+          ...(options.signal ? [options.signal] : []),
+        ]);
         try {
-          const attachment = await process(
-            job.file,
-            AbortSignal.any([
-              controller.signal,
-              jobController.signal,
-              ...(options.signal ? [options.signal] : []),
-            ])
-          );
+          const attachment = await process(job.file, jobSignal.signal);
           if (!active()) return;
           if (!owner.jobs.some(item => item.id === id)) continue;
           owner.jobs = owner.jobs.filter(item => item.id !== id);
@@ -115,6 +114,7 @@ export function useImageAttachments({ process = processImageFile, ...options }: 
               : item
           );
         } finally {
+          jobSignal.dispose();
           if (owner.activeJob?.id === id) owner.activeJob = null;
         }
         publish();

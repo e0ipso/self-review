@@ -120,3 +120,22 @@ describe('Guided/Flat toggle', () => {
     expect(screen.queryByTestId('guide-group-Everything else')).toBeNull();
   });
 });
+
+it('keeps the guide context value stable when the provider re-renders without a change', async () => {
+  const { useGuide } = await import('./GuideContext');
+  const values: unknown[] = [];
+  function Probe() {
+    values.push(useGuide());
+    return null;
+  }
+  const tree = (tick: number) => (
+    <GuideProvider>
+      <span>{tick}</span>
+      <Probe />
+    </GuideProvider>
+  );
+  const view = render(tree(1));
+  view.rerender(tree(2));
+  expect(values.length).toBeGreaterThanOrEqual(2);
+  expect(values.at(-1)).toBe(values[0]);
+});

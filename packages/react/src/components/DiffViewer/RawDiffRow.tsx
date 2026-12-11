@@ -115,9 +115,7 @@ export const RawDiffRow = React.memo(function RawDiffRow({
           )}
         </svg>
       </span>
-      <div
-        className={`flex-1 px-3 py-0.5 leading-[22px]${wordWrap ? '' : ' [overflow-x:overlay]'}`}
-      >
+      <div className={`flex-1 px-3 py-0.5 leading-[22px]${wordWrap ? '' : ' overflow-x-auto'}`}>
         <SyntaxLine content={content} language={language} wordWrap={wordWrap} />
       </div>
     </div>

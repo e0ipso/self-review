@@ -58,6 +58,10 @@ export function useProgressReview() {
 export function useReviewFiles() {
   return useSessionSelection(state => state.files);
 }
+/** Recorded-versus-live head of a resumed remote review, or null. */
+export function useRemoteDrift() {
+  return useSessionSelection(state => state.resumedReview?.remoteDrift ?? null);
+}
 export function useReviewSource() {
   return useSessionSelection(state => state.diffSource);
 }

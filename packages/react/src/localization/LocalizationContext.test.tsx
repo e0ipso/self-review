@@ -57,6 +57,7 @@ describe('localization boundary', () => {
           end: 3,
           path: 'a.ts',
           detail: 'message',
+          keys: 'f, g',
         })
       ).not.toMatch(/\{\w+\}/);
     }

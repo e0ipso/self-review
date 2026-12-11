@@ -2,6 +2,7 @@ import React from 'react';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { Button } from './ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
+import { useLocalization } from '../localization/LocalizationContext';
 
 export interface FileTreeToggleProps {
   /** True while the file tree panel is collapsed to zero width. */
@@ -18,7 +19,8 @@ export interface FileTreeToggleProps {
  * is a sibling rather than its own child.
  */
 export default function FileTreeToggle({ collapsed, controls, onToggle }: FileTreeToggleProps) {
-  const label = collapsed ? 'Show file tree' : 'Hide file tree';
+  const { t } = useLocalization();
+  const label = t(collapsed ? 'Show file tree' : 'Hide file tree');
   const Icon = collapsed ? PanelLeftOpen : PanelLeftClose;
 
   return (

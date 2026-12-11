@@ -368,6 +368,9 @@ export const ENGLISH = {
     'The output path could not be changed.',
     'The review could not be displayed.',
     'Your comments are kept. Save the review now, or try to display it again.',
-    'Save review'
+    'Save review',
+    'Show file tree',
+    'Hide file tree',
+    'Keyboard shortcuts ({keys})'
   ),
 } satisfies Record<string, LocalizedMessage>;

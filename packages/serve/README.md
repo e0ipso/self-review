@@ -95,6 +95,13 @@ The part after `#` is this session's key. See [Access control](#access-control) 
 how to carry it over an SSH forward; the short version is that the page needs it, a reloaded or
 retyped address does not have it, and a lost URL means stopping the process and starting it again.
 
+### Browsers
+
+Use a current Chromium-based browser (Chrome, Edge or Chromium). The test suites run against
+Chromium only. The client bundle is compiled for Vite's default targets (Chrome and Edge 107,
+Firefox 104, Safari 16), and the page uses the `inert` attribute to freeze the review while it
+saves, which needs Firefox 112 or later. Other browsers can work, but nothing tests them.
+
 The output path is set once, when the process starts, by `-o` or by `output-file` in your config. No
 route and no browser control changes it afterward.
 

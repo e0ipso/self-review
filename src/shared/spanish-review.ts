@@ -410,4 +410,7 @@ export const SPANISH_REVIEW = {
   'Your comments are kept. Save the review now, or try to display it again.':
     'Tus comentarios se conservan. Guarda la revisión ahora o intenta mostrarla de nuevo.',
   'Save review': 'Guardar revisión',
+  'Show file tree': 'Mostrar el árbol de archivos',
+  'Hide file tree': 'Ocultar el árbol de archivos',
+  'Keyboard shortcuts ({keys})': 'Atajos de teclado ({keys})',
 } satisfies Record<keyof typeof ENGLISH, LocalizedMessage>;
