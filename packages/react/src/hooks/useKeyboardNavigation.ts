@@ -148,10 +148,8 @@ export function useKeyboardNavigation() {
       if (newMode === 'hint-diff') {
         selector = `${CLICK_HINT_SELECTOR}, ${LINE_HINT_SELECTOR}`;
       } else {
-        const ready = expansion?.expand();
-        if (ready === false) return;
-        // Old custom layouts can still acknowledge synchronously through their root listener.
-        if (ready === undefined) root?.dispatchEvent(new CustomEvent('expand-file-tree'));
+        // A custom composition without a registered layout collects its visible tree as is.
+        if (expansion?.expand() === false) return;
         selector =
           '.file-tree [data-file-path], [data-testid="file-tree"] [data-file-path], button[data-file-path]';
       }
