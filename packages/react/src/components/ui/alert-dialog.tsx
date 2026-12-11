@@ -1,8 +1,14 @@
 import * as React from 'react';
-import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
+import { AlertDialog as AlertDialogPrimitive } from '@base-ui/react/alert-dialog';
 import { cn } from '../../lib/utils';
 import { buttonVariants, type ButtonProps } from './button';
 import { usePortalContainer } from '../../context/ConfigContext';
+import { sheetBackdropClassName, sheetPopupClassName, type WithClassName } from './dialog';
+
+// An alert opens with focus on Cancel, so Return or Space never confirms a
+// destructive choice by accident. AlertDialogCancel registers itself here.
+const CancelRefContext =
+  React.createContext<React.MutableRefObject<HTMLButtonElement | null> | null>(null);
 
 const AlertDialog = AlertDialogPrimitive.Root;
 
@@ -11,37 +17,39 @@ const AlertDialogTrigger = AlertDialogPrimitive.Trigger;
 const AlertDialogPortal = AlertDialogPrimitive.Portal;
 
 const AlertDialogOverlay = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Overlay>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Overlay>
+  HTMLDivElement,
+  WithClassName<AlertDialogPrimitive.Backdrop.Props>
 >(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Overlay
-    className={cn('fixed inset-0 z-50 bg-scrim', className)}
-    {...props}
+  <AlertDialogPrimitive.Backdrop
     ref={ref}
+    className={cn(sheetBackdropClassName, className)}
+    {...props}
   />
 ));
-AlertDialogOverlay.displayName = AlertDialogPrimitive.Overlay.displayName;
+AlertDialogOverlay.displayName = 'AlertDialogOverlay';
 
+/** Focus starts on AlertDialogCancel when there is one; pass `initialFocus` to choose another. */
 const AlertDialogContent = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Content>
->(({ className, ...props }, ref) => {
+  HTMLDivElement,
+  WithClassName<AlertDialogPrimitive.Popup.Props>
+>(({ className, initialFocus, ...props }, ref) => {
   const portalContainer = usePortalContainer();
+  const cancelRef = React.useRef<HTMLButtonElement | null>(null);
   return (
-    <AlertDialogPortal container={portalContainer}>
-      <AlertDialogOverlay />
-      <AlertDialogPrimitive.Content
-        ref={ref}
-        className={cn(
-          'fixed left-1/2 top-(--sr-sheet-top) z-50 grid max-h-(--sr-sheet-max-height) w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 gap-4 overflow-y-auto rounded-2xl border border-separator bg-window p-5 text-label shadow-sheet',
-          className
-        )}
-        {...props}
-      />
-    </AlertDialogPortal>
+    <CancelRefContext.Provider value={cancelRef}>
+      <AlertDialogPortal container={portalContainer ?? undefined}>
+        <AlertDialogOverlay />
+        <AlertDialogPrimitive.Popup
+          ref={ref}
+          initialFocus={initialFocus ?? (() => cancelRef.current ?? true)}
+          className={cn(sheetPopupClassName, className)}
+          {...props}
+        />
+      </AlertDialogPortal>
+    </CancelRefContext.Provider>
   );
 });
-AlertDialogContent.displayName = AlertDialogPrimitive.Content.displayName;
+AlertDialogContent.displayName = 'AlertDialogContent';
 
 const AlertDialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div className={cn('flex flex-col gap-1.5 text-start', className)} {...props} />
@@ -54,51 +62,71 @@ const AlertDialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDiv
 AlertDialogFooter.displayName = 'AlertDialogFooter';
 
 const AlertDialogTitle = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Title>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Title>
+  HTMLHeadingElement,
+  WithClassName<AlertDialogPrimitive.Title.Props>
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Title ref={ref} className={cn('text-headline', className)} {...props} />
 ));
-AlertDialogTitle.displayName = AlertDialogPrimitive.Title.displayName;
+AlertDialogTitle.displayName = 'AlertDialogTitle';
 
 const AlertDialogDescription = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Description>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Description>
->(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Description
-    ref={ref}
-    className={cn('text-body text-label-secondary', className)}
-    {...props}
-  />
-));
-AlertDialogDescription.displayName = AlertDialogPrimitive.Description.displayName;
+  HTMLParagraphElement,
+  WithClassName<Omit<AlertDialogPrimitive.Description.Props, 'render'>> & {
+    /** Render the only child as the description, for content that is not a paragraph. */
+    asChild?: boolean;
+  }
+>(({ className, asChild, children, ...props }, ref) => {
+  const classes = cn('text-body text-label-secondary', className);
+  return asChild && React.isValidElement(children) ? (
+    <AlertDialogPrimitive.Description ref={ref} className={classes} {...props} render={children} />
+  ) : (
+    <AlertDialogPrimitive.Description ref={ref} className={classes} {...props}>
+      {children}
+    </AlertDialogPrimitive.Description>
+  );
+});
+AlertDialogDescription.displayName = 'AlertDialogDescription';
 
-type AlertDialogButtonProps = Pick<ButtonProps, 'variant' | 'size'>;
+type AlertDialogButtonProps = WithClassName<Omit<AlertDialogPrimitive.Close.Props, 'render'>> &
+  Pick<ButtonProps, 'variant' | 'size'>;
 
-/** The default action is accent-filled; pass `variant='destructive'` for a destructive one. */
-const AlertDialogAction = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Action>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Action> & AlertDialogButtonProps
->(({ className, variant, size, ...props }, ref) => (
-  <AlertDialogPrimitive.Action
-    ref={ref}
-    className={cn(buttonVariants({ variant, size }), className)}
-    {...props}
-  />
-));
-AlertDialogAction.displayName = AlertDialogPrimitive.Action.displayName;
+/**
+ * A button that closes the alert after its click handler. The default action is
+ * accent-filled; pass `variant='destructive'` for a destructive one.
+ */
+const AlertDialogAction = React.forwardRef<HTMLButtonElement, AlertDialogButtonProps>(
+  ({ className, variant, size, ...props }, ref) => (
+    <AlertDialogPrimitive.Close
+      ref={ref}
+      className={cn(buttonVariants({ variant, size }), className)}
+      {...props}
+    />
+  )
+);
+AlertDialogAction.displayName = 'AlertDialogAction';
 
-const AlertDialogCancel = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Cancel>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Cancel> & AlertDialogButtonProps
->(({ className, variant = 'secondary', size, ...props }, ref) => (
-  <AlertDialogPrimitive.Cancel
-    ref={ref}
-    className={cn(buttonVariants({ variant, size }), className)}
-    {...props}
-  />
-));
-AlertDialogCancel.displayName = AlertDialogPrimitive.Cancel.displayName;
+/** Closes the alert. It takes the initial focus. */
+const AlertDialogCancel = React.forwardRef<HTMLButtonElement, AlertDialogButtonProps>(
+  ({ className, variant = 'secondary', size, ...props }, forwardedRef) => {
+    const cancelRef = React.useContext(CancelRefContext);
+    const ref = React.useCallback(
+      (node: HTMLButtonElement | null) => {
+        if (cancelRef) cancelRef.current = node;
+        if (typeof forwardedRef === 'function') forwardedRef(node);
+        else if (forwardedRef) forwardedRef.current = node;
+      },
+      [cancelRef, forwardedRef]
+    );
+    return (
+      <AlertDialogPrimitive.Close
+        ref={ref}
+        className={cn(buttonVariants({ variant, size }), className)}
+        {...props}
+      />
+    );
+  }
+);
+AlertDialogCancel.displayName = 'AlertDialogCancel';
 
 export {
   AlertDialog,

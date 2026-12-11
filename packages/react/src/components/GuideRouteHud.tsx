@@ -45,13 +45,13 @@ function RouteHud({ viewedPaths }: { viewedPaths: ReadonlySet<string> }) {
               type='button'
               title={t('Open the walkthrough overview')}
               onClick={() => setOverviewOpen(true)}
-              className='flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
+              className='focus-ring flex size-6 items-center justify-center rounded-full text-label-secondary transition-colors hover:bg-control-hover hover:text-label'
               data-testid='guide-hud-overview-btn'
             >
               <MapIcon className='h-3.5 w-3.5' />
               <span className='sr-only'>{t('Open the walkthrough overview')}</span>
             </button>
-            <span className='h-4 w-px bg-border' aria-hidden='true' />
+            <span className='h-4 w-px bg-separator' aria-hidden='true' />
           </>
         )}
 
@@ -72,7 +72,7 @@ function RouteHud({ viewedPaths }: { viewedPaths: ReadonlySet<string> }) {
                   name: group.implicit ? t('Everything else') : group.name,
                 })}
                 onClick={firstFilePath ? () => scrollToFile(firstFilePath) : undefined}
-                className='flex h-5 w-5 items-center justify-center rounded-full transition-colors hover:bg-muted'
+                className='focus-ring flex size-5 items-center justify-center rounded-full transition-colors hover:bg-control-hover'
               >
                 <span
                   className={
@@ -88,7 +88,7 @@ function RouteHud({ viewedPaths }: { viewedPaths: ReadonlySet<string> }) {
             );
           })}
         </div>
-        <span className='max-w-48 truncate font-mono text-[10px] tabular-nums text-muted-foreground'>
+        <span className='max-w-48 truncate text-caption tabular-nums text-label-secondary'>
           {current
             ? t('{index}/{total} · {name}', {
                 index: currentIndex + 1,

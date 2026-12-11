@@ -97,7 +97,7 @@ export default function RenderedImageView({ filePath, onLoadImage }: RenderedIma
         </p>
         {error?.detail && <p>{error.detail}</p>}
         {!error?.unsupported && (
-          <Button variant='outline' size='sm' onClick={() => setAttempt(value => value + 1)}>
+          <Button variant='secondary' size='sm' onClick={() => setAttempt(value => value + 1)}>
             {t('Retry')}
           </Button>
         )}

@@ -13,7 +13,7 @@ function tokenBlock(selector: string): Record<string, string> {
   if (start < 0) throw new Error(`No ${selector} block`);
   const body = css.slice(start, css.indexOf('\n}', start));
   const tokens: Record<string, string> = {};
-  for (const [, name, value] of body.matchAll(/--sr-([a-z-]+):\s*([^;]+);/g)) {
+  for (const [, name, value] of body.matchAll(/--sr-([a-z0-9-]+):\s*([^;]+);/g)) {
     tokens[name] = value.trim();
   }
   return tokens;
@@ -50,6 +50,8 @@ function contrast(a: Rgb, b: Rgb): number {
 }
 
 const surfaces = ['window', 'content', 'sidebar', 'popover'];
+// Stop numerals sit on every surface; a completed station fills with the line.
+const guideLines = ['guide-1', 'guide-2', 'guide-3', 'guide-4', 'guide-5', 'guide-6'];
 const textTokens = [
   'label',
   'label-secondary',
@@ -63,6 +65,7 @@ const textTokens = [
   'status-deleted',
   'status-renamed',
   'status-copied',
+  ...guideLines,
 ];
 const filled: Array<[string, string]> = [
   ['tint-foreground', 'tint'],
@@ -77,6 +80,7 @@ const filled: Array<[string, string]> = [
   ['label', 'control-active'],
   ['label', 'control-selected'],
   ['label', 'code-block'],
+  ...guideLines.map((line): [string, string] => ['guide-foreground', line]),
 ];
 const diffRows = [
   'diff-add',

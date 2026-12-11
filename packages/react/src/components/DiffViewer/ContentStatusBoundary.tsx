@@ -64,7 +64,7 @@ export function ContentStatusBoundary({
             )}
           </p>
         </div>
-        <Button variant='outline' size='sm' onClick={onRetry}>
+        <Button variant='secondary' size='sm' onClick={onRetry}>
           {t('Retry')}
         </Button>
       </div>

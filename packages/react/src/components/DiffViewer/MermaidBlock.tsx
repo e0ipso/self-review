@@ -163,7 +163,7 @@ export default function MermaidBlock({ code }: { code: string }) {
         <p role='alert' className='text-danger'>
           {t('Mermaid error: {detail}', { detail: state.message })}
         </p>
-        <Button variant='outline' size='sm' onClick={() => setAttempt(value => value + 1)}>
+        <Button variant='secondary' size='sm' onClick={() => setAttempt(value => value + 1)}>
           {t('Retry')}
         </Button>
         <details open>

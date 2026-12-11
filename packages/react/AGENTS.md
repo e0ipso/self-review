@@ -118,19 +118,29 @@ The UI follows the macOS desktop idiom. The token contract is documented at the 
 
 - Colors: `window`, `content`, `sidebar`, `popover`, `label`, `label-secondary`, `label-tertiary`,
   `separator`, `control*`, `tint`, `link`, `selection*`, `danger`, `success`, `warning`, `info`,
-  `diff-*`, `status-*`, `code-block`, `scrim`. The shadcn names (`primary`, `muted`, `border`, ...)
-  remain as aliases. No raw palette classes, hex values or `dark:` color pairs: every token already
-  has a dark value.
+  `diff-*`, `status-*`, `guide-1` to `guide-6` (+`guide-foreground`), `code-block`, `scrim`. The
+  shadcn names (`primary`, `muted`, `border`, ...) remain as aliases. No raw palette classes
+  (`text-red-500`, `bg-white`), hex values or `dark:` color pairs: every token already has a dark
+  value. `utils/guide-accents.ts` maps the guide tokens to the class strings of each route line.
 - Type: `text-large-title`, `text-title`, `text-headline`, `text-body` (13 px, the default),
-  `text-callout`, `text-caption`. Radii `rounded-sm|md|lg|xl|2xl` are 4/6/8/10/12 px. Controls are
-  `h-7`, `h-6` or `h-5.5`. Shadows (`shadow-control`, `shadow-popover`, `shadow-sheet`) belong to
-  controls and floating surfaces only.
+  `text-callout`, `text-caption`; never `text-xs`/`text-sm` or `text-[…]`. Radii
+  `rounded-sm|md|lg|xl|2xl` are 4/6/8/10/12 px. Controls are `h-7`, `h-6` or `h-5.5`; the segmented
+  control (`ui/toggle-group.tsx`) matches them, 28 px regular and 24 px small. Shadows
+  (`shadow-control`, `shadow-popover`, `shadow-sheet`) belong to controls and floating surfaces
+  only.
 - Focus: add `focus-ring` to interactive elements, never with `outline-none`. Translucency: use the
   `material` utility, which has the reduced-transparency fallback.
 - `cn()` knows the type ramp, so `cn('text-body', 'text-label')` keeps both classes. Add new
   `text-*` sizes there too.
 - `styles.tokens.test.ts` checks AA contrast for the documented text/background pairs in both
   themes. Add a pair when a token starts carrying text.
+- `styles.usage.test.ts` scans the class strings of `src` and the desktop renderer (`src/renderer`)
+  for raw palette colors, hex values in arbitrary classes and off-ramp type sizes. Its
+  `PENDING_MIGRATION` list holds hits that other work still has to migrate; delete an entry when its
+  class is gone (the test fails on stale entries) and never add one for new code.
+- The desktop main process copies `--sr-window`, `--sr-label` and `--sr-toolbar-height` into
+  `src/main/window-chrome.ts` to paint the native title bar before the renderer loads.
+  `src/main/window-chrome.tokens.test.ts` fails when they differ, so change both together.
 - Platform: hosts pass `platform` (`darwin`, `linux` or `web`) to `ReviewPanel` or
   `ReviewProviders`; `ConfigProvider` renders it as `data-platform` on `.self-review`. Style
   platform differences with the `mac:`, `linux:`, `web:` and `desktop:` variants. Read it with
@@ -162,12 +172,12 @@ package name, the same way the desktop imports workspace source: no package buil
 development, and tsup bundles the module into this package's `dist`. Keep `packages/config` pure
 data and browser-safe.
 
-### Radix/Base UI portal containers
+### Base UI portal containers
 
-All shadcn/ui portal-based components (`alert-dialog`, `dialog`, `dropdown-menu`, `select`,
-`tooltip`) receive the `.self-review` wrapper div as their `container` prop via
-`usePortalContainer()`. This ensures portals render inside the scoped subtree and inherit dark-mode
-CSS variables.
+The `components/ui` overlays and controls are built on Base UI. The portal-based ones
+(`alert-dialog`, `dialog`, `dropdown-menu`, `context-menu`, `popover`, `select`, `tooltip`) receive
+the `.self-review` wrapper div as their `container` prop via `usePortalContainer()`. This ensures
+portals render inside the scoped subtree and inherit dark-mode CSS variables.
 
 `portalContainer` is set synchronously via a callback ref during React's commit phase, before
 effects and before the browser paints. Portals always render inside the scoped subtree from the

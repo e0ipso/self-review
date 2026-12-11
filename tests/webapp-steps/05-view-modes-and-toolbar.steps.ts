@@ -162,3 +162,15 @@ Then('the document itself should not have scrolled', async () => {
   expect(scroll.body).toBe(0);
   expect(scroll.html).toBe(0);
 });
+
+Then('the view mode control should be as tall as the {string} button', async ({}, name: string) => {
+  const page = getPage();
+  const control = page.getByRole('group').filter({ has: page.getByTestId('view-mode-split') });
+  const button = page.getByRole('button', { name });
+  const [controlBox, buttonBox] = await Promise.all([control.boundingBox(), button.boundingBox()]);
+  expect(controlBox).not.toBeNull();
+  expect(buttonBox).not.toBeNull();
+  // A regular macOS push button and segmented control are both 28 px.
+  expect(buttonBox!.height).toBe(28);
+  expect(controlBox!.height).toBe(buttonBox!.height);
+});

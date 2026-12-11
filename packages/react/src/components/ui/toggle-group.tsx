@@ -5,37 +5,31 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../../lib/utils';
 
 // A macOS segmented control: a recessed track with the selected segment
-// raised. Both variants render the same control; `outline` is kept for callers.
+// raised. The track adds a 1 px border and 1 px padding around 24 px (or
+// 20 px) segments, so the control is as tall as a regular (or small) push
+// button: 28 px (or 24 px). Segment corners stay concentric with the track.
 const toggleGroupItemVariants = cva(
   'focus-ring inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-sm text-label transition-colors duration-150 ease-out not-data-[pressed]:hover:bg-control-hover disabled:pointer-events-none disabled:opacity-50 data-[pressed]:bg-control-selected data-[pressed]:shadow-control [&_svg]:pointer-events-none [&_svg]:shrink-0',
   {
     variants: {
-      variant: {
-        default: '',
-        outline: '',
-      },
       size: {
         default: 'h-6 min-w-6 px-2.5 text-body [&_svg]:size-4',
         sm: 'h-5 min-w-5 px-2 text-callout [&_svg]:size-3.5',
-        lg: 'h-7 min-w-7 px-3 text-body [&_svg]:size-4',
       },
     },
     defaultVariants: {
-      variant: 'default',
       size: 'default',
     },
   }
 );
 
-const ToggleGroupContext = React.createContext<VariantProps<typeof toggleGroupItemVariants>>({
-  size: 'default',
-  variant: 'default',
-});
+type ToggleGroupSize = VariantProps<typeof toggleGroupItemVariants>['size'];
 
+const ToggleGroupSizeContext = React.createContext<ToggleGroupSize>('default');
+
+/** Single selection with a scalar value; an empty string means no segment is selected. */
 interface ToggleGroupProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'defaultValue'> {
-  type?: 'single';
-  variant?: VariantProps<typeof toggleGroupItemVariants>['variant'];
-  size?: VariantProps<typeof toggleGroupItemVariants>['size'];
+  size?: ToggleGroupSize;
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
@@ -44,17 +38,7 @@ interface ToggleGroupProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'd
 
 const ToggleGroup = React.forwardRef<HTMLDivElement, ToggleGroupProps>(
   (
-    {
-      className,
-      type: _type,
-      variant,
-      size,
-      value,
-      defaultValue,
-      onValueChange,
-      children,
-      ...props
-    },
+    { className, size = 'default', value, defaultValue, onValueChange, children, ...props },
     ref
   ) => {
     const baseValue = value != null ? (value ? [value] : []) : undefined;
@@ -77,42 +61,31 @@ const ToggleGroup = React.forwardRef<HTMLDivElement, ToggleGroupProps>(
         defaultValue={baseDefaultValue}
         onValueChange={handleValueChange}
         className={cn(
-          'box-content inline-flex items-center gap-0.5 rounded-md border border-control-border bg-window p-0.5',
+          'inline-flex items-center gap-0.5 rounded-md border border-control-border bg-window p-px',
           className
         )}
         {...props}
       >
-        <ToggleGroupContext.Provider value={{ variant, size }}>
-          {children}
-        </ToggleGroupContext.Provider>
+        <ToggleGroupSizeContext.Provider value={size}>{children}</ToggleGroupSizeContext.Provider>
       </BaseToggleGroup>
     );
   }
 );
 ToggleGroup.displayName = 'ToggleGroup';
 
-interface ToggleGroupItemProps
-  extends
-    Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'value'>,
-    VariantProps<typeof toggleGroupItemVariants> {
+/** A segment. Its size follows the group, so every segment of a control matches. */
+interface ToggleGroupItemProps extends Omit<
+  React.ButtonHTMLAttributes<HTMLButtonElement>,
+  'value'
+> {
   value: string;
 }
 
 const ToggleGroupItem = React.forwardRef<HTMLButtonElement, ToggleGroupItemProps>(
-  ({ className, children, variant, size, ...props }, ref) => {
-    const context = React.useContext(ToggleGroupContext);
+  ({ className, children, ...props }, ref) => {
+    const size = React.useContext(ToggleGroupSizeContext);
     return (
-      <Toggle
-        ref={ref}
-        className={cn(
-          toggleGroupItemVariants({
-            variant: variant || context.variant,
-            size: size || context.size,
-          }),
-          className
-        )}
-        {...props}
-      >
+      <Toggle ref={ref} className={cn(toggleGroupItemVariants({ size }), className)} {...props}>
         {children}
       </Toggle>
     );

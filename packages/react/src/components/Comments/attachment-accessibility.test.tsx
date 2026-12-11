@@ -35,8 +35,13 @@ it('names attachment activation and returns focus after Escape in RTL', async ()
   const dialog = await screen.findByRole('dialog', { name: 'Attachment' });
   expect(dialog.closest('.self-review')).toBeTruthy();
   expect(dialog.closest('[dir]')?.getAttribute('dir')).toBe('rtl');
-  // jsdom cannot measure contrast, zoom, image layout or a real decoder.
-  const result = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
+  // jsdom cannot measure contrast, zoom, image layout or a real decoder. Its navigator
+  // reports Apple as the vendor, so Base UI renders the unnamed focus guards it uses
+  // only for Safari's VoiceOver; Chromium gets aria-hidden guards.
+  const result = await axe.run(
+    { include: [container], exclude: [['[data-base-ui-focus-guard]']] },
+    { rules: { 'color-contrast': { enabled: false } } }
+  );
   expect(result.violations).toEqual([]);
   fireEvent.keyDown(dialog, { key: 'Escape' });
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

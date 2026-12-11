@@ -20,7 +20,10 @@ export interface AlertSheetProps {
   'data-testid'?: string;
 }
 
-/** A blocking decision attached under the toolbar. Only its own buttons dismiss it. */
+/**
+ * A blocking decision attached under the toolbar. Only its own buttons dismiss it: the
+ * sheet is controlled and takes no `onOpenChange`, so Escape and outside presses leave it open.
+ */
 export function AlertSheet({
   open,
   title,
@@ -32,11 +35,7 @@ export function AlertSheet({
 }: AlertSheetProps) {
   return (
     <AlertDialog open={open}>
-      <AlertDialogContent
-        data-save-recovery={saveRecovery ? '' : undefined}
-        data-testid={testId}
-        onEscapeKeyDown={event => event.preventDefault()}
-      >
+      <AlertDialogContent data-save-recovery={saveRecovery ? '' : undefined} data-testid={testId}>
         {open && (
           <>
             <AlertDialogHeader>

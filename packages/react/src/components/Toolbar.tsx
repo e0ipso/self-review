@@ -93,7 +93,6 @@ function GuideModeControl() {
   if (!guide) return null;
   return (
     <ToggleGroup
-      type='single'
       value={mode}
       onValueChange={value => {
         if (value === 'guided' || value === 'flat') setMode(value);
@@ -123,7 +122,6 @@ function DiffViewControl() {
   ] as const;
   return (
     <ToggleGroup
-      type='single'
       value={config.diffView}
       onValueChange={value => {
         if (value === 'split' || value === 'unified') updateConfig({ diffView: value });

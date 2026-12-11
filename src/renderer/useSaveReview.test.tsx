@@ -399,8 +399,8 @@ it('rejects a late successful receipt after the shell deadline until explicit in
   await act(async () => fireEvent.click(screen.getByText('Check publication status')));
   expect(f.api.acknowledgeReviewSave).toHaveBeenCalledExactlyOnceWith('disk-receipt');
   f.unmount();
-  // The recovery sheet restores focus on a zero-delay timer; only save timers may not remain.
-  vi.advanceTimersByTime(0);
+  // The recovery sheet restores focus within one animation frame; only save timers may not remain.
+  vi.advanceTimersByTime(16);
   expect(vi.getTimerCount()).toBe(0);
 });
 
