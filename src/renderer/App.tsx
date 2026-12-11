@@ -80,7 +80,7 @@ function DesktopReview({ onFinishReview }: { onFinishReview: () => void }) {
 
   return (
     <>
-      <div className='flex h-screen flex-col overflow-hidden bg-window text-label'>
+      <div className='flex h-screen flex-col overflow-hidden bg-window text-label mac:bg-transparent'>
         <ReviewShell
           onSave={onFinishReview}
           toolbar={<Toolbar onFinishReview={onFinishReview} />}

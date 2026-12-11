@@ -124,7 +124,8 @@ function Layout({ toolbar, notices, statusBar, windowControls }: LayoutProps) {
   }, [expandFileTree, portalContainer]);
 
   return (
-    <div className='relative flex h-full min-h-0 w-full min-w-0 flex-1 bg-window text-label'>
+    // On macOS the window is clear behind the sidebar, so its material shows the vibrancy.
+    <div className='relative flex h-full min-h-0 w-full min-w-0 flex-1 bg-window text-label mac:bg-transparent'>
       <div
         ref={windowControlsRef}
         className='window-drag absolute start-0 top-0 z-30 flex h-(--sr-toolbar-height) items-center gap-1 ps-[calc(var(--sr-titlebar-inset-start)+12px)] pe-2'
@@ -147,14 +148,16 @@ function Layout({ toolbar, notices, statusBar, windowControls }: LayoutProps) {
           maxSize='420px'
           onResize={syncCollapsed}
         >
-          {/* Opaque sidebar token, not a translucent wash: the .self-review
-              wrapper is display:contents, so anything translucent here blends
-              with the host page behind the panel. The tree stays mounted while
+          {/* Opaque sidebar token, except on macOS, where the material lets the
+              native sidebar vibrancy through (opaque again under reduced
+              transparency). Elsewhere the .self-review wrapper is
+              display:contents, so anything translucent here would blend with the
+              host page behind the panel. The tree stays mounted while
               collapsed so search text, scroll position and review state survive
               the round trip; `inert` keeps the clipped content out of the tab
               order and off the accessibility tree while it is not visible. */}
           <div
-            className='flex h-full flex-col overflow-hidden bg-sidebar text-sidebar-foreground'
+            className='flex h-full flex-col overflow-hidden bg-sidebar text-sidebar-foreground mac:material'
             // `|| undefined` rather than the bare boolean: React 18 stringifies
             // `false` into an `inert="false"` attribute, which browsers treat as
             // inert, and this package supports React 18 hosts.

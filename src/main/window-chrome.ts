@@ -4,6 +4,13 @@ import type { MenuPosition, WindowChromeState } from '../shared/window-chrome';
 
 /** Height of the unified toolbar; `--sr-toolbar-height` in the review stylesheet. */
 export const TOOLBAR_HEIGHT = 52;
+/** Linux window controls stop above the toolbar's bottom hairline, so it runs the full width. */
+export const OVERLAY_HEIGHT = TOOLBAR_HEIGHT - 1;
+/**
+ * macOS: a clear window lets the `sidebar` vibrancy show through the sidebar's `material`
+ * fill. Every other surface paints its own opaque background.
+ */
+const CLEAR_BACKGROUND = '#00000000';
 /** macOS: the traffic lights sit centered in the toolbar row, over the sidebar. */
 const TRAFFIC_LIGHT_POSITION = { x: 18, y: 19 };
 const MAX_REPRESENTED_PATH = 4096;
@@ -19,10 +26,15 @@ export function chromePalette(dark: boolean) {
   return dark ? CHROME_PALETTE.dark : CHROME_PALETTE.light;
 }
 
+function overlay(palette: ReturnType<typeof chromePalette>) {
+  return { color: palette.background, symbolColor: palette.symbol, height: OVERLAY_HEIGHT };
+}
+
 /**
- * Title bar per platform. macOS insets the traffic lights into the toolbar. Linux hides the
- * title bar and draws the window controls over the toolbar's trailing edge; the menu bar
- * stays reachable with Alt and from the toolbar's menu button.
+ * Title bar per platform. macOS insets the traffic lights into the toolbar and puts the
+ * sidebar material behind a clear window. Linux hides the title bar and draws the window
+ * controls over the toolbar's trailing edge; the menu bar stays reachable with Alt and from
+ * the toolbar's menu button.
  */
 export function windowChromeOptions(
   platform: NodeJS.Platform,
@@ -33,16 +45,13 @@ export function windowChromeOptions(
     return {
       titleBarStyle: 'hiddenInset',
       trafficLightPosition: TRAFFIC_LIGHT_POSITION,
-      backgroundColor: palette.background,
+      vibrancy: 'sidebar',
+      backgroundColor: CLEAR_BACKGROUND,
     };
   }
   return {
     titleBarStyle: 'hidden',
-    titleBarOverlay: {
-      color: palette.background,
-      symbolColor: palette.symbol,
-      height: TOOLBAR_HEIGHT,
-    },
+    titleBarOverlay: overlay(palette),
     autoHideMenuBar: true,
     backgroundColor: palette.background,
   };
@@ -114,15 +123,12 @@ export function applyWindowChrome(
   state: WindowChromeState
 ): void {
   theme.themeSource = state.theme;
+  if (platform === 'darwin') {
+    // The window stays clear for vibrancy; the material follows `themeSource` by itself.
+    window.setRepresentedFilename(state.representedPath ?? '');
+    return;
+  }
   const palette = chromePalette(state.dark);
   window.setBackgroundColor(palette.background);
-  if (platform === 'darwin') {
-    window.setRepresentedFilename(state.representedPath ?? '');
-  } else {
-    window.setTitleBarOverlay({
-      color: palette.background,
-      symbolColor: palette.symbol,
-      height: TOOLBAR_HEIGHT,
-    });
-  }
+  window.setTitleBarOverlay(overlay(palette));
 }
