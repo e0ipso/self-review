@@ -54,6 +54,10 @@ export function useNavigationReview() {
 export function useProgressReview() {
   return useStoreSelection(store => store.getProgress());
 }
+/** Per-file feedback state. Re-renders on feedback and viewed changes, never on diff loads. */
+export function useReviewFiles() {
+  return useSessionSelection(state => state.files);
+}
 export function useReviewSource() {
   return useSessionSelection(state => state.diffSource);
 }

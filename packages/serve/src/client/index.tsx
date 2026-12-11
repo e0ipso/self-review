@@ -4,17 +4,20 @@
 // under `sideEffects`; without this import the UI renders unstyled.
 // The capability is taken from the launch URL once, before React mounts, then erased from the address bar.
 
-import React, { useEffect, useRef } from 'react';
+import React, { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   Button,
   ImportDiagnosticsBanner,
-  ReviewPanel,
+  KeyboardNavigationManager,
+  Layout,
+  ReviewProviders,
+  ReviewShellErrorBoundary,
   Toolbar,
   useConfig,
-  useReview,
-  useReviewDraftWork,
   useReviewDraftGuard,
+  useReviewSaveTransaction,
+  useUnsavedReviewWork,
 } from '@self-review/react';
 import type { ReviewPanelHandle } from '@self-review/react';
 import type { OutputPathInfo } from '@self-review/core';
@@ -57,7 +60,7 @@ function CapabilityNotice() {
 /**
  * Push the server's output path into the config context.
  *
- * `ReviewPanel` owns its `ConfigProvider`, so the path arrives through the
+ * `ReviewProviders` owns its `ConfigProvider`, so the path arrives through the
  * context setter from inside the tree rather than as a prop. It makes the
  * file tree footer show where the review will be written — without a
  * "Change..." button, because the adapter has no `changeOutputPath`.
@@ -70,10 +73,9 @@ function OutputPath({ info }: { info: OutputPathInfo | null }) {
   return null;
 }
 
-/** Observe persisted state without changing the library's comments-only callback. */
+/** Reports unsaved review work and warns before a tab close would drop an unfinished draft. */
 function UnsavedWork({ onChange }: { onChange: () => void }) {
-  const { files } = useReview();
-  const drafts = useReviewDraftWork();
+  const unsaved = useUnsavedReviewWork();
   const hasDraftWork = useReviewDraftGuard();
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
@@ -82,20 +84,9 @@ function UnsavedWork({ onChange }: { onChange: () => void }) {
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [hasDraftWork]);
-  const previous = useRef(files);
   useEffect(() => {
-    const before = previous.current;
-    previous.current = files;
-    if (
-      drafts ||
-      files.some(file => file.viewed || file.comments.length > 0) ||
-      before.some(file => {
-        const next = files.find(candidate => candidate.path === file.path);
-        return next && (next.viewed !== file.viewed || next.comments !== file.comments);
-      })
-    )
-      onChange();
-  }, [files, drafts, onChange]);
+    if (unsaved) onChange();
+  }, [unsaved, onChange]);
   return null;
 }
 
@@ -114,6 +105,15 @@ function Saved({ outputPath }: { outputPath: string | null }) {
     </Notice>
   );
 }
+
+type SaveHandle = Pick<ReviewPanelHandle, 'beginSave'>;
+
+/** Exposes the session's save transaction to the submission owner outside the providers. */
+const SaveTransactionHandle = forwardRef<SaveHandle>(function SaveTransactionHandle(_, ref) {
+  const transaction = useReviewSaveTransaction();
+  useImperativeHandle(ref, () => ({ beginSave: transaction.begin }), [transaction]);
+  return null;
+});
 
 // The size message already says what to do, so only filesystem refusals get the generic advice.
 function SubmitFailureNotice({ failure }: { failure: SubmitFailure }) {
@@ -194,7 +194,7 @@ function ReviewApp({ capability }: AppProps) {
   const adapter = connection?.adapter ?? null;
   const config = connection?.config ?? null;
   const outputPathInfo = connection?.outputPathInfo ?? null;
-  const reviewRef = useRef<ReviewPanelHandle>(null);
+  const reviewRef = useRef<SaveHandle>(null);
   const { status, failure, finish, allowRetry, markUnsaved, sessionChanged } = useReviewSubmission(
     reviewRef,
     adapter
@@ -223,6 +223,8 @@ function ReviewApp({ capability }: AppProps) {
     return <Saved outputPath={outputPathInfo?.resolvedOutputPath ?? null} />;
   }
 
+  const finishReview = status === 'uncertain' ? undefined : () => void finish();
+
   if (!config || !adapter)
     return (
       <Notice title='Connecting to the review server'>
@@ -248,18 +250,22 @@ function ReviewApp({ capability }: AppProps) {
         data-testid='review-interaction'
         style={{ flex: 1, display: 'flex', minHeight: 0 }}
       >
-        <ReviewPanel
-          ref={reviewRef}
-          adapter={adapter}
-          config={config}
-          className='flex-1 flex flex-col overflow-hidden bg-background text-foreground'
-        >
+        {/* The shell boundary sits inside the providers, so a display failure keeps every comment
+            and the fallback can still finish the review. */}
+        <ReviewProviders adapter={adapter} initialConfig={config}>
+          <SaveTransactionHandle ref={reviewRef} />
           <SubmissionSession onChange={sessionChanged} />
           <UnsavedWork onChange={markUnsaved} />
           <OutputPath info={outputPathInfo} />
-          <ImportDiagnosticsBanner />
-          <Toolbar onFinishReview={status === 'uncertain' ? undefined : () => void finish()} />
-        </ReviewPanel>
+          <ReviewShellErrorBoundary onSave={finishReview}>
+            <div className='flex-1 flex flex-col overflow-hidden bg-background text-foreground'>
+              <KeyboardNavigationManager />
+              <ImportDiagnosticsBanner />
+              <Toolbar onFinishReview={finishReview} />
+              <Layout />
+            </div>
+          </ReviewShellErrorBoundary>
+        </ReviewProviders>
       </div>
     </div>
   );

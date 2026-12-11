@@ -364,5 +364,10 @@ export const ENGLISH = {
     'Failed to load SVG preview.',
     'SVG preview'
   ),
-  ...sourceMessages('The output path could not be changed.'),
+  ...sourceMessages(
+    'The output path could not be changed.',
+    'The review could not be displayed.',
+    'Your comments are kept. Save the review now, or try to display it again.',
+    'Save review'
+  ),
 } satisfies Record<string, LocalizedMessage>;

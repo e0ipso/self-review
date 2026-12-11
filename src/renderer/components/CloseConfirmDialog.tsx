@@ -11,7 +11,7 @@ import {
   AlertDialogTitle,
 } from '../../../packages/react/src/components/ui/alert-dialog';
 import { useReviewDraftGuard } from '../../../packages/react/src/hooks/useReviewDraft';
-import { useUnsavedReviewWork } from '../useUnsavedReviewWork';
+import { useUnsavedReviewWork } from '../../../packages/react/src/hooks/useUnsavedReviewWork';
 import { useDesktopLocalization } from '../useDesktopLocalization';
 import { useSaveReview } from '../useSaveReview';
 

@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { useConfig } from '../../packages/react/src/context/ConfigContext';
-import { useReview } from '../../packages/react/src/context/ReviewContext';
+import { useOutputPath } from '../../packages/react/src/context/ConfigContext';
+import { useReviewSource } from '../../packages/react/src/context/ReviewContext';
 import { ReviewProviders } from '../../packages/react/src/ReviewProviders';
 import { Button } from '../../packages/react/src/components/ui/button';
 import Toolbar from '../../packages/react/src/components/Toolbar';
@@ -13,6 +13,8 @@ import WelcomeScreen from './components/WelcomeScreen';
 import UpdateBanner from './components/UpdateBanner';
 import RemoteDriftBanner from '../../packages/react/src/components/RemoteDriftBanner';
 import ImportDiagnosticsBanner from '../../packages/react/src/components/ImportDiagnosticsBanner';
+import { ReviewShellErrorBoundary } from '../../packages/react/src/components/ReviewShellErrorBoundary';
+import { hasOnlyPrimaryModifier } from '../../packages/react/src/utils/platform';
 import type { AppConfig, OutputPathInfo, ApplicationLocale } from '../shared/types';
 
 import { resolveApplicationLocale, resolveDesktopCatalog } from '../shared/localization';
@@ -26,20 +28,33 @@ import {
   useLocalization,
 } from '../../packages/react/src/localization/LocalizationContext';
 
+/** Save and close stay outside the shell boundary, so a display failure cannot strand the review. */
 function AppContent() {
+  const handleFinishReview = useSaveReview(window.electronAPI);
+  return (
+    <>
+      <ReviewShellErrorBoundary onSave={handleFinishReview}>
+        <ReviewShell onFinishReview={handleFinishReview} />
+      </ReviewShellErrorBoundary>
+      <CloseConfirmDialog />
+    </>
+  );
+}
+
+function ReviewShell({ onFinishReview }: { onFinishReview: () => void }) {
   const { t } = useDesktopLocalization();
-  const { diffSource } = useReview();
-  const { setOutputPathInfo } = useConfig();
+  const diffSource = useReviewSource();
+  const { setOutputPathInfo } = useOutputPath();
   const [isFindBarOpen, setIsFindBarOpen] = useState(false);
 
   const toggleFindBar = useCallback(() => {
     setIsFindBarOpen(prev => !prev);
   }, []);
 
-  // Handle Ctrl/Cmd+F to toggle find bar
+  // ⌘F on macOS, Ctrl+F elsewhere; other modifier combinations stay with the focused control.
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+      if (hasOnlyPrimaryModifier(e) && e.key.toLowerCase() === 'f') {
         e.preventDefault();
         toggleFindBar();
       }
@@ -54,8 +69,6 @@ function AppContent() {
       setOutputPathInfo(info);
     });
   }, [setOutputPathInfo]);
-
-  const handleFinishReview = useSaveReview(window.electronAPI);
 
   if (diffSource.type === 'welcome') {
     return <WelcomeScreen />;
@@ -100,13 +113,12 @@ function AppContent() {
         <UpdateBanner />
         <RemoteDriftBanner />
         <ImportDiagnosticsBanner />
-        <Toolbar onFinishReview={handleFinishReview} />
+        <Toolbar onFinishReview={onFinishReview} />
         <div className='flex-1 min-h-0'>
           <Layout />
         </div>
       </div>
       <FindBar isOpen={isFindBarOpen} onClose={() => setIsFindBarOpen(false)} />
-      <CloseConfirmDialog />
       <AboutDialog />
     </>
   );
@@ -176,7 +188,7 @@ function DesktopApp() {
   return (
     <ReviewProviders
       adapter={host.bridge.adapter}
-      config={host.config}
+      initialConfig={host.config}
       initialOutputPath={host.outputPathInfo}
     >
       <SaveReviewBoundary>

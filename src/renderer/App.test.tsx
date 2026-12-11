@@ -3,20 +3,27 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ElectronAPI, DiffLoadPayload, ResumeLoadPayload, AppConfig } from '../shared/types';
 import { DEFAULT_CONFIG } from '../../packages/react/src/config-defaults';
+const shell = vi.hoisted(() => ({ toolbarError: null as Error | null }));
 vi.mock('../../packages/react/src/components/Toolbar', () => ({
-  default: ({ onFinishReview }: { onFinishReview: () => void }) => (
-    <button onClick={onFinishReview}>Finish</button>
-  ),
+  default: ({ onFinishReview }: { onFinishReview: () => void }) => {
+    if (shell.toolbarError) throw shell.toolbarError;
+    return <button onClick={onFinishReview}>Finish</button>;
+  },
 }));
 vi.mock('../../packages/react/src/components/Layout', () => ({
   default: () => <div>Review files</div>,
 }));
 vi.mock('./components/AboutDialog', () => ({ default: () => null }));
-vi.mock('./components/FindBar', () => ({ FindBar: () => null }));
+vi.mock('./components/FindBar', () => ({
+  FindBar: ({ isOpen }: { isOpen: boolean }) => (isOpen ? <div>Find bar</div> : null),
+}));
 vi.mock('./components/UpdateBanner', () => ({ default: () => null }));
 vi.mock('./components/CloseConfirmDialog', () => ({ default: () => null }));
 import App from './App';
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  shell.toolbarError = null;
+});
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -152,4 +159,68 @@ it('shows a config refusal immediately, releases listeners and recovers after Re
   expect(requestConfig).toHaveBeenCalledTimes(2);
   view.unmount();
   expect(configs.size + refusals.size).toBe(0);
+});
+
+/** A loaded directory review whose publication order is recorded. */
+function loadedReviewApi(order: string[]) {
+  const diffs: Array<(value: DiffLoadPayload) => void> = [];
+  const resumes: Array<(value: ResumeLoadPayload) => void> = [];
+  const configs: Array<(value: AppConfig) => void> = [];
+  const on =
+    <T,>(listeners: Array<(value: T) => void>) =>
+    (callback: (value: T) => void) => {
+      listeners.push(callback);
+      return () => {};
+    };
+  const emit = <T,>(listeners: Array<(value: T) => void>, value: T) =>
+    queueMicrotask(() => listeners.forEach(callback => callback(value)));
+  return {
+    getApplicationLocale: async () => ({ locale: 'en', direction: 'ltr' as const }),
+    onDiffLoad: on(diffs),
+    requestDiffData: () =>
+      emit(diffs, { files: [], source: { type: 'directory', sourcePath: '/review' } }),
+    onResumeLoad: on(resumes),
+    requestResumeData: () => emit(resumes, { comments: [], viewedFiles: [] }),
+    onConfigLoad: on(configs),
+    requestConfig: () => emit(configs, DEFAULT_CONFIG),
+    onGuideLoad: () => () => {},
+    onOutputPathChanged: () => () => {},
+    submitReview: vi.fn(() => {
+      order.push('submit');
+    }),
+    saveAndQuit: () => {
+      order.push('save');
+    },
+  } as unknown as ElectronAPI;
+}
+
+it('keeps the review saveable when the shell fails to render', async () => {
+  const order: string[] = [];
+  window.electronAPI = loadedReviewApi(order);
+  shell.toolbarError = new Error('toolbar exploded');
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    render(<App />);
+    const fallback = await screen.findByTestId('review-shell-error');
+    expect(fallback.textContent).toContain('The review could not be displayed.');
+    expect(fallback.textContent).toContain('toolbar exploded');
+    fireEvent.click(screen.getByRole('button', { name: 'Save review' }));
+    expect(order).toEqual(['submit', 'save']);
+  } finally {
+    consoleError.mockRestore();
+  }
+});
+
+it('toggles Find with the platform shortcut only', async () => {
+  vi.spyOn(navigator, 'platform', 'get').mockReturnValue('Linux x86_64');
+  window.electronAPI = loadedReviewApi([]);
+  render(<App />);
+  await screen.findByText('Review files');
+  fireEvent.keyDown(document, { key: 'f', ctrlKey: true, shiftKey: true });
+  expect(screen.queryByText('Find bar')).toBeNull();
+  fireEvent.keyDown(document, { key: 'f', metaKey: true });
+  expect(screen.queryByText('Find bar')).toBeNull();
+  fireEvent.keyDown(document, { key: 'f', ctrlKey: true });
+  expect(screen.getByText('Find bar')).toBeTruthy();
+  vi.restoreAllMocks();
 });

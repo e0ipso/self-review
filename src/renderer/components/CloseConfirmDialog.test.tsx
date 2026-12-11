@@ -8,6 +8,7 @@ const context = vi.hoisted(() => ({
 }));
 vi.mock('../../../packages/react/src/context/ReviewContext', () => ({
   useReview: () => context,
+  useReviewFiles: () => context.files,
   useReviewSessionId: () => 1,
   useReviewSnapshotId: () => 0,
   useReviewSaveTransaction: () => ({
