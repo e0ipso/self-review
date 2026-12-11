@@ -88,7 +88,7 @@ async function selectLineRange(
   // Wait for the drag-select highlight before releasing, so the range
   // actually spans both endpoints instead of collapsing to a click.
   await page
-    .waitForFunction(() => document.querySelector('[class*="bg-blue"]') !== null, { timeout: 3000 })
+    .waitForFunction(() => document.querySelector('[data-selected]') !== null, { timeout: 3000 })
     .catch(() => {});
   await page.mouse.up();
   await page.locator('[data-testid="comment-input"]').waitFor({ state: 'visible', timeout: 5000 });
