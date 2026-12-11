@@ -38,9 +38,9 @@ export default function OutputPathControl() {
                 </TooltipContent>
               </Tooltip>
               {outputPathInfo.outputPathWritable ? (
-                <CheckCircle2 className='h-3.5 w-3.5 text-green-500 shrink-0' />
+                <CheckCircle2 className='h-3.5 w-3.5 text-success shrink-0' />
               ) : (
-                <AlertCircle className='h-3.5 w-3.5 text-red-500 shrink-0' />
+                <AlertCircle className='h-3.5 w-3.5 text-danger shrink-0' />
               )}
               {/* Only offered when the host can actually change the path. */}
               {adapter?.changeOutputPath && (
@@ -55,7 +55,7 @@ export default function OutputPathControl() {
               )}
             </div>
             {!outputPathInfo.outputPathWritable && (
-              <p className='text-xs text-red-500'>{t('Path not writable')}</p>
+              <p className='text-xs text-danger'>{t('Path not writable')}</p>
             )}
           </div>
         </>

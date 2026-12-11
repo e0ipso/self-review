@@ -25,12 +25,16 @@ Feature: Webapp color contrast
     Then all text should meet WCAG AA contrast
 
     Examples:
-      | surface          | theme | query                                |
-      | Guided mode      | light | theme=light&guide=walkthrough        |
-      | Guided mode      | dark  | theme=dark&guide=walkthrough         |
-      | Markdown files   | light | theme=light&fixture=markdown         |
-      | Markdown files   | dark  | theme=dark&fixture=markdown          |
-      | Rendered HTML    | light | theme=light&fixture=rendered-html    |
-      | Rendered HTML    | dark  | theme=dark&fixture=rendered-html     |
-      | Empty diff help  | light | theme=light&fixture=empty            |
-      | Empty diff help  | dark  | theme=dark&fixture=empty             |
+      | surface           | theme | query                             |
+      | Guided mode       | light | theme=light&guide=walkthrough     |
+      | Guided mode       | dark  | theme=dark&guide=walkthrough      |
+      | Markdown files    | light | theme=light&fixture=markdown      |
+      | Markdown files    | dark  | theme=dark&fixture=markdown       |
+      | Rendered HTML     | light | theme=light&fixture=rendered-html |
+      | Rendered HTML     | dark  | theme=dark&fixture=rendered-html  |
+      | Empty diff help   | light | theme=light&fixture=empty         |
+      | Empty diff help   | dark  | theme=dark&fixture=empty          |
+      | Unwritable output | light | theme=light&output=unwritable     |
+      | Unwritable output | dark  | theme=dark&output=unwritable      |
+      | Writable output   | light | theme=light&output=writable       |
+      | Writable output   | dark  | theme=dark&output=writable        |
