@@ -39,7 +39,7 @@ const DropdownMenuSubContent = React.forwardRef<
   const portalContainer = usePortalContainer();
   return (
     <MenuPrimitive.Portal container={portalContainer}>
-      <MenuPrimitive.Positioner>
+      <MenuPrimitive.Positioner className='z-50'>
         <MenuPrimitive.Popup
           ref={ref}
           className={cn(
@@ -65,7 +65,7 @@ const DropdownMenuContent = React.forwardRef<
   const portalContainer = usePortalContainer();
   return (
     <MenuPrimitive.Portal container={portalContainer}>
-      <MenuPrimitive.Positioner sideOffset={sideOffset} side={side} align={align}>
+      <MenuPrimitive.Positioner sideOffset={sideOffset} side={side} align={align} className='z-50'>
         <MenuPrimitive.Popup
           ref={ref}
           className={cn(
