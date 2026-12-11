@@ -124,7 +124,7 @@ export function GuideRouteMap({ groups, isGroupComplete, onJump }: GuideRouteMap
                 textAnchor='middle'
                 fontSize={11}
                 fontWeight={600}
-                className={complete ? 'fill-white' : accent.fillText}
+                className={complete ? 'fill-guide-foreground' : accent.fillText}
               >
                 {complete ? '✓' : number(i + 1)}
               </text>

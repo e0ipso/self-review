@@ -34,6 +34,9 @@
  *   diff-del, diff-del-strong, diff-del-gutter, diff-hunk
  *   status-added, status-modified, status-deleted, status-renamed,
  *   status-copied
+ *   guide-1 … guide-6 (+guide-foreground)  guided-walkthrough route lines,
+ *                                           one per chapter; foreground is
+ *                                           the glyph on a filled station
  *   code-block, scrim
  *   Text tokens meet WCAG AA on window, content, sidebar and control in both
  *   themes (styles.tokens.test.ts checks the pairs).
@@ -121,6 +124,13 @@
   --color-status-deleted: var(--sr-status-deleted);
   --color-status-renamed: var(--sr-status-renamed);
   --color-status-copied: var(--sr-status-copied);
+  --color-guide-1: var(--sr-guide-1);
+  --color-guide-2: var(--sr-guide-2);
+  --color-guide-3: var(--sr-guide-3);
+  --color-guide-4: var(--sr-guide-4);
+  --color-guide-5: var(--sr-guide-5);
+  --color-guide-6: var(--sr-guide-6);
+  --color-guide-foreground: var(--sr-guide-foreground);
   --color-code-block: var(--sr-code-block);
   --color-scrim: var(--sr-scrim);
 
@@ -210,6 +220,15 @@
   --sr-status-deleted: #c4001a;
   --sr-status-renamed: #0058bb;
   --sr-status-copied: #7a3fd1;
+  /* Indigo, teal, amber, rose, sky, violet: distinct neighbors that do not
+   * read as diff semantics. Numerals use them as text on every surface. */
+  --sr-guide-1: #4f46e5;
+  --sr-guide-2: #0f766e;
+  --sr-guide-3: #a35200;
+  --sr-guide-4: #be123c;
+  --sr-guide-5: #0369a1;
+  --sr-guide-6: #7c3aed;
+  --sr-guide-foreground: #ffffff;
   --sr-code-block: #f5f5f7;
   --sr-scrim: rgb(0 0 0 / 0.2);
   --sr-shadow-control: 0 0.5px 1.5px rgb(0 0 0 / 0.12);
@@ -272,6 +291,13 @@
   --sr-status-deleted: #ff7a72;
   --sr-status-renamed: #5cacff;
   --sr-status-copied: #bc8cff;
+  --sr-guide-1: #818cf8;
+  --sr-guide-2: #2dd4bf;
+  --sr-guide-3: #fbbf24;
+  --sr-guide-4: #fb7185;
+  --sr-guide-5: #38bdf8;
+  --sr-guide-6: #a78bfa;
+  --sr-guide-foreground: #1d1d1f;
   --sr-code-block: #28282b;
   --sr-scrim: rgb(0 0 0 / 0.4);
   --sr-shadow-control: 0 0 0 0 transparent;

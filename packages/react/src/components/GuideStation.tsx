@@ -43,7 +43,7 @@ export function GuideStation({
   const fill = complete
     ? implicit
       ? 'bg-label-tertiary text-content'
-      : `${accent.dot} text-white`
+      : `${accent.dot} text-guide-foreground`
     : `${surfaceClassName} ${accent.text}`;
 
   return (
