@@ -24,7 +24,7 @@ const TruncatedPath = React.forwardRef<HTMLSpanElement, TruncatedPathProps>(
       <span
         ref={ref}
         {...props}
-        className={cn('flex-1 min-w-0 flex font-mono text-xs leading-tight', className)}
+        className={cn('flex min-w-0 flex-1 font-mono text-callout', className)}
       >
         {dir && (
           <span className={cn('truncate text-label-secondary', directoryClassName)}>{dir}</span>
