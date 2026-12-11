@@ -100,7 +100,7 @@ export function AttachmentImage({ attachment }: AttachmentImageProps) {
           />
         </Button>
       </DialogTrigger>
-      <DialogContent className='max-w-[90vw] max-h-[90vh] overflow-auto'>
+      <DialogContent className='max-w-5xl'>
         <DialogTitle>{t('Attachment')}</DialogTitle>
         <DialogDescription className='sr-only'>
           {t('Enlarged attachment preview')}

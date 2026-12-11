@@ -65,7 +65,8 @@ export function draftHasWork(draft: ReviewDraft): boolean {
 /** Session memory only. Every mutation and async completion must still own its draft token. */
 export function createReviewDraftStore(owner: () => { snapshotId: number; locked: boolean }) {
   let drafts: readonly ReviewDraft[] = [];
-  const mounted = new Map<string, Set<symbol>>();
+  // Each mounted composer records whether it is shown or hidden by a collapsed disclosure.
+  const mounted = new Map<string, Map<symbol, boolean>>();
   const listeners = new Set<() => void>();
   const emit = () => listeners.forEach(listener => listener());
   const get = (key: string) => drafts.find(draft => draft.key === key);
@@ -78,10 +79,12 @@ export function createReviewDraftStore(owner: () => { snapshotId: number; locked
     get,
     owns,
     isMounted: (key: string) => !!mounted.get(key)?.size,
-    mount(key: string) {
+    /** True when a mounted composer for the draft is on the page and not hidden. */
+    isShown: (key: string) => [...(mounted.get(key)?.values() ?? [])].some(Boolean),
+    mount(key: string, shown = true) {
       const id = Symbol('composer');
-      const registrations = mounted.get(key) ?? new Set<symbol>();
-      registrations.add(id);
+      const registrations = mounted.get(key) ?? new Map<symbol, boolean>();
+      registrations.set(id, shown);
       mounted.set(key, registrations);
       drafts = [...drafts];
       emit();

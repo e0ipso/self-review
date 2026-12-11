@@ -2,7 +2,10 @@ import type { DragStartHandler } from './useDragSelection';
 import React, { useCallback, useLayoutEffect, useRef } from 'react';
 import type { DiffLineType } from '@self-review/types';
 import { useLocalization } from '../../localization/LocalizationContext';
+import { useAdapter } from '../../context/ReviewAdapterContext';
 import { getLineBg, getGutterBg } from '../../utils/diff-styles';
+import { writeClipboard } from '../../utils/clipboard';
+import { ContextMenuArea, ContextMenuItem } from '../ui/context-menu';
 import { CommentGutterButton } from './CommentGutterButton';
 import SyntaxLine from './SyntaxLine';
 
@@ -30,6 +33,12 @@ export function useRawDragStart(onDragStart: RawDiffRowProps['onDragStart']) {
   return useCallback<RawDiffRowProps['onDragStart']>((...args) => committed.current(...args), []);
 }
 
+/** With text selected, a secondary click keeps the browser's menu, so Copy stays available. */
+function keepTextMenuForSelection(event: React.MouseEvent<HTMLElement>) {
+  const selection = event.currentTarget.ownerDocument.defaultView?.getSelection();
+  if (selection && !selection.isCollapsed && selection.toString().trim()) event.stopPropagation();
+}
+
 /** Primitive props keep mutable source observable; feedback stays in the owning view. */
 export const RawDiffRow = React.memo(function RawDiffRow({
   layout,
@@ -46,10 +55,16 @@ export const RawDiffRow = React.memo(function RawDiffRow({
   onDragStart,
 }: RawDiffRowProps) {
   const { t } = useLocalization();
+  const adapter = useAdapter();
   const unified = layout === 'unified';
   const side = unified ? (lineType === 'deletion' ? 'old' : 'new') : layout;
   const lineNumber = side === 'old' ? oldLineNumber : newLineNumber;
   const line = { type: lineType, content, oldLineNumber, newLineNumber };
+
+  const commentLabel = (gutterSide: 'old' | 'new', number: number) =>
+    t(gutterSide === 'old' ? 'Comment on old line {line}' : 'Comment on new line {line}', {
+      line: number,
+    });
 
   const gutter = (gutterSide: 'old' | 'new', number: number | null) => {
     const group = unified ? `gutter-${gutterSide}` : 'gutter';
@@ -63,10 +78,7 @@ export const RawDiffRow = React.memo(function RawDiffRow({
         {number && (
           <CommentGutterButton
             className={`absolute start-0 top-1/2 h-row -translate-y-1/2 opacity-0 ${group === 'gutter-old' ? 'group-hover/gutter-old:opacity-100' : group === 'gutter-new' ? 'group-hover/gutter-new:opacity-100' : 'group-hover/gutter:opacity-100'}`}
-            label={t(
-              gutterSide === 'old' ? 'Comment on old line {line}' : 'Comment on new line {line}',
-              { line: number }
-            )}
+            label={commentLabel(gutterSide, number)}
             onStartDrag={() => onDragStart(coordinate, gutterSide)}
             onActivate={({ extend }) =>
               extend
@@ -82,19 +94,38 @@ export const RawDiffRow = React.memo(function RawDiffRow({
   };
 
   return (
-    <div
-      className={`${unified ? 'flex' : 'split-half w-1/2 flex'} ${isSelected ? 'bg-selection/15' : getLineBg(line)} ${lineType === 'addition' ? 'diff-line-addition' : ''} ${lineType === 'deletion' ? 'diff-line-deletion' : ''}`}
-      style={
-        unified
-          ? { contentVisibility: 'auto', containIntrinsicSize: 'auto var(--sr-row-height)' }
-          : undefined
+    <ContextMenuArea
+      menu={
+        <>
+          {lineNumber !== null && (
+            <ContextMenuItem
+              onClick={() => onDragStart(unified ? rowIndex! : lineNumber, side, true)}
+            >
+              {commentLabel(side, lineNumber)}
+            </ContextMenuItem>
+          )}
+          {/* A refused clipboard leaves nothing to recover; the text can still be selected. */}
+          <ContextMenuItem onClick={() => void writeClipboard(content, adapter).catch(() => {})}>
+            {t('Copy line')}
+          </ContextMenuItem>
+        </>
       }
-      data-selected={isSelected || undefined}
-      data-commented={hasComment || undefined}
-      data-line-number={lineNumber || undefined}
-      data-line-side={side}
-      data-line-type={lineType}
-      data-row-index={unified ? rowIndex : undefined}
+      render={
+        <div
+          className={`${unified ? 'flex' : 'split-half w-1/2 flex'} ${isSelected ? 'bg-selection/15' : getLineBg(line)} ${lineType === 'addition' ? 'diff-line-addition' : ''} ${lineType === 'deletion' ? 'diff-line-deletion' : ''}`}
+          style={
+            unified
+              ? { contentVisibility: 'auto', containIntrinsicSize: 'auto var(--sr-row-height)' }
+              : undefined
+          }
+          data-selected={isSelected || undefined}
+          data-commented={hasComment || undefined}
+          data-line-number={lineNumber || undefined}
+          data-line-side={side}
+          data-line-type={lineType}
+          data-row-index={unified ? rowIndex : undefined}
+        />
+      }
     >
       {(unified || side === 'old') && gutter('old', oldLineNumber)}
       {(unified || side === 'new') && gutter('new', newLineNumber)}
@@ -124,9 +155,12 @@ export const RawDiffRow = React.memo(function RawDiffRow({
           ) : null}
         </svg>
       </span>
-      <div className={`min-w-0 flex-1 px-3${wordWrap ? '' : ' overflow-x-auto'}`}>
+      <div
+        className={`min-w-0 flex-1 px-3${wordWrap ? '' : ' overflow-x-auto'}`}
+        onContextMenu={keepTextMenuForSelection}
+      >
         <SyntaxLine content={content} language={language} wordWrap={wordWrap} />
       </div>
-    </div>
+    </ContextMenuArea>
   );
 });

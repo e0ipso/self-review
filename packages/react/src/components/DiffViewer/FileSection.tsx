@@ -101,7 +101,7 @@ function FileSection({
   return (
     <div
       ref={setSectionElement}
-      className={`mx-3 mt-3 rounded-xl border border-separator bg-content${rawSelection.dragState ? ' select-none' : ''}`}
+      className={`border-b border-separator bg-content${rawSelection.dragState ? ' select-none' : ''}`}
       data-file-path={filePath}
       data-testid={`file-section-${filePath}`}
     >

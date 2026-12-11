@@ -135,6 +135,9 @@ const HTML_BLOCK_TAGS = [
 
 const HTML_BLOCK_TAG_SET: ReadonlySet<string> = new Set(HTML_BLOCK_TAGS);
 
+/** A block inside the comment range: the same accent wash as a selected diff row. */
+const SELECTED_BLOCK_CLASS = 'bg-selection/15';
+
 const HTML_CONTAINER_TAGS: ReadonlySet<string> = new Set([
   'article',
   'aside',
@@ -211,7 +214,7 @@ function BlockWrapper({
       }}
     >
       <CommentGutterButton
-        className='absolute start-0 top-0 h-[1lh] opacity-0 group-hover/rendered-block:opacity-100'
+        className='absolute start-0 top-0 h-lh opacity-0 group-hover/rendered-block:opacity-100'
         label={
           startLine === endLine
             ? t('Comment on line {line}', { line: startLine })
@@ -228,7 +231,7 @@ function BlockWrapper({
   const blockClassName = cn(
     className,
     'rendered-block group/rendered-block relative',
-    selected && 'bg-blue-100 dark:bg-blue-900/30'
+    selected && SELECTED_BLOCK_CLASS
   );
 
   if (isInlineSafe) {
@@ -254,7 +257,10 @@ function BlockWrapper({
   return (
     <GutterNestingContext.Provider value={true}>
       <div
-        className='rendered-block group/rendered-block relative'
+        className={cn(
+          'rendered-block group/rendered-block relative',
+          selected && SELECTED_BLOCK_CLASS
+        )}
         data-source-start-line={startLine}
         data-source-end-line={endLine}
         style={{ paddingInlineStart: '4rem' }}

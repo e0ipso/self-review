@@ -61,8 +61,6 @@ export function FileSectionHeader({
   const changeLabel =
     getChangeTypeInfo(file.changeType).label === '?' ? t('unknown') : t(file.changeType);
 
-  const sentinelRef = useRef<HTMLDivElement>(null);
-  const [isStuck, setIsStuck] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
   const adapter = useAdapter();
@@ -95,16 +93,6 @@ export function FileSectionHeader({
     }
   };
 
-  useEffect(() => {
-    const sentinel = sentinelRef.current;
-    if (!sentinel) return;
-    const observer = new IntersectionObserver(([entry]) => setIsStuck(!entry.isIntersecting), {
-      threshold: 0,
-    });
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, []);
-
   return (
     <>
       {copyError && (
@@ -112,7 +100,6 @@ export function FileSectionHeader({
           {t('The path could not be copied. Try again or copy it manually.')}
         </p>
       )}
-      <div ref={sentinelRef} className='h-0 w-0' aria-hidden />
       <ContextMenuArea
         menu={
           <>
@@ -129,7 +116,7 @@ export function FileSectionHeader({
         }
         render={
           <div
-            className={`sticky top-0 z-10 flex h-10 select-none items-center gap-2 border-b border-separator bg-window ps-2 pe-2${isStuck ? '' : ' rounded-t-xl'}`}
+            className='sticky top-0 z-10 flex h-10 select-none items-center gap-2 border-b border-separator bg-window ps-2 pe-2'
             data-testid={`file-header-${filePath}`}
             onClick={onToggle}
           />
