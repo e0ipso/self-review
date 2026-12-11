@@ -51,9 +51,11 @@ src/
 ├── adapter.ts             # ReviewAdapter interface
 ├── styles.css             # Tailwind styles
 ├── components/
-│   ├── Layout.tsx         # Two-panel layout (file tree + diff viewer)
+│   ├── ReviewShell.tsx    # Window shared by hosts: layout, toolbar, notices, status bar
+│   ├── Layout.tsx         # Full-height sidebar + content pane with toolbar row and slots
 │   ├── FileTree.tsx       # File list, search, viewed checkboxes
-│   ├── Toolbar.tsx        # View mode, expand/collapse, theme
+│   ├── Toolbar.tsx        # Title, view controls, appearance, Finish Review
+│   ├── StatusBar.tsx      # Totals, progress, output path, save state
 │   ├── FileTreeEntry.tsx  # Per-file row
 │   ├── DiffViewer/        # Diff rendering components
 │   └── Comments/          # Comment input, display, suggestions

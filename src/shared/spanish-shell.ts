@@ -49,7 +49,6 @@ export const SPANISH_SHELL = {
     'Elige un directorio donde aplicar las sugerencias',
   'Save Review As': 'Guardar revisión como',
   'XML Files': 'Archivos XML',
-  'Review not saved': 'Revisión sin guardar',
   OK: 'Aceptar',
   'Review window unavailable': 'Ventana de revisión no disponible',
   'The review window stopped unexpectedly.': 'La ventana de revisión se cerró inesperadamente.',
@@ -57,7 +56,6 @@ export const SPANISH_SHELL = {
   'The current review cannot be saved from this window. Discard the review and quit, or cancel to keep the window open.':
     'No se puede guardar la revisión actual desde esta ventana. Descarta la revisión y sal, o cancela para mantener la ventana abierta.',
   'Discard & Quit': 'Descartar y salir',
-  'Review saved': 'Revisión guardada',
   'The review was saved, but this window did not acknowledge it.':
     'La revisión se guardó, pero esta ventana no lo confirmó.',
   'Closing discards any unsaved work in this window. The saved output stays on disk. Close the application, or cancel to keep the window open.':
@@ -83,7 +81,6 @@ export const SPANISH_SHELL = {
     'Pulsa Cambiar... para guardar junto a la revisión retomada, o elimina ese adjunto y vuelve a guardar.',
   'The review is still open. Try saving again, or click Change... to save elsewhere.':
     'La revisión sigue abierta. Intenta guardarla de nuevo o pulsa Cambiar... para guardar en otro lugar.',
-  'Loading review': 'Cargando revisión',
   Retry: 'Reintentar',
   'The review is still loading or could not be restored. Resolve the loading error before saving.':
     'La revisión sigue cargándose o no se pudo restaurar. Resuelve el error de carga antes de guardar.',
@@ -94,7 +91,6 @@ export const SPANISH_SHELL = {
   'The review was saved. Waiting for the window to close. You can check publication status or request close.':
     'La revisión se guardó. Esperando a que se cierre la ventana. Puedes comprobar el estado del guardado o solicitar el cierre.',
   'Request close again': 'Solicitar el cierre de nuevo',
-  'Saving review…': 'Guardando revisión…',
   'The save outcome is unknown. Check the output file before closing. The review has not been resent.':
     'Se desconoce el resultado del guardado. Comprueba el archivo de salida antes de cerrar. La revisión no se ha vuelto a enviar.',
   'Check publication status': 'Comprobar estado del guardado',
@@ -163,4 +159,6 @@ export const SPANISH_SHELL = {
   'Start Review': 'Iniciar revisión',
   'Show Sidebar': 'Mostrar barra lateral',
   'Hide Sidebar': 'Ocultar barra lateral',
+  'Close requested': 'Cierre solicitado',
+  'Application menu': 'Menú de la aplicación',
 } satisfies Record<string, LocalizedMessage>;

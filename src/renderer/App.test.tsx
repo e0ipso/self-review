@@ -11,7 +11,13 @@ vi.mock('../../packages/react/src/components/Toolbar', () => ({
   },
 }));
 vi.mock('../../packages/react/src/components/Layout', () => ({
-  default: () => <div>Review files</div>,
+  default: ({ toolbar, notices }: { toolbar?: React.ReactNode; notices?: React.ReactNode }) => (
+    <div>
+      {toolbar}
+      {notices}
+      Review files
+    </div>
+  ),
 }));
 vi.mock('./components/AboutDialog', () => ({ default: () => null }));
 vi.mock('./components/FindBar', () => ({
@@ -148,6 +154,8 @@ it('shows a config refusal immediately, releases listeners and recovers after Re
     onGuideLoad: () => () => {},
     onOutputPathChanged: () => () => {},
     onSaveFailed: () => () => {},
+    setWindowChrome: vi.fn(),
+    onMenuCommand: () => () => {},
   });
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
   await screen.findByRole('status', { name: 'Loading review' });
@@ -167,6 +175,8 @@ function reviewBridge() {
     acknowledgeReviewSave: vi.fn(),
     getSaveResult: vi.fn(async () => null),
     onSaveFailed: () => () => {},
+    setWindowChrome: vi.fn(),
+    onMenuCommand: () => () => {},
   };
 }
 

@@ -4,15 +4,17 @@ import { useReviewSource } from '../../packages/react/src/context/ReviewContext'
 import { ReviewProviders } from '../../packages/react/src/ReviewProviders';
 import { Button } from '../../packages/react/src/components/ui/button';
 import Toolbar from '../../packages/react/src/components/Toolbar';
-import Layout from '../../packages/react/src/components/Layout';
+import { ReviewShell } from '../../packages/react/src/components/ReviewShell';
+import { EmptyState, LoadingState } from '../../packages/react/src/components/EmptyState';
+import { ReviewSurface } from '../../packages/react/src/components/ReviewSurface';
+import { AlertTriangle } from 'lucide-react';
+import { usePlatform } from '../../packages/react/src/context/PlatformContext';
 import CloseConfirmDialog from './components/CloseConfirmDialog';
 import AboutDialog from './components/AboutDialog';
-import { KeyboardNavigationManager } from '../../packages/react/src/components/KeyboardNavigationManager';
 import { FindBar } from './components/FindBar';
 import WelcomeScreen from './components/WelcomeScreen';
 import UpdateBanner from './components/UpdateBanner';
-import RemoteDriftBanner from '../../packages/react/src/components/RemoteDriftBanner';
-import ImportDiagnosticsBanner from '../../packages/react/src/components/ImportDiagnosticsBanner';
+import { ApplicationMenuButton } from './components/ApplicationMenuButton';
 import { ReviewShellErrorBoundary } from '../../packages/react/src/components/ReviewShellErrorBoundary';
 import { hasOnlyPrimaryModifier } from '../../packages/react/src/utils/platform';
 import type { AppConfig, OutputPathInfo, ApplicationLocale } from '../shared/types';
@@ -22,7 +24,8 @@ import { ElectronRequests } from './electron-requests';
 import { createElectronAdapter } from './electron-adapter';
 import { receiveDesktopContent } from './desktop-content';
 import { useDesktopLocalization } from './useDesktopLocalization';
-import { useSaveReview, SaveReviewBoundary } from './useSaveReview';
+import { useSaveReview, SaveReviewBoundary, DesktopSaveStatus } from './useSaveReview';
+import { useWindowChrome } from './useWindowChrome';
 import {
   LocalizationProvider,
   useLocalization,
@@ -31,19 +34,24 @@ import {
 /** Save and close stay outside the shell boundary, so a display failure cannot strand the review. */
 function AppContent() {
   const handleFinishReview = useSaveReview(window.electronAPI);
+  const diffSource = useReviewSource();
+  useWindowChrome(window.electronAPI, handleFinishReview);
   return (
     <>
-      <ReviewShellErrorBoundary onSave={handleFinishReview}>
-        <ReviewShell onFinishReview={handleFinishReview} />
-      </ReviewShellErrorBoundary>
+      {diffSource.type === 'welcome' ? (
+        <ReviewShellErrorBoundary onSave={handleFinishReview}>
+          <WelcomeScreen />
+        </ReviewShellErrorBoundary>
+      ) : (
+        <DesktopReview onFinishReview={handleFinishReview} />
+      )}
       <CloseConfirmDialog />
     </>
   );
 }
 
-function ReviewShell({ onFinishReview }: { onFinishReview: () => void }) {
-  const { t } = useDesktopLocalization();
-  const diffSource = useReviewSource();
+function DesktopReview({ onFinishReview }: { onFinishReview: () => void }) {
+  const platform = usePlatform();
   const { setOutputPathInfo } = useOutputPath();
   const [isFindBarOpen, setIsFindBarOpen] = useState(false);
 
@@ -54,14 +62,14 @@ function ReviewShell({ onFinishReview }: { onFinishReview: () => void }) {
   // ⌘F on macOS, Ctrl+F elsewhere; other modifier combinations stay with the focused control.
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if (hasOnlyPrimaryModifier(e) && e.key.toLowerCase() === 'f') {
+      if (hasOnlyPrimaryModifier(e, platform === 'darwin') && e.key.toLowerCase() === 'f') {
         e.preventDefault();
         toggleFindBar();
       }
     }
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [toggleFindBar]);
+  }, [toggleFindBar, platform]);
 
   // Forward IPC output-path changes into the package config context
   useEffect(() => {
@@ -70,57 +78,36 @@ function ReviewShell({ onFinishReview }: { onFinishReview: () => void }) {
     });
   }, [setOutputPathInfo]);
 
-  if (diffSource.type === 'welcome') {
-    return <WelcomeScreen />;
-  }
-
-  if (diffSource.type === 'loading') {
-    return (
-      <div
-        role='status'
-        aria-label={t('Loading review')}
-        className='flex items-center justify-center h-screen bg-background'
-      >
-        <svg
-          aria-hidden='true'
-          className='animate-spin motion-reduce:animate-none h-8 w-8 text-muted-foreground'
-          xmlns='http://www.w3.org/2000/svg'
-          fill='none'
-          viewBox='0 0 24 24'
-        >
-          <circle
-            className='opacity-25'
-            cx='12'
-            cy='12'
-            r='10'
-            stroke='currentColor'
-            strokeWidth='4'
-          />
-          <path
-            className='opacity-75'
-            fill='currentColor'
-            d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z'
-          />
-        </svg>
-      </div>
-    );
-  }
-
   return (
     <>
-      <KeyboardNavigationManager />
-      <div className='flex flex-col h-screen overflow-hidden bg-background text-foreground antialiased'>
-        <UpdateBanner />
-        <RemoteDriftBanner />
-        <ImportDiagnosticsBanner />
-        <Toolbar onFinishReview={onFinishReview} />
-        <div className='flex-1 min-h-0'>
-          <Layout />
-        </div>
+      <div className='flex h-screen flex-col overflow-hidden bg-window text-label'>
+        <ReviewShell
+          onSave={onFinishReview}
+          toolbar={<Toolbar onFinishReview={onFinishReview} />}
+          notices={<UpdateBanner />}
+          saveStatus={<DesktopSaveStatus />}
+          windowControls={platform === 'linux' ? <ApplicationMenuButton /> : undefined}
+        />
       </div>
       <FindBar isOpen={isFindBarOpen} onClose={() => setIsFindBarOpen(false)} />
       <AboutDialog />
     </>
+  );
+}
+
+function desktopPlatform() {
+  return window.desktopHost?.platform ?? 'linux';
+}
+
+/** Window chrome for screens without a review: themed, with a draggable title bar area. */
+function HostScreen({ children }: { children?: React.ReactNode }) {
+  return (
+    <ReviewSurface platform={desktopPlatform()}>
+      <div className='flex h-screen flex-col bg-window text-label'>
+        <div className='window-drag h-(--sr-toolbar-height) shrink-0' />
+        {children}
+      </div>
+    </ReviewSurface>
   );
 }
 
@@ -179,18 +166,33 @@ function DesktopApp() {
 
   if (error)
     return (
-      <div role='alert'>
-        {error}
-        <Button onClick={() => setAttempt(value => value + 1)}>{t('Retry')}</Button>
-      </div>
+      <HostScreen>
+        <EmptyState
+          role='alert'
+          icon={AlertTriangle}
+          title={t('The review could not be loaded')}
+          actions={
+            <Button size='sm' onClick={() => setAttempt(value => value + 1)}>
+              {t('Retry')}
+            </Button>
+          }
+        >
+          {error}
+        </EmptyState>
+      </HostScreen>
     );
-  if (!host) return null;
+  if (!host)
+    return (
+      <HostScreen>
+        <LoadingState label={t('Loading review')} />
+      </HostScreen>
+    );
   return (
     <ReviewProviders
       adapter={host.bridge.adapter}
       initialConfig={host.config}
       initialOutputPath={host.outputPathInfo}
-      platform={window.desktopHost?.platform ?? 'linux'}
+      platform={desktopPlatform()}
     >
       <SaveReviewBoundary>
         <AppContent />
@@ -220,7 +222,7 @@ export default function App() {
       requests.dispose();
     };
   }, []);
-  if (!locale) return null;
+  if (!locale) return <HostScreen />;
   return (
     <LocalizationProvider
       locale={locale.locale}

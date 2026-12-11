@@ -10,7 +10,6 @@ import { Separator } from './ui/separator';
 import { Search } from 'lucide-react';
 import { FileTreeEntry } from './FileTreeEntry';
 import FileTreeControls from './FileTreeControls';
-import OutputPathControl from './OutputPathControl';
 import { GuideStation } from './GuideStation';
 import { getGuideAccent } from '../utils/guide-accents';
 
@@ -160,8 +159,6 @@ export default function FileTree() {
           </div>
         )}
       </div>
-
-      <OutputPathControl />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import React from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { useLocalization } from '../localization/LocalizationContext';
 import { Button } from './ui/button';
+import { EmptyState } from './EmptyState';
 
 export interface ReviewShellErrorBoundaryProps {
   /** The host's save action. The fallback offers it, so a display failure never strands feedback. */
@@ -51,31 +52,27 @@ function ReviewShellFailure({
 }) {
   const { t } = useLocalization();
   return (
-    <div
+    <EmptyState
       role='alert'
       data-testid='review-shell-error'
-      className='flex h-full min-h-screen items-center justify-center bg-background p-8 text-foreground'
-    >
-      <div className='flex max-w-md flex-col items-center gap-3 text-center'>
-        <AlertTriangle className='h-8 w-8 text-muted-foreground' aria-hidden='true' />
-        <h1 className='text-base font-semibold'>{t('The review could not be displayed.')}</h1>
-        <p className='text-sm text-muted-foreground'>
-          {t('Your comments are kept. Save the review now, or try to display it again.')}
-        </p>
-        <p className='max-w-full break-words font-mono text-xs text-muted-foreground'>
-          {error.message}
-        </p>
-        <div className='flex gap-2'>
+      icon={AlertTriangle}
+      title={t('The review could not be displayed.')}
+      className='min-h-screen bg-window'
+      actions={
+        <>
+          <Button size='sm' variant='secondary' onClick={retry}>
+            {t('Try again')}
+          </Button>
           {onSave && (
             <Button size='sm' onClick={onSave} data-testid='review-shell-save'>
               {t('Save review')}
             </Button>
           )}
-          <Button size='sm' variant='outline' onClick={retry}>
-            {t('Try again')}
-          </Button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <p>{t('Your comments are kept. Save the review now, or try to display it again.')}</p>
+      <p className='mt-2 max-w-full break-words font-mono text-caption'>{error.message}</p>
+    </EmptyState>
   );
 }

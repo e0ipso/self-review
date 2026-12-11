@@ -75,9 +75,13 @@ export function createMenuTemplate(
         {
           label: t('Appearance'),
           submenu: [
-            radio('Light', state?.theme === 'light', 'theme-light'),
-            radio('Dark', state?.theme === 'dark', 'theme-dark'),
-            radio('System', state?.theme !== 'light' && state?.theme !== 'dark', 'theme-system'),
+            radio('Light theme', state?.theme === 'light', 'theme-light'),
+            radio('Dark theme', state?.theme === 'dark', 'theme-dark'),
+            radio(
+              'System theme',
+              state?.theme !== 'light' && state?.theme !== 'dark',
+              'theme-system'
+            ),
           ],
         },
         { type: 'separator' },

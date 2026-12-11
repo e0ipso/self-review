@@ -4,11 +4,11 @@ import { useOutputPath } from '../context/ConfigContext';
 import { useAdapter } from '../context/ReviewAdapterContext';
 import { useReviewSessionId } from '../context/ReviewContext';
 import { Button } from './ui/button';
-import { Separator } from './ui/separator';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 import { CheckCircle2, AlertCircle } from 'lucide-react';
 import TruncatedPath from './TruncatedPath';
 
+/** Status bar item: where the review is written, whether it can be, and Change… when the host allows it. */
 export default function OutputPathControl() {
   const { t } = useLocalization();
   const { outputPathInfo, setOutputPathInfo } = useOutputPath();
@@ -32,55 +32,43 @@ export default function OutputPathControl() {
       if (currentSession.current === requestedIn) setChangeFailed(true);
     }
   };
+  if (!outputPathInfo.resolvedOutputPath) return null;
+  const writable = outputPathInfo.outputPathWritable;
   return (
-    <>
-      {/* Output Path Footer */}
-      {outputPathInfo.resolvedOutputPath && (
-        <>
-          <Separator />
-          <div className='px-3 py-2 space-y-1'>
-            <div className='flex items-center gap-1.5 text-xs text-muted-foreground'>
-              <span className='font-medium'>{t('Output:')}</span>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <TruncatedPath
-                    path={outputPathInfo.resolvedOutputPath}
-                    tabIndex={0}
-                    className='cursor-default rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-                  />
-                </TooltipTrigger>
-                <TooltipContent side='right' className='max-w-sm'>
-                  <p className='font-mono text-xs break-all'>{outputPathInfo.resolvedOutputPath}</p>
-                </TooltipContent>
-              </Tooltip>
-              {outputPathInfo.outputPathWritable ? (
-                <CheckCircle2 className='h-3.5 w-3.5 text-success shrink-0' />
-              ) : (
-                <AlertCircle className='h-3.5 w-3.5 text-danger shrink-0' />
-              )}
-              {/* Only offered when the host can actually change the path. */}
-              {adapter?.changeOutputPath && (
-                <Button
-                  variant='ghost'
-                  size='sm'
-                  className='h-6 px-2 text-xs ms-auto'
-                  onClick={handleChangeOutputPath}
-                >
-                  {t('Change...')}
-                </Button>
-              )}
-            </div>
-            {!outputPathInfo.outputPathWritable && (
-              <p className='text-xs text-danger'>{t('Path not writable')}</p>
-            )}
-            {changeFailed && (
-              <p role='alert' className='text-xs text-red-700 dark:text-red-400'>
-                {t('The output path could not be changed.')}
-              </p>
-            )}
-          </div>
-        </>
+    <div
+      className='flex min-w-0 items-center gap-1.5 text-caption text-label-secondary'
+      data-testid='output-path'
+    >
+      {writable ? (
+        <CheckCircle2 aria-hidden='true' className='size-3 shrink-0 text-success' />
+      ) : (
+        <AlertCircle aria-hidden='true' className='size-3 shrink-0 text-danger' />
       )}
-    </>
+      <span className='shrink-0'>{t('Output:')}</span>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <TruncatedPath
+            path={outputPathInfo.resolvedOutputPath}
+            tabIndex={0}
+            className='focus-ring max-w-72 cursor-default rounded-sm text-caption'
+          />
+        </TooltipTrigger>
+        <TooltipContent side='top' className='max-w-sm'>
+          <p className='break-all font-mono'>{outputPathInfo.resolvedOutputPath}</p>
+        </TooltipContent>
+      </Tooltip>
+      {!writable && <span className='shrink-0 text-danger'>{t('Path not writable')}</span>}
+      {changeFailed && (
+        <span role='alert' className='shrink-0 text-danger'>
+          {t('The output path could not be changed.')}
+        </span>
+      )}
+      {/* Only offered when the host can actually change the path. */}
+      {adapter?.changeOutputPath && (
+        <Button variant='secondary' size='sm' className='shrink-0' onClick={handleChangeOutputPath}>
+          {t('Change...')}
+        </Button>
+      )}
+    </div>
   );
 }

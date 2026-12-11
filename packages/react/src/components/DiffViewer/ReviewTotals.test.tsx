@@ -5,9 +5,10 @@ import type { DiffFile } from '@self-review/types';
 import { ConfigProvider } from '../../context/ConfigContext';
 import { ReviewProvider, useReview, type ReviewContextValue } from '../../context/ReviewContext';
 import { GuideProvider } from '../../context/GuideContext';
+import { DiffNavigationProvider } from '../../context/DiffNavigationContext';
 import { LocalizationProvider } from '../../localization/LocalizationContext';
 import { SPANISH_REVIEW } from '../../../../../src/shared/spanish-review';
-import Toolbar from '../Toolbar';
+import StatusBar from '../StatusBar';
 import GuideOverviewContent from './GuideOverviewContent';
 import { installBrowserApiStubs } from '../../test-helpers';
 installBrowserApiStubs();
@@ -46,7 +47,9 @@ function mount(files: DiffFile[], spanish = false) {
         <ReviewProvider initialFiles={files}>
           <GuideProvider initialGuide={guide}>
             <Probe />
-            <Toolbar />
+            <DiffNavigationProvider>
+              <StatusBar />
+            </DiffNavigationProvider>
             <div data-testid='overview'>
               <GuideOverviewContent />
             </div>

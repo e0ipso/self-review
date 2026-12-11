@@ -8,7 +8,7 @@ import { getGuideAccent } from '../utils/guide-accents';
 import GuideOverviewDialog from './DiffViewer/GuideOverviewDialog';
 
 /**
- * Floating wayfinding pill over the diff pane in guided mode: the route as
+ * Status bar wayfinding in guided mode: the route as
  * a row of station dots in their line colors, with the stop containing the
  * file currently in view enlarged and named. Dots jump to their group's
  * first file; the map button reopens the walkthrough overview in a dialog
@@ -37,11 +37,8 @@ function RouteHud({ viewedPaths }: { viewedPaths: ReadonlySet<string> }) {
   const hasOverview = Boolean(guide.overview);
 
   return (
-    <div className='pointer-events-none absolute inset-x-0 bottom-4 z-30 flex justify-center'>
-      <div
-        className='pointer-events-auto flex items-center gap-2 rounded-full border border-border bg-background/90 py-1.5 ps-2 pe-4 shadow-lg backdrop-blur'
-        data-testid='guide-route-hud'
-      >
+    <div className='flex min-w-0 items-center'>
+      <div className='flex min-w-0 items-center gap-2' data-testid='guide-route-hud'>
         {hasOverview && (
           <>
             <button

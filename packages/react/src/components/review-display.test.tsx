@@ -11,6 +11,7 @@ import { SingleFileReview } from '../SingleFileReview';
 import { installBrowserApiStubs } from '../test-helpers';
 import FileTree from './FileTree';
 import Toolbar from './Toolbar';
+import StatusBar from './StatusBar';
 import DiffViewer from './DiffViewer/DiffViewer';
 
 installBrowserApiStubs();
@@ -40,6 +41,7 @@ function Parts({ navigationRender }: { navigationRender?: () => void }) {
         <FileTree />
       </Profiler>
       <Toolbar />
+      <StatusBar />
       <DiffViewer />
     </DiffNavigationProvider>
   );

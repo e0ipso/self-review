@@ -62,7 +62,9 @@
  * Platform: `.self-review[data-platform=darwin|linux|web]`, set by the host.
  *   Variants `mac:`, `linux:`, `web:`, `desktop:` (darwin or linux).
  *   `--sr-toolbar-height` is the unified toolbar height; sheets (dialogs) open
- *   below it at `--sr-sheet-top`.
+ *   below it at `--sr-sheet-top`. `--sr-titlebar-inset-start|end` keep toolbar
+ *   content clear of the window controls. `window-drag` marks empty chrome
+ *   that moves a desktop window; controls inside it stay clickable.
  */
 
 @custom-variant dark (&:is(.dark *));
@@ -214,6 +216,9 @@
   --sr-shadow-popover: 0 6px 20px rgb(0 0 0 / 0.14), 0 0 0 0.5px rgb(0 0 0 / 0.06);
   --sr-shadow-sheet: 0 18px 48px rgb(0 0 0 / 0.24), 0 0 0 0.5px rgb(0 0 0 / 0.08);
   --sr-toolbar-height: 52px;
+  /* Window controls drawn over the toolbar row. The browser host has none. */
+  --sr-titlebar-inset-start: 0px;
+  --sr-titlebar-inset-end: 0px;
   /* Sheets hang just below the toolbar. */
   --sr-sheet-top: calc(var(--sr-toolbar-height) + 8px);
   --sr-sheet-max-height: calc(100vh - var(--sr-sheet-top) - 8px);
@@ -271,6 +276,30 @@
   --sr-shadow-sheet: 0 18px 48px rgb(0 0 0 / 0.55), 0 0 0 0.5px rgb(0 0 0 / 0.6);
 
   color-scheme: dark;
+}
+
+/* macOS traffic lights sit at the leading edge of the toolbar row. */
+.self-review[data-platform='darwin'] {
+  --sr-titlebar-inset-start: 80px;
+}
+
+/* Linux window controls are a title bar overlay. Its geometry comes from the
+ * Window Controls Overlay variables; the fallbacks fit three controls. */
+.self-review[data-platform='linux'] {
+  --sr-titlebar-inset-start: env(titlebar-area-x, 0px);
+  --sr-titlebar-inset-end: calc(
+    100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 132px))
+  );
+}
+
+/* Empty window chrome moves a desktop window. Controls opt out so they stay
+ * clickable; the browser host has no window to move. */
+.self-review:is([data-platform='darwin'], [data-platform='linux']) .window-drag {
+  -webkit-app-region: drag;
+  user-select: none;
+}
+.self-review .window-drag :is(button, a, input, select, textarea, [role='button'], [tabindex]) {
+  -webkit-app-region: no-drag;
 }
 
 /* Keyboard focus: the macOS accent halo. */

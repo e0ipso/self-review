@@ -76,9 +76,9 @@ it('mirrors the review state and sends each command', () => {
   const appearance = view.find(item => item.label === 'Appearance')!
     .submenu as MenuItemConstructorOptions[];
   expect(appearance.map(item => [item.label, item.checked])).toEqual([
-    ['Light', false],
-    ['Dark', true],
-    ['System', false],
+    ['Light theme', false],
+    ['Dark theme', true],
+    ['System theme', false],
   ]);
   click(appearance[0]);
   expect(command.mock.calls.map(([name]) => name)).toEqual([

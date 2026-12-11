@@ -13,6 +13,7 @@ import {
 } from './context/PreviewRenderingContext';
 import { ReviewServicesProvider, type ReviewServices } from './context/ReviewServicesContext';
 import { TooltipProvider } from './components/ui/tooltip';
+import { ReviewNoticeAreaProvider } from './context/ReviewNoticeContext';
 
 export interface ReviewProvidersProps
   extends
@@ -46,27 +47,29 @@ export function ReviewProviders({
 }: ReviewProvidersProps) {
   return (
     <ReviewAdapterProvider adapter={adapter}>
-      <ReviewServicesProvider services={services}>
-        <PlatformProvider platform={platform}>
-          <ConfigProvider
-            initialConfig={initialConfig ?? config}
-            initialOutputPath={initialOutputPath}
-          >
-            <GuideProvider>
-              <ReviewProvider {...session}>
-                <DiffNavigationProvider>
-                  <PreviewRenderingProvider
-                    previewRenderer={previewRenderer}
-                    diagramRenderer={diagramRenderer}
-                  >
-                    <TooltipProvider>{children}</TooltipProvider>
-                  </PreviewRenderingProvider>
-                </DiffNavigationProvider>
-              </ReviewProvider>
-            </GuideProvider>
-          </ConfigProvider>
-        </PlatformProvider>
-      </ReviewServicesProvider>
+      <ReviewNoticeAreaProvider>
+        <ReviewServicesProvider services={services}>
+          <PlatformProvider platform={platform}>
+            <ConfigProvider
+              initialConfig={initialConfig ?? config}
+              initialOutputPath={initialOutputPath}
+            >
+              <GuideProvider>
+                <ReviewProvider {...session}>
+                  <DiffNavigationProvider>
+                    <PreviewRenderingProvider
+                      previewRenderer={previewRenderer}
+                      diagramRenderer={diagramRenderer}
+                    >
+                      <TooltipProvider>{children}</TooltipProvider>
+                    </PreviewRenderingProvider>
+                  </DiffNavigationProvider>
+                </ReviewProvider>
+              </GuideProvider>
+            </ConfigProvider>
+          </PlatformProvider>
+        </ReviewServicesProvider>
+      </ReviewNoticeAreaProvider>
     </ReviewAdapterProvider>
   );
 }
