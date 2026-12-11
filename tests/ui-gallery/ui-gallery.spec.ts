@@ -125,14 +125,20 @@ async function launchElectron(args: string[], cwd: string, waitFiles = true): Pr
   });
   const page = await app.firstWindow();
   await page.waitForLoadState('domcontentloaded');
-  await app.evaluate(({ BrowserWindow }, size) => {
-    BrowserWindow.getAllWindows()[0]?.setContentSize(size.width, size.height);
-  }, VIEWPORT);
-  await page.setViewportSize(VIEWPORT);
-  if (waitFiles) await waitForFiles(page);
-  if (process.env.UI_GALLERY_WINDOW === '1') {
-    windowPids.set(page, app.process().pid ?? -1);
+  const pid = app.process().pid ?? -1;
+  // A tiling compositor would stretch the window, so the gallery floats it at the
+  // gallery size; the page then lays out against the real window, title bar and
+  // window controls included. Without sway, the viewport is emulated instead.
+  if (process.env.UI_GALLERY_WINDOW === '1' && floatWindow(pid)) {
+    windowPids.set(page, pid);
+    await page.waitForFunction(
+      size => window.innerWidth === size.width && window.innerHeight === size.height,
+      VIEWPORT
+    );
+  } else {
+    await page.setViewportSize(VIEWPORT);
   }
+  if (waitFiles) await waitForFiles(page);
   return page;
 }
 
@@ -148,11 +154,54 @@ function swaySocket(): string | undefined {
 }
 
 type SwayNode = {
+  id?: number;
   pid?: number;
   rect?: { x: number; y: number; width: number; height: number };
   nodes?: SwayNode[];
   floating_nodes?: SwayNode[];
 };
+
+function swaymsg(socket: string, args: string[]): string {
+  return execFileSync('swaymsg', ['-s', socket, ...args], { encoding: 'utf8' });
+}
+
+/** The sway container of a process's window: Electron draws from a child process. */
+function findSwayWindow(socket: string, pid: number): SwayNode | undefined {
+  const tree = JSON.parse(swaymsg(socket, ['-t', 'get_tree', '-r'])) as SwayNode;
+  let children = '';
+  try {
+    children = execFileSync('pgrep', ['-P', String(pid)], { encoding: 'utf8' });
+  } catch {
+    // pgrep exits 1 when the process has no children.
+  }
+  const pids = new Set([pid, ...children.split(/\s+/).filter(Boolean).map(Number)]);
+  const stack: SwayNode[] = [tree];
+  while (stack.length > 0) {
+    const node = stack.pop() as SwayNode;
+    if (node.pid !== undefined && pids.has(node.pid) && node.rect) return node;
+    stack.push(...(node.nodes ?? []), ...(node.floating_nodes ?? []));
+  }
+  return undefined;
+}
+
+/** Float the app's window at the gallery size. False when sway or the window is missing. */
+function floatWindow(pid: number): boolean {
+  const socket = swaySocket();
+  if (socket === undefined) return false;
+  try {
+    const node = findSwayWindow(socket, pid);
+    if (node?.id === undefined) return false;
+    const { width, height } = VIEWPORT;
+    swaymsg(socket, [
+      `[con_id=${node.id}]`,
+      `floating enable, resize set ${width} ${height}, move position center`,
+    ]);
+    return true;
+  } catch (error) {
+    console.error(`ui-gallery: could not float the window: ${(error as Error).message}`);
+    return false;
+  }
+}
 
 /**
  * Capture the whole native window, title bar included, from the sway
@@ -164,22 +213,12 @@ function captureWindow(page: Page, file: string): void {
   const socket = swaySocket();
   if (pid === undefined || socket === undefined) return;
   try {
-    const tree = JSON.parse(
-      execFileSync('swaymsg', ['-s', socket, '-t', 'get_tree', '-r']).toString()
-    ) as SwayNode;
-    const children = execFileSync('pgrep', ['-P', String(pid)], { encoding: 'utf8' });
-    const pids = new Set([pid, ...children.split(/\s+/).filter(Boolean).map(Number)]);
-    const stack: SwayNode[] = [tree];
-    while (stack.length > 0) {
-      const node = stack.pop() as SwayNode;
-      if (node.pid !== undefined && pids.has(node.pid) && node.rect) {
-        const { x, y, width, height } = node.rect;
-        execFileSync('grim', ['-g', `${x},${y} ${width}x${height}`, file]);
-        return;
-      }
-      stack.push(...(node.nodes ?? []), ...(node.floating_nodes ?? []));
+    const rect = findSwayWindow(socket, pid)?.rect;
+    if (!rect) {
+      console.error(`ui-gallery: no sway window for pid ${pid}; skipped ${path.basename(file)}`);
+      return;
     }
-    console.error(`ui-gallery: no sway window for pid ${pid}; skipped ${path.basename(file)}`);
+    execFileSync('grim', ['-g', `${rect.x},${rect.y} ${rect.width}x${rect.height}`, file]);
   } catch (error) {
     console.error(`ui-gallery: window capture skipped: ${(error as Error).message}`);
   }
