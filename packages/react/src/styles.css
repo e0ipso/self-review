@@ -361,19 +361,6 @@
   }
 }
 
-/* Translucent surfaces that predate `material` get the same opaque fallback. */
-@media (prefers-reduced-transparency: reduce) {
-  .self-review [class*='backdrop-blur'] {
-    backdrop-filter: none;
-  }
-  .self-review .bg-background\/90 {
-    background-color: var(--sr-content);
-  }
-  .self-review .bg-muted\/80 {
-    background-color: var(--sr-window);
-  }
-}
-
 .self-review * {
   border-color: var(--sr-separator);
 }
