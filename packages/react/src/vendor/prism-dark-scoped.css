@@ -7,15 +7,16 @@
  *
  * The comment, red and pink token colors are lightened from upstream to meet
  * WCAG AA (4.5:1) on the diff row tints and the code block background.
+ * Themed: the code block surface is the `code-block` token, the font is the
+ * platform monospace, and the text shadow is dropped.
  */
 
 .self-review.dark {
   code[class*='language-'],
   pre[class*='language-'] {
-    background: hsl(220, 13%, 18%);
+    background: var(--sr-code-block);
     color: hsl(220, 14%, 71%);
-    text-shadow: 0 1px rgba(0, 0, 0, 0.3);
-    font-family: 'Fira Code', 'Fira Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+    font-family: var(--font-mono);
     direction: ltr;
     text-align: left;
     white-space: pre;
@@ -53,7 +54,7 @@
     padding: 1em;
     margin: 0.5em 0;
     overflow: auto;
-    border-radius: 0.3em;
+    border-radius: var(--radius-lg);
   }
 
   /* Inline code */

@@ -108,6 +108,32 @@ apps do not need Tailwind in their project.
 2. **CSS containment**, all `*` selectors and component-specific overrides in `styles.css` are
    prefixed with `.self-review`, preventing style leakage into host applications.
 
+### Design tokens and platform
+
+The UI follows the macOS desktop idiom. The token contract is documented at the top of
+`src/styles.css`; use only those names in components:
+
+- Colors: `window`, `content`, `sidebar`, `popover`, `label`, `label-secondary`, `label-tertiary`,
+  `separator`, `control*`, `tint`, `link`, `selection*`, `danger`, `success`, `warning`, `info`,
+  `diff-*`, `status-*`, `code-block`, `scrim`. The shadcn names (`primary`, `muted`, `border`, ...)
+  remain as aliases. No raw palette classes, hex values or `dark:` color pairs: every token already
+  has a dark value.
+- Type: `text-large-title`, `text-title`, `text-headline`, `text-body` (13 px, the default),
+  `text-callout`, `text-caption`. Radii `rounded-sm|md|lg|xl|2xl` are 4/6/8/10/12 px. Controls are
+  `h-7`, `h-6` or `h-5.5`. Shadows (`shadow-control`, `shadow-popover`, `shadow-sheet`) belong to
+  controls and floating surfaces only.
+- Focus: add `focus-ring` to interactive elements, never with `outline-none`. Translucency: use the
+  `material` utility, which has the reduced-transparency fallback.
+- `cn()` knows the type ramp, so `cn('text-body', 'text-label')` keeps both classes. Add new
+  `text-*` sizes there too.
+- `styles.tokens.test.ts` checks AA contrast for the documented text/background pairs in both
+  themes. Add a pair when a token starts carrying text.
+- Platform: hosts pass `platform` (`darwin`, `linux` or `web`) to `ReviewPanel` or
+  `ReviewProviders`; `ConfigProvider` renders it as `data-platform` on `.self-review`. Style
+  platform differences with the `mac:`, `linux:`, `web:` and `desktop:` variants. Read it with
+  `usePlatform()`, and use `modKeyLabel(platform)` for the ⌘/Ctrl glyph. Components never read
+  `navigator.platform`.
+
 ### Prism themes are prebuilt and scoped
 
 Both syntax-highlighting themes ship inside the stylesheet: `src/vendor/prism-light-scoped.css`
