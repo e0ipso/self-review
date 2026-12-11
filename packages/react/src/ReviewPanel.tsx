@@ -4,6 +4,7 @@ import type { ReviewAdapter } from './adapter';
 import type { ReviewServices } from './context/ReviewServicesContext';
 import type { PreviewRenderingProviderProps } from './context/PreviewRenderingContext';
 import type { ReviewProviderProps } from './context/ReviewContext';
+import type { ReviewPlatform } from './context/PlatformContext';
 import { ReviewProviders } from './ReviewProviders';
 import Layout from './components/Layout';
 import { KeyboardNavigationManager } from './components/KeyboardNavigationManager';
@@ -41,6 +42,8 @@ export interface ReviewPanelProps
   config?: Partial<AppConfig>;
   /** CSS class applied to the root container. */
   className?: string;
+  /** The host platform, rendered as `data-platform` on the review root. Defaults to `web`. */
+  platform?: ReviewPlatform;
   /**
    * Optional children rendered inside the provider tree, above the
    * diff viewer. Use this to slot in host-owned chrome like a Toolbar.
@@ -86,6 +89,7 @@ export const ReviewPanel = forwardRef<ReviewPanelHandle, ReviewPanelProps>(funct
     config,
     initialConfig,
     className,
+    platform,
     children,
     onReviewChange,
     previewRenderer,
@@ -101,6 +105,7 @@ export const ReviewPanel = forwardRef<ReviewPanelHandle, ReviewPanelProps>(funct
       adapter={adapter}
       config={config}
       initialConfig={initialConfig}
+      platform={platform}
       previewRenderer={previewRenderer}
       diagramRenderer={diagramRenderer}
       services={services}

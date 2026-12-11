@@ -178,6 +178,7 @@ function DesktopApp() {
       adapter={host.bridge.adapter}
       config={host.config}
       initialOutputPath={host.outputPathInfo}
+      platform={window.desktopHost?.platform ?? 'linux'}
     >
       <SaveReviewBoundary>
         <AppContent />
