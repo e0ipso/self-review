@@ -86,12 +86,14 @@ function DesktopReview({ onFinishReview }: { onFinishReview: () => void }) {
         <ReviewShell
           onSave={onFinishReview}
           toolbar={<Toolbar onFinishReview={onFinishReview} />}
+          toolbarAccessory={
+            <FindBar isOpen={isFindBarOpen} onClose={() => setIsFindBarOpen(false)} />
+          }
           notices={<UpdateBanner />}
           saveStatus={<DesktopSaveStatus />}
           windowControls={platform === 'linux' ? <ApplicationMenuButton /> : undefined}
         />
       </div>
-      <FindBar isOpen={isFindBarOpen} onClose={() => setIsFindBarOpen(false)} />
       <AboutDialog />
     </>
   );

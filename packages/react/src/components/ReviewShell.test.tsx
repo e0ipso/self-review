@@ -3,6 +3,8 @@ import { render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { installBrowserApiStubs } from '../test-helpers';
 import { ReviewPanel } from '../ReviewPanel';
+import { ReviewProviders } from '../ReviewProviders';
+import { ReviewShell } from './ReviewShell';
 import type { ReviewAdapter } from '../adapter';
 
 installBrowserApiStubs();
@@ -56,4 +58,20 @@ it('contains a shell render failure inside the panel', async () => {
   } finally {
     error.mockRestore();
   }
+});
+
+it('attaches the toolbar accessory between the toolbar and the info bars', async () => {
+  const adapter: ReviewAdapter = { loadDiff: vi.fn().mockRejectedValue(new Error('')) };
+  render(
+    <ReviewProviders adapter={adapter}>
+      <ReviewShell
+        toolbar={<div data-testid='host-toolbar'>Host toolbar</div>}
+        toolbarAccessory={<div data-testid='find-strip'>Find</div>}
+      />
+    </ReviewProviders>
+  );
+  const alert = await screen.findByRole('alert');
+  const strip = screen.getByTestId('find-strip');
+  expect(following(screen.getByTestId('host-toolbar'), strip)).toBe(true);
+  expect(following(strip, alert)).toBe(true);
 });

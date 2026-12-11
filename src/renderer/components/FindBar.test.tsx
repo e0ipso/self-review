@@ -276,3 +276,16 @@ it('releases the replaced bridge subscription and accepts final results only fro
   f.prior.remove();
   replacement.prior.remove();
 });
+
+it('renders in place as a search strip, not as a floating portal', () => {
+  const api = { findInPage: vi.fn(), stopFindInPage: vi.fn(), onFindResult: vi.fn(() => () => {}) };
+  const view = render(
+    <section data-testid='host'>
+      <FindBar isOpen onClose={vi.fn()} api={api} />
+    </section>
+  );
+  const bar = screen.getByRole('search', { name: 'Find in page' });
+  expect(view.getByTestId('host').contains(bar)).toBe(true);
+  expect(bar.className).not.toMatch(/\bfixed\b/);
+  expect(bar.querySelector('[role="status"]')).toBeTruthy();
+});

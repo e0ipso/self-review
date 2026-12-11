@@ -24,6 +24,8 @@ import { useLocalization } from '../localization/LocalizationContext';
 export interface LayoutProps {
   /** Content of the unified toolbar row above the content pane. */
   toolbar?: ReactNode;
+  /** A strip attached under the toolbar, above the info bars, such as a find bar. */
+  toolbarAccessory?: ReactNode;
   /** Info bars under the toolbar. Session notices join them through `ReviewNotice`. */
   notices?: ReactNode;
   /** Bottom bar of the content pane. */
@@ -63,7 +65,7 @@ function ReviewContent() {
  * bars, the diff and a status bar. The sidebar toggle stays at the window's leading edge,
  * after the macOS traffic lights; when the sidebar is hidden, the toolbar makes room for it.
  */
-function Layout({ toolbar, notices, statusBar, windowControls }: LayoutProps) {
+function Layout({ toolbar, toolbarAccessory, notices, statusBar, windowControls }: LayoutProps) {
   const expansion = useFileTreeExpansion();
   const portalContainer = usePortalContainer();
   const noticeAreaRef = useNoticeAreaRef();
@@ -185,6 +187,7 @@ function Layout({ toolbar, notices, statusBar, windowControls }: LayoutProps) {
             >
               {toolbar}
             </div>
+            {toolbarAccessory}
             <div className='flex shrink-0 flex-col'>
               {notices}
               {/* Session notices portal here; React never manages this element's children. */}

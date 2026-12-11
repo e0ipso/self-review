@@ -11,9 +11,18 @@ vi.mock('../../packages/react/src/components/Toolbar', () => ({
   },
 }));
 vi.mock('../../packages/react/src/components/Layout', () => ({
-  default: ({ toolbar, notices }: { toolbar?: React.ReactNode; notices?: React.ReactNode }) => (
+  default: ({
+    toolbar,
+    toolbarAccessory,
+    notices,
+  }: {
+    toolbar?: React.ReactNode;
+    toolbarAccessory?: React.ReactNode;
+    notices?: React.ReactNode;
+  }) => (
     <div>
       {toolbar}
+      {toolbarAccessory}
       {notices}
       Review files
     </div>
