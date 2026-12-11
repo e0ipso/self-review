@@ -13,6 +13,7 @@ import type { PreviewRenderingProviderProps } from './context/PreviewRenderingCo
 import { reviewSessionIdentity, useReviewedFile } from './context/ReviewContext';
 import { ReviewProviders } from './ReviewProviders';
 import FileSection from './components/DiffViewer/FileSection';
+import { DeletionUndoNotice } from './components/DeletionUndoNotice';
 import { type ReviewHandle, useReviewBridge } from './hooks/useReviewBridge';
 import { diffFilePath } from './utils/diff-path';
 
@@ -63,6 +64,7 @@ const SingleFileReviewInner = forwardRef<ReviewHandle, SingleFileReviewInnerProp
     return (
       <div className={className}>
         <>{currentFile && <FileSection file={currentFile} viewMode={viewMode} />}</>
+        <DeletionUndoNotice />
       </div>
     );
   }

@@ -60,6 +60,8 @@ export const IPC_BINDINGS = {
   setWindowChrome: ['send', IPC.WINDOW_CHROME_STATE],
   onMenuCommand: ['subscribe', IPC.WINDOW_MENU_COMMAND],
   showApplicationMenu: ['send', IPC.WINDOW_SHOW_APP_MENU],
+  setUndoState: ['send', IPC.WINDOW_UNDO_STATE],
+  onUndoCommand: ['subscribe', IPC.WINDOW_UNDO_COMMAND],
 } as const satisfies { [K in keyof ElectronAPI]-?: BindingFor<ElectronAPI[K]> };
 
 // Payloads and results come exclusively from the explicit public bridge signatures.

@@ -93,6 +93,8 @@ function api(locale: ApplicationLocale | undefined, welcome: boolean) {
     discardAndQuit: vi.fn(),
     setWindowChrome: vi.fn(),
     onMenuCommand: () => () => {},
+    setUndoState: vi.fn(),
+    onUndoCommand: () => () => {},
   } as unknown as DesktopBridge;
 }
 

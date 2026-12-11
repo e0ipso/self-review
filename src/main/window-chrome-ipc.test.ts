@@ -28,6 +28,7 @@ function setup() {
     platform: 'linux' as const,
     theme: () => theme,
     updateMenu: vi.fn(),
+    updateUndo: vi.fn(),
     popupMenu: vi.fn(),
   };
   const theme = { themeSource: 'system' as Electron.NativeTheme['themeSource'] };
@@ -83,4 +84,20 @@ it('pops the application menu at the requested window point', () => {
   const { listeners, window, native, peer } = setup();
   listeners[IPC.WINDOW_SHOW_APP_MENU](peer, { x: 10, y: 52 });
   expect(native.popupMenu).toHaveBeenCalledWith(window, { x: 10, y: 52 });
+});
+
+it('mirrors what Undo can restore and refuses anything else', () => {
+  const { listeners, native, peer } = setup();
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    listeners[IPC.WINDOW_UNDO_STATE](peer, { deleted: 'comment' });
+    listeners[IPC.WINDOW_UNDO_STATE](peer, { deleted: null });
+    listeners[IPC.WINDOW_UNDO_STATE](peer, { deleted: 'file' });
+    listeners[IPC.WINDOW_UNDO_STATE]({ sender: {}, senderFrame: {} } as unknown as IpcMainEvent, {
+      deleted: 'reply',
+    });
+    expect(native.updateUndo.mock.calls).toEqual([['comment'], [null]]);
+  } finally {
+    error.mockRestore();
+  }
 });

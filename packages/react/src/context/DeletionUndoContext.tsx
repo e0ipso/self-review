@@ -1,6 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { Reply, ReviewComment } from '@self-review/types';
-import { DeletionUndoNotice } from '../components/DeletionUndoNotice';
 import type { ReviewSessionStore } from './review-session';
 import type { ReviewCommands } from './review-commands';
 
@@ -11,6 +10,9 @@ type Deletion =
   | { kind: 'comment'; comment: ReviewComment; index: number }
   | { kind: 'reply'; commentId: string; reply: Reply; index: number };
 
+/** What the last delete removed, while it can still be restored. */
+export type DeletedFeedback = Deletion['kind'];
+
 interface DeletionUndo {
   /** Deletes a thread and offers to restore it at its position. */
   deleteComment: (comment: ReviewComment) => void;
@@ -18,16 +20,33 @@ interface DeletionUndo {
   deleteReply: (commentId: string, reply: Reply) => void;
 }
 
+/** The current undo offer. Hosts present it: a notice, a shortcut, a native Undo menu item. */
+export interface DeletionUndoOffer {
+  /** Null when nothing can be restored. */
+  deleted: DeletedFeedback | null;
+  /** Restores the last deleted thread or reply. Does nothing without an offer. */
+  undo: () => void;
+  /** Drops the offer and keeps the delete. */
+  dismiss: () => void;
+}
+
 const DeletionUndoContext = createContext<DeletionUndo | null>(null);
+const DeletionUndoOfferContext = createContext<DeletionUndoOffer | null>(null);
 
 /** Null outside a review provider; callers then delete without an undo offer. */
 export function useOptionalDeletionUndo(): DeletionUndo | null {
   return useContext(DeletionUndoContext);
 }
 
+/** Null outside a review provider. Separate from the delete actions, so threads do not re-render. */
+export function useDeletionUndoOffer(): DeletionUndoOffer | null {
+  return useContext(DeletionUndoOfferContext);
+}
+
 /**
  * Feedback deletes take effect at once and stay undoable for a short time, instead of asking
  * for confirmation first. An offer belongs to its session and never restores into a replacement.
+ * This provider holds data only; the review shell presents the offer.
  */
 export function DeletionUndoProvider({
   sessionId,
@@ -78,21 +97,25 @@ export function DeletionUndoProvider({
     };
   }, [commands, store, setLast]);
 
-  const undo = useCallback(() => {
-    if (!last) return;
-    if (last.kind === 'comment') commands.restoreComment(last.comment, last.index);
-    else commands.restoreReply(last.commentId, last.reply, last.index);
-    setLast(null);
-  }, [commands, last, setLast]);
+  const presented = useMemo<DeletionUndoOffer>(
+    () => ({
+      deleted: last?.kind ?? null,
+      undo: () => {
+        if (!last) return;
+        if (last.kind === 'comment') commands.restoreComment(last.comment, last.index);
+        else commands.restoreReply(last.commentId, last.reply, last.index);
+        setLast(null);
+      },
+      dismiss: () => setLast(null),
+    }),
+    [commands, last, setLast]
+  );
 
   return (
     <DeletionUndoContext.Provider value={value}>
-      {children}
-      <DeletionUndoNotice
-        deleted={last?.kind ?? null}
-        onUndo={undo}
-        onDismiss={() => setLast(null)}
-      />
+      <DeletionUndoOfferContext.Provider value={presented}>
+        {children}
+      </DeletionUndoOfferContext.Provider>
     </DeletionUndoContext.Provider>
   );
 }

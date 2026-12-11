@@ -161,4 +161,7 @@ export const SPANISH_SHELL = {
   'Hide Sidebar': 'Ocultar barra lateral',
   'Close requested': 'Cierre solicitado',
   'Application menu': 'Menú de la aplicación',
+  'Undo Delete Comment': 'Deshacer eliminación del comentario',
+  'Undo Delete Reply': 'Deshacer eliminación de la respuesta',
+  Speech: 'Voz',
 } satisfies Record<string, LocalizedMessage>;

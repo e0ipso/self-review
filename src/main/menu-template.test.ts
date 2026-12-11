@@ -1,6 +1,6 @@
-import { expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { MenuItemConstructorOptions } from 'electron';
-import { createMenuTemplate, type MenuState } from './menu-template';
+import { createMenuTemplate, type MenuState, type UndoMenuItem } from './menu-template';
 
 const click = (item: MenuItemConstructorOptions | undefined) =>
   item!.click!(undefined!, undefined!, undefined!);
@@ -18,7 +18,7 @@ const state: MenuState = {
 };
 
 it.each([true, false])('keeps native roles and supplied actions on mac=%s', isMac => {
-  const actions = { documentation: vi.fn(), about: vi.fn(), command: vi.fn() };
+  const actions = { documentation: vi.fn(), about: vi.fn(), command: vi.fn(), undo: vi.fn() };
   const template = createMenuTemplate({ isMac, isPackaged: true }, actions);
   expect(template.some(item => item.role === 'appMenu')).toBe(isMac);
   for (const role of ['fileMenu', 'editMenu', 'windowMenu'])
@@ -42,7 +42,7 @@ it.each([true, false])('keeps native roles and supplied actions on mac=%s', isMa
 it('disables review commands until the window reports its state', () => {
   const template = createMenuTemplate(
     { isMac: false, isPackaged: true },
-    { documentation: vi.fn(), about: vi.fn(), command: vi.fn() }
+    { documentation: vi.fn(), about: vi.fn(), command: vi.fn(), undo: vi.fn() }
   );
   const file = submenu(template, item => item.role === 'fileMenu');
   expect(file.find(item => item.label === 'Finish Review')!.enabled).toBe(false);
@@ -54,7 +54,7 @@ it('mirrors the review state and sends each command', () => {
   const command = vi.fn();
   const template = createMenuTemplate(
     { isMac: true, isPackaged: true },
-    { documentation: vi.fn(), about: vi.fn(), command },
+    { documentation: vi.fn(), about: vi.fn(), command, undo: vi.fn() },
     undefined,
     state
   );
@@ -93,7 +93,7 @@ it('mirrors the review state and sends each command', () => {
 it('offers Show Sidebar while the sidebar is hidden', () => {
   const template = createMenuTemplate(
     { isMac: false, isPackaged: true },
-    { documentation: vi.fn(), about: vi.fn(), command: vi.fn() },
+    { documentation: vi.fn(), about: vi.fn(), command: vi.fn(), undo: vi.fn() },
     undefined,
     { ...state, sidebarVisible: false, canFinish: false }
   );
@@ -102,4 +102,45 @@ it('offers Show Sidebar while the sidebar is hidden', () => {
   expect(sidebar.accelerator).toBeUndefined();
   const file = submenu(template, item => item.role === 'fileMenu');
   expect(file.find(item => item.label === 'Finish Review')!.enabled).toBe(false);
+});
+
+describe('Edit menu', () => {
+  const edit = (isMac: boolean, undo: UndoMenuItem, actions = { undo: vi.fn() }) =>
+    submenu(
+      createMenuTemplate(
+        { isMac, isPackaged: true },
+        { documentation: vi.fn(), about: vi.fn(), command: vi.fn(), ...actions },
+        undefined,
+        state,
+        undo
+      ),
+      item => item.role === 'editMenu'
+    );
+
+  it.each([true, false])('keeps the native text editing roles on mac=%s', isMac => {
+    const roles = edit(isMac, null).map(item => item.role ?? item.type ?? item.label);
+    expect(roles.slice(0, 6)).toEqual(['undo', 'redo', 'separator', 'cut', 'copy', 'paste']);
+    expect(roles).toContain('selectAll');
+    expect(roles.includes('pasteAndMatchStyle')).toBe(isMac);
+  });
+
+  it.each([
+    ['comment', 'Undo Delete Comment'],
+    ['reply', 'Undo Delete Reply'],
+  ] as const)('names the deleted %s on Undo and forwards clicks', (deleted, label) => {
+    const actions = { undo: vi.fn() };
+    const undo = edit(false, deleted, actions)[0];
+    expect(undo).toMatchObject({ label, accelerator: 'CmdOrCtrl+Z' });
+    expect(undo.role).toBeUndefined();
+    undo.click!(undefined!, undefined!, {
+      triggeredByAccelerator: false,
+    } as Electron.KeyboardEvent);
+    undo.click!(undefined!, undefined!, { triggeredByAccelerator: true } as Electron.KeyboardEvent);
+    expect(actions.undo.mock.calls).toEqual([['restore'], ['shortcut']]);
+  });
+
+  it('leaves Ctrl+Z unregistered on Linux so text fields keep their undo', () => {
+    expect(edit(false, 'comment')[0].registerAccelerator).toBe(false);
+    expect(edit(true, 'comment')[0].registerAccelerator).toBeUndefined();
+  });
 });

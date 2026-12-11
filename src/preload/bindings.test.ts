@@ -28,6 +28,8 @@ import type {
   ApplyDestinationOutcome,
   MenuCommand,
   MenuPosition,
+  UndoCommand,
+  UndoMenuState,
   WindowChromeState,
 } from '../shared/types';
 
@@ -82,6 +84,8 @@ interface OriginalElectronAPI {
   setWindowChrome: (state: WindowChromeState) => void;
   onMenuCommand: (callback: (command: MenuCommand) => void) => () => void;
   showApplicationMenu: (position: MenuPosition) => void;
+  setUndoState: (state: UndoMenuState) => void;
+  onUndoCommand: (callback: (command: UndoCommand) => void) => () => void;
 }
 
 it('retains the original explicit consumer contract in both directions', () => {

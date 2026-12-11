@@ -28,6 +28,17 @@ export interface WindowChromeState {
   representedPath: string | null;
 }
 
+/** What Edit › Undo can restore: the last deleted comment or reply, or nothing. */
+export interface UndoMenuState {
+  deleted: 'comment' | 'reply' | null;
+}
+
+/**
+ * How Edit › Undo reached the review window. `restore` is a click: restore the deletion.
+ * `shortcut` is its accelerator: a focused text field takes it as text undo instead.
+ */
+export type UndoCommand = 'restore' | 'shortcut';
+
 /** Window-relative point, in CSS pixels, where the application menu opens. */
 export interface MenuPosition {
   x: number;

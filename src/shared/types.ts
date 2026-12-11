@@ -88,8 +88,20 @@ import type {
   SuggestionApplyOutcome,
   ApplyDestinationOutcome,
 } from '../../packages/types/src/index';
-import type { MenuCommand, MenuPosition, WindowChromeState } from './window-chrome';
-export type { MenuCommand, MenuPosition, WindowChromeState } from './window-chrome';
+import type {
+  MenuCommand,
+  MenuPosition,
+  UndoCommand,
+  UndoMenuState,
+  WindowChromeState,
+} from './window-chrome';
+export type {
+  MenuCommand,
+  MenuPosition,
+  UndoCommand,
+  UndoMenuState,
+  WindowChromeState,
+} from './window-chrome';
 
 /** Subscriptions have independent, idempotent disposers. Invocations are never replayed.
  * Writes keep their main-process owner until the final result, without a retryable timeout.
@@ -146,6 +158,10 @@ export interface ElectronAPI {
   onMenuCommand: (callback: (command: MenuCommand) => void) => () => void;
   /** Open the application menu at a window point; hosts without a menu bar use it. */
   showApplicationMenu: (position: MenuPosition) => void;
+  /** Mirror what Edit › Undo can restore into the native menu. */
+  setUndoState: (state: UndoMenuState) => void;
+  /** Edit › Undo while it offers to restore deleted feedback. */
+  onUndoCommand: (callback: (command: UndoCommand) => void) => () => void;
 }
 
 /**

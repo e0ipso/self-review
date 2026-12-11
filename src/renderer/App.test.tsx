@@ -156,6 +156,8 @@ it('shows a config refusal immediately, releases listeners and recovers after Re
     onSaveFailed: () => () => {},
     setWindowChrome: vi.fn(),
     onMenuCommand: () => () => {},
+    setUndoState: vi.fn(),
+    onUndoCommand: () => () => {},
   });
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
   await screen.findByRole('status', { name: 'Loading review' });
@@ -177,6 +179,8 @@ function reviewBridge() {
     onSaveFailed: () => () => {},
     setWindowChrome: vi.fn(),
     onMenuCommand: () => () => {},
+    setUndoState: vi.fn(),
+    onUndoCommand: () => () => {},
   };
 }
 

@@ -1,6 +1,6 @@
 import { isAbsolute } from 'path';
 import type { BrowserWindow, BrowserWindowConstructorOptions, NativeTheme } from 'electron';
-import type { MenuPosition, WindowChromeState } from '../shared/window-chrome';
+import type { MenuPosition, UndoMenuState, WindowChromeState } from '../shared/window-chrome';
 
 /** Height of the unified toolbar; `--sr-toolbar-height` in the review stylesheet. */
 export const TOOLBAR_HEIGHT = 52;
@@ -99,6 +99,12 @@ export function decodeWindowChromeState(value: unknown): WindowChromeState {
     canFinish: flag(input.canFinish),
     representedPath: representedPath(input.representedPath),
   };
+}
+
+export function decodeUndoMenuState(value: unknown): UndoMenuState {
+  const input = record(value);
+  if (input.deleted === null) return { deleted: null };
+  return { deleted: oneOf(input.deleted, ['comment', 'reply'] as const) };
 }
 
 export function decodeMenuPosition(value: unknown): MenuPosition {

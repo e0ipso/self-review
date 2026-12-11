@@ -26,6 +26,7 @@ import { receiveDesktopContent } from './desktop-content';
 import { useDesktopLocalization } from './useDesktopLocalization';
 import { useSaveReview, SaveReviewBoundary, DesktopSaveStatus } from './useSaveReview';
 import { useWindowChrome } from './useWindowChrome';
+import { useUndoMenu } from './useUndoMenu';
 import {
   LocalizationProvider,
   useLocalization,
@@ -36,6 +37,7 @@ function AppContent() {
   const handleFinishReview = useSaveReview(window.electronAPI);
   const diffSource = useReviewSource();
   useWindowChrome(window.electronAPI, handleFinishReview);
+  useUndoMenu(window.electronAPI);
   return (
     <>
       {diffSource.type === 'welcome' ? (
