@@ -11,6 +11,7 @@ import { Input } from './ui/input';
 import { Search } from 'lucide-react';
 import { FileTreeEntry } from './FileTreeEntry';
 import { FileTreeGuideSection } from './FileTreeGuideSection';
+import { FileTreeContextMenu, type FileTreeMenuTarget } from './FileTreeContextMenu';
 import { CountCapsule } from './CountCapsule';
 import FileTreeControls from './FileTreeControls';
 import OutputPathControl from './OutputPathControl';
@@ -23,6 +24,7 @@ export default function FileTree() {
   const { activeFilePath, scrollToFile } = useDiffNavigationContext();
   const { guide, mode } = useGuide();
   const [searchQuery, setSearchQuery] = useState('');
+  const [menuTarget, setMenuTarget] = useState<FileTreeMenuTarget | null>(null);
   const headingId = useId();
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -55,6 +57,10 @@ export default function FileTree() {
     [scrollToFile, toggleViewed]
   );
   const navigation = useSourceListNavigation(rows, activeFilePath, actions);
+  const menuActions = useMemo(
+    () => ({ isViewed: (path: string) => summaries.get(path)?.viewed ?? false, toggleViewed }),
+    [summaries, toggleViewed]
+  );
 
   return (
     <div className='flex h-full flex-col' data-testid='file-tree'>
@@ -92,12 +98,15 @@ export default function FileTree() {
 
       <div ref={listRef} className='flex-1 overflow-y-auto overflow-x-hidden pb-2'>
         {rows.length > 0 ? (
-          <div
+          <FileTreeContextMenu
             role='tree'
             aria-labelledby={headingId}
             className='group/tree'
             onKeyDown={navigation.onKeyDown}
             onFocus={navigation.onFocus}
+            target={menuTarget}
+            onTargetChange={setMenuTarget}
+            actions={menuActions}
           >
             {displaySections.map((section, sectionIndex) => {
               const entryNodes = section.entries.map(({ file, description, key }) => {
@@ -110,6 +119,7 @@ export default function FileTree() {
                     file={file}
                     isActive={activeFilePath === filePath}
                     isTabStop={navigation.tabStopKey === key}
+                    isMenuTarget={menuTarget?.key === key}
                     commentCount={summary?.commentCount ?? 0}
                     viewed={summary?.viewed ?? false}
                     guideDescription={description}
@@ -146,7 +156,7 @@ export default function FileTree() {
                 </FileTreeGuideSection>
               );
             })}
-          </div>
+          </FileTreeContextMenu>
         ) : (
           <p className='px-4 py-8 text-center text-callout text-label-secondary'>
             {t(searchQuery ? 'No files match your search' : 'No files in diff')}
