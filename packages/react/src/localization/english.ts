@@ -332,6 +332,10 @@ export const ENGLISH = {
   },
   ...sourceMessages('Close', 'Everything else'),
   files: { plural: 'count', forms: { one: '{count} file', other: '{count} files' } },
+  'file comments': {
+    plural: 'count',
+    forms: { one: '{count} comment', other: '{count} comments' },
+  },
   'Resumed comments without anchors': {
     plural: 'count',
     forms: {

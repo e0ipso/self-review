@@ -365,6 +365,10 @@ export const SPANISH_REVIEW = {
   Close: 'Cerrar',
   'Everything else': 'Todo lo demás',
   files: { plural: 'count', forms: { one: '{count} archivo', other: '{count} archivos' } },
+  'file comments': {
+    plural: 'count',
+    forms: { one: '{count} comentario', other: '{count} comentarios' },
+  },
   'Resumed comments without anchors': {
     plural: 'count',
     forms: {
