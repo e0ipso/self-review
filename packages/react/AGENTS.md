@@ -121,12 +121,16 @@ package's TypeScript by relative path: no package build during development.
 
 ### Shared configuration defaults
 
-`src/config-defaults.ts` is the one source of the default `AppConfig` (categories, theme, view mode,
-font size, ignore patterns, payload thresholds). `ConfigProvider` merges an embedder's `config` over
-it and exports it as `defaultConfig`; the Node-only loader in `packages/core/src/config.ts` imports
-the same file by relative source path and merges the YAML files over it. The file is pure data with
-a type-only import, so it may be bundled into either package; its header records why it lives here
-and not in `core` or `types`. Keep it free of anything that is not browser-safe.
+`packages/config` (`@self-review/config`) owns the default `AppConfig` (categories, theme, view
+mode, font size, ignore patterns, payload thresholds) and the clone/default factories.
+`src/config-defaults.ts` re-exports its browser-safe constants for this package and its tests.
+`ConfigProvider` merges an embedder's `config` over the defaults and exports the result as
+`defaultConfig`. The Node-only loader in `packages/core/src/config.ts` imports the same module.
+
+Both packages import `packages/config` by relative source path (`../../config/src/index`), not by
+package name, the same way the desktop imports workspace source: no package build is needed in
+development, and tsup bundles the module into this package's `dist`. Keep `packages/config` pure
+data and browser-safe.
 
 ### Radix/Base UI portal containers
 
