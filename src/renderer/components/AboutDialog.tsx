@@ -5,6 +5,7 @@ import {
   AlertDialogAction,
   AlertDialogContent,
   AlertDialogDescription,
+  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from '../../../packages/react/src/components/ui/alert-dialog';
@@ -42,41 +43,39 @@ export default function AboutDialog({ api = window.electronAPI }: { api?: AboutD
 
   return (
     <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
-      <AlertDialogContent className='max-w-md'>
+      <AlertDialogContent className='max-w-sm'>
         <AlertDialogHeader className='items-center text-center'>
           {appInfo?.iconDataUri && (
-            <img src={appInfo.iconDataUri} alt='self-review' className='w-16 h-16 mb-4' />
+            <img src={appInfo.iconDataUri} alt='' className='mb-2 size-16' />
           )}
           <AlertDialogTitle className='text-center'>self-review</AlertDialogTitle>
-          <AlertDialogDescription className='text-center pt-2'>
-            <span className='block space-y-1 text-sm'>
+          <AlertDialogDescription asChild>
+            <div className='space-y-1 text-center'>
               {appInfo && (
-                <span className='block'>
+                <p className='text-body text-label'>
                   {t('Version {version}', { version: appInfo.version })}
-                </span>
+                </p>
               )}
-              <span className='block text-xs text-muted-foreground'>
-                {t('GitHub-style PR review UI for local git diffs')}
-              </span>
-              <span className='block text-xs text-muted-foreground pt-2'>
-                © 2026 Mateu Aguiló Bosch
-              </span>
-              <span className='block text-xs'>
+              <p className='text-callout'>{t('GitHub-style PR review UI for local git diffs')}</p>
+              <p className='pt-1 text-caption'>© 2026 Mateu Aguiló Bosch</p>
+              <p className='text-caption'>
                 <a
                   href={REPOSITORY_URL}
                   onClick={e => {
                     e.preventDefault();
                     api.openExternal(REPOSITORY_URL);
                   }}
-                  className='text-blue-600 dark:text-blue-400 hover:underline'
+                  className='focus-ring cursor-pointer rounded-sm text-link hover:underline'
                 >
                   github.com/e0ipso/self-review
                 </a>
-              </span>
-            </span>
+              </p>
+            </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogAction onClick={() => setIsOpen(false)}>{t('OK')}</AlertDialogAction>
+        <AlertDialogFooter>
+          <AlertDialogAction onClick={() => setIsOpen(false)}>{t('OK')}</AlertDialogAction>
+        </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
   );

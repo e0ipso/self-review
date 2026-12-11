@@ -7,6 +7,7 @@ import { Button } from '../../../packages/react/src/components/ui/button';
 import { ChevronUp, ChevronDown, X } from 'lucide-react';
 import { useDesktopLocalization } from '../useDesktopLocalization';
 import { useNativeFindSession } from '../useNativeFindSession';
+import { usePortalContainer } from '../../../packages/react/src/context/ConfigContext';
 
 interface FindBarProps {
   isOpen: boolean;
@@ -31,6 +32,8 @@ export function FindBar({ isOpen, onClose, api = window.electronAPI }: FindBarPr
     findPrevious,
   } = useNativeFindSession(isOpen, onClose, api);
   const statusId = useId();
+  // Inside the review root it inherits the theme tokens and the toolbar height.
+  const portalContainer = usePortalContainer();
 
   if (!isOpen) return null;
 
@@ -45,9 +48,7 @@ export function FindBar({ isOpen, onClose, api = window.electronAPI }: FindBarPr
   return createPortal(
     <div
       ref={barRef}
-      className='fixed flex items-center gap-1 rounded-md border bg-background p-1.5 shadow-lg'
-      // Below the toolbar; the host chrome can set --sr-toolbar-height when its height changes.
-      style={{ top: 'var(--sr-toolbar-height, 44px)', insetInlineEnd: 16, zIndex: 9998 }}
+      className='fixed end-4 top-[calc(var(--sr-toolbar-height,52px)+8px)] z-50 flex items-center gap-1 rounded-lg border border-separator bg-popover p-1.5 text-label shadow-popover'
     >
       <Input
         ref={inputRef}
@@ -58,50 +59,47 @@ export function FindBar({ isOpen, onClose, api = window.electronAPI }: FindBarPr
         aria-invalid={queryRefused || undefined}
         aria-describedby={statusId}
         placeholder={t('Find...')}
-        className='h-7 w-52 text-sm'
+        className='h-7 w-52'
       />
       <span
         id={statusId}
         role='status'
         aria-live='polite'
         aria-atomic='true'
-        className='min-w-[5rem] px-1.5 text-center text-xs text-muted-foreground'
+        className='min-w-20 px-1.5 text-center text-caption text-label-secondary'
       >
         {matchDisplay}
       </span>
       <Button
         variant='ghost'
         size='icon'
-        className='h-7 w-7'
         onClick={findPrevious}
         disabled={!query || queryRefused || adjustedTotal === 0}
         aria-label={t('Previous match')}
         title={t('Previous match (Shift+Enter)')}
       >
-        <ChevronUp className='h-4 w-4' />
+        <ChevronUp aria-hidden='true' />
       </Button>
       <Button
         variant='ghost'
         size='icon'
-        className='h-7 w-7'
         onClick={findNext}
         disabled={!query || queryRefused || adjustedTotal === 0}
         aria-label={t('Next match')}
         title={t('Next match (Enter)')}
       >
-        <ChevronDown className='h-4 w-4' />
+        <ChevronDown aria-hidden='true' />
       </Button>
       <Button
         variant='ghost'
         size='icon'
-        className='h-7 w-7'
         onClick={handleClose}
         aria-label={t('Close find bar')}
         title={t('Close (Escape)')}
       >
-        <X className='h-4 w-4' />
+        <X aria-hidden='true' />
       </Button>
     </div>,
-    document.body
+    portalContainer ?? document.body
   );
 }
