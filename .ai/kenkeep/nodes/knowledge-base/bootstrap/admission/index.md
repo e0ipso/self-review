@@ -21,9 +21,9 @@ _None yet._
 ## By topic
 
 ### #knowledge-base
-- Open [**Kenkeep CLI**](../../tooling/map-ai-knowledge-base-cli.md) — Deterministic commands discover documents, validate schemas and maintain nodes.
-- Open [**Stick to markdown documentation; do not read code files during bootstrap**](../discovery/practice-stick-to-markdown-documentation-do-not-read-code-files-during-bootstrap.md) — Bootstrap extracts what's already been written down — read only markdown docs, not source code.
-- Open [**Default bootstrap scope**](../discovery/map-default-bootstrap-scope.md) — Without a scope argument, finddocs scans from the repository root.
+- Open [**Kenkeep CLI**](../../tooling/map-ai-knowledge-base-cli.md) — Deterministic commands discover documents, validate schemas, persist nodes and rebuild navigation.
+- Open [**kk-bootstrap skill**](../workflow/map-kb-bootstrap-skill.md) — Supervised seeding from Markdown and memory files through node write, complete-doc and index rebuild.
+- Open [**Knowledge base configuration**](../../structure/map-knowledge-base-config-locations.md) — config.yaml holds project settings, including harness-discriminated model choices.
 ### #collision
 - Open [**Do not duplicate or overwrite existing nodes during bootstrap**](practice-never-overwrite-an-existing-node-during-bootstrap.md) — Skip and report candidates whose scope is already covered.
 ### #confidence

@@ -12,7 +12,7 @@ tags:
 kk_schema_version: 3
 kk_id: practice-keep-review-comment-mutations-immutable
 kk_derived_from:
-  - .ai/kenkeep/_sessions/20260731-2121-77699372-867d-4d60-9007-5aa0b672863d.md
+  - packages/react/src/hooks/useReviewBridge.ts
 kk_relates_to:
   - map-reviewpanel-and-singlefilereview-entry-components
   - map-self-review-react-package
@@ -26,7 +26,7 @@ Viewed-only file updates preserve the existing comment references so they do not
 <!-- kk:citations:start -->
 # Citations
 
-[1] [.ai/kenkeep/_sessions/20260731-2121-77699372-867d-4d60-9007-5aa0b672863d.md](../../../../_sessions/20260731-2121-77699372-867d-4d60-9007-5aa0b672863d.md)
+[1] [packages/react/src/hooks/useReviewBridge.ts](../../../../../../packages/react/src/hooks/useReviewBridge.ts)
 <!-- kk:citations:end -->
 <!-- kk:related:start -->
 # Related

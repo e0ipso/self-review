@@ -1,7 +1,7 @@
 ---
 schema_version: 3
-nodes_hash: 'sha256:c8c671140fadd819919a287d8e0ef5190216f772c0d5404f2239e51d3b2e6314'
-node_count: 204
+nodes_hash: 'sha256:2d56b405cddba91bc471a1864bbfebe372055ba8631be9e216f5818bf476f713'
+node_count: 171
 ---
 # kenkeep
 

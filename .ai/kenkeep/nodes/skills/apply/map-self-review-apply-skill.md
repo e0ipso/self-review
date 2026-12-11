@@ -11,10 +11,10 @@ tags:
 kk_schema_version: 3
 kk_id: map-self-review-apply-skill
 kk_derived_from:
+  - README.md
   - .agents/skills/self-review-critique/SKILL.md
   - .agents/skills/self-review-apply/SKILL.md
 kk_relates_to:
-  - map-self-review-apply-assistant-skill
   - practice-apply-review-suggestions-bottom-to-top-by-line-number
   - practice-convert-v2-gate-reviews-to-v3-before-applying
   - practice-load-the-original-diff-context-before-applying-review-feedback
@@ -25,19 +25,20 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-`/self-review-apply` is the consumer counterpart to the self-review critique skill. It reads `review.xml`, treats each comment and its ordered replies as one thread, and applies the feedback to the codebase. The last human reply is the tie-breaker for a thread. The skill owns the canonical schema at `.agents/skills/self-review-apply/assets/self-review-v3.xsd`.
+`/self-review-apply` is the consumer counterpart to the self-review critique skill. It reads `review.xml`, treats each comment and its ordered replies as one thread, and applies the feedback to the codebase. The last human reply is the tie-breaker for a thread. The skill directory `.agents/skills/self-review-apply/` holds `SKILL.md` and `assets/self-review-v3.xsd` (plus the frozen v1/v2 XSDs). It works with assistants that support skill directories.
+
+By default it applies every comment. `--min-severity` and `--min-confidence` floors are opt-in for unattended runs: a comment missing a floored attribute fails that floor, and failing comments are parked in the summary, not applied or dropped.
 
 <!-- kk:citations:start -->
 # Citations
 
-[1] [.agents/skills/self-review-critique/SKILL.md](../../../../../.agents/skills/self-review-critique/SKILL.md)
-[2] [.agents/skills/self-review-apply/SKILL.md](../../../../../.agents/skills/self-review-apply/SKILL.md)
+[1] [README.md](../../../../../README.md)
+[2] [.agents/skills/self-review-critique/SKILL.md](../../../../../.agents/skills/self-review-critique/SKILL.md)
+[3] [.agents/skills/self-review-apply/SKILL.md](../../../../../.agents/skills/self-review-apply/SKILL.md)
 <!-- kk:citations:end -->
-
 <!-- kk:related:start -->
 # Related
 
-- Related: [map-self-review-apply-assistant-skill](map-self-review-apply-assistant-skill.md)
 - Related: [practice-apply-review-suggestions-bottom-to-top-by-line-number](practice-apply-review-suggestions-bottom-to-top-by-line-number.md)
 - Related: [practice-convert-v2-gate-reviews-to-v3-before-applying](practice-convert-v2-gate-reviews-to-v3-before-applying.md)
 - Related: [practice-load-the-original-diff-context-before-applying-review-feedback](practice-load-the-original-diff-context-before-applying-review-feedback.md)

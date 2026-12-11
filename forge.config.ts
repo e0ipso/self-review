@@ -1,7 +1,6 @@
 import { macosSigningOptions } from './macos-signing';
 import type { ForgeConfig } from '@electron-forge/shared-types';
 import { spawnSync } from 'child_process';
-import { MakerSquirrel } from '@electron-forge/maker-squirrel';
 import { MakerZIP } from '@electron-forge/maker-zip';
 import { MakerDeb } from '@electron-forge/maker-deb';
 import { MakerRpm } from '@electron-forge/maker-rpm';
@@ -73,7 +72,6 @@ const config: ForgeConfig = {
   },
   rebuildConfig: {},
   makers: [
-    new MakerSquirrel({}),
     new MakerZIP({}, ['darwin', 'linux']),
     new MakerRpm({
       options: {

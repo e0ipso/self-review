@@ -16,9 +16,9 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-Existing docs may be stale or aspirational, so the reviewer needs to assess each one. Use `confidence: high` only when the doc explicitly states the rule with rationale and the doc looks actively maintained.
+Existing docs may be stale or aspirational, so the reviewer needs to assess each one. Use `confidence: high` only when the doc explicitly states the rule with rationale and the doc looks actively maintained. Use `confidence: low` when the rule is implicit, the doc is marked draft, deprecated or legacy, or the content is ambiguous.
 
-**Why:** Overstated confidence misleads downstream consumers. **How to apply:** When in doubt, mark medium; the human reviewer can promote during `git diff` review.
+**Why:** Overstated confidence misleads downstream consumers. **How to apply:** When in doubt, mark medium.
 
 <!-- kk:citations:start -->
 # Citations

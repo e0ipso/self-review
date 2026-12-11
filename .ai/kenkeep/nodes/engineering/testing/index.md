@@ -17,7 +17,7 @@ _None._
 - Open [**Scrub git's repository env vars before spawning git in tests**](practice-scrub-git-repository-env-vars-before-spawning-git-in-tests.md) to learn about: Git's hook environment outranks cwd and git -C; packages/core/vitest.setup.ts strips it so suites stay hermetic. #testing #git #hooks #hermetic-tests
 
 ## Components (what exists)
-- Open [**Testing layers (unit + e2e)**](map-testing-layers-unit-e2e.md) to learn about: Vitest for fast unit tests; Playwright + Cucumber for webapp e2e (CI) and Electron e2e (not run in CI). #strikethroo #testing #layers
+- Open [**Testing layers (unit + e2e)**](map-testing-layers-unit-e2e.md) to learn about: Vitest unit suites for main, renderer, core and serve; Playwright webapp and serve e2e on every CI run; Electron e2e only on pushes to main and manual dispatch. #strikethroo #testing #layers
 - Open [**Color-contrast BDD feature runs axe in a real browser**](map-color-contrast-bdd-feature-runs-axe-in-a-real-browser.md) to learn about: tests/webapp-features/14-color-contrast.feature enforces WCAG AA text contrast in both themes; the jsdom axe tests disable that rule. #accessibility #contrast #e2e #axe #theming
 
 ## By topic
@@ -25,7 +25,7 @@ _None._
 ### #testing
 - Open [**Both e2e projects run in the dev container; the Electron tier needs two apt packages**](practice-run-the-webapp-e2e-project-in-the-dev-container.md) — npm run test:e2e and npm run test:e2e:electron both pass in the container once xauth and libgtk-3-0 are installed.
 - Open [**Install Playwright's Chromium and its system libraries before the first e2e run**](practice-install-playwright-chromium-and-its-system-libraries-before-the-first-e2e-run.md) — A fresh container needs npx playwright install chromium plus sudo npx playwright install-deps chromium, or Chromium fails on libnspr4.so.
-- Open [**Testing layers (unit + e2e)**](map-testing-layers-unit-e2e.md) — Vitest for fast unit tests; Playwright + Cucumber for webapp e2e (CI) and Electron e2e (not run in CI).
+- Open [**Testing layers (unit + e2e)**](map-testing-layers-unit-e2e.md) — Vitest unit suites for main, renderer, core and serve; Playwright webapp and serve e2e on every CI run; Electron e2e only on pushes to main and manual dispatch.
 ### #e2e
 - Open [**Both e2e projects run in the dev container; the Electron tier needs two apt packages**](practice-run-the-webapp-e2e-project-in-the-dev-container.md) — npm run test:e2e and npm run test:e2e:electron both pass in the container once xauth and libgtk-3-0 are installed.
 - Open [**Install Playwright's Chromium and its system libraries before the first e2e run**](practice-install-playwright-chromium-and-its-system-libraries-before-the-first-e2e-run.md) — A fresh container needs npx playwright install chromium plus sudo npx playwright install-deps chromium, or Chromium fails on libnspr4.so.
@@ -33,7 +33,7 @@ _None._
 ### #devcontainer
 - Open [**Both e2e projects run in the dev container; the Electron tier needs two apt packages**](practice-run-the-webapp-e2e-project-in-the-dev-container.md) — npm run test:e2e and npm run test:e2e:electron both pass in the container once xauth and libgtk-3-0 are installed.
 - Open [**Install Playwright's Chromium and its system libraries before the first e2e run**](practice-install-playwright-chromium-and-its-system-libraries-before-the-first-e2e-run.md) — A fresh container needs npx playwright install chromium plus sudo npx playwright install-deps chromium, or Chromium fails on libnspr4.so.
-- Open [**Install libgtk-3-0, never libgtk-3-0t64**](../build-and-release/practice-install-libgtk-3-0-never-libgtk-3-0t64.md) — libgtk-3-0 is virtual on Ubuntu noble but installs through Provides; the t64 spelling breaks the Debian 12 dev container.
+- Open [**Install libgtk-3-0, never libgtk-3-0t64**](../build-and-release/practice-install-libgtk-3-0-never-libgtk-3-0t64.md) — libgtk-3-0 is virtual on the Ubuntu 26.04 CI runner but installs through Provides; the t64 spelling breaks the Debian 12 dev container.
 ### #playwright
 - Open [**Both e2e projects run in the dev container; the Electron tier needs two apt packages**](practice-run-the-webapp-e2e-project-in-the-dev-container.md) — npm run test:e2e and npm run test:e2e:electron both pass in the container once xauth and libgtk-3-0 are installed.
 - Open [**Install Playwright's Chromium and its system libraries before the first e2e run**](practice-install-playwright-chromium-and-its-system-libraries-before-the-first-e2e-run.md) — A fresh container needs npx playwright install chromium plus sudo npx playwright install-deps chromium, or Chromium fails on libnspr4.so.
@@ -49,8 +49,8 @@ _None._
 - Open [**Color-contrast BDD feature runs axe in a real browser**](map-color-contrast-bdd-feature-runs-axe-in-a-real-browser.md) — tests/webapp-features/14-color-contrast.feature enforces WCAG AA text contrast in both themes; the jsdom axe tests disable that rule.
 ### #git
 - Open [**Run npm run prepare in a fresh worktree or the pre-commit hook silently skips**](../git-workflow/practice-run-npm-run-prepare-in-a-fresh-worktree-or-the-pre-commit-hook-is-silently-skipped.md) — core.hooksPath points at .husky/_, which husky generates and git never tracks, so a new worktree commits with no hook and no warning.
-- Open [**Apply curator conflicts using the selected reply**](../../knowledge-base/curate/practice-apply-curator-conflict-outcomes-via-targeted-git-commands.md) — Accept updates the target and removes the conflict; reject removes only the conflict.
-- Open [**Review knowledge-base changes via git diff before committing**](../../knowledge-base/structure/practice-review-knowledge-base-changes-via-git-diff-before-committing.md) — Curator and bootstrap writes land directly in nodes/; accept with git commit, reject with git restore.
+- Open [**Commitlint rejects agent attribution in the message and the author email**](../git-workflow/practice-strip-agent-attribution-from-commit-messages.md) — Any Co-authored-by trailer or AI tool attribution fails commit-msg; so does an author email carrying an assistant keyword.
+- Open [**Scrub git's repository env vars before spawning git in tests**](practice-scrub-git-repository-env-vars-before-spawning-git-in-tests.md) — Git's hook environment outranks cwd and git -C; packages/core/vitest.setup.ts strips it so suites stay hermetic.
 ### #hermetic-tests
 - Open [**Scrub git's repository env vars before spawning git in tests**](practice-scrub-git-repository-env-vars-before-spawning-git-in-tests.md) — Git's hook environment outranks cwd and git -C; packages/core/vitest.setup.ts strips it so suites stay hermetic.
 ### #hooks
@@ -60,7 +60,7 @@ _None._
 ### #jsdom
 - Open [**Drive resizable panels through the imperative handle in jsdom**](practice-drive-resizable-panels-through-the-imperative-handle-in-jsdom.md) — react-resizable-panels needs a ResizeObserver stub under jsdom and never fires onResize there.
 ### #layers
-- Open [**Testing layers (unit + e2e)**](map-testing-layers-unit-e2e.md) — Vitest for fast unit tests; Playwright + Cucumber for webapp e2e (CI) and Electron e2e (not run in CI).
+- Open [**Testing layers (unit + e2e)**](map-testing-layers-unit-e2e.md) — Vitest unit suites for main, renderer, core and serve; Playwright webapp and serve e2e on every CI run; Electron e2e only on pushes to main and manual dispatch.
 ### #panels
 - Open [**Restore collapsed panels inside flushSync**](../../app/ui/interactions/practice-restore-collapsed-panels-inside-flushsync.md) — react-resizable-panels' expand() only writes to its store; flush the render before measuring rects.
 - Open [**Drive resizable panels through the imperative handle in jsdom**](practice-drive-resizable-panels-through-the-imperative-handle-in-jsdom.md) — react-resizable-panels needs a ResizeObserver stub under jsdom and never fires onResize there.
@@ -73,6 +73,6 @@ _None._
 ### #setup
 - Open [**Install Playwright's Chromium and its system libraries before the first e2e run**](practice-install-playwright-chromium-and-its-system-libraries-before-the-first-e2e-run.md) — A fresh container needs npx playwright install chromium plus sudo npx playwright install-deps chromium, or Chromium fails on libnspr4.so.
 ### #theming
-- Open [**.self-review wrapper div**](../../packages/styling/map-self-review-wrapper-div.md) — Scoping wrapper rendered by ConfigProvider for CSS containment and dark-mode toggling.
 - Open [**Scope styles and dark mode via the .self-review wrapper div**](../../packages/styling/practice-scope-styles-and-dark-mode-via-the-self-review-wrapper-div.md) — All overrides are prefixed .self-review; dark class toggles on the wrapper, not html.
-- Open [**Pass portalContainer to all Radix/shadcn portal components**](../../packages/styling/practice-pass-portalcontainer-to-all-radix-shadcn-portal-components.md) — Portals must render inside the .self-review subtree to inherit dark-mode variables.
+- Open [**Pass portalContainer to all Radix/shadcn portal components**](../../packages/styling/practice-pass-portalcontainer-to-all-radix-shadcn-portal-components.md) — Portals must render inside the .self-review subtree to inherit dark-mode variables; read the container with usePortalContainer().
+- Open [**Color-contrast BDD feature runs axe in a real browser**](map-color-contrast-bdd-feature-runs-axe-in-a-real-browser.md) — tests/webapp-features/14-color-contrast.feature enforces WCAG AA text contrast in both themes; the jsdom axe tests disable that rule.

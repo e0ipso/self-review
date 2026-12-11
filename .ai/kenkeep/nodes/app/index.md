@@ -13,55 +13,44 @@
 - Load [`ui/`](ui/index.md) for more information on diff viewer rendering, rendered file previews, keyboard navigation, comment editing, and exit UX; read when changing renderer components or review interactions.
 
 ## Conventions (how we build)
-- Open [**Limit file writes to the review XML and assets directory**](practice-limit-file-writes-to-the-review-xml-and-assets-directory.md) to learn about: App writes only the output XML, a sibling .self-review-assets/ directory, and (remote mode) a temporary clone under the OS temp dir, removed on exit. #strikethroo #filesystem #scope
-- Open [**Keep self-review local-only with no network access**](practice-keep-self-review-local-only-with-no-network-access.md) to learn about: No network access, no accounts, no telemetry. Code stays on the user's machine. #privacy #network #local
-- Open [**Make no network connections at runtime**](practice-make-no-network-connections-at-runtime.md) to learn about: The app is local-first: no network calls except the startup version check and user-triggered remote PR/MR review; nothing is sent to the forge. #network #privacy #local-only
-- Open [**Make zero network requests except the startup version check**](practice-make-zero-network-requests-except-the-startup-version-check.md) to learn about: No telemetry, analytics, or CDN fetches; only the startup version check and user-triggered remote PR/MR review touch the network. #strikethroo #network #privacy
+- Open [**Limit file writes to the review XML and assets directory**](practice-limit-file-writes-to-the-review-xml-and-assets-directory.md) to learn about: App writes only the output XML, a sibling .self-review-assets/ directory, and (remote mode) a temporary clone or session-owned refs, removed on exit. #strikethroo #filesystem #scope
+- Open [**Limit network access to the update check and remote PR/MR review**](practice-make-no-network-connections-at-runtime.md) to learn about: No telemetry, accounts, analytics, or CDN fetches; only the desktop startup version check and user-requested remote PR/MR loading touch the network, and nothing is sent to the forge. #network #privacy #local-only
 
 ## Components (what exists)
-- Open [**self-review**](map-self-review.md) to learn about: Local-only Electron desktop app providing a GitHub-style PR review UI for local git diffs and directory reviews. #strikethroo #app #overview
-- Open [**Suggestion-apply write boundary**](map-suggestion-apply-write-boundary.md) to learn about: applySuggestion does the byte-compare and the write; resolveApplyDestination and setApplyDestination decide where, and never inside a temporary clone. #core #apply-suggestion #file-writes #remote-mode
-- Open [**self-review application**](map-self-review-application.md) to learn about: Local-only Electron desktop app providing a GitHub-style PR review UI for local git diffs and directory reviews. #overview #app
+- Open [**self-review**](map-self-review.md) to learn about: Local review app with a GitHub-style PR review UI for git diffs, files, directories, and remote GitHub PRs or GitLab MRs; desktop (Electron) and loopback HTTP CLI hosts write feedback as XML. #strikethroo #app #overview
+- Open [**Suggestion-apply write boundary**](map-suggestion-apply-write-boundary.md) to learn about: applySuggestion does the byte-compare and the write; applySuggestionForSession authorizes the path; resolveApplyDestination and setApplyDestination decide where, and never inside a temporary clone. #core #apply-suggestion #file-writes #remote-mode
 
 ## By topic
 
-### #network
-- Open [**Keep self-review local-only with no network access**](practice-keep-self-review-local-only-with-no-network-access.md) — No network access, no accounts, no telemetry. Code stays on the user's machine.
-- Open [**Make no network connections at runtime**](practice-make-no-network-connections-at-runtime.md) — The app is local-first: no network calls except the startup version check and user-triggered remote PR/MR review; nothing is sent to the forge.
-- Open [**Make zero network requests except the startup version check**](practice-make-zero-network-requests-except-the-startup-version-check.md) — No telemetry, analytics, or CDN fetches; only the startup version check and user-triggered remote PR/MR review touch the network.
-### #privacy
-- Open [**Keep self-review local-only with no network access**](practice-keep-self-review-local-only-with-no-network-access.md) — No network access, no accounts, no telemetry. Code stays on the user's machine.
-- Open [**Make no network connections at runtime**](practice-make-no-network-connections-at-runtime.md) — The app is local-first: no network calls except the startup version check and user-triggered remote PR/MR review; nothing is sent to the forge.
-- Open [**Make zero network requests except the startup version check**](practice-make-zero-network-requests-except-the-startup-version-check.md) — No telemetry, analytics, or CDN fetches; only the startup version check and user-triggered remote PR/MR review touch the network.
 ### #strikethroo
 - Open [**PRE_PLAN hook**](../planning/authoring/map-pre-plan-hook.md) — Pre-planning hook that establishes scope control, simplicity principles, and PRD-only output before plan creation.
 - Open [**POST_PHASE hook**](../planning/execution/map-post-phase-hook.md) — Create a phase commit and update blueprint progress before advancing.
 - Open [**POST_PLAN hook**](../planning/authoring/map-post-plan-hook.md) — Require self-validation steps and decide whether docs or AGENTS.md need updates.
 ### #app
-- Open [**self-review**](map-self-review.md) — Local-only Electron desktop app providing a GitHub-style PR review UI for local git diffs and directory reviews.
-- Open [**self-review application**](map-self-review-application.md) — Local-only Electron desktop app providing a GitHub-style PR review UI for local git diffs and directory reviews.
-### #overview
-- Open [**self-review**](map-self-review.md) — Local-only Electron desktop app providing a GitHub-style PR review UI for local git diffs and directory reviews.
-- Open [**self-review application**](map-self-review-application.md) — Local-only Electron desktop app providing a GitHub-style PR review UI for local git diffs and directory reviews.
+- Open [**self-review**](map-self-review.md) — Local review app with a GitHub-style PR review UI for git diffs, files, directories, and remote GitHub PRs or GitLab MRs; desktop (Electron) and loopback HTTP CLI hosts write feedback as XML.
 ### #apply-suggestion
-- Open [**Suggestion-apply write boundary**](map-suggestion-apply-write-boundary.md) — applySuggestion does the byte-compare and the write; resolveApplyDestination and setApplyDestination decide where, and never inside a temporary clone.
-- Open [**Split file text on \\n only and keep each line's trailing \\r**](../packages/architecture/core-diff/practice-split-file-text-on-n-only-and-keep-each-line-s-trailing-r.md) — apply-suggestion, the diff parser and the thread mapper all carry a CRLF file's \\r inside the line, which is what makes the byte compare work.
+- Open [**Suggestion-apply write boundary**](map-suggestion-apply-write-boundary.md) — applySuggestion does the byte-compare and the write; applySuggestionForSession authorizes the path; resolveApplyDestination and setApplyDestination decide where, and never inside a temporary clone.
+- Open [**Split file text on \\n only and keep each line's trailing \\r**](../packages/architecture/core-diff/practice-split-file-text-on-n-only-and-keep-each-line-s-trailing-r.md) — The diff parser, the thread mapper and the suggestion byte compare all carry a CRLF file's \\r inside the line, which is what makes the compare work.
 ### #core
-- Open [**Suggestion-apply write boundary**](map-suggestion-apply-write-boundary.md) — applySuggestion does the byte-compare and the write; resolveApplyDestination and setApplyDestination decide where, and never inside a temporary clone.
-- Open [**Split file text on \\n only and keep each line's trailing \\r**](../packages/architecture/core-diff/practice-split-file-text-on-n-only-and-keep-each-line-s-trailing-r.md) — apply-suggestion, the diff parser and the thread mapper all carry a CRLF file's \\r inside the line, which is what makes the byte compare work.
+- Open [**Suggestion-apply write boundary**](map-suggestion-apply-write-boundary.md) — applySuggestion does the byte-compare and the write; applySuggestionForSession authorizes the path; resolveApplyDestination and setApplyDestination decide where, and never inside a temporary clone.
+- Open [**Split file text on \\n only and keep each line's trailing \\r**](../packages/architecture/core-diff/practice-split-file-text-on-n-only-and-keep-each-line-s-trailing-r.md) — The diff parser, the thread mapper and the suggestion byte compare all carry a CRLF file's \\r inside the line, which is what makes the compare work.
 - Open [**Put work that needs the reviewed diff after loadDiff in loadRemoteReview**](../packages/architecture/core-diff/practice-put-work-that-needs-the-reviewed-diff-after-loaddiff-in-bootstrapremotediff.md) — startRemoteSession runs before any diff exists; anything that anchors against files belongs in loadRemoteReview after loadDiff and the ignore filter.
 ### #file-writes
-- Open [**Suggestion-apply write boundary**](map-suggestion-apply-write-boundary.md) — applySuggestion does the byte-compare and the write; resolveApplyDestination and setApplyDestination decide where, and never inside a temporary clone.
+- Open [**Suggestion-apply write boundary**](map-suggestion-apply-write-boundary.md) — applySuggestion does the byte-compare and the write; applySuggestionForSession authorizes the path; resolveApplyDestination and setApplyDestination decide where, and never inside a temporary clone.
 ### #filesystem
-- Open [**Limit file writes to the review XML and assets directory**](practice-limit-file-writes-to-the-review-xml-and-assets-directory.md) — App writes only the output XML, a sibling .self-review-assets/ directory, and (remote mode) a temporary clone under the OS temp dir, removed on exit.
-### #local
-- Open [**Keep self-review local-only with no network access**](practice-keep-self-review-local-only-with-no-network-access.md) — No network access, no accounts, no telemetry. Code stays on the user's machine.
+- Open [**Limit file writes to the review XML and assets directory**](practice-limit-file-writes-to-the-review-xml-and-assets-directory.md) — App writes only the output XML, a sibling .self-review-assets/ directory, and (remote mode) a temporary clone or session-owned refs, removed on exit.
 ### #local-only
-- Open [**Make no network connections at runtime**](practice-make-no-network-connections-at-runtime.md) — The app is local-first: no network calls except the startup version check and user-triggered remote PR/MR review; nothing is sent to the forge.
+- Open [**Limit network access to the update check and remote PR/MR review**](practice-make-no-network-connections-at-runtime.md) — No telemetry, accounts, analytics, or CDN fetches; only the desktop startup version check and user-requested remote PR/MR loading touch the network, and nothing is sent to the forge.
+### #network
+- Open [**Limit network access to the update check and remote PR/MR review**](practice-make-no-network-connections-at-runtime.md) — No telemetry, accounts, analytics, or CDN fetches; only the desktop startup version check and user-requested remote PR/MR loading touch the network, and nothing is sent to the forge.
+### #overview
+- Open [**self-review**](map-self-review.md) — Local review app with a GitHub-style PR review UI for git diffs, files, directories, and remote GitHub PRs or GitLab MRs; desktop (Electron) and loopback HTTP CLI hosts write feedback as XML.
+### #privacy
+- Open [**Limit network access to the update check and remote PR/MR review**](practice-make-no-network-connections-at-runtime.md) — No telemetry, accounts, analytics, or CDN fetches; only the desktop startup version check and user-requested remote PR/MR loading touch the network, and nothing is sent to the forge.
 ### #remote-mode
-- Open [**Suggestion-apply write boundary**](map-suggestion-apply-write-boundary.md) — applySuggestion does the byte-compare and the write; resolveApplyDestination and setApplyDestination decide where, and never inside a temporary clone.
+- Open [**Suggestion-apply write boundary**](map-suggestion-apply-write-boundary.md) — applySuggestion does the byte-compare and the write; applySuggestionForSession authorizes the path; resolveApplyDestination and setApplyDestination decide where, and never inside a temporary clone.
 - Open [**Put work that needs the reviewed diff after loadDiff in loadRemoteReview**](../packages/architecture/core-diff/practice-put-work-that-needs-the-reviewed-diff-after-loaddiff-in-bootstrapremotediff.md) — startRemoteSession runs before any diff exists; anything that anchors against files belongs in loadRemoteReview after loadDiff and the ignore filter.
 ### #scope
-- Open [**Default bootstrap scope**](../knowledge-base/bootstrap/discovery/map-default-bootstrap-scope.md) — Without a scope argument, finddocs scans from the repository root.
 - Open [**Stick to markdown documentation; do not read code files during bootstrap**](../knowledge-base/bootstrap/discovery/practice-stick-to-markdown-documentation-do-not-read-code-files-during-bootstrap.md) — Bootstrap extracts what's already been written down — read only markdown docs, not source code.
-- Open [**Skip files that look correct rather than forcing comments**](../skills/critique/review-strategy/practice-skip-files-that-look-correct-rather-than-forcing-comments.md) — Critique should leave a file un-commented when nothing substantive is wrong; do not manufacture review comments on every file.
+- Open [**Don't support Windows**](../engineering/build-and-release/practice-don-t-support-windows.md) — Windows is explicitly out of scope. Supported platforms are macOS and Linux (x64 and arm64).
+- Open [**Limit file writes to the review XML and assets directory**](practice-limit-file-writes-to-the-review-xml-and-assets-directory.md) — App writes only the output XML, a sibling .self-review-assets/ directory, and (remote mode) a temporary clone or session-owned refs, removed on exit.

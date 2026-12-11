@@ -12,7 +12,8 @@ tags:
 kk_schema_version: 3
 kk_id: practice-convert-v2-gate-reviews-to-v3-before-applying
 kk_derived_from:
-  - .ai/kenkeep/_sessions/20260731-2121-77699372-867d-4d60-9007-5aa0b672863d.md
+  - .agents/skills/st-code-review/SKILL.md
+  - .agents/skills/self-review-apply/SKILL.md
 kk_relates_to:
   - map-self-review-apply-skill
   - map-review-xml-format-and-xsd
@@ -26,9 +27,9 @@ The Strikethroo review gate emits v2 documents, while the apply skill requires v
 <!-- kk:citations:start -->
 # Citations
 
-[1] [.ai/kenkeep/_sessions/20260731-2121-77699372-867d-4d60-9007-5aa0b672863d.md](../../../_sessions/20260731-2121-77699372-867d-4d60-9007-5aa0b672863d.md)
+[1] [.agents/skills/st-code-review/SKILL.md](../../../../../.agents/skills/st-code-review/SKILL.md)
+[2] [.agents/skills/self-review-apply/SKILL.md](../../../../../.agents/skills/self-review-apply/SKILL.md)
 <!-- kk:citations:end -->
-
 <!-- kk:related:start -->
 # Related
 

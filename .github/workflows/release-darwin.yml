@@ -1,7 +1,8 @@
 # GitHub Actions Release Pipeline for self-review (macOS)
 #
 # Triggered by the Linux release workflow after semantic-release creates a new
-# tag. Builds a macOS .zip archive and uploads it to the existing GitHub Release.
+# tag. Builds a signed, notarized and stapled macOS .zip archive and uploads it
+# to the existing GitHub Release.
 #
 # Dispatching needs `actions: write` on this repository, so the tag input is
 # already a privileged value; it is still only ever read through the
@@ -33,6 +34,8 @@ jobs:
   build:
     name: macOS build
     runs-on: macos-latest
+    # Holds the Apple signing and notarization secrets; no other job uses it.
+    environment: macos-signing
     defaults:
       run:
         shell: bash
@@ -86,7 +89,43 @@ jobs:
             (cd "$pkg" && npm run build)
           done
 
-      - name: Build unsigned macOS package
+      # Imported after the dependency install and package builds, so less code
+      # runs while the keychain is unlocked. Secrets reach the shell only
+      # through env.
+      - name: Import the signing certificate
+        env:
+          CERTIFICATE_P12_BASE64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        run: |
+          if [ -z "$CERTIFICATE_P12_BASE64" ] || [ -z "$CERTIFICATE_PASSWORD" ]; then
+            echo "The macOS signing certificate secrets are not set" >&2
+            exit 1
+          fi
+          keychain="$RUNNER_TEMP/self-review-signing.keychain-db"
+          certificate="$RUNNER_TEMP/self-review-signing.p12"
+          trap 'rm -f "$certificate"' EXIT
+          umask 077
+          printf '%s' "$CERTIFICATE_P12_BASE64" | base64 --decode > "$certificate"
+          keychain_password=$(openssl rand -base64 32)
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$certificate" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -f pkcs12 -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" "$HOME/Library/Keychains/login.keychain-db"
+          echo "APPLE_SIGNING_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+
+      # macos-signing.ts fails closed when any credential is missing, so a
+      # misconfigured release fails here instead of uploading an unsigned app.
+      # The identity and team ID are public in every signed app, so they are
+      # environment variables; the rest are secrets.
+      - name: Build signed macOS package
+        env:
+          SELF_REVIEW_MAC_RELEASE: '1'
+          APPLE_SIGNING_IDENTITY: ${{ vars.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
         run: npm run make
 
       - name: Verify the archive contents
@@ -110,6 +149,9 @@ jobs:
               echo "Application executable is missing from the archive" >&2
               exit 1
             fi
+            codesign --verify --deep --strict --verbose=2 "${apps[0]}"
+            spctl --assess --type execute --verbose=2 "${apps[0]}"
+            xcrun stapler validate "${apps[0]}"
             rm -rf "$extracted"
           done
 
@@ -119,6 +161,15 @@ jobs:
           path: out/make/zip/darwin/*/*.zip
           if-no-files-found: error
           retention-days: 1
+
+      - name: Delete the signing keychain
+        if: always()
+        run: |
+          keychain="$RUNNER_TEMP/self-review-signing.keychain-db"
+          if [ -e "$keychain" ]; then
+            security delete-keychain "$keychain"
+          fi
+          rm -f "$RUNNER_TEMP/self-review-signing.p12"
 
   upload:
     name: Upload macOS assets

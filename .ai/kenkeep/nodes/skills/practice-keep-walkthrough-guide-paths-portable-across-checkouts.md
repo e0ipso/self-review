@@ -10,7 +10,7 @@ tags:
 kk_schema_version: 3
 kk_id: practice-keep-walkthrough-guide-paths-portable-across-checkouts
 kk_derived_from:
-  - .ai/kenkeep/_sessions/20260802-0720-d5931451-b5f2-4282-9393-74e0b3c56a16.md
+  - .agents/skills/self-review-guide/SKILL.md
 kk_relates_to:
   - map-self-review-critique-skill
 kk_depends_on: []
@@ -21,9 +21,8 @@ Walkthrough guides must remain portable between the container, the host graphica
 <!-- kk:citations:start -->
 # Citations
 
-[1] [.ai/kenkeep/_sessions/20260802-0720-d5931451-b5f2-4282-9393-74e0b3c56a16.md](../../_sessions/20260802-0720-d5931451-b5f2-4282-9393-74e0b3c56a16.md)
+[1] [.agents/skills/self-review-guide/SKILL.md](../../../../.agents/skills/self-review-guide/SKILL.md)
 <!-- kk:citations:end -->
-
 <!-- kk:related:start -->
 # Related
 

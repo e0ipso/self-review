@@ -20,14 +20,13 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-Newly added files (`changeType === 'added'`) of certain types support a Raw/Rendered toggle in the file header:
+Newly added files (`changeType === 'added'`) of certain types support a Raw/Rendered toggle in the file header. Eligibility and the default mode come from `getContentPreview` and `initialPreviewMode` in `packages/react/src/services/content-preview.ts`; extensions are in `utils/file-type-utils.ts`.
 
-- **Markdown** (`.md`, `.markdown`) — rendered via `react-markdown` with line-mapped comment gutter; YAML front matter is shown as a styled key-value table above the prose.
-- **HTML** (`.html`, `.htm`) — rendered through the shared rendered-text path used by Markdown, with source-line-mapped gutter; modified/deleted HTML files are not rendered.
-- **Raster images** (`.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, `.ico`, `.bmp`) — loaded as base64 data URIs via `diff:load-image` and displayed in a constrained `<img>`; defaults to Rendered view; files over 10 MB show an error.
-- **SVG** (`.svg`) — content extracted from addition lines and rendered via `<img>` with `data:image/svg+xml;base64,...` URI (blocks script execution); defaults to Raw view.
+- **Markdown** (`.md`, `.markdown`) and **HTML** (`.html`, `.htm`) — default Rendered; see the rendered text view node.
+- **Raster images** (`.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, `.ico`, `.bmp`, binary files only) — default Rendered; see the image and SVG node.
+- **SVG** (`.svg`) — default Raw; see the image and SVG node.
 
-File-level comments are available on all preview types. Line-level comments work in Raw view and via the source-line-mapped gutter for Markdown/HTML rendered views.
+A host can add its own previews through a `PreviewRenderer` (`services/preview-renderer`); host renderers also match added files only. File-level comments are available on all preview types. Line-level comments work in Raw view and through the source-line-mapped gutter of the Markdown/HTML rendered view.
 
 <!-- kk:citations:start -->
 # Citations

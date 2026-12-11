@@ -51,7 +51,7 @@ Every workflow declares `permissions: {}` at the top, so a job holds only what i
 | release.yml           | `release`    | `contents`, `issues`, `pull-requests: write`      | the verified `head_sha`    | semantic-release; `npm ci --ignore-scripts`              |
 | release.yml           | `build`      | `contents: read`                                  | the release commit         | full `npm ci`, `npm run make`, package builds, `npm pack` |
 | release.yml           | `publish`    | `contents`, `id-token`, `actions: write`          | nothing                    | nothing: publishes the artifacts `build` uploaded        |
-| release-darwin.yml    | `build`      | `contents: read`                                  | the dispatched tag         | full `npm ci`, `npm run make`                            |
+| release-darwin.yml    | `build`      | `contents: read`; `macos-signing` environment     | the dispatched tag         | full `npm ci`, `npm run make` with signing secrets       |
 | release-darwin.yml    | `upload`     | `contents: write`                                 | nothing                    | nothing: uploads the artifact `build` produced           |
 | update-flake-hash.yml | `update`     | `contents`, `pull-requests: write`                | `main`                     | the hash updater and its tests                           |
 
@@ -67,6 +67,13 @@ a range the workspace no longer satisfies, and npm installs the sibling from the
 of linking it; 2.0.0 failed that way. The `build` job refuses a lockfile that installs a sibling
 from the registry.
 The npm OIDC permission exists only in `publish`, which never checks out the repository.
+
+The macOS `build` job is the only job that holds the Apple signing and notarization secrets, and
+it gets them from the `macos-signing` environment. It runs the full dependency install and the
+package builds before it imports the certificate, so less code runs while the temporary keychain
+is unlocked. The Forge build that signs and notarizes still runs dependency code with those
+credentials available, so dependency changes in that path need review. An always-run final step
+deletes the keychain. The `upload` job holds no Apple secret.
 
 The Linux build uses Ubuntu 26.04. Its RPM version changes into a per-package build directory,
 while `electron-installer-redhat` 3.4.0 stages the application in `BUILD/usr`. The dependency patch
@@ -107,5 +114,12 @@ The workflow files cannot enforce these; the repository owner configures them:
 - npm trusted publishers for `@self-review/types`, `core`, `react` and `serve`: accept OIDC
   publication from `.github/workflows/release.yml`. If the trusted publisher names an environment,
   `publish` must declare the same `environment:`.
+- `macos-signing` environment: holds the secrets `APPLE_CERTIFICATE_P12_BASE64`,
+  `APPLE_CERTIFICATE_PASSWORD`, `APPLE_ID` and `APPLE_APP_SPECIFIC_PASSWORD`, and the variables
+  `APPLE_SIGNING_IDENTITY` and `APPLE_TEAM_ID`. Restrict its deployment branches to `main`:
+  `release.yml` dispatches the macOS workflow on the default branch, and the job checks out the
+  tag itself. Required reviewers are optional; with them, each macOS build waits for
+  approval after `release.yml` dispatches it. Do not store these values as repository secrets.
+  Without them, the macOS release fails and uploads no archive.
 - No long-lived npm token in repository secrets; npm publishing uses OIDC. The pipeline uses
   `GITHUB_TOKEN` for this repository and the scoped PAT above to notify the Homebrew tap.

@@ -5,8 +5,9 @@ highlighting.
 
 ## Purpose
 
-Reusable UI layer consumed by the Electron renderer and the webapp e2e test harness. Provides
-`ReviewPanel` as the main entry point and exports individual components for custom composition.
+Reusable UI layer consumed by the Electron renderer, the serve browser client
+(`packages/serve/src/client/`) and the webapp e2e test harness. Provides `ReviewPanel` as the main
+entry point and exports individual components for custom composition.
 
 ## Constraints
 
@@ -19,13 +20,13 @@ Reusable UI layer consumed by the Electron renderer and the webapp e2e test harn
   `src/utils/file-type-utils.ts` is an intentional copy of `packages/core/src/file-type-utils.ts`.
   Both copies must be kept in sync. See the comment in the file for rationale.
 - **Adapter pattern for platform integration.** The `ReviewAdapter` interface abstracts
-  platform-specific operations (expand context, load images, change output path). The Electron app
-  and webapp e2e harness each provide their own adapter implementation.
+  platform-specific operations (expand context, load images, change output path). The Electron app,
+  the serve client and the webapp e2e harness each provide their own adapter implementation.
 
 ## Review session semantics
 
-`ReviewProvider` (`src/context/ReviewContext.tsx`) exports exactly the session on screen. Its JSDoc
-is the contract; in short:
+`ReviewProvider` (`src/ReviewSessionProvider.tsx`, re-exported from `src/context/ReviewContext.tsx`)
+exports exactly the session on screen. Its JSDoc is the contract; in short:
 
 - **Identity** is the adapter object plus `reviewSessionIdentity(source, remote)`: source kind,
   repository and diff arguments or source path, and remote URL.
@@ -86,11 +87,11 @@ stylesheet source would rebuild nothing.
 ### Build entrypoints
 
 - `src/styles.css`, **build input only**. Contains Tailwind `@custom-variant`/`@theme inline`
-  directives, CSS custom property definitions (`:root`, `.dark`), and component-level overrides. Do
-  not import this file directly from a host app.
+  directives, CSS custom property definitions (`.self-review`, `.self-review.dark`), and
+  component-level overrides. Do not import this file directly from a host app.
 - `src/build-styles.css`, **Tailwind CLI entrypoint**. Imports `tailwindcss`, the typography plugin,
-  `styles.css`, and adds `@source "../dist"` to scan compiled JS for class names. Not shipped in the
-  package.
+  `styles.css`, the scoped vendor styles (`md-editor-scoped.css` and both Prism themes), and adds
+  `@source "../dist"` to scan compiled JS for class names. Not shipped in the package.
 
 ### Dependencies
 
@@ -121,18 +122,19 @@ package's TypeScript by relative path: no package build during development.
 
 ### Shared configuration defaults
 
-`src/config-defaults.ts` is the one source of the default `AppConfig` (categories, theme, view mode,
-font size, ignore patterns, payload thresholds). `ConfigProvider` merges an embedder's `config` over
-it and exports it as `defaultConfig`; the Node-only loader in `packages/core/src/config.ts` imports
-the same file by relative source path and merges the YAML files over it. The file is pure data with
-a type-only import, so it may be bundled into either package; its header records why it lives here
-and not in `core` or `types`. Keep it free of anything that is not browser-safe.
+The default `AppConfig` (categories, theme, view mode, font size, ignore patterns, payload
+thresholds) lives in `@self-review/config` (`packages/config/src/index.ts`). `ConfigProvider` merges
+an embedder's `config` over `createDefaultConfig()`; the Node-only loader in
+`packages/core/src/config.ts` imports the same module by relative source path and merges the YAML
+files over it. `src/config-defaults.ts` only re-exports the compatibility snapshots
+(`DEFAULT_CONFIG`, `DEFAULT_CATEGORIES` and the other constants). Keep both files browser-safe.
 
 ### Radix/Base UI portal containers
 
-All shadcn/ui portal-based components (`alert-dialog`, `dropdown-menu`, `select`, `tooltip`) receive
-the `.self-review` wrapper div as their `container` prop via `useConfig().portalContainer`. This
-ensures portals render inside the scoped subtree and inherit dark-mode CSS variables.
+All shadcn/ui portal-based components (`alert-dialog`, `dialog`, `dropdown-menu`, `select`,
+`tooltip`) receive the `.self-review` wrapper div as their `container` prop via
+`usePortalContainer()`. This ensures portals render inside the scoped subtree and inherit dark-mode
+CSS variables.
 
 `portalContainer` is set synchronously via a callback ref during React's commit phase, before
 effects and before the browser paints. Portals always render inside the scoped subtree from the

@@ -4,6 +4,20 @@
 
 import { consumesNextArgument } from './git-diff-args';
 
+export const REVIEW_CLI_OPTIONS = {
+  valueFlags: {
+    '--output': 'outputPath',
+    '-o': 'outputPath',
+    '--resume-from': 'resumeFrom',
+  },
+  booleanFlags: {
+    '--help': 'help',
+    '-h': 'help',
+    '--version': 'version',
+    '-v': 'version',
+  },
+} as const;
+
 export interface ApplicationOptionsSpec<V extends string, B extends string> {
   /** Spelling to field. Long flags take `--flag value` or `--flag=value`; short ones `-o value`. */
   valueFlags: Record<string, V>;

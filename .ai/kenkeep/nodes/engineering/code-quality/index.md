@@ -14,7 +14,7 @@ _None._
 - Open [**Extract shared logic before duplicating across call sites**](practice-extract-shared-logic-before-duplicating-across-call-sites.md) to learn about: Refactor existing code into reusable utilities before building overlapping features; never copy-paste and modify. #strikethroo #code-reuse #duplication
 - Open [**Implement only what the user explicitly requests**](practice-implement-only-what-the-user-explicitly-requests.md) to learn about: Build the minimal viable solution. Don't add features, abstractions, or backwards compatibility unless asked. #scope #planning #yagni
 - Open [**Keep code comments short and commit no audit artifacts**](practice-keep-code-comments-short-and-commit-no-audit-artifacts.md) to learn about: Code comments state a non-obvious why in one line; design rationale goes in the docs; raw audit or probe evidence is never committed. #code-style #comments #pull-requests
-- Open [**Spawn git with an argv array, never a shell string**](practice-spawn-git-with-an-argv-array-never-a-shell-string.md) to learn about: Diff arguments reach git through execFile; joining argv into a command line let a command substitution run. #security #git #subprocess #shell-injection
+- Open [**Spawn git with an argv array, never a shell string**](practice-spawn-git-with-an-argv-array-never-a-shell-string.md) to learn about: Diff arguments reach git as an argv array through spawn; joining argv into a command line let a command substitution run. #security #git #subprocess #shell-injection
 
 ## Components (what exists)
 _None yet._
@@ -29,34 +29,34 @@ _None yet._
 ### #code-style
 - Open [**Keep code comments short and commit no audit artifacts**](practice-keep-code-comments-short-and-commit-no-audit-artifacts.md) — Code comments state a non-obvious why in one line; design rationale goes in the docs; raw audit or probe evidence is never committed.
 ### #comments
-- Open [**Pair line-number attributes correctly in review comments**](../../review-xml/line-anchors/practice-pair-line-number-attributes-correctly-in-review-comments.md) — Use exactly one complete new-line or old-line pair on line comments; omit both pairs for file-level comments.
-- Open [**Pair line-number attributes correctly on review comments**](../../review-xml/line-anchors/practice-pair-line-number-attributes-correctly-on-review-comments.md) — A comment has exactly one pair: new-line-start/end for added/context lines OR old-line-start/end for deleted lines. Never both.
-- Open [**Use old vs new line numbers based on the commented line type**](../../review-xml/line-anchors/practice-use-old-vs-new-line-numbers-based-on-the-commented-line-type.md) — Added/context lines use newLineStart/End; deleted lines use oldLineStart/End; exactly one pair, never both.
+- Open [**Comment author attribution**](../../review-xml/comments/map-comment-author-attribution.md) — An author attribute (the model name) marks a comment or reply as AI-written; without it the UI shows 'You' with a person icon.
+- Open [**Treat every review comment as actionable, including questions**](../../skills/apply/practice-treat-every-review-comment-as-actionable-including-questions.md) — Question-category comments often imply a code change is needed; answer purely informational ones in the summary.
+- Open [**Pair line-number attributes correctly in review comments**](../../review-xml/line-anchors/practice-pair-line-number-attributes-correctly-in-review-comments.md) — Line comments carry exactly one complete new-line or old-line pair; file-level comments carry neither. The app enforces this, not the XSD.
 ### #duplication
 - Open [**Extract shared logic before duplicating across call sites**](practice-extract-shared-logic-before-duplicating-across-call-sites.md) — Refactor existing code into reusable utilities before building overlapping features; never copy-paste and modify.
-- Open [**Use src/shared/types.ts as the single source of truth for shared types**](../../app/architecture/practice-use-src-shared-types-ts-as-the-single-source-of-truth-for-shared-types.md) — All main and renderer code imports shared types from src/shared/types.ts; never duplicate definitions.
+- Open [**Use src/shared/types.ts as the single source of truth for shared types**](../../app/architecture/practice-use-src-shared-types-ts-as-the-single-source-of-truth-for-shared-types.md) — Desktop main, preload, and renderer import shared types through src/shared/types.ts, which re-exports packages/types; never duplicate definitions.
 - Open [**Keep file-type-utils.ts duplicates in sync across core and react**](../../packages/architecture/boundaries/practice-keep-file-type-utils-ts-duplicates-in-sync-across-core-and-react.md) — The file-type detection utilities are intentionally duplicated in core and react; update both copies together.
 ### #git
 - Open [**Run npm run prepare in a fresh worktree or the pre-commit hook silently skips**](../git-workflow/practice-run-npm-run-prepare-in-a-fresh-worktree-or-the-pre-commit-hook-is-silently-skipped.md) — core.hooksPath points at .husky/_, which husky generates and git never tracks, so a new worktree commits with no hook and no warning.
-- Open [**Apply curator conflicts using the selected reply**](../../knowledge-base/curate/practice-apply-curator-conflict-outcomes-via-targeted-git-commands.md) — Accept updates the target and removes the conflict; reject removes only the conflict.
-- Open [**Review knowledge-base changes via git diff before committing**](../../knowledge-base/structure/practice-review-knowledge-base-changes-via-git-diff-before-committing.md) — Curator and bootstrap writes land directly in nodes/; accept with git commit, reject with git restore.
+- Open [**Commitlint rejects agent attribution in the message and the author email**](../git-workflow/practice-strip-agent-attribution-from-commit-messages.md) — Any Co-authored-by trailer or AI tool attribution fails commit-msg; so does an author email carrying an assistant keyword.
+- Open [**Scrub git's repository env vars before spawning git in tests**](../testing/practice-scrub-git-repository-env-vars-before-spawning-git-in-tests.md) — Git's hook environment outranks cwd and git -C; packages/core/vitest.setup.ts strips it so suites stay hermetic.
 ### #maintainability
 - Open [**Favor simple, maintainable solutions over clever ones**](practice-favor-simple-maintainable-solutions-over-clever-ones.md) — Choose the most straightforward approach. Use standard patterns, minimal dependencies, and readable code over complex abstractions.
 ### #planning
 - Open [**POST_PLAN hook**](../../planning/authoring/map-post-plan-hook.md) — Require self-validation steps and decide whether docs or AGENTS.md need updates.
-- Open [**Specify plan validation and documentation needs**](../../planning/authoring/practice-review-plans-against-prd-and-test-features-updates.md) — Include Self Validation and decide whether documentation or AGENTS.md needs updates.
-- Open [**Write PRDs without tasks or phases during plan creation**](../../planning/authoring/practice-write-prds-without-tasks-or-phases-during-plan-creation.md) — Plan creation produces the PRD only. Tasks and phases are generated in a later workflow step.
+- Open [**Score and refine generated task complexity**](../../planning/task-generation/practice-review-every-generated-task-for-complexity-vagueness-and-triviality.md) — Keep tasks single-purpose with runnable acceptance checks and one or two skills.
+- Open [**Implement only what the user explicitly requests**](practice-implement-only-what-the-user-explicitly-requests.md) — Build the minimal viable solution. Don't add features, abstractions, or backwards compatibility unless asked.
 ### #pull-requests
 - Open [**Keep code comments short and commit no audit artifacts**](practice-keep-code-comments-short-and-commit-no-audit-artifacts.md) — Code comments state a non-obvious why in one line; design rationale goes in the docs; raw audit or probe evidence is never committed.
 ### #scope
-- Open [**Default bootstrap scope**](../../knowledge-base/bootstrap/discovery/map-default-bootstrap-scope.md) — Without a scope argument, finddocs scans from the repository root.
 - Open [**Stick to markdown documentation; do not read code files during bootstrap**](../../knowledge-base/bootstrap/discovery/practice-stick-to-markdown-documentation-do-not-read-code-files-during-bootstrap.md) — Bootstrap extracts what's already been written down — read only markdown docs, not source code.
-- Open [**Skip files that look correct rather than forcing comments**](../../skills/critique/review-strategy/practice-skip-files-that-look-correct-rather-than-forcing-comments.md) — Critique should leave a file un-commented when nothing substantive is wrong; do not manufacture review comments on every file.
+- Open [**Don't support Windows**](../build-and-release/practice-don-t-support-windows.md) — Windows is explicitly out of scope. Supported platforms are macOS and Linux (x64 and arm64).
+- Open [**Limit file writes to the review XML and assets directory**](../../app/practice-limit-file-writes-to-the-review-xml-and-assets-directory.md) — App writes only the output XML, a sibling .self-review-assets/ directory, and (remote mode) a temporary clone or session-owned refs, removed on exit.
 ### #security
 - Open [**Never import electron directly in the renderer**](../../app/architecture/practice-never-import-electron-directly-in-the-renderer.md) — Renderer must only access IPC via the preload contextBridge electronAPI object.
-- Open [**Spawn git with an argv array, never a shell string**](practice-spawn-git-with-an-argv-array-never-a-shell-string.md) — Diff arguments reach git through execFile; joining argv into a command line let a command substitution run.
+- Open [**Spawn git with an argv array, never a shell string**](practice-spawn-git-with-an-argv-array-never-a-shell-string.md) — Diff arguments reach git as an argv array through spawn; joining argv into a command line let a command substitution run.
 ### #shell-injection
-- Open [**Spawn git with an argv array, never a shell string**](practice-spawn-git-with-an-argv-array-never-a-shell-string.md) — Diff arguments reach git through execFile; joining argv into a command line let a command substitution run.
+- Open [**Spawn git with an argv array, never a shell string**](practice-spawn-git-with-an-argv-array-never-a-shell-string.md) — Diff arguments reach git as an argv array through spawn; joining argv into a command line let a command substitution run.
 ### #simplicity
 - Open [**Favor simple, maintainable solutions over clever ones**](practice-favor-simple-maintainable-solutions-over-clever-ones.md) — Choose the most straightforward approach. Use standard patterns, minimal dependencies, and readable code over complex abstractions.
 ### #strikethroo
@@ -64,6 +64,6 @@ _None yet._
 - Open [**POST_PHASE hook**](../../planning/execution/map-post-phase-hook.md) — Create a phase commit and update blueprint progress before advancing.
 - Open [**POST_PLAN hook**](../../planning/authoring/map-post-plan-hook.md) — Require self-validation steps and decide whether docs or AGENTS.md need updates.
 ### #subprocess
-- Open [**Spawn git with an argv array, never a shell string**](practice-spawn-git-with-an-argv-array-never-a-shell-string.md) — Diff arguments reach git through execFile; joining argv into a command line let a command substitution run.
+- Open [**Spawn git with an argv array, never a shell string**](practice-spawn-git-with-an-argv-array-never-a-shell-string.md) — Diff arguments reach git as an argv array through spawn; joining argv into a command line let a command substitution run.
 ### #yagni
 - Open [**Implement only what the user explicitly requests**](practice-implement-only-what-the-user-explicitly-requests.md) — Build the minimal viable solution. Don't add features, abstractions, or backwards compatibility unless asked.

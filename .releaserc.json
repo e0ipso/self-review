@@ -55,7 +55,8 @@
           "packages/config/package.json",
           "packages/core/package.json",
           "packages/react/package.json",
-          "packages/serve/package.json"
+          "packages/serve/package.json",
+          "packages/skill-scripts/package.json"
         ],
         "message": "chore(release): ${nextRelease.version} [skip ci]"
       }

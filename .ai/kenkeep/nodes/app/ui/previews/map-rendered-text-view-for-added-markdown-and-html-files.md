@@ -20,10 +20,11 @@ kk_confidence: high
 ---
 Files with `changeType === 'added'` that are Markdown (`.md`, `.markdown`) or HTML (`.html`, `.htm`) expose a per-file Raw/Rendered toggle in the file header.
 
-- Markdown renders via `react-markdown` with remark-gfm; Mermaid code blocks render as inline SVG diagrams; YAML front matter is shown as a styled key-value table above the prose.
-- HTML renders through the same source-line-mapped gutter path used for Markdown.
+- Both modes default to Rendered and render through `RenderedMarkdownView` and `PositionedTextContent`.
+- Markdown renders via `react-markdown` with `remark-gfm` and `remark-emoji`, then `rehype-raw` and `rehypePassiveContent`. Mermaid code blocks render as SVG diagrams through `<img>` with a data URI (`MermaidBlock`). YAML front matter is shown as a styled key-value table (`FrontMatterTable`) above the prose.
+- HTML is parsed by `parsePassiveHtml` and converted with `hast-util-to-jsx-runtime`, not `react-markdown`. Block-level elements each get their own gutter row.
 
-The rendered view annotates each block with its source line range, so line-range comments map back to new-file line numbers using the same `LineRange` contract as the raw diff view. Modified, deleted, or non-added HTML/Markdown files stay in the raw diff flow.
+The rendered view annotates each block with its source line range, so line-range comments map back to new-file line numbers using the same `LineRange` contract as the raw diff view. Comments use new-side line numbers. Modified, deleted, or non-added HTML/Markdown files stay in the raw diff flow.
 
 <!-- kk:citations:start -->
 # Citations

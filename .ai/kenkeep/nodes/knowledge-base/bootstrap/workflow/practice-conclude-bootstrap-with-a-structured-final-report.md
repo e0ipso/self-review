@@ -15,7 +15,7 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-Report documents read or skipped, practice/map counts, overlap with existing nodes, unfollowed cross-references and suspect sources. Rebuild navigation before reporting. The user accepts new files by leaving them in place or rejects them by deleting them.
+Report documents read or skipped, practice/map counts, harness memory files listed, marked and left unmarked, overlap with existing nodes, unfollowed cross-references and suspect sources. Rebuild navigation before reporting. The user accepts new files by leaving them in place or rejects them by deleting them.
 
 <!-- kk:citations:start -->
 # Citations

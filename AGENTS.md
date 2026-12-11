@@ -64,25 +64,27 @@ list.
 Read the relevant leaves under Kenkeep's [engineering index](.ai/kenkeep/nodes/engineering/index.md)
 for implementation and testing conventions.
 
-| Command                                            | Purpose                                                    |
-| -------------------------------------------------- | ---------------------------------------------------------- |
-| `npm start`                                        | Build packages and launch Electron in development          |
-| `npm run start:serve`                              | Build and run the HTTP CLI                                 |
-| `npm run package`                                  | Build packages and package Electron through Forge          |
-| `npm run lint`                                     | Run ESLint                                                 |
-| `npx prettier --check <files>`                     | Check formatting of changed files                          |
-| `npm run format:check`                             | Check formatting across the repository                     |
-| `npm run typecheck`                                | Check app types                                            |
-| `npm run typecheck:tests`                          | Check e2e test types                                       |
-| `npm run typecheck:unit`                           | Check unit test types                                      |
-| `npm run typecheck:packages`                       | Check workspace package types                              |
-| `npm run typecheck:configs`                        | Check build and test config types                          |
-| `npm run test:unit`                                | Run main, renderer, core, and serve unit suites once       |
-| `npm run test:unit --workspace @self-review/core`  | Run core unit tests once                                   |
-| `npm run test:unit --workspace @self-review/serve` | Run serve unit tests once                                  |
-| `npm run test:e2e`                                 | Run webapp Playwright/Cucumber scenarios                   |
-| `npm run test:e2e:serve`                           | Build serve and run its Playwright specs                   |
-| `npm run test:e2e:electron`                        | Package Electron and run its Playwright/Cucumber scenarios |
+| Command                                                       | Purpose                                                             |
+| ------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `npm start`                                                   | Build packages and launch Electron in development                   |
+| `npm run start:serve`                                         | Build and run the HTTP CLI                                          |
+| `npm run package`                                             | Build packages and package Electron through Forge                   |
+| `npm run lint`                                                | Run ESLint                                                          |
+| `npx prettier --check <files>`                                | Check formatting of changed files                                   |
+| `npm run format:check`                                        | Check formatting across the repository                              |
+| `npm run typecheck`                                           | Check app types                                                     |
+| `npm run typecheck:tests`                                     | Check e2e test types                                                |
+| `npm run typecheck:unit`                                      | Check unit test types                                               |
+| `npm run typecheck:packages`                                  | Check workspace package types                                       |
+| `npm run typecheck:configs`                                   | Check build and test config types                                   |
+| `npm run test:unit`                                           | Run main, renderer, core, serve, and skill-scripts unit suites once |
+| `npm run test:unit --workspace @self-review/core`             | Run core unit tests once                                            |
+| `npm run test:unit --workspace @self-review/serve`            | Run serve unit tests once                                           |
+| `npm run test:unit --workspace @self-review/skill-scripts`    | Run skill-scripts unit tests once                                   |
+| `npm run build:skills --workspace @self-review/skill-scripts` | Rebuild the committed skill helper bundles                          |
+| `npm run test:e2e`                                            | Run webapp Playwright/Cucumber scenarios                            |
+| `npm run test:e2e:serve`                                      | Build serve and run its Playwright specs                            |
+| `npm run test:e2e:electron`                                   | Package Electron and run its Playwright/Cucumber scenarios          |
 
 - Choose checks appropriate to the changed behavior. Verify fresh results before claiming success.
   Documentation-only edits need formatting and reference checks, not application test suites.
@@ -107,16 +109,18 @@ Use Kenkeep's [packages index](.ai/kenkeep/nodes/packages/index.md) for package 
 styling, and its [app architecture index](.ai/kenkeep/nodes/app/architecture/index.md) for process,
 IPC, and state contracts. Descend to the leaves relevant to the change.
 
-| Location                      | Responsibility                                                              |
-| ----------------------------- | --------------------------------------------------------------------------- |
-| `packages/types/src/index.ts` | Canonical shared types; zero runtime dependencies                           |
-| `packages/core/src/`          | Node-only review engine, git, configuration, XML, and filesystem operations |
-| `packages/react/src/`         | Browser-safe review UI, React context, hooks, and components                |
-| `packages/serve/src/`         | HTTP CLI, loopback transport, lifecycle, and browser adapter                |
-| `src/main/`                   | Electron startup, windows, menus, dialogs, IPC, and quit handling           |
-| `src/preload/preload.ts`      | Typed `electronAPI` exposed through `contextBridge`                         |
-| `src/renderer/`               | Electron shell and adapter around the shared React UI                       |
-| `src/shared/`                 | Desktop type re-exports and IPC channel constants                           |
+| Location                      | Responsibility                                                                                        |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `packages/types/src/index.ts` | Canonical shared types; zero runtime dependencies                                                     |
+| `packages/config/src/`        | Browser-safe default `AppConfig` shared by core and react                                             |
+| `packages/core/src/`          | Node-only review engine, git, configuration, XML, and filesystem operations                           |
+| `packages/react/src/`         | Browser-safe review UI, React context, hooks, and components                                          |
+| `packages/serve/src/`         | HTTP CLI, loopback transport, lifecycle, and browser adapter                                          |
+| `packages/skill-scripts/src/` | Private source of the assistant skills' helper scripts, bundled into `.agents/skills/*/scripts/*.cjs` |
+| `src/main/`                   | Electron startup, windows, menus, dialogs, IPC, and quit handling                                     |
+| `src/preload/preload.ts`      | Typed `electronAPI` exposed through `contextBridge`                                                   |
+| `src/renderer/`               | Electron shell and adapter around the shared React UI                                                 |
+| `src/shared/`                 | Desktop type re-exports and IPC channel constants                                                     |
 
 - Put shared handler logic in `packages/core/src/review-handlers.ts`. Handlers take a
   `ReviewSession` explicitly and read no module-scope session state. Electron IPC registrations
@@ -132,7 +136,11 @@ IPC, and state contracts. Descend to the leaves relevant to the change.
   Preserve those boundaries and the documented exceptions in the package instructions.
 - Extract shared logic before extending overlapping functionality. Prefer small, focused functions
   and straightforward solutions. Keep the intentionally duplicated file-type utilities in core and
-  react synchronized. Keep `packages/react/src/config-defaults.ts` browser-safe and pure data.
+  react synchronized. Keep `packages/config/src/index.ts` browser-safe and pure data.
+- Never edit a skill's bundled helper (such as `.agents/skills/self-review-stack/scripts/stack.cjs`)
+  by hand. Change `packages/skill-scripts/src/`, run `build:skills`, and commit the bundle with the
+  source. The bundle inlines the core modules it imports, so changing those can require a rebuild
+  too; `bundle.test.ts` fails on a stale bundle.
 - Use Electron Forge as the desktop build entry point. Bundling changes belong in its referenced
   `webpack.main.config.ts`, `webpack.renderer.config.ts`, and `webpack.preload.config.ts`.
 - Use shadcn/ui for interactive controls, Prism for syntax highlighting, and the existing MDEditor
@@ -187,7 +195,7 @@ Consult Kenkeep's [review XML index](.ai/kenkeep/nodes/review-xml/index.md) for 
 anchor rules, and its [skills index](.ai/kenkeep/nodes/skills/index.md) for review workflows.
 
 - Keep the review schema at `.agents/skills/self-review-apply/assets/self-review-v3.xsd`
-  byte-identical to `XSD_SCHEMA` in `packages/core/src/xml-serializer.ts`. Keep the guide schema at
+  byte-identical to `XSD_SCHEMA` in `packages/core/src/review-schema.ts`. Keep the guide schema at
   `.agents/skills/self-review-guide/assets/self-review-guide-v1.xsd` byte-identical to
   `GUIDE_XSD_SCHEMA` in `packages/core/src/guide-schema.ts`. The sync tests are in
   `packages/core/src/xsd-schema.test.ts`.
@@ -206,6 +214,8 @@ anchor rules, and its [skills index](.ai/kenkeep/nodes/skills/index.md) for revi
   owns the anchor and classification. The last human turn takes precedence for feedback consumers.
 - Read each skill's instructions when invoked: [guide](.agents/skills/self-review-guide/SKILL.md)
   creates orientation, [critique](.agents/skills/self-review-critique/SKILL.md) creates feedback,
-  and [apply](.agents/skills/self-review-apply/SKILL.md) consumes it. `.agents/skills/` holds the
-  real files; preserve the `.opencode/skills/self-review-*` symlinks.
+  [apply](.agents/skills/self-review-apply/SKILL.md) consumes it, and
+  [stack](.agents/skills/self-review-stack/SKILL.md) splits a large diff into review steps that each
+  get a guide. `.agents/skills/` holds the real files. Preserve the `.opencode/skills/self-review-*`
+  symlinks.
 - Use conventional commit naming for PR titles.

@@ -22,6 +22,8 @@ Multi-line comments are created by dragging the `+` gutter icon across lines. Tw
 1. **Hunk boundary**: selection cannot span across hunk boundaries (`@@` separators). The range is clamped to lines within the same hunk.
 2. **Side constraint (split view)**: drag is locked to the side (old/new) where it started; the user cannot drag across sides.
 
+In unified view the drag runs over row indices, so it can cross added, deleted, and context rows. On release the range uses the new-side line numbers in the selection, or the old-side numbers when only deletions are selected (`useDragSelection`).
+
 Single-line and multi-line comments share one interaction model and one state (`commentRange`); a click is the degenerate case where start equals end.
 
 <!-- kk:citations:start -->

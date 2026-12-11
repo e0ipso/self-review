@@ -368,7 +368,7 @@ GitHub-style suggestions allow the reviewer to propose literal code replacements
 - **Semantics:** The suggestion represents "replace the selected line(s) with this code." The original lines and the proposed replacement are both preserved in the output XML.
 - **Prefill:** When the user activates a suggestion, the proposed-code editor is prefilled with the original code so the user can edit in place rather than retyping (matching GitHub/GitLab behavior).
 - **Display:** Suggestions are rendered as a diff-within-a-diff: the original lines shown as removed (red), the suggestion shown as added (green), within the comment body.
-- **Applying:** the app does not write a suggestion into a file. Section 5.4.8 records the accepted, not-yet-implemented scope for that.
+- **Applying:** the reviewer can press Apply to write a suggestion into the working file. Section 5.4.8 sets the boundaries.
 
 #### 5.4.5 Comment Categories / Tags
 
@@ -543,7 +543,7 @@ conversation order — there is no timestamp and no identifier to sort by.
 
 ### 6.4 XSD Schema File
 
-The XSD schema file (`self-review-v3.xsd`) is bundled with the application and also written alongside the XML output (or referenced by path). The schema is versioned in both its namespace URI and its filename to allow future evolution without breaking existing consumers.
+The XSD schema file (`self-review-v3.xsd`) is bundled with the application and with the `self-review-apply` skill. The application does not write it alongside the XML output. The schema is versioned in both its namespace URI and its filename to allow future evolution without breaking existing consumers.
 
 `v3` added the optional, ordered `<reply>` list on `<comment>` (see Threaded Replies above). `v2` added the optional `severity` and `confidence` attributes on `<comment>`. Both previous schemas are kept on disk, as `self-review-v1.xsd` and `self-review-v2.xsd`, so consumers holding older documents retain a validator. The application emits v3 and validates against v3; the `--resume-from` parser is namespace-agnostic and still reads v1 and v2 documents, but re-saving one writes it back as v3.
 
@@ -556,13 +556,13 @@ The XSD schema file (`self-review-v3.xsd`) is bundled with the application and a
 | Scope | Location | Purpose |
 |-------|----------|---------|
 | User-level | `~/.config/self-review/config.yaml` | Personal preferences that apply across all repos |
-| Project-level | `.self-review.yaml` in the repository root | Per-project settings shared with the repo (committable) |
+| Project-level | `.self-review.yaml` in the launch directory | Per-project settings shared with the repo (committable) |
 
 ### 7.2 Configuration Precedence
 
 From highest to lowest priority:
 
-1. **CLI flags** (e.g., `--resume-from`)
+1. **CLI arguments.** Git diff arguments replace `default-diff-args`. Both hosts use `--output` to override the initial `output-file` path.
 2. **Project-level config** (`.self-review.yaml`)
 3. **User-level config** (`~/.config/self-review/config.yaml`)
 4. **Built-in defaults**
@@ -580,9 +580,6 @@ theme: system
 # Default diff view mode: "split" or "unified"
 diff-view: split
 
-# Prism syntax highlighting theme (must match available Prism themes)
-prism-theme: one-dark
-
 # Editor font size in pixels
 font-size: 14
 
@@ -591,7 +588,7 @@ font-size: 14
 # user-level config it is the reviewer's own choice and may point anywhere.
 output-file: ./review.xml
 
-# Default output format (reserved for future multi-format support)
+# Deprecated. Output is always XML; a value other than `xml` only warns.
 output-format: xml
 
 # Show untracked files in the diff viewer: true or false.
@@ -606,7 +603,7 @@ word-wrap: true
 ### 7.4 Project-Level Configuration
 
 ```yaml
-# .self-review.yaml (in repo root)
+# .self-review.yaml (in the launch directory)
 
 # File patterns to ignore (gitignore-compatible syntax via the `ignore` npm package)
 # Defaults include common vendor/build directories and lock files:
@@ -657,7 +654,7 @@ word-wrap: true
 
 ### 7.5 Configuration Validation
 
-Both configuration files are validated on load. Invalid keys are ignored with a warning to stderr. Invalid values (e.g., `theme: purple`) produce a warning and fall back to the default.
+Both configuration files are validated on load. Unknown keys are ignored. Invalid values for `theme`, `diff-view`, `categories`, `default-diff-args`, `max-files`, `max-total-lines` and a non-finite `font-size` produce a warning on stderr and keep the inherited value. Values of the wrong type for other keys (e.g., `show-untracked: yes-please`) are ignored without a warning.
 
 The application must not crash due to malformed configuration.
 
@@ -765,7 +762,7 @@ max-total-lines: 100000
 When either threshold is exceeded, a confirmation dialog appears showing the payload stats (file count and total lines). The user can:
 
 - **Cancel**, exit the application without loading the diff.
-- **Continue**, enter large-payload mode, where file content is loaded lazily. The initial `diff:load` payload includes file metadata (paths, change types, stats) but omits hunks. Hunks are fetched on demand via the `diff:load-file` IPC channel as the user opens each file; every file section starts collapsed in this mode, so nothing is requested until the reviewer expands it. A load that fails shows its error and a Retry button and is not repeated automatically.
+- **Continue**, enter large-payload mode, where file content is loaded lazily. The initial `diff:load` payload includes file metadata (paths, change types, stats) but omits hunks. Hunks are fetched on demand through the host adapter (`content:read` with kind `file` in the desktop app) as the user opens each file; every file section starts collapsed in this mode, so nothing is requested until the reviewer expands it. A load that fails shows its error and a Retry button and is not repeated automatically.
 
 Separately from these transport thresholds, the backend enforces fixed safety budgets on input it did not author (directory entries walked, bytes read per file and in total, git output size, guide and resume document size, attachment size). They are checked before the expensive step, are not configurable, and an exceeded budget is reported as a load diagnostic or a typed error, never as a complete review.
 
@@ -790,9 +787,9 @@ This prevents the renderer from being overwhelmed by very large diffs while stil
 
 ### Keyboard Navigation
 
-The app supports keyboard-driven code review via Vimium-style hint labels (`f` for line comments, `g` for file jumps) and smooth scrolling (`j`/`k`). All shortcuts are suppressed when text inputs have focus.
+The app supports keyboard-driven code review via Vimium-style hint labels (`f` for line comments, `g` for file jumps) and instant scrolling (`j`/`k`). All shortcuts are suppressed when text inputs have focus.
 
-- `Ctrl/Cmd+F`, Open native find-in-page search bar with match counter, prev/next navigation (Enter/Shift+Enter), and search highlighting
+- `Ctrl/Cmd+F` (desktop app only), Open the app's find bar, backed by Electron's find-in-page, with match counter, prev/next navigation (Enter/Shift+Enter), and search highlighting
 
 ### 10.3 Error Handling
 
@@ -824,7 +821,7 @@ The following are explicitly not part of the v1 release:
 - Nested reply threads and thread resolution. A comment owns a flat, ordered list of replies (Sections 5.4.7 and 6.2); replying to a reply is not possible, and no comment carries resolved/unresolved state
 - Side-by-side file comparison (comparing two arbitrary files, not a git diff)
 - Commit or staging from within the app
-- Inline code editing of the diff. Applying a suggestion to a local working file is accepted for a later version under the boundaries in Section 5.4.8, but it is not in v1 and no code writes a source file today
+- Inline code editing of the diff. The only source write is an explicit Apply of a suggestion, bounded by Section 5.4.8
 
 ---
 

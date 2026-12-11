@@ -20,13 +20,13 @@ kk_depends_on: []
 kk_confidence: high
 ---
 Electron Forge is the build entry point: `forge.config.ts` registers `WebpackPlugin` from
-`@electron-forge/plugin-webpack`, and that plugin owns the bundling. Do not run webpack outside Forge
-and do not swap in another bundler.
+`@electron-forge/plugin-webpack`, and that plugin owns the bundling. Do not run webpack outside
+Forge and do not swap in another bundler.
 
-Webpack itself is not forbidden. A bundling change belongs in the three configs the plugin points at,
-`webpack.main.config.ts`, `webpack.renderer.config.ts` and `webpack.preload.config.ts`, plus the shared
-`webpack.plugins.ts`. An older reading of AGENTS.md as a blanket prohibition on webpack is out of date;
-AGENTS.md now states the narrower rule directly.
+Webpack itself is not forbidden. A bundling change belongs in the three configs the plugin points
+at, `webpack.main.config.ts`, `webpack.renderer.config.ts` and `webpack.preload.config.ts`, plus the
+shared `webpack.plugins.ts` and `webpack.rules.ts`. An older reading of AGENTS.md as a blanket
+prohibition on webpack is out of date; AGENTS.md now states the narrower rule directly.
 
 <!-- kk:citations:start -->
 # Citations

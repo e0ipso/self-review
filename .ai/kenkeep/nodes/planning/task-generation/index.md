@@ -27,8 +27,8 @@ _None._
 - Open [**Mark completed phases and tasks in the blueprint before advancing**](../execution/practice-mark-completed-phases-and-tasks-in-the-blueprint-before-advancing.md) — After validating a phase, update the blueprint: ✅ in front of the phase title, ✔️ in front of each task, and set task status to completed.
 ### #dependencies
 - Open [**Append a blueprint with dependency diagram and execution phases to the plan**](practice-append-a-blueprint-with-dependency-diagram-and-execution-phases-to-the-plan.md) — After finalizing tasks, add a Mermaid dependency graph and group tasks into execution phases on the plan document.
-- Open [**Do not add Tailwind as a peer dependency for host apps**](../../packages/styling/practice-do-not-add-tailwind-as-a-peer-dependency-for-host-apps.md) — tailwindcss and @tailwindcss/typography are devDependencies; consumers ship no Tailwind.
 - Open [**Keep @self-review/types free of runtime dependencies**](../../packages/types/practice-keep-self-review-types-free-of-runtime-dependencies.md) — The types package must never add runtime dependencies in package.json; it exists solely for type exports.
+- Open [**Do not add Tailwind as a peer dependency for host apps**](../../packages/styling/practice-do-not-add-tailwind-as-a-peer-dependency-for-host-apps.md) — tailwindcss and @tailwindcss/typography are devDependencies; consumers ship no Tailwind.
 ### #hooks
 - Open [**PRE_PLAN hook**](../authoring/map-pre-plan-hook.md) — Pre-planning hook that establishes scope control, simplicity principles, and PRD-only output before plan creation.
 - Open [**POST_PHASE hook**](../execution/map-post-phase-hook.md) — Create a phase commit and update blueprint progress before advancing.
@@ -37,7 +37,7 @@ _None._
 - Open [**POST_TASK_GENERATION_ALL hook**](map-post-task-generation-all-hook.md) — Append an acyclic dependency diagram and ordered execution phases.
 ### #planning
 - Open [**POST_PLAN hook**](../authoring/map-post-plan-hook.md) — Require self-validation steps and decide whether docs or AGENTS.md need updates.
-- Open [**Specify plan validation and documentation needs**](../authoring/practice-review-plans-against-prd-and-test-features-updates.md) — Include Self Validation and decide whether documentation or AGENTS.md needs updates.
-- Open [**Write PRDs without tasks or phases during plan creation**](../authoring/practice-write-prds-without-tasks-or-phases-during-plan-creation.md) — Plan creation produces the PRD only. Tasks and phases are generated in a later workflow step.
+- Open [**Score and refine generated task complexity**](practice-review-every-generated-task-for-complexity-vagueness-and-triviality.md) — Keep tasks single-purpose with runnable acceptance checks and one or two skills.
+- Open [**Implement only what the user explicitly requests**](../../engineering/code-quality/practice-implement-only-what-the-user-explicitly-requests.md) — Build the minimal viable solution. Don't add features, abstractions, or backwards compatibility unless asked.
 ### #quality
 - Open [**Score and refine generated task complexity**](practice-review-every-generated-task-for-complexity-vagueness-and-triviality.md) — Keep tasks single-purpose with runnable acceptance checks and one or two skills.

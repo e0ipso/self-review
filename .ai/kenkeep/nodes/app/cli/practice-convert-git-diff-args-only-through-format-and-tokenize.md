@@ -18,16 +18,18 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-`packages/core/src/git-diff-args.ts` owns both directions of the conversion between an argv array and
-the single string a git diff source carries. `tokenizeGitDiffArgs` parses it (also used for
-`default-diff-args` from YAML, which people write with shell quoting), and `formatGitDiffArgs` writes
-it. Do not hand-roll a `split(' ')` or a `join(' ')` at a call site.
+`packages/core/src/git-argument-text.ts` owns both directions of the conversion between an argv array
+and the single string a git diff source carries; `packages/core/src/git-diff-args.ts` re-exports it.
+`tokenizeGitDiffArgs` parses it (also used for `default-diff-args` from YAML, which people write with
+shell quoting), and `formatGitDiffArgs` writes it. Do not hand-roll a `split(' ')` or a `join(' ')` at a call site.
 
 `formatGitDiffArgs` quotes only arguments that would not survive a bare round trip, so ordinary
 invocations render byte-identically to a plain join. That is deliberate: the `git-diff-args` attribute
 is public in the review XML, and existing documents must keep their exact shape. Tokenizing is
-tolerant by design. An unterminated quote closes at end of input rather than throwing, so a broken
-config line degrades to a best-effort argument list instead of taking startup down.
+tolerant by design: an unterminated quote closes at end of input rather than throwing, so persisted
+review strings still parse. Config admission is strict. The loader checks `default-diff-args` with
+`gitDiffArgsSyntaxError` (unterminated quote or trailing escape), warns, and keeps the inherited value
+(`packages/core/src/config.ts`).
 
 <!-- kk:related:start -->
 # Related

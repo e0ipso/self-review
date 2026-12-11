@@ -188,13 +188,6 @@ unzip Self.Review-darwin-*.zip -d /Applications
 
 </details>
 
-Because the app is not yet code-signed, macOS Gatekeeper will flag it as damaged. Remove the
-quarantine attribute before opening:
-
-```bash
-xattr -cr /Applications/Self\ Review.app
-```
-
 To use the `self-review` command from the terminal, create a wrapper script:
 
 ```bash
@@ -270,7 +263,15 @@ You can continue your saved review if you didn't finish it:
 ```bash
 # Resume a previous review
 self-review --staged --resume-from review.xml
+
+# Write the review somewhere other than ./review.xml
+self-review -o /tmp/step.review.xml main..feature-branch
 ```
+
+`-o <file>` (also `--output <file>` or `--output=<file>`) sets where the review is written. It is
+treated like a path you typed, so it may point outside the repository, and a walkthrough guide next
+to it is picked up at startup. It is only the starting path: the save dialog in the footer of the
+file tree can still change it.
 
 Arguments that are not self-review's own go straight to `git diff`. `--resume-from <file>` also
 takes the `--resume-from=<file>` form, a `--` ends self-review's own options (everything after it,
@@ -363,8 +364,8 @@ Electron window is not an option: a remote box, a container, or a machine with n
 npx @self-review/serve --staged
 ```
 
-It takes the same git diff arguments as `self-review`, plus `-o`/`--output` for where to write the
-review and `--resume-from` to carry a previous one in:
+Both commands accept the same git diff arguments, `-o`/`--output` to set the output path, and
+`--resume-from` to continue a review.
 
 ```bash
 npx @self-review/serve                            # unstaged changes
@@ -406,10 +407,31 @@ self-review ships with an AI assistant skill that closes the feedback loop: it r
 XML, prioritizes the feedback, and executes the changes. It works with any assistant that supports
 skill directories, such as **Claude Code**, **Codex**, **OpenCode**, and others.
 
-The repo also ships two companion skills under `.agents/skills/`: `self-review-critique`
-(pre-generates a review for you to curate) and `self-review-guide` (generates the walkthrough guide
-sidecar that powers guided mode; critique runs it as its first step). Install them the same way as
-`self-review-apply` below.
+The repo also ships three companion skills under `.agents/skills/`: `self-review-critique`
+(pre-generates a review for you to curate), `self-review-guide` (generates the walkthrough guide
+sidecar that powers guided mode; critique runs it as its first step) and `self-review-stack`
+(described below). Install them the same way as `self-review-apply` below.
+
+### Reviewing a large diff as a stack
+
+`self-review-stack` splits a large diff into a stack of small, ordered steps, each a local branch
+one commit on top of the last, writes a walkthrough guide for each step, and opens every step for
+review. Your working tree, index and existing branches are never touched, and the stack reproduces
+the original diff exactly. It takes the same arguments as self-review, or a PR/MR URL:
+
+```
+/self-review-stack main...HEAD
+```
+
+By default each step gets its own `self-review-serve` server, all open at once, and the skill ends
+with a table of the steps and their review URLs. Ask for the desktop app instead and it opens
+`self-review` on one step at a time, waiting for each review to finish. Ask for a critique as well
+and each step opens with `self-review-critique`'s comments pre-seeded. Each step's review is written
+under `.self-review/.stack/<stack-name>/` in the repository, a directory git ignores, ready for
+`self-review-apply`.
+
+The skill calls `self-review-guide` (and `self-review-critique` when asked), so install those
+alongside it; its helper, `scripts/stack.cjs`, needs only Node.js.
 
 ### Install
 
@@ -438,17 +460,20 @@ your-project/
     └── skills/
         └── self-review-apply/
             ├── SKILL.md
-            └── self-review-v3.xsd
+            └── assets/
+                ├── self-review-v1.xsd
+                ├── self-review-v2.xsd
+                └── self-review-v3.xsd
 </code>
 
 The skill will:
 
-1. Read the XSD schema to understand the review format
-2. Parse your review XML
-3. Categorize and prioritize comments, honouring `--min-severity` / `--min-confidence` floors when
-   given
-4. Output a task plan showing parallel and sequential work groups
-5. Execute the changes, applying suggestions first, then addressing open-ended feedback
+1. Read your review XML and validate it against the bundled XSD with `xmllint`
+2. Load the reviewed diff or files for context
+3. Apply `--min-severity` / `--min-confidence` floors when given, parking the comments below them
+4. Create one task per file with comments and work on independent files in parallel, applying
+   suggestions first, then addressing open-ended feedback
+5. Summarize the applied changes, answers, and parked comments
 
 </details>
 
@@ -475,7 +500,7 @@ and names the option and the file. Your own arguments and user config are not re
 - `theme`: light, dark, or system (default: system)
 - `diff-view`: split or unified (default: split)
 - `font-size`: font size in pixels for diff code (default: 14; the row height grows with it, and a
-  value that is not a positive number falls back to the default)
+  value that is not a positive number displays at the default size)
 - `output-file`: path for the review XML output (default: `./review.xml`)
 - `guide-file`: path to the walkthrough guide sidecar (default: derived from `output-file` as
   `<output-basename>.guide.xml`, e.g. `review.guide.xml`)
@@ -494,10 +519,11 @@ and names the option and the file. Your own arguments and user config are not re
 - `max-total-lines`: maximum total diff lines before the large payload guard triggers (default:
   100000). Set to `0` to disable.
 
-When either threshold is exceeded, a confirmation dialog appears. Cancelling exits the app;
-continuing enters large-payload mode with lazy content loading: every file starts collapsed, and a
-file's hunks are fetched when you open it. A fetch that fails shows its error with a Retry button
-and is not retried on its own.
+When either threshold is exceeded, a confirmation dialog appears. Cancelling at startup exits the
+app; cancelling a directory or PR/MR opened from the window keeps the current review; continuing
+enters large-payload mode with lazy content loading: every file starts collapsed, and a file's hunks
+are fetched when you open it. A fetch that fails shows its error with a Retry button and is not
+retried on its own.
 
 <details>
 <summary>Example: Custom comment categories</summary>
@@ -536,16 +562,35 @@ See [docs/PRD.md](docs/PRD.md#7-configuration) for complete documentation.
 - **AI-native output.** The XML format is designed to be parsed by LLMs, with an XSD schema they can
   reference for structure.
 
-### macOS packages and optional signing
+### macOS packages and signing
 
-The macOS release workflow builds unsigned ZIP archives and requires no Apple credentials. Before
-uploading an archive, it checks that the ZIP contains exactly one application and the executable
-declared by its `Info.plist`.
+The macOS release workflow builds signed, notarized and stapled ZIP archives. Before uploading an
+archive, it checks that the ZIP contains exactly one application and the executable declared by its
+`Info.plist`, and that the app passes `codesign --verify --deep --strict`, `spctl --assess` and
+`xcrun stapler validate`. If any credential is missing or signing fails, the release fails and
+uploads nothing.
 
-For an optional local signed build, set `SELF_REVIEW_MAC_RELEASE=1`, `APPLE_SIGNING_KEYCHAIN`,
+The workflow reads these values from the `macos-signing` GitHub environment:
+
+| Name                           | Kind     | Value                                                      |
+| ------------------------------ | -------- | ---------------------------------------------------------- |
+| `APPLE_CERTIFICATE_P12_BASE64` | secret   | Base64 of the Developer ID Application certificate and key |
+| `APPLE_CERTIFICATE_PASSWORD`   | secret   | Password of that `.p12` export                             |
+| `APPLE_ID`                     | secret   | Apple ID used for notarization                             |
+| `APPLE_APP_SPECIFIC_PASSWORD`  | secret   | App-specific password of that Apple ID                     |
+| `APPLE_SIGNING_IDENTITY`       | variable | `Developer ID Application: <name> (<team ID>)`             |
+| `APPLE_TEAM_ID`                | variable | Apple Developer team ID                                    |
+
+The Developer ID portal accepts only RSA 2048 signing requests. Create the `.p12` value with
+`base64 -w0 certificate.p12` on Linux or `base64 -i certificate.p12` on macOS. The workflow imports
+the certificate into a temporary keychain and deletes that keychain when the job ends.
+[docs/release-security.md](docs/release-security.md) describes the environment settings.
+
+For a local signed build, set `SELF_REVIEW_MAC_RELEASE=1`, `APPLE_SIGNING_KEYCHAIN`,
 `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, and `APPLE_TEAM_ID`. Use an
 existing unlocked keychain with a Developer ID Application certificate. Xcode with `notarytool` and
-an enrolled Apple Developer account are required.
+an enrolled Apple Developer account are required. Without `SELF_REVIEW_MAC_RELEASE=1`, builds are
+unsigned and need no Apple credentials.
 
 Signed builds enable hardened runtime and the JIT entitlement needed by Electron's V8 runtime. Forge
 notarizes and staples the app during packaging. See

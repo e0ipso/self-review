@@ -12,7 +12,6 @@ _None._
 ## Conventions (how we build)
 - Open [**Default critique to unstaged changes when no diff args are passed**](practice-default-critique-to-unstaged-changes-when-no-diff-args-are-passed.md) to learn about: If $ARGUMENTS is empty, run plain \`git diff\` (unstaged) rather than erroring or prompting. #self-review #critique #cli
 - Open [**Read categories from .self-review.yaml before generating critique**](practice-read-categories-from-self-review-yaml-before-generating-critique.md) to learn about: If .self-review.yaml exists, use only its declared categories; otherwise fall back to the six built-in defaults. #self-review #critique #categories
-- Open [**Use categories from .self-review.yaml when present**](practice-use-categories-from-self-review-yaml-when-present.md) to learn about: If \`.self-review.yaml\` exists with a \`categories\` array, use only those category names. Otherwise, fall back to the documented defaults. #self-review #critique #categories
 
 ## Components (what exists)
 - Open [**self-review-critique skill**](map-self-review-critique-skill.md) to learn about: Generate a guide and evidence-based review XML for local or remote diffs. #self-review #skills #critique
@@ -23,20 +22,20 @@ _None._
 ### #critique
 - Open [**Default critique categories**](map-default-critique-categories.md) — Six built-in comment categories used when .self-review.yaml is absent: question, bug, security, style, task, nit.
 - Open [**Read categories from .self-review.yaml before generating critique**](practice-read-categories-from-self-review-yaml-before-generating-critique.md) — If .self-review.yaml exists, use only its declared categories; otherwise fall back to the six built-in defaults.
-- Open [**Use categories from .self-review.yaml when present**](practice-use-categories-from-self-review-yaml-when-present.md) — If \`.self-review.yaml\` exists with a \`categories\` array, use only those category names. Otherwise, fall back to the documented defaults.
+- Open [**self-review-critique skill**](map-self-review-critique-skill.md) — Generate a guide and evidence-based review XML for local or remote diffs.
 ### #self-review
 - Open [**Set viewed="true" on every file in critique output**](../output/practice-set-viewed-true-on-every-file-in-critique-output.md) — When generating review.xml from /self-review-critique, mark all files with viewed="true" since the assistant "viewed" them all.
-- Open [**Attach a suggestion block whenever a concrete fix is possible**](../suggestions/practice-attach-a-suggestion-block-whenever-a-concrete-fix-is-possible.md) — For every critique comment where a fix can be proposed, include a \`<suggestion>\` so the human can accept or reject it individually.
-- Open [**Use <suggestion> blocks whenever a concrete fix can be proposed**](../suggestions/practice-use-suggestion-blocks-whenever-a-concrete-fix-can-be-proposed.md) — For each comment with an actionable fix, include a <suggestion> so the human reviewer can accept or reject the change individually.
+- Open [**Validate generated review.xml against the XSD before finishing**](../output/practice-validate-generated-review-xml-against-the-xsd-before-finishing.md) — Run xmllint against .agents/skills/self-review-apply/assets/self-review-v3.xsd after writing the file; fix and re-validate on failure.
+- Open [**Validate XML output against the XSD before writing**](../../../review-xml/schema/practice-validate-xml-output-against-the-xsd-before-writing.md) — A schema violation throws and nothing is written; a validator that fails to load only warns, and the XML is written without validation.
 ### #categories
 - Open [**Default critique categories**](map-default-critique-categories.md) — Six built-in comment categories used when .self-review.yaml is absent: question, bug, security, style, task, nit.
 - Open [**Read categories from .self-review.yaml before generating critique**](practice-read-categories-from-self-review-yaml-before-generating-critique.md) — If .self-review.yaml exists, use only its declared categories; otherwise fall back to the six built-in defaults.
-- Open [**Use categories from .self-review.yaml when present**](practice-use-categories-from-self-review-yaml-when-present.md) — If \`.self-review.yaml\` exists with a \`categories\` array, use only those category names. Otherwise, fall back to the documented defaults.
+- Open [**Require a category on every comment**](../../../review-xml/comments/practice-require-a-category-on-every-comment.md) — Every comment has exactly one category; the selector cannot deselect, and the first usable configured category is the default.
 ### #cli
-- Open [**Kenkeep CLI**](../../../knowledge-base/tooling/map-ai-knowledge-base-cli.md) — Deterministic commands discover documents, validate schemas and maintain nodes.
-- Open [**Bootstrap document exclusions**](../../../knowledge-base/tooling/map-cli-static-skip-list.md) — finddocs applies gitignore, kkignore and its static filename exclusions.
-- Open [**Select the harness for harness-specific kenkeep commands**](../../../knowledge-base/tooling/practice-resolve-the-active-kb-harness-and-pass-harness-harness-to-every-cli-call.md) — Use explicit harness selection for launcher commands; deterministic commands need no override.
+- Open [**Kenkeep CLI**](../../../knowledge-base/tooling/map-ai-knowledge-base-cli.md) — Deterministic commands discover documents, validate schemas, persist nodes and rebuild navigation.
+- Open [**Select the harness for kenkeep launcher commands**](../../../knowledge-base/tooling/practice-resolve-the-active-kb-harness-and-pass-harness-harness-to-every-cli-call.md) — Launchers resolve --harness, environment, then cliDefaultHarness; deterministic commands need no harness.
+- Open [**Discover bootstrap documents through finddocs**](../../../knowledge-base/bootstrap/discovery/practice-defer-file-discovery-to-the-cli-s-bootstrap-incremental-dry-run.md) — Use finddocs hashes and bootstrap-state.json to choose which documents to read.
 ### #skills
+- Open [**kk-bootstrap skill**](../../../knowledge-base/bootstrap/workflow/map-kb-bootstrap-skill.md) — Supervised seeding from Markdown and memory files through node write, complete-doc and index rebuild.
 - Open [**Knowledge-base capture and curation workflow**](../../../knowledge-base/curate/map-knowledge-base-capture-curate-review-workflow.md) — Capture sessions, extract proposals, curate nodes and consume topical navigation.
-- Open [**kk-bootstrap skill**](../../../knowledge-base/bootstrap/workflow/map-kb-bootstrap-skill.md) — Supervised seeding from existing Markdown, with validated node writes.
 - Open [**self-review-critique skill**](map-self-review-critique-skill.md) — Generate a guide and evidence-based review XML for local or remote diffs.

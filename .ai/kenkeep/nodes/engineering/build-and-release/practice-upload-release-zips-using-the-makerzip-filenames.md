@@ -8,7 +8,8 @@ tags:
 kk_schema_version: 3
 kk_id: practice-upload-release-zips-using-the-makerzip-filenames
 kk_derived_from:
-  - .ai/kenkeep/_sessions/20260708-0612-8ba72cf2-8c9f-43fa-ae1b-570ec4ddab17.md
+  - .github/workflows/release.yml
+  - .github/workflows/release-darwin.yml
 kk_relates_to:
   - map-self-review
 kk_depends_on: []
@@ -19,7 +20,8 @@ Upload Linux and macOS release ZIPs with their original MakerZIP filenames. Use 
 <!-- kk:citations:start -->
 # Citations
 
-[1] [.ai/kenkeep/_sessions/20260708-0612-8ba72cf2-8c9f-43fa-ae1b-570ec4ddab17.md](../../../_sessions/20260708-0612-8ba72cf2-8c9f-43fa-ae1b-570ec4ddab17.md)
+[1] [.github/workflows/release.yml](../../../../../.github/workflows/release.yml)
+[2] [.github/workflows/release-darwin.yml](../../../../../.github/workflows/release-darwin.yml)
 <!-- kk:citations:end -->
 <!-- kk:related:start -->
 # Related

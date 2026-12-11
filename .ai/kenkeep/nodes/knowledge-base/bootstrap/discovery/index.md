@@ -10,36 +10,34 @@
 _None._
 
 ## Conventions (how we build)
-- Open [**Discover bootstrap documents through finddocs**](practice-defer-file-discovery-to-the-cli-s-bootstrap-incremental-dry-run.md) to learn about: Use finddocs with hashes and compare prior bootstrap state before reading. #knowledge-base #cli #discovery
+- Open [**Discover bootstrap documents through finddocs**](practice-defer-file-discovery-to-the-cli-s-bootstrap-incremental-dry-run.md) to learn about: Use finddocs hashes and bootstrap-state.json to choose which documents to read. #knowledge-base #cli #discovery
 - Open [**Read entry points first, then sample and follow cross-references**](practice-read-entry-points-first-then-sample-and-follow-cross-references.md) to learn about: Read top-level entry points completely; sample other docs and follow inter-doc links rather than reading every file end-to-end. #knowledge-base #reading-strategy
 - Open [**Stick to markdown documentation; do not read code files during bootstrap**](practice-stick-to-markdown-documentation-do-not-read-code-files-during-bootstrap.md) to learn about: Bootstrap extracts what's already been written down — read only markdown docs, not source code. #knowledge-base #scope
 
 ## Components (what exists)
-- Open [**Bootstrap document exclusions**](map-cli-static-skip-list-for-bootstrap-candidates.md) to learn about: finddocs applies gitignore, kkignore and its static filename exclusions. #knowledge-base #cli #skip-list #bootstrap
-- Open [**Default bootstrap scope**](map-default-bootstrap-scope.md) to learn about: Without a scope argument, finddocs scans from the repository root. #knowledge-base #scope
+- Open [**Bootstrap discovery scope and exclusions**](map-cli-static-skip-list-for-bootstrap-candidates.md) to learn about: finddocs scans the repo root or a --from scope and skips ignored and static-listed files. #knowledge-base #cli #skip-list #bootstrap #scope
 
 ## By topic
 
 ### #knowledge-base
-- Open [**Kenkeep CLI**](../../tooling/map-ai-knowledge-base-cli.md) — Deterministic commands discover documents, validate schemas and maintain nodes.
-- Open [**Stick to markdown documentation; do not read code files during bootstrap**](practice-stick-to-markdown-documentation-do-not-read-code-files-during-bootstrap.md) — Bootstrap extracts what's already been written down — read only markdown docs, not source code.
-- Open [**Default bootstrap scope**](map-default-bootstrap-scope.md) — Without a scope argument, finddocs scans from the repository root.
+- Open [**Kenkeep CLI**](../../tooling/map-ai-knowledge-base-cli.md) — Deterministic commands discover documents, validate schemas, persist nodes and rebuild navigation.
+- Open [**kk-bootstrap skill**](../workflow/map-kb-bootstrap-skill.md) — Supervised seeding from Markdown and memory files through node write, complete-doc and index rebuild.
+- Open [**Knowledge base configuration**](../../structure/map-knowledge-base-config-locations.md) — config.yaml holds project settings, including harness-discriminated model choices.
 ### #cli
-- Open [**Kenkeep CLI**](../../tooling/map-ai-knowledge-base-cli.md) — Deterministic commands discover documents, validate schemas and maintain nodes.
-- Open [**Bootstrap document exclusions**](../../tooling/map-cli-static-skip-list.md) — finddocs applies gitignore, kkignore and its static filename exclusions.
-- Open [**Select the harness for harness-specific kenkeep commands**](../../tooling/practice-resolve-the-active-kb-harness-and-pass-harness-harness-to-every-cli-call.md) — Use explicit harness selection for launcher commands; deterministic commands need no override.
+- Open [**Kenkeep CLI**](../../tooling/map-ai-knowledge-base-cli.md) — Deterministic commands discover documents, validate schemas, persist nodes and rebuild navigation.
+- Open [**Select the harness for kenkeep launcher commands**](../../tooling/practice-resolve-the-active-kb-harness-and-pass-harness-harness-to-every-cli-call.md) — Launchers resolve --harness, environment, then cliDefaultHarness; deterministic commands need no harness.
+- Open [**Discover bootstrap documents through finddocs**](practice-defer-file-discovery-to-the-cli-s-bootstrap-incremental-dry-run.md) — Use finddocs hashes and bootstrap-state.json to choose which documents to read.
 ### #scope
-- Open [**Default bootstrap scope**](map-default-bootstrap-scope.md) — Without a scope argument, finddocs scans from the repository root.
 - Open [**Stick to markdown documentation; do not read code files during bootstrap**](practice-stick-to-markdown-documentation-do-not-read-code-files-during-bootstrap.md) — Bootstrap extracts what's already been written down — read only markdown docs, not source code.
-- Open [**Skip files that look correct rather than forcing comments**](../../../skills/critique/review-strategy/practice-skip-files-that-look-correct-rather-than-forcing-comments.md) — Critique should leave a file un-commented when nothing substantive is wrong; do not manufacture review comments on every file.
+- Open [**Don't support Windows**](../../../engineering/build-and-release/practice-don-t-support-windows.md) — Windows is explicitly out of scope. Supported platforms are macOS and Linux (x64 and arm64).
+- Open [**Limit file writes to the review XML and assets directory**](../../../app/practice-limit-file-writes-to-the-review-xml-and-assets-directory.md) — App writes only the output XML, a sibling .self-review-assets/ directory, and (remote mode) a temporary clone or session-owned refs, removed on exit.
 ### #bootstrap
-- Open [**Bootstrap document exclusions**](map-cli-static-skip-list-for-bootstrap-candidates.md) — finddocs applies gitignore, kkignore and its static filename exclusions.
+- Open [**Bootstrap discovery scope and exclusions**](map-cli-static-skip-list-for-bootstrap-candidates.md) — finddocs scans the repo root or a --from scope and skips ignored and static-listed files.
 - Open [**Run bootstrap as a supervised pass**](../workflow/practice-run-kb-bootstrap-as-a-one-pass-supervised-operation.md) — Sample source documentation and let the user review each new node.
 ### #discovery
 - Open [**Discover agents through the active harness**](../../../planning/assignment/practice-detect-sub-agents-across-claude-gemini-and-opencode-directories.md) — Use the current harness agents directory, with general-purpose fallback.
-- Open [**Discover bootstrap documents through finddocs**](practice-defer-file-discovery-to-the-cli-s-bootstrap-incremental-dry-run.md) — Use finddocs with hashes and compare prior bootstrap state before reading.
+- Open [**Discover bootstrap documents through finddocs**](practice-defer-file-discovery-to-the-cli-s-bootstrap-incremental-dry-run.md) — Use finddocs hashes and bootstrap-state.json to choose which documents to read.
 ### #reading-strategy
 - Open [**Read entry points first, then sample and follow cross-references**](practice-read-entry-points-first-then-sample-and-follow-cross-references.md) — Read top-level entry points completely; sample other docs and follow inter-doc links rather than reading every file end-to-end.
 ### #skip-list
-- Open [**Bootstrap document exclusions**](map-cli-static-skip-list-for-bootstrap-candidates.md) — finddocs applies gitignore, kkignore and its static filename exclusions.
-- Open [**Bootstrap document exclusions**](../../tooling/map-cli-static-skip-list.md) — finddocs applies gitignore, kkignore and its static filename exclusions.
+- Open [**Bootstrap discovery scope and exclusions**](map-cli-static-skip-list-for-bootstrap-candidates.md) — finddocs scans the repo root or a --from scope and skips ignored and static-listed files.

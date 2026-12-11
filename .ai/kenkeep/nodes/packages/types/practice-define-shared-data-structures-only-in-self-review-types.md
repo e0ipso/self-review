@@ -17,7 +17,7 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-All cross-package data structures live in `@self-review/types`. Both `@self-review/core` and `@self-review/react` depend on it, and the Electron app's `src/shared/types.ts` re-exports from it.
+All cross-package data structures live in `@self-review/types`. `@self-review/config`, `@self-review/core` and `@self-review/react` depend on it, and the Electron app's `src/shared/types.ts` re-exports from it.
 
 Do not duplicate type definitions in consumer packages; import or re-export from this package instead.
 

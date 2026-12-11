@@ -2,8 +2,9 @@
 type: map
 title: self-review
 description: >-
-  Local-only Electron desktop app providing a GitHub-style PR review UI for
-  local git diffs and directory reviews.
+  Local review app with a GitHub-style PR review UI for git diffs, files,
+  directories, and remote GitHub PRs or GitLab MRs; desktop (Electron) and
+  loopback HTTP CLI hosts write feedback as XML.
 tags:
   - strikethroo
   - app
@@ -12,12 +13,11 @@ kk_schema_version: 3
 kk_id: map-self-review
 kk_derived_from:
   - AGENTS.md
+  - docs/PRD.md
+  - README.md
 kk_relates_to:
-  - map-self-review-application
-  - practice-keep-self-review-local-only-with-no-network-access
   - practice-limit-file-writes-to-the-review-xml-and-assets-directory
   - practice-make-no-network-connections-at-runtime
-  - practice-make-zero-network-requests-except-the-startup-version-check
   - map-testing-layers-unit-e2e
   - practice-do-not-install-or-use-webpack
   - practice-run-the-webapp-e2e-project-in-the-dev-container
@@ -33,23 +33,32 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-`self-review` is a local-only Electron desktop app that provides a GitHub-style PR review UI for local git diffs and directory-based reviews (all files treated as new when no repo context is available). It is designed for solo developers reviewing AI-generated code with a CLI-first, one-shot workflow: open → review → close → XML to file.
+`self-review` is a local review app with a GitHub-style PR review UI, built for solo developers
+checking AI-generated code. It reviews git diffs, single files, directories (all files treated as
+new when there is no git context), and remote GitHub PRs or GitLab MRs by URL. The Electron desktop
+app and the loopback HTTP CLI (`packages/serve`) share the same core engine and React UI. Supported
+platforms are macOS and Linux.
 
-When launched outside a git repo without a directory argument (e.g., from an app launcher), the app shows a welcome screen with a directory picker instead of exiting.
+The workflow is CLI-first and one-shot: open → review → close → XML written to a file (default
+`./review.xml`). The XML is meant mainly for AI agents to consume. No state persists between runs;
+serve mode runs a loopback listener only for the duration of one review.
+
+When launched outside a git repo without a directory argument (for example, from an app launcher),
+the desktop app shows a welcome screen with a directory picker and a remote URL field instead of
+exiting.
 
 <!-- kk:citations:start -->
 # Citations
 
 [1] [AGENTS.md](../../../../AGENTS.md)
+[2] [docs/PRD.md](../../../../docs/PRD.md)
+[3] [README.md](../../../../README.md)
 <!-- kk:citations:end -->
 <!-- kk:related:start -->
 # Related
 
-- Related: [map-self-review-application](map-self-review-application.md)
-- Related: [practice-keep-self-review-local-only-with-no-network-access](practice-keep-self-review-local-only-with-no-network-access.md)
 - Related: [practice-limit-file-writes-to-the-review-xml-and-assets-directory](practice-limit-file-writes-to-the-review-xml-and-assets-directory.md)
 - Related: [practice-make-no-network-connections-at-runtime](practice-make-no-network-connections-at-runtime.md)
-- Related: [practice-make-zero-network-requests-except-the-startup-version-check](practice-make-zero-network-requests-except-the-startup-version-check.md)
 - Related: [map-testing-layers-unit-e2e](../engineering/testing/map-testing-layers-unit-e2e.md)
 - Related: [practice-do-not-install-or-use-webpack](../engineering/build-and-release/practice-do-not-install-or-use-webpack.md)
 - Related: [practice-run-the-webapp-e2e-project-in-the-dev-container](../engineering/testing/practice-run-the-webapp-e2e-project-in-the-dev-container.md)

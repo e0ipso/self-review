@@ -25,7 +25,13 @@ import { startServe, ServeProcess } from './serve-process';
 import { readReviewDocument, XmlNode } from './review-document';
 // Importing this module starts a virtual display when there is none, which is
 // what the Electron half below needs and the serve half above does not.
-import { cleanup as cleanupDesktop, getExitCode, launchApp, saveAndCloseApp } from '../steps/app';
+import {
+  cleanup as cleanupDesktop,
+  getExitCode,
+  getStderr,
+  launchApp,
+  saveAndCloseApp,
+} from '../steps/app';
 
 const COMMENTED_FILE = 'src/auth/login.ts';
 const COMMENT_BODY = 'Fix this';
@@ -80,12 +86,7 @@ test('serve mode and the desktop application write the same document', async ({ 
   repoDir = createTestRepo();
   outputDir = mkdtempSync(join(tmpdir(), 'self-review-equivalence-'));
   const servePath = join(outputDir, 'serve.xml');
-  // The desktop has no output flag, so its path comes from the project
-  // configuration, which may only name a file inside the repository. That
-  // file is written after both diffs were loaded, so neither review sees it;
-  // the configuration file itself is part of both reviewed states. Serve's
-  // explicit --output stays outside the repository for the same reason.
-  const desktopPath = join(repoDir, 'desktop.xml');
+  const desktopPath = join(outputDir, 'desktop.xml');
 
   writeFileSync(join(repoDir, '.self-review.yaml'), `output-file: desktop.xml\n`);
 
@@ -105,7 +106,7 @@ test('serve mode and the desktop application write the same document', async ({ 
 
   // ── The desktop application, over the same fixture ──
 
-  const desktopPage = await launchApp([], repoDir);
+  const desktopPage = await launchApp(['-o', desktopPath], repoDir);
   await desktopPage.locator('[data-testid^="file-entry-"]').first().waitFor({
     state: 'visible',
     timeout: 30_000,
@@ -115,11 +116,13 @@ test('serve mode and the desktop application write the same document', async ({ 
   await desktopPage.locator('[data-testid="add-comment-btn"]').click();
   await saveAndCloseApp();
   expect(getExitCode()).toBe(0);
+  expect(getStderr()).toContain(`[main] Review written to ${desktopPath}`);
 
   // ── The comparison ──
 
   expect(existsSync(servePath)).toBe(true);
   expect(existsSync(desktopPath)).toBe(true);
+  expect(existsSync(join(repoDir, 'desktop.xml'))).toBe(false);
 
   const served = readReviewDocument(servePath);
   const desktop = readReviewDocument(desktopPath);

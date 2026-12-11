@@ -1,9 +1,9 @@
 ---
 type: practice
-title: Compute conflict-resolution defaults from diff ratio and confidence
+title: >-
+  Use the conflict defaults computed from diff ratio and confidence
 description: >-
-  Default `y` for small high-confidence diffs (<5 lines), `n` for >50% changed,
-  otherwise `s`; `s` when no target node exists.
+  conflict prepare defaults to accept below 5 changed lines at high confidence, reject above 50% change, otherwise skip.
 tags:
   - kk-curate
   - conflicts
@@ -17,11 +17,11 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-Before prompting the user on each conflict, compute `lines_changed` (line-granularity diff between proposed and existing body), `total_lines = max(proposed, existing)`, and `ratio = lines_changed / total_lines`. Apply in order, stopping at first match: (1) if `lines_changed < 5` AND `proposed_confidence == "high"` → default `y`; (2) if `ratio > 0.5` → default `n`; (3) otherwise → default `s`. If the conflict has no `target_node_id`, default to `s`.
+`npx kenkeep conflict prepare` computes each open conflict's default against the target on disk and stamps it as `default_decision`. It counts `lines_changed` (line diff between proposed and existing body), `total_lines = max(proposed, existing)` and `ratio = lines_changed / total_lines`, then applies the first match: (1) `lines_changed < 5` and proposal `kk_confidence == "high"` → accept; (2) `ratio > 0.5` → reject; (3) otherwise → skip. A conflict with no proposal, or whose target is missing on disk, defaults to skip.
 
 **Why:** Deterministic defaults steer the reviewer toward likely-correct outcomes without overriding their judgment — they remain recommendations, not determinations.
 
-**How to apply:** Always show both proposed and existing content before asking; the default only seeds the prompt.
+**How to apply:** Display the prepared default instead of recomputing it. Always show both proposed and existing content before asking; the default only seeds the prompt.
 
 <!-- kk:citations:start -->
 # Citations

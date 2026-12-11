@@ -1,11 +1,5 @@
 {
   "schema_version": 1,
   "package": "kenkeep",
-  "version": "1.19.3",
-  "installed_at": "2026-10-21T20:47:37.462Z",
-  "harnesses": [
-    "claude",
-    "codex",
-    "cursor"
-  ]
+  "version": "1.20.0"
 }

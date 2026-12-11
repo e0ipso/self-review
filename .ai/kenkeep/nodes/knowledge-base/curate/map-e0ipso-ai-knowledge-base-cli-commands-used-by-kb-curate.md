@@ -17,7 +17,7 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-The `kk-curate` skill reads sessions in-host. `session-log update-proposals` validates extraction output. `drafts collect` validates and combines batch drafts. One `curate-dedup` call separates conflicts and stamps consumed sessions, then `curate-persist` writes surviving actions. Run `index rebuild`, then `rebalance trigger`; apply structural operations only through `rebalance move`. `npx kenkeep curate` launches the skill and is not the in-host persistence command.
+The `kk-curate` skill reads sessions in-host. `session-log update-proposals` validates extraction output; `memory list` and `session-log stage-live` bring changed harness memory files into the run. `drafts collect` validates and combines batch drafts. One `curate-dedup` call writes conflict files and stamps consumed sessions, then `curate-persist` writes surviving actions and `memory mark` records the processed memory files. `conflict prepare` and `conflict resolve` drive the conflict review. Run `index rebuild`, then `rebalance trigger`; apply structural operations only through `rebalance move`. `npx kenkeep curate` launches the skill and is not the in-host persistence command.
 
 <!-- kk:citations:start -->
 # Citations

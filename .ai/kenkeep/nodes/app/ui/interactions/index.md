@@ -16,9 +16,8 @@ _None._
 - Open [**Use shadcn/ui components instead of raw HTML for UI**](practice-use-shadcn-ui-components-instead-of-raw-html-for-ui.md) to learn about: All buttons, inputs, dropdowns, dialogs, etc. must use shadcn/ui; no raw HTML equivalents. #strikethroo #ui #shadcn
 
 ## Components (what exists)
-- Open [**Vimium-style keyboard navigation**](map-vimium-style-keyboard-navigation.md) to learn about: f activates line-comment hints, g activates file-jump hints, j/k smooth scroll, Ctrl/Cmd+F opens find-in-page, Escape dismisses. #keyboard #navigation #vimium
+- Open [**Vimium-style keyboard navigation**](map-vimium-style-keyboard-navigation.md) to learn about: f activates line-comment hints, g activates file-jump hints, j/k scroll the diff, Ctrl/Cmd+F opens the desktop find bar, Escape dismisses. #keyboard #navigation #vimium
 - Open [**Emoji shortcode support in comments**](map-emoji-shortcode-support-in-comments.md) to learn about: Typing :xx in the comment editor triggers an inline autocomplete; :shortcode: text is converted to Unicode in rendered markdown. #strikethroo #emoji #comments
-- Open [**Vimium-style keyboard shortcuts**](map-vimium-style-keyboard-shortcuts.md) to learn about: Hint-driven navigation: f for diff lines, g for file tree, j/k for scroll, Ctrl+F for find, Escape to dismiss. #strikethroo #keyboard #vimium
 
 ## By topic
 
@@ -26,18 +25,11 @@ _None._
 - Open [**PRE_PLAN hook**](../../../planning/authoring/map-pre-plan-hook.md) — Pre-planning hook that establishes scope control, simplicity principles, and PRD-only output before plan creation.
 - Open [**POST_PHASE hook**](../../../planning/execution/map-post-phase-hook.md) — Create a phase commit and update blueprint progress before advancing.
 - Open [**POST_PLAN hook**](../../../planning/authoring/map-post-plan-hook.md) — Require self-validation steps and decide whether docs or AGENTS.md need updates.
-### #keyboard
-- Open [**Vimium-style keyboard navigation**](map-vimium-style-keyboard-navigation.md) — f activates line-comment hints, g activates file-jump hints, j/k smooth scroll, Ctrl/Cmd+F opens find-in-page, Escape dismisses.
-- Open [**Vimium-style keyboard shortcuts**](map-vimium-style-keyboard-shortcuts.md) — Hint-driven navigation: f for diff lines, g for file tree, j/k for scroll, Ctrl+F for find, Escape to dismiss.
-### #vimium
-- Open [**Vimium-style keyboard navigation**](map-vimium-style-keyboard-navigation.md) — f activates line-comment hints, g activates file-jump hints, j/k smooth scroll, Ctrl/Cmd+F opens find-in-page, Escape dismisses.
-- Open [**Vimium-style keyboard shortcuts**](map-vimium-style-keyboard-shortcuts.md) — Hint-driven navigation: f for diff lines, g for file tree, j/k for scroll, Ctrl+F for find, Escape to dismiss.
 ### #comments
-- Open [**Pair line-number attributes correctly in review comments**](../../../review-xml/line-anchors/practice-pair-line-number-attributes-correctly-in-review-comments.md) — Use exactly one complete new-line or old-line pair on line comments; omit both pairs for file-level comments.
-- Open [**Pair line-number attributes correctly on review comments**](../../../review-xml/line-anchors/practice-pair-line-number-attributes-correctly-on-review-comments.md) — A comment has exactly one pair: new-line-start/end for added/context lines OR old-line-start/end for deleted lines. Never both.
-- Open [**Use old vs new line numbers based on the commented line type**](../../../review-xml/line-anchors/practice-use-old-vs-new-line-numbers-based-on-the-commented-line-type.md) — Added/context lines use newLineStart/End; deleted lines use oldLineStart/End; exactly one pair, never both.
+- Open [**Comment author attribution**](../../../review-xml/comments/map-comment-author-attribution.md) — An author attribute (the model name) marks a comment or reply as AI-written; without it the UI shows 'You' with a person icon.
+- Open [**Treat every review comment as actionable, including questions**](../../../skills/apply/practice-treat-every-review-comment-as-actionable-including-questions.md) — Question-category comments often imply a code change is needed; answer purely informational ones in the summary.
+- Open [**Pair line-number attributes correctly in review comments**](../../../review-xml/line-anchors/practice-pair-line-number-attributes-correctly-in-review-comments.md) — Line comments carry exactly one complete new-line or old-line pair; file-level comments carry neither. The app enforces this, not the XSD.
 ### #dom
-- Open [**.self-review wrapper div**](../../../packages/styling/map-self-review-wrapper-div.md) — Scoping wrapper rendered by ConfigProvider for CSS containment and dark-mode toggling.
 - Open [**Restore collapsed panels inside flushSync**](practice-restore-collapsed-panels-inside-flushsync.md) — react-resizable-panels' expand() only writes to its store; flush the render before measuring rects.
 ### #drag-select
 - Open [**Clamp multi-line drag-selection to a single hunk and a single side**](practice-clamp-multi-line-drag-selection-to-a-single-hunk-and-a-single-side.md) — Drag-to-select for comment ranges cannot cross hunk boundaries; in split view it's locked to the side where it started.
@@ -45,10 +37,12 @@ _None._
 - Open [**Emoji shortcode support in comments**](map-emoji-shortcode-support-in-comments.md) — Typing :xx in the comment editor triggers an inline autocomplete; :shortcode: text is converted to Unicode in rendered markdown.
 ### #hunks
 - Open [**Clamp multi-line drag-selection to a single hunk and a single side**](practice-clamp-multi-line-drag-selection-to-a-single-hunk-and-a-single-side.md) — Drag-to-select for comment ranges cannot cross hunk boundaries; in split view it's locked to the side where it started.
+### #keyboard
+- Open [**Vimium-style keyboard navigation**](map-vimium-style-keyboard-navigation.md) — f activates line-comment hints, g activates file-jump hints, j/k scroll the diff, Ctrl/Cmd+F opens the desktop find bar, Escape dismisses.
 ### #keyboard-navigation
 - Open [**Restore collapsed panels inside flushSync**](practice-restore-collapsed-panels-inside-flushsync.md) — react-resizable-panels' expand() only writes to its store; flush the render before measuring rects.
 ### #navigation
-- Open [**Vimium-style keyboard navigation**](map-vimium-style-keyboard-navigation.md) — f activates line-comment hints, g activates file-jump hints, j/k smooth scroll, Ctrl/Cmd+F opens find-in-page, Escape dismisses.
+- Open [**Vimium-style keyboard navigation**](map-vimium-style-keyboard-navigation.md) — f activates line-comment hints, g activates file-jump hints, j/k scroll the diff, Ctrl/Cmd+F opens the desktop find bar, Escape dismisses.
 ### #panels
 - Open [**Restore collapsed panels inside flushSync**](practice-restore-collapsed-panels-inside-flushsync.md) — react-resizable-panels' expand() only writes to its store; flush the render before measuring rects.
 - Open [**Drive resizable panels through the imperative handle in jsdom**](../../../engineering/testing/practice-drive-resizable-panels-through-the-imperative-handle-in-jsdom.md) — react-resizable-panels needs a ResizeObserver stub under jsdom and never fires onResize there.
@@ -61,14 +55,16 @@ _None._
 ### #split-view
 - Open [**Clamp multi-line drag-selection to a single hunk and a single side**](practice-clamp-multi-line-drag-selection-to-a-single-hunk-and-a-single-side.md) — Drag-to-select for comment ranges cannot cross hunk boundaries; in split view it's locked to the side where it started.
 ### #suggestions
-- Open [**Attach a suggestion block whenever a concrete fix is possible**](../../../skills/critique/suggestions/practice-attach-a-suggestion-block-whenever-a-concrete-fix-is-possible.md) — For every critique comment where a fix can be proposed, include a \`<suggestion>\` so the human can accept or reject it individually.
-- Open [**Use <suggestion> blocks whenever a concrete fix can be proposed**](../../../skills/critique/suggestions/practice-use-suggestion-blocks-whenever-a-concrete-fix-can-be-proposed.md) — For each comment with an actionable fix, include a <suggestion> so the human reviewer can accept or reject the change individually.
 - Open [**Apply review suggestions bottom-to-top by line number**](../../../skills/apply/practice-apply-review-suggestions-bottom-to-top-by-line-number.md) — Sort suggestions by line number descending before applying so earlier edits don't invalidate later line references.
+- Open [**Copy original-code verbatim from the source file**](../../../skills/critique/suggestions/practice-copy-original-code-verbatim-from-the-source-file.md) — The <original-code> in a suggestion must match the file content exactly; the applying agent locates the replacement target via text matching.
+- Open [**Use <suggestion> blocks whenever a concrete fix can be proposed**](../../../skills/critique/suggestions/practice-use-suggestion-blocks-whenever-a-concrete-fix-can-be-proposed.md) — For each comment with an actionable fix, include a <suggestion> so the human reviewer can accept or reject the change individually.
 ### #ui
 - Open [**Force unified view for added and deleted files**](../previews/practice-force-unified-view-for-added-and-deleted-files.md) — Files with changeType added or deleted always render in unified view regardless of the user's selected mode.
 - Open [**@self-review/react package**](../../../packages/architecture/boundaries/map-self-review-react-package.md) — Embeddable React UI layer: diff viewer, file tree, commenting, syntax highlighting.
 - Open [**Use shadcn/ui components instead of raw HTML for UI**](practice-use-shadcn-ui-components-instead-of-raw-html-for-ui.md) — All buttons, inputs, dropdowns, dialogs, etc. must use shadcn/ui; no raw HTML equivalents.
 ### #ux
 - Open [**Prefill the suggestion proposed-code editor with the original code**](practice-prefill-the-suggestion-proposed-code-editor-with-the-original-code.md) — When the user activates a suggestion, prefill the proposed-code field with the original so they can edit in place.
-- Open [**Differentiate Finish Review from window close**](../lifecycle/practice-differentiate-finish-review-from-window-close.md) — Finish Review saves and exits immediately. Closing the window via OS shows a three-way Save & Quit / Discard / Cancel dialog.
-- Open [**Trigger large-payload guard at configurable file/line thresholds**](../../architecture/practice-trigger-large-payload-guard-at-configurable-file-line-thresholds.md) — When diff exceeds \`max-files\` (default 500) or \`max-total-lines\` (default 100000), prompt the user; continuing enables lazy loading.
+- Open [**Trigger large-payload guard at configurable file/line thresholds**](../../architecture/practice-trigger-large-payload-guard-at-configurable-file-line-thresholds.md) — When a diff exceeds \`max-files\` (default 500) or \`max-total-lines\` (default 100000), prompt the user; continuing enables lazy loading.
+- Open [**Differentiate Finish Review from window close**](../lifecycle/practice-differentiate-finish-review-from-window-close.md) — Finish Review saves and exits after publication succeeds. Closing the window via OS shows a Save & Quit / Discard / Cancel dialog when there is unsaved work.
+### #vimium
+- Open [**Vimium-style keyboard navigation**](map-vimium-style-keyboard-navigation.md) — f activates line-comment hints, g activates file-jump hints, j/k scroll the diff, Ctrl/Cmd+F opens the desktop find bar, Escape dismisses.
