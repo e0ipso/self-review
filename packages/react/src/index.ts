@@ -76,6 +76,8 @@ export type {
   AppearanceValue,
   OutputPathValue,
 } from './context/ConfigContext';
+export { PlatformProvider, usePlatform, modKeyLabel } from './context/PlatformContext';
+export type { ReviewPlatform, PlatformProviderProps } from './context/PlatformContext';
 export { DiffNavigationProvider, useDiffNavigationContext } from './context/DiffNavigationContext';
 export { ReviewAdapterProvider, useAdapter } from './context/ReviewAdapterContext';
 export { GuideProvider, useGuide } from './context/GuideContext';

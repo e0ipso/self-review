@@ -61,15 +61,17 @@ export default function CloseConfirmDialog({
             {t('You have unsaved review work. What would you like to do?')}
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {/* macOS alert order: the destructive choice leads, Cancel and the default trail. */}
         <AlertDialogFooter>
-          <AlertDialogCancel data-testid='close-confirm-cancel'>{t('Cancel')}</AlertDialogCancel>
           <AlertDialogAction
-            className='bg-destructive text-destructive-foreground hover:bg-destructive/90'
+            variant='destructive'
+            className='me-auto'
             data-testid='close-confirm-discard'
             onClick={handleDiscard}
           >
             {t('Discard')}
           </AlertDialogAction>
+          <AlertDialogCancel data-testid='close-confirm-cancel'>{t('Cancel')}</AlertDialogCancel>
           <AlertDialogAction data-testid='close-confirm-save' onClick={handleSaveAndQuit}>
             {t('Save & Quit')}
           </AlertDialogAction>

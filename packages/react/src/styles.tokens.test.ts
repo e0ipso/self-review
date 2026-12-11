@@ -1,0 +1,129 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+// Axe checks contrast only on surfaces the webapp e2e scenario renders. This
+// test checks every documented text/background pair of the token sheet, in
+// both themes, including desktop-only surfaces such as dialog buttons.
+
+const css = readFileSync(resolve(__dirname, 'styles.css'), 'utf8');
+
+function tokenBlock(selector: string): Record<string, string> {
+  const start = css.indexOf(`\n${selector} {`);
+  if (start < 0) throw new Error(`No ${selector} block`);
+  const body = css.slice(start, css.indexOf('\n}', start));
+  const tokens: Record<string, string> = {};
+  for (const [, name, value] of body.matchAll(/--sr-([a-z-]+):\s*([^;]+);/g)) {
+    tokens[name] = value.trim();
+  }
+  return tokens;
+}
+
+const light = tokenBlock('.self-review');
+const themes = { light, dark: { ...light, ...tokenBlock('.self-review.dark') } };
+
+type Rgb = [number, number, number];
+
+function rgb(token: string, palette: Record<string, string>): Rgb {
+  const value = palette[token];
+  const match = /^#([0-9a-f]{6})$/i.exec(value ?? '');
+  if (!match) throw new Error(`--sr-${token} must be an opaque #rrggbb color, got ${value}`);
+  const hex = match[1];
+  return [0, 2, 4].map(offset => parseInt(hex.slice(offset, offset + 2), 16)) as Rgb;
+}
+
+function mix(top: Rgb, bottom: Rgb, alpha: number): Rgb {
+  return top.map((channel, index) => channel * alpha + bottom[index] * (1 - alpha)) as Rgb;
+}
+
+function luminance(color: Rgb): number {
+  const [r, g, b] = color.map(channel => {
+    const value = channel / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a: Rgb, b: Rgb): number {
+  const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (high + 0.05) / (low + 0.05);
+}
+
+const surfaces = ['window', 'content', 'sidebar', 'popover'];
+const textTokens = [
+  'label',
+  'label-secondary',
+  'link',
+  'danger',
+  'success',
+  'warning',
+  'info',
+  'status-added',
+  'status-modified',
+  'status-deleted',
+  'status-renamed',
+  'status-copied',
+];
+const filled: Array<[string, string]> = [
+  ['tint-foreground', 'tint'],
+  ['selection-foreground', 'selection'],
+  ['danger-foreground', 'danger'],
+  ['label', 'selection-unfocused'],
+  ['label', 'control'],
+  ['label-secondary', 'control'],
+  ['danger', 'control'],
+  ['label-secondary', 'control-hover'],
+  ['danger', 'control-hover'],
+  ['label', 'control-active'],
+  ['label', 'control-selected'],
+  ['label', 'code-block'],
+];
+const diffRows = [
+  'diff-add',
+  'diff-add-strong',
+  'diff-add-gutter',
+  'diff-del',
+  'diff-del-strong',
+  'diff-del-gutter',
+  'diff-hunk',
+];
+const statuses = textTokens.filter(token => token.startsWith('status-'));
+
+describe.each(Object.entries(themes))('%s theme tokens', (_theme, palette) => {
+  it.each(surfaces.flatMap(surface => textTokens.map(text => [text, surface])))(
+    '%s text is AA on %s',
+    (text, surface) => {
+      expect(contrast(rgb(text, palette), rgb(surface, palette))).toBeGreaterThanOrEqual(4.5);
+    }
+  );
+
+  it.each(filled)('%s is AA on %s', (text, fill) => {
+    expect(contrast(rgb(text, palette), rgb(fill, palette))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // Code sits on every row; line numbers (secondary) sit on the plain rows and gutters.
+  it.each([
+    ...diffRows.map(row => ['label', row]),
+    ...diffRows.filter(row => !row.endsWith('-strong')).map(row => ['label-secondary', row]),
+  ])('%s text is AA on %s', (text, row) => {
+    expect(contrast(rgb(text, palette), rgb(row, palette))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // Change-type badges: status text on a 12% wash of itself (`bg-status-*/12`),
+  // over the content area and over the window-tinted file headers.
+  it.each(statuses.flatMap(status => ['content', 'window'].map(surface => [status, surface])))(
+    '%s badge text is AA on its own tint over %s',
+    (status, surface) => {
+      const text = rgb(status, palette);
+      const wash = mix(text, rgb(surface, palette), 0.12);
+      expect(contrast(text, wash)).toBeGreaterThanOrEqual(4.5);
+    }
+  );
+
+  // Tertiary labels are for glyphs and disabled text: the non-text minimum.
+  it.each(surfaces)('label-tertiary glyphs reach 3:1 on %s', surface => {
+    expect(contrast(rgb('label-tertiary', palette), rgb(surface, palette))).toBeGreaterThanOrEqual(
+      3
+    );
+  });
+});

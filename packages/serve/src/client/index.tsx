@@ -252,6 +252,7 @@ function ReviewApp({ capability }: AppProps) {
           ref={reviewRef}
           adapter={adapter}
           config={config}
+          platform='web'
           className='flex-1 flex flex-col overflow-hidden bg-background text-foreground'
         >
           <SubmissionSession onChange={sessionChanged} />

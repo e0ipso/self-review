@@ -22,11 +22,17 @@
 /* Document-level rules the package cannot own: it styles only the
  * `.self-review` subtree, and the window's body sits outside it. The app's
  * root fills the viewport with its own themed background, so these only show
- * before the first render. */
+ * before the first render. The font is the package's system stack, which
+ * Tailwind's preflight applies to the document. Before the review config
+ * arrives the app theme is unknown, so the body follows the OS appearance:
+ * a dark-mode launch does not flash white. */
+:root {
+  color-scheme: light dark;
+}
+
 body {
-  background-color: hsl(0 0% 100%);
-  color: hsl(240 10% 3.9%);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background-color: Canvas;
+  color: CanvasText;
   margin: 0;
   padding: 0;
   overflow: hidden;

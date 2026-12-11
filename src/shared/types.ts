@@ -154,8 +154,14 @@ export type DesktopFindAPI = Pick<ElectronAPI, 'findInPage' | 'onFindResult'> & 
   stopFindInPage: (action: import('../../packages/types/src/index').FindInPageAction) => void;
 };
 
+/** Static facts about the desktop host, exposed by the preload beside `electronAPI`. */
+export interface DesktopHostInfo {
+  platform: 'darwin' | 'linux';
+}
+
 declare global {
   interface Window {
     electronAPI: ElectronAPI;
+    desktopHost?: DesktopHostInfo;
   }
 }
