@@ -1,3 +1,4 @@
+import type { DragStartHandler } from './useDragSelection';
 import React, { useCallback, useLayoutEffect, useRef } from 'react';
 import type { DiffLineType } from '@self-review/types';
 import { useLocalization } from '../../localization/LocalizationContext';
@@ -17,7 +18,7 @@ interface RawDiffRowProps {
   isSelected: boolean;
   hasComment: boolean;
   rowIndex?: number;
-  onDragStart: (lineNumber: number, side: 'old' | 'new', keyboard?: boolean) => void;
+  onDragStart: DragStartHandler;
 }
 
 /** Row events use the last committed view callback, including after an interrupted render. */
@@ -67,7 +68,11 @@ export const RawDiffRow = React.memo(function RawDiffRow({
               { line: number }
             )}
             onStartDrag={() => onDragStart(coordinate, gutterSide)}
-            onActivate={() => onDragStart(coordinate, gutterSide, true)}
+            onActivate={({ extend }) =>
+              extend
+                ? onDragStart(coordinate, gutterSide, true, true)
+                : onDragStart(coordinate, gutterSide, true)
+            }
             data-testid={`comment-icon-${gutterSide}-${number}`}
           />
         )}

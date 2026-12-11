@@ -21,6 +21,7 @@ export function useFileCommentSelection(
     effectiveViewMode,
     file,
     filePath: file.newPath || file.oldPath,
+    commentRange,
     onCommentRange,
   });
   return {

@@ -1,4 +1,5 @@
 import { useLocalization } from '../../localization/LocalizationContext';
+import type { DragStartHandler } from './useDragSelection';
 import React, { useMemo } from 'react';
 import type { DiffFile } from '@self-review/types';
 import { RawDiffRow, useRawDragStart } from './RawDiffRow';
@@ -17,7 +18,7 @@ export interface UnifiedViewProps {
     currentLine: number;
     side: 'old' | 'new';
   } | null;
-  onDragStart: (lineNumber: number, side: 'old' | 'new', keyboard?: boolean) => void;
+  onDragStart: DragStartHandler;
   onCancelComment: () => void;
   onCommentSaved: () => void;
   onExpandContext?: (

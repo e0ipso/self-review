@@ -81,3 +81,11 @@ it('ignores secondary pointer buttons and uses replacement callbacks', () => {
   expect(start).not.toHaveBeenCalled();
   expect(latest).toHaveBeenCalledTimes(2);
 });
+it('asks to extend the range when Shift is held', () => {
+  const activate = vi.fn();
+  render(<CommentGutterButton label='Comment on line 4' onActivate={activate} />);
+  const button = screen.getByRole('button', { name: 'Comment on line 4' });
+  fireEvent.keyDown(button, { key: 'Enter', shiftKey: true });
+  fireEvent.keyDown(button, { key: 'Enter' });
+  expect(activate.mock.calls).toEqual([[{ extend: true }], [{ extend: false }]]);
+});

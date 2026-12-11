@@ -1,4 +1,5 @@
 import { useLocalization } from '../../localization/LocalizationContext';
+import type { DragStartHandler } from './useDragSelection';
 import React, { useMemo } from 'react';
 import type { DiffFile, DiffLine } from '@self-review/types';
 import { RawDiffRow, useRawDragStart } from './RawDiffRow';
@@ -19,7 +20,7 @@ export interface SplitViewProps {
     currentLine: number;
     side: 'old' | 'new';
   } | null;
-  onDragStart: (lineNumber: number, side: 'old' | 'new', keyboard?: boolean) => void;
+  onDragStart: DragStartHandler;
   onCancelComment: () => void;
   onCommentSaved: () => void;
   onExpandContext?: (

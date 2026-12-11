@@ -24,7 +24,7 @@ export interface FileSectionProps {
   onToggleExpanded?: (filePath: string) => void;
 }
 
-export default function FileSection({
+function FileSection({
   file,
   viewMode,
   expanded: controlledExpanded,
@@ -42,7 +42,7 @@ export default function FileSection({
   const unregisterFileElement = navigation?.unregisterFileElement;
 
   const renderer = usePreviewRenderer();
-  const preview = resolveFilePreview(file, renderer);
+  const preview = useMemo(() => resolveFilePreview(file, renderer), [file, renderer]);
   const { renderViewMode, setRenderViewMode } = useFilePreviewMode(file, preview);
 
   const filePath = file.newPath || file.oldPath;
@@ -173,3 +173,6 @@ export default function FileSection({
     </div>
   );
 }
+
+/** Memoized: a section re-renders only for its own file, layout or expansion changes. */
+export default React.memo(FileSection);
