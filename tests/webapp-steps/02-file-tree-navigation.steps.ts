@@ -111,3 +111,19 @@ Then('hint labels should be shown over the file tree', async () => {
   expect(labelBox!.x).toBeGreaterThanOrEqual(panelBox!.x);
   expect(labelBox!.x).toBeLessThan(panelBox!.x + panelBox!.width);
 });
+
+Then('only the diff viewer should have scrolled', async ({}) => {
+  const page = getPage();
+  // Give the navigation's smooth scroll time to settle before measuring.
+  await page.waitForTimeout(500);
+  const scrolledAncestors = await page.evaluate(() => {
+    const scroller = document.querySelector('[data-scroll-container="diff"]');
+    const moved: string[] = [];
+    for (let node = scroller?.parentElement; node; node = node.parentElement) {
+      if (node.scrollTop !== 0)
+        moved.push(`${node.tagName}#${node.id} scrollTop=${node.scrollTop}`);
+    }
+    return moved;
+  });
+  expect(scrolledAncestors).toEqual([]);
+});

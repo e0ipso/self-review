@@ -188,7 +188,12 @@ function Layout({ toolbar, notices, statusBar, windowControls }: LayoutProps) {
               <div ref={noticeAreaRef} className='contents' />
             </div>
             <div className='relative min-h-0 flex-1'>
-              <div className='h-full overflow-y-auto bg-content' data-scroll-container='diff'>
+              {/* `relative` keeps absolutely positioned descendants (sr-only labels) clipped
+                  here; otherwise they overflow the window column, which then scrolls on focus. */}
+              <div
+                className='relative h-full overflow-y-auto bg-content'
+                data-scroll-container='diff'
+              >
                 <ReviewContent />
               </div>
             </div>
