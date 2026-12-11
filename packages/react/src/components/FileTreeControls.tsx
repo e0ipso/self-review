@@ -3,13 +3,12 @@ import { useLocalization } from '../localization/LocalizationContext';
 import { useDiffReview } from '../context/ReviewContext';
 import { useReviewExpansion } from '../context/ReviewDisplayContext';
 import { Button } from './ui/button';
-import { Badge } from './ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 import { ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
 
-/** Bulk expand and collapse for the file list, with its file count. View options live in the toolbar. */
+/** Bulk expand and collapse for the file list. View options live in the toolbar. */
 export default function FileTreeControls() {
-  const { t, number } = useLocalization();
+  const { t } = useLocalization();
   const { diffFiles } = useDiffReview();
   const { expanded, setAllExpanded } = useReviewExpansion();
   const paths = diffFiles.map(file => file.newPath || file.oldPath);
@@ -36,12 +35,6 @@ export default function FileTreeControls() {
         </TooltipTrigger>
         <TooltipContent>{label}</TooltipContent>
       </Tooltip>
-      <Badge
-        variant='secondary'
-        className='h-5 rounded-sm px-1.5 text-caption font-normal tabular-nums'
-      >
-        {number(diffFiles.length)}
-      </Badge>
     </div>
   );
 }

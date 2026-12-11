@@ -89,7 +89,7 @@ export default function FileTree() {
         <span id={headingId} className='text-caption font-semibold text-label-secondary'>
           {t('Changed files')}
         </span>
-        <CountCapsule>{number(diffFiles.length)}</CountCapsule>
+        <CountCapsule data-testid='file-count'>{number(diffFiles.length)}</CountCapsule>
         <div className='ms-auto'>
           <FileTreeControls />
         </div>
