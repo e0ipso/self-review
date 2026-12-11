@@ -1,0 +1,268 @@
+/**
+ * A fixed gallery of the review interface, for judging its look across changes.
+ *
+ * The same scenarios render in light and dark, through the Electron renderer
+ * and through serve mode in Chromium, so two runs of this file can be compared
+ * picture by picture. The theme comes from each fixture's `.self-review.yaml`
+ * rather than from toolbar clicks, so the gallery does not depend on where the
+ * toolbar puts its controls.
+ *
+ * Needs `npm run package` (Electron) and `npm run build --workspace
+ * @self-review/serve` (serve). Pictures go to UI_GALLERY_DIR, default
+ * `test-results/ui-gallery`. With UI_GALLERY_WINDOW=1 on a sway session, the
+ * overview also captures the whole Electron window, title bar included, with
+ * grim.
+ *
+ * Usage:
+ *   npm run ui:gallery
+ */
+import { test, _electron as electron } from '@playwright/test';
+import type { ElectronApplication, Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import * as path from 'node:path';
+import { triggerCommentIcon } from '../fixtures/comment-actions';
+import { startServe, type ServeProcess } from '../serve/serve-process';
+import {
+  createAIReviewFixture,
+  createCodeReviewFixture,
+  createPlanReviewFixture,
+} from '../screenshots/screenshot-fixtures';
+
+type Theme = 'light' | 'dark';
+const THEMES: Theme[] = ['light', 'dark'];
+const VIEWPORT = { width: 1280, height: 800 };
+const OUT_DIR = path.resolve(process.env.UI_GALLERY_DIR ?? 'test-results/ui-gallery');
+const ELECTRON_BIN = require('electron') as unknown as string;
+const CHROMIUM_FLAGS = ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'];
+
+const GUIDE_XML = [
+  '<?xml version="1.0" encoding="UTF-8"?>',
+  '<guide xmlns="urn:self-review-guide:v1">',
+  '  <overview>Login gains structured logging and a configurable session length. Start with the',
+  '  login flow, then the configuration it reads.</overview>',
+  '  <group name="Login flow">',
+  '    <rationale>The behavior change a reviewer should judge first.</rationale>',
+  '    <file path="src/auth/login.ts"><description>Logs attempts and creates sessions.</description></file>',
+  '  </group>',
+  '  <group name="Configuration">',
+  '    <rationale>Values the login flow now depends on.</rationale>',
+  '    <file path="src/config.ts"><description>Adds the session length setting.</description></file>',
+  '  </group>',
+  '</guide>',
+].join('\n');
+
+const cleanups: Array<() => void | Promise<void>> = [];
+
+test.afterEach(async () => {
+  while (cleanups.length > 0) await cleanups.pop()?.();
+});
+
+function shotPath(host: string, theme: Theme, name: string): string {
+  const dir = path.join(OUT_DIR, host);
+  mkdirSync(dir, { recursive: true });
+  return path.join(dir, `${name}-${theme}.png`);
+}
+
+function setTheme(repoDir: string, theme: Theme, extra: string[] = []): void {
+  appendFileSync(
+    path.join(repoDir, '.self-review.yaml'),
+    ['', `theme: ${theme}`, ...extra, ''].join('\n')
+  );
+}
+
+function removeLater(dir: string): void {
+  cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
+}
+
+async function settle(page: Page): Promise<void> {
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(400);
+}
+
+async function capture(page: Page, file: string): Promise<void> {
+  await settle(page);
+  await page.screenshot({ path: file, animations: 'disabled', caret: 'hide' });
+}
+
+async function waitForFiles(page: Page): Promise<void> {
+  await page
+    .locator('[data-testid^="file-entry-"]')
+    .first()
+    .waitFor({ state: 'visible', timeout: 20_000 });
+}
+
+function mainBundle(): string {
+  const root = path.resolve(__dirname, '../../.webpack');
+  for (const candidate of [
+    path.join(root, process.arch, 'main', 'index.js'),
+    path.join(root, 'main', 'index.js'),
+  ]) {
+    if (existsSync(candidate)) return candidate;
+  }
+  throw new Error(`No packaged main bundle under ${root}. Run \`npm run package\`.`);
+}
+
+async function launchElectron(args: string[], cwd: string, waitFiles = true): Promise<Page> {
+  const app: ElectronApplication = await electron.launch({
+    executablePath: ELECTRON_BIN,
+    args: [...CHROMIUM_FLAGS, mainBundle(), ...args],
+    cwd,
+    env: { ...process.env, NODE_ENV: 'test' },
+  });
+  cleanups.push(async () => {
+    try {
+      const page = await app.firstWindow();
+      await page.evaluate(() => {
+        (
+          window as unknown as { electronAPI: { discardAndQuit(): void } }
+        ).electronAPI.discardAndQuit();
+      });
+    } catch {
+      // The app may already have exited.
+    }
+    await app.close().catch((): void => undefined);
+  });
+  const page = await app.firstWindow();
+  await page.waitForLoadState('domcontentloaded');
+  await app.evaluate(({ BrowserWindow }, size) => {
+    BrowserWindow.getAllWindows()[0]?.setContentSize(size.width, size.height);
+  }, VIEWPORT);
+  await page.setViewportSize(VIEWPORT);
+  if (waitFiles) await waitForFiles(page);
+  if (process.env.UI_GALLERY_WINDOW === '1') {
+    windowPids.set(page, app.process().pid ?? -1);
+  }
+  return page;
+}
+
+const windowPids = new WeakMap<Page, number>();
+
+/** The sway IPC socket: the session's, or the only one in the runtime directory. */
+function swaySocket(): string | undefined {
+  if (process.env.SWAYSOCK) return process.env.SWAYSOCK;
+  const runtime = process.env.XDG_RUNTIME_DIR;
+  if (!runtime) return undefined;
+  const socket = readdirSync(runtime).find(name => /^sway-ipc\..*\.sock$/.test(name));
+  return socket ? path.join(runtime, socket) : undefined;
+}
+
+type SwayNode = {
+  pid?: number;
+  rect?: { x: number; y: number; width: number; height: number };
+  nodes?: SwayNode[];
+  floating_nodes?: SwayNode[];
+};
+
+/**
+ * Capture the whole native window, title bar included, from the sway
+ * compositor. Optional: without sway, or when the window is not found, the
+ * gallery goes on without this picture.
+ */
+function captureWindow(page: Page, file: string): void {
+  const pid = windowPids.get(page);
+  const socket = swaySocket();
+  if (pid === undefined || socket === undefined) return;
+  try {
+    const tree = JSON.parse(
+      execFileSync('swaymsg', ['-s', socket, '-t', 'get_tree', '-r']).toString()
+    ) as SwayNode;
+    const children = execFileSync('pgrep', ['-P', String(pid)], { encoding: 'utf8' });
+    const pids = new Set([pid, ...children.split(/\s+/).filter(Boolean).map(Number)]);
+    const stack: SwayNode[] = [tree];
+    while (stack.length > 0) {
+      const node = stack.pop() as SwayNode;
+      if (node.pid !== undefined && pids.has(node.pid) && node.rect) {
+        const { x, y, width, height } = node.rect;
+        execFileSync('grim', ['-g', `${x},${y} ${width}x${height}`, file]);
+        return;
+      }
+      stack.push(...(node.nodes ?? []), ...(node.floating_nodes ?? []));
+    }
+    console.error(`ui-gallery: no sway window for pid ${pid}; skipped ${path.basename(file)}`);
+  } catch (error) {
+    console.error(`ui-gallery: window capture skipped: ${(error as Error).message}`);
+  }
+}
+
+async function launchServe(args: string[], cwd: string, page: Page): Promise<void> {
+  const serve: ServeProcess = await startServe(args, cwd);
+  cleanups.push(() => serve.kill());
+  await page.setViewportSize(VIEWPORT);
+  await page.goto(serve.url);
+  await waitForFiles(page);
+}
+
+/** Scenarios shared by both hosts, in a resumed AI review. */
+async function reviewScenarios(page: Page, host: string, theme: Theme): Promise<void> {
+  await capture(page, shotPath(host, theme, '01-overview'));
+  if (host === 'electron') captureWindow(page, shotPath(host, theme, '00-window'));
+
+  await page.locator('[data-testid="file-entry-src/auth/login.ts"]').click();
+  await page.locator('[data-testid="file-section-src/auth/login.ts"]').scrollIntoViewIfNeeded();
+  await capture(page, shotPath(host, theme, '02-comment-thread'));
+
+  await triggerCommentIcon(page, 'src/config.ts', 4, 'new');
+  await page
+    .locator('[data-testid="comment-input"] .w-md-editor-text-input')
+    .first()
+    .fill('Should the session length be validated here?');
+  await capture(page, shotPath(host, theme, '03-composer'));
+  await page.keyboard.press('Escape');
+
+  await page.locator('[data-testid="file-search"]').fill('auth');
+  await capture(page, shotPath(host, theme, '04-file-filter'));
+}
+
+for (const theme of THEMES) {
+  test(`electron review (${theme})`, async () => {
+    const { repoDir, xmlPath } = createAIReviewFixture();
+    removeLater(repoDir);
+    setTheme(repoDir, theme);
+    const page = await launchElectron(['--resume-from', xmlPath], repoDir);
+    await reviewScenarios(page, 'electron', theme);
+  });
+
+  test(`electron guide and unified (${theme})`, async () => {
+    const repoDir = createCodeReviewFixture();
+    removeLater(repoDir);
+    setTheme(repoDir, theme, ['diff-view: unified']);
+    writeFileSync(path.join(repoDir, 'review.guide.xml'), GUIDE_XML);
+    const page = await launchElectron([], repoDir);
+    await capture(page, shotPath('electron', theme, '05-guide-overview'));
+    await page.locator('[data-testid="file-entry-src/auth/login.ts"]').click();
+    await capture(page, shotPath('electron', theme, '06-unified'));
+  });
+
+  test(`electron rendered markdown (${theme})`, async () => {
+    const repoDir = createPlanReviewFixture();
+    removeLater(repoDir);
+    writeFileSync(path.join(repoDir, '.self-review.yaml'), '');
+    setTheme(repoDir, theme);
+    const page = await launchElectron([], repoDir);
+    await page.locator('[data-testid="file-entry-plan.md"]').click();
+    await page.locator('[data-testid="file-header-plan.md"] [aria-label="Rendered view"]').click();
+    await page.locator('.rendered-markdown-view').first().waitFor({ state: 'visible' });
+    await capture(page, shotPath('electron', theme, '07-rendered-markdown'));
+  });
+
+  test(`electron empty diff (${theme})`, async () => {
+    const repoDir = createCodeReviewFixture();
+    removeLater(repoDir);
+    setTheme(repoDir, theme);
+    // Commit everything, the theme setting included, so nothing is left to review.
+    execFileSync('git', ['add', '-A'], { cwd: repoDir, stdio: 'ignore' });
+    execFileSync('git', ['commit', '-m', 'Everything reviewed'], { cwd: repoDir, stdio: 'ignore' });
+    const page = await launchElectron([], repoDir, false);
+    await page.waitForLoadState('load');
+    await capture(page, shotPath('electron', theme, '08-empty'));
+  });
+
+  test(`serve review (${theme})`, async ({ page }) => {
+    const { repoDir, xmlPath } = createAIReviewFixture();
+    removeLater(repoDir);
+    setTheme(repoDir, theme);
+    await launchServe(['--resume-from', xmlPath], repoDir, page);
+    await reviewScenarios(page, 'serve', theme);
+  });
+}

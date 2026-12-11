@@ -58,5 +58,11 @@ export default defineConfig({
       testDir: 'tests/screenshots',
       timeout: 120_000,
     },
+    {
+      name: 'ui-gallery',
+      testDir: 'tests/ui-gallery',
+      timeout: 120_000,
+      retries: 0,
+    },
   ],
 });
