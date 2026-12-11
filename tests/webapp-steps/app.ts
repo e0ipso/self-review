@@ -4,13 +4,11 @@
  * This replaces the Electron-based app.ts for testing the @self-review/react library.
  */
 import { chromium, Browser, BrowserContext, Page } from '@playwright/test';
-import { ChildProcess, spawn, execSync } from 'child_process';
+import { ChildProcess, spawn } from 'child_process';
+import * as net from 'net';
 import * as path from 'path';
-import * as http from 'http';
 import { triggerCommentIcon as openCommentComposer } from '../fixtures/comment-actions';
 
-const VITE_PORT = 5199;
-const VITE_URL = `http://localhost:${VITE_PORT}`;
 const VITE_CONFIG = path.resolve(__dirname, '../webapp/vite.config.ts');
 const VITE_BIN = path.resolve(
   __dirname,
@@ -19,58 +17,40 @@ const VITE_BIN = path.resolve(
 );
 
 let viteProcess: ChildProcess | null = null;
+let viteUrl: string | null = null;
 let browser: Browser | null = null;
 let context: BrowserContext | null = null;
 let appPage: Page | null = null;
 
 /**
- * Check if a port is already in use.
+ * A port that is free right now. Each run serves its own checkout on its own
+ * port: a fixed port would let parallel checkouts test each other's code.
  */
-function isPortInUse(port: number): Promise<boolean> {
-  return new Promise(resolve => {
-    const req = http.get(`http://localhost:${port}`, () => {
-      resolve(true);
-    });
-    req.on('error', () => resolve(false));
-    req.setTimeout(1000, () => {
-      req.destroy();
-      resolve(false);
+function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.unref();
+    server.on('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address() as net.AddressInfo;
+      server.close(() => resolve(port));
     });
   });
 }
 
 /**
- * Kill any process occupying the Vite port.
+ * Start this run's Vite dev server, once per worker.
  */
-function killPortProcess(port: number): void {
-  try {
-    execSync(`fuser -k ${port}/tcp 2>/dev/null`, { stdio: 'ignore' });
-  } catch {
-    // No process on port — fine
-  }
-}
+async function startViteServer(): Promise<string> {
+  if (viteProcess && viteUrl) return viteUrl;
 
-/**
- * Start the Vite dev server if not already running.
- */
-async function startViteServer(): Promise<void> {
-  if (viteProcess) return;
-
-  // Check if Vite is already running (orphan from a previous run)
-  const alreadyRunning = await isPortInUse(VITE_PORT);
-  if (alreadyRunning) {
-    // Verify it's serving our app
-    return;
-  }
-
-  // Kill any orphaned process on our port
-  killPortProcess(VITE_PORT);
-
-  viteProcess = spawn(VITE_BIN, ['--config', VITE_CONFIG], {
+  const port = await freePort();
+  const child = spawn(VITE_BIN, ['--config', VITE_CONFIG, '--port', String(port), '--strictPort'], {
     cwd: path.resolve(__dirname, '../..'),
     stdio: ['pipe', 'pipe', 'pipe'],
     env: { ...process.env, NO_COLOR: '1' },
   });
+  viteProcess = child;
 
   let stderrOutput = '';
 
@@ -83,40 +63,43 @@ async function startViteServer(): Promise<void> {
     const onData = (data: Buffer) => {
       const text = data.toString();
       stderrOutput += text;
-      if (text.includes('Local:') || text.includes(`localhost:${VITE_PORT}`)) {
+      if (text.includes(`localhost:${port}`)) {
         clearTimeout(timeout);
         resolve();
       }
     };
 
-    viteProcess!.stdout?.on('data', onData);
-    viteProcess!.stderr?.on('data', onData);
+    child.stdout?.on('data', onData);
+    child.stderr?.on('data', onData);
 
-    viteProcess!.on('error', err => {
+    child.on('error', err => {
       clearTimeout(timeout);
       reject(err);
     });
 
-    viteProcess!.on('close', code => {
+    child.on('close', code => {
       clearTimeout(timeout);
-      viteProcess = null;
+      if (viteProcess === child) {
+        viteProcess = null;
+        viteUrl = null;
+      }
       if (code !== null && code !== 0) {
         reject(new Error(`Vite exited with code ${code}. stderr: ${stderrOutput}`));
       }
     });
   });
+
+  viteUrl = `http://localhost:${port}`;
+  return viteUrl;
 }
 
 /**
- * Stop the Vite dev server.
+ * Stop this run's Vite dev server. Servers this run did not start are left alone.
  */
 function stopViteServer(): void {
-  if (viteProcess) {
-    viteProcess.kill();
-    viteProcess = null;
-  }
-  // Also kill any orphan
-  killPortProcess(VITE_PORT);
+  viteProcess?.kill();
+  viteProcess = null;
+  viteUrl = null;
 }
 
 /**
@@ -124,7 +107,7 @@ function stopViteServer(): void {
  * @param queryParams Optional URL query parameters (e.g., { categories: 'commenting' })
  */
 export async function launchWebapp(queryParams: Record<string, string> = {}): Promise<Page> {
-  await startViteServer();
+  const baseUrl = await startViteServer();
 
   browser = await chromium.launch({
     executablePath: process.env.PW_CHROMIUM_PATH || undefined,
@@ -136,7 +119,7 @@ export async function launchWebapp(queryParams: Record<string, string> = {}): Pr
   appPage = await context.newPage();
 
   const params = new URLSearchParams(queryParams);
-  const url = params.toString() ? `${VITE_URL}?${params}` : VITE_URL;
+  const url = params.toString() ? `${baseUrl}?${params}` : baseUrl;
 
   await appPage.goto(url);
   await appPage.waitForLoadState('domcontentloaded');
