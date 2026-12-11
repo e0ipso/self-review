@@ -251,3 +251,35 @@ it('toggles Find with the platform shortcut only', async () => {
   expect(screen.getByText('Find bar')).toBeTruthy();
   vi.restoreAllMocks();
 });
+
+it('runs on an injected host without reading the preload globals', async () => {
+  const api = {
+    getApplicationLocale: vi.fn(async () => ({ locale: 'en', direction: 'ltr' as const })),
+    onConfigLoad: () => () => {},
+    onContentRefused: () => () => {},
+    readContent: vi.fn(),
+    cancelContentRead: vi.fn(),
+    requestConfig: vi.fn(),
+    onResumeLoad: () => () => {},
+  } as unknown as DesktopBridge;
+  const previous = window.electronAPI;
+  const guard = vi.fn(() => {
+    throw new Error('window.electronAPI was read');
+  });
+  Object.defineProperty(window, 'electronAPI', { get: guard, configurable: true });
+  try {
+    const view = render(<App host={{ api, platform: 'darwin' }} />);
+    const loading = await screen.findByRole('status', { name: 'Loading review' });
+    expect(loading.closest('[data-platform]')?.getAttribute('data-platform')).toBe('darwin');
+    expect(api.getApplicationLocale).toHaveBeenCalledOnce();
+    expect(api.requestConfig).toHaveBeenCalled();
+    expect(guard).not.toHaveBeenCalled();
+    view.unmount();
+  } finally {
+    Object.defineProperty(window, 'electronAPI', {
+      value: previous,
+      writable: true,
+      configurable: true,
+    });
+  }
+});

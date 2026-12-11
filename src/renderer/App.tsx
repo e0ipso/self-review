@@ -28,31 +28,39 @@ import { useSaveReview, SaveReviewBoundary, DesktopSaveStatus } from './useSaveR
 import { useWindowChrome } from './useWindowChrome';
 import { useUndoMenu } from './useUndoMenu';
 import {
+  DesktopHostProvider,
+  preloadDesktopHost,
+  useDesktopHost,
+  type DesktopHost,
+} from './desktop-host';
+import {
   LocalizationProvider,
   useLocalization,
 } from '../../packages/react/src/localization/LocalizationContext';
 
 /** Save and close stay outside the shell boundary, so a display failure cannot strand the review. */
 function AppContent() {
-  const handleFinishReview = useSaveReview(window.electronAPI);
+  const { api } = useDesktopHost();
+  const handleFinishReview = useSaveReview(api);
   const diffSource = useReviewSource();
-  useWindowChrome(window.electronAPI, handleFinishReview);
-  useUndoMenu(window.electronAPI);
+  useWindowChrome(api, handleFinishReview);
+  useUndoMenu(api);
   return (
     <>
       {diffSource.type === 'welcome' ? (
         <ReviewShellErrorBoundary onSave={handleFinishReview}>
-          <WelcomeScreen />
+          <WelcomeScreen api={api} />
         </ReviewShellErrorBoundary>
       ) : (
         <DesktopReview onFinishReview={handleFinishReview} />
       )}
-      <CloseConfirmDialog />
+      <CloseConfirmDialog api={api} />
     </>
   );
 }
 
 function DesktopReview({ onFinishReview }: { onFinishReview: () => void }) {
+  const { api } = useDesktopHost();
   const platform = usePlatform();
   const { setOutputPathInfo } = useOutputPath();
   const [isFindBarOpen, setIsFindBarOpen] = useState(false);
@@ -75,10 +83,10 @@ function DesktopReview({ onFinishReview }: { onFinishReview: () => void }) {
 
   // Forward IPC output-path changes into the package config context
   useEffect(() => {
-    return window.electronAPI.onOutputPathChanged(info => {
+    return api.onOutputPathChanged(info => {
       setOutputPathInfo(info);
     });
-  }, [setOutputPathInfo]);
+  }, [api, setOutputPathInfo]);
 
   return (
     <>
@@ -87,26 +95,22 @@ function DesktopReview({ onFinishReview }: { onFinishReview: () => void }) {
           onSave={onFinishReview}
           toolbar={<Toolbar onFinishReview={onFinishReview} />}
           toolbarAccessory={
-            <FindBar isOpen={isFindBarOpen} onClose={() => setIsFindBarOpen(false)} />
+            <FindBar isOpen={isFindBarOpen} onClose={() => setIsFindBarOpen(false)} api={api} />
           }
-          notices={<UpdateBanner />}
+          notices={<UpdateBanner api={api} />}
           saveStatus={<DesktopSaveStatus />}
-          windowControls={platform === 'linux' ? <ApplicationMenuButton /> : undefined}
+          windowControls={platform === 'linux' ? <ApplicationMenuButton api={api} /> : undefined}
         />
       </div>
-      <AboutDialog />
+      <AboutDialog api={api} />
     </>
   );
-}
-
-function desktopPlatform() {
-  return window.desktopHost?.platform ?? 'linux';
 }
 
 /** Window chrome for screens without a review: themed, with a draggable title bar area. */
 function HostScreen({ children }: { children?: React.ReactNode }) {
   return (
-    <ReviewSurface platform={desktopPlatform()}>
+    <ReviewSurface platform={useDesktopHost().platform}>
       <div className='flex h-screen flex-col bg-window text-label'>
         <div className='window-drag h-(--sr-toolbar-height) shrink-0' />
         {children}
@@ -116,6 +120,7 @@ function HostScreen({ children }: { children?: React.ReactNode }) {
 }
 
 function DesktopApp() {
+  const { api, platform } = useDesktopHost();
   const { t } = useDesktopLocalization();
   const [host, setHost] = useState<{
     bridge: ReturnType<typeof createElectronAdapter>;
@@ -133,8 +138,8 @@ function DesktopApp() {
   // Each effect setup owns a new adapter, including StrictMode's setup/cleanup replay.
   useEffect(() => {
     let active = true;
-    const bridge = createElectronAdapter(window.electronAPI);
-    const offConfig = window.electronAPI.onConfigLoad((config, outputPathInfo) => {
+    const bridge = createElectronAdapter(api);
+    const offConfig = api.onConfigLoad((config, outputPathInfo) => {
       if (active)
         setHost(previous =>
           previous?.bridge === bridge
@@ -146,13 +151,11 @@ function DesktopApp() {
     setError(null);
     void receiveDesktopContent<{ config: AppConfig; outputPathInfo?: OutputPathInfo }>(
       bridge.requests,
-      window.electronAPI,
+      api,
       'config',
       callback =>
-        window.electronAPI.onConfigLoad((config, outputPathInfo) =>
-          callback({ config, outputPathInfo })
-        ),
-      window.electronAPI.requestConfig
+        api.onConfigLoad((config, outputPathInfo) => callback({ config, outputPathInfo })),
+      api.requestConfig
     ).then(
       value => {
         if (active) setHost({ bridge, ...value });
@@ -166,7 +169,7 @@ function DesktopApp() {
       offConfig();
       bridge.dispose();
     };
-  }, [attempt]);
+  }, [api, attempt]);
 
   if (error)
     return (
@@ -196,22 +199,23 @@ function DesktopApp() {
       adapter={host.bridge.adapter}
       initialConfig={host.config}
       initialOutputPath={host.outputPathInfo}
-      platform={desktopPlatform()}
+      platform={platform}
     >
-      <SaveReviewBoundary>
+      <SaveReviewBoundary api={api}>
         <AppContent />
       </SaveReviewBoundary>
     </ReviewProviders>
   );
 }
 
-export default function App() {
+function LocalizedApp() {
+  const { api, platform } = useDesktopHost();
   const [locale, setLocale] = useState<ApplicationLocale | null>(null);
   useEffect(() => {
     let active = true;
     const requests = new ElectronRequests();
     void requests
-      .invoke(() => window.electronAPI.getApplicationLocale())
+      .invoke(() => api.getApplicationLocale())
       .then(
         value => {
           if (active)
@@ -225,15 +229,28 @@ export default function App() {
       active = false;
       requests.dispose();
     };
-  }, []);
+  }, [api]);
   if (!locale) return <HostScreen />;
   return (
     <LocalizationProvider
       locale={locale.locale}
       direction={locale.direction}
-      messages={resolveDesktopCatalog(locale.locale, desktopPlatform())}
+      messages={resolveDesktopCatalog(locale.locale, platform)}
     >
       <DesktopApp />
     </LocalizationProvider>
+  );
+}
+
+/**
+ * The desktop renderer. Components receive the preload bridge through `DesktopHostProvider`;
+ * `host` defaults to the preload's globals and is read once, at mount.
+ */
+export default function App({ host }: { host?: DesktopHost } = {}) {
+  const [resolved] = useState(() => host ?? preloadDesktopHost());
+  return (
+    <DesktopHostProvider host={resolved}>
+      <LocalizedApp />
+    </DesktopHostProvider>
   );
 }
