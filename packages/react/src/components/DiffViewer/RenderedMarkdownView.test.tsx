@@ -124,6 +124,25 @@ describe('RenderedMarkdownView', () => {
     );
     expect(screen.getAllByTestId('comment-input')).toHaveLength(1);
   });
+  it('marks every block in the comment range with the selection wash, lists included', () => {
+    const { container } = render(
+      <RenderedMarkdownView
+        file={makeAddedFile('a.md', ['intro', '', '- one', '- two', '', 'outro'])}
+        contentMode='markdown'
+        commentRange={{ start: 1, end: 4, side: 'new' }}
+        onCancelComment={vi.fn()}
+        onCommentSaved={vi.fn()}
+        onGutterMouseDown={vi.fn()}
+      />
+    );
+    const selected = (line: number) =>
+      container
+        .querySelector(`[data-source-start-line="${line}"]`)
+        ?.classList.contains('bg-selection/15');
+    expect(selected(1)).toBe(true);
+    expect(selected(3)).toBe(true);
+    expect(selected(6)).toBe(false);
+  });
   it('opens a rendered comment with Enter on a named gutter button', () => {
     const callback = vi.fn();
     renderView(makeAddedFile('a.md', ['hello']), 'markdown', callback);

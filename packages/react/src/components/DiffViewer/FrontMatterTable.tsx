@@ -70,7 +70,7 @@ export default function FrontMatterTable({ metadata }: FrontMatterTableProps) {
           <TableBody>
             {display.entries.map(([key, value]) => (
               <TableRow key={key}>
-                <TableHead className='font-bold w-[120px]'>{key}</TableHead>
+                <TableHead className='w-30 font-bold'>{key}</TableHead>
                 <TableCell>{renderValue(value, t)}</TableCell>
               </TableRow>
             ))}
