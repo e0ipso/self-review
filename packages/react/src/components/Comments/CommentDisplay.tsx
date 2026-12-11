@@ -13,6 +13,7 @@ import ReplyInput from './ReplyInput';
 import ReplyDisplay, { PROSE_CLASSES } from './ReplyDisplay';
 import SuggestionBlock from './SuggestionBlock';
 import { AttachmentImage } from './AttachmentImage';
+import { ComposerConcealedContext } from '../../context/useReviewDrafts';
 
 export interface CommentDisplayProps {
   comment: ReviewComment;
@@ -92,59 +93,61 @@ export default function CommentDisplay({
 
       <ReviewedMedia documentPath={comment.filePath || undefined}>
         <div id={contentId} hidden={isCollapsed}>
-          <div className={`px-3 pb-2 ${PROSE_CLASSES}`}>
-            <ReviewMarkdown>{comment.body}</ReviewMarkdown>
-          </div>
+          <ComposerConcealedContext.Provider value={isCollapsed}>
+            <div className={`px-3 pb-2 ${PROSE_CLASSES}`}>
+              <ReviewMarkdown>{comment.body}</ReviewMarkdown>
+            </div>
 
-          {comment.suggestion && (
-            <div className='px-3 pb-3'>
-              <SuggestionBlock
-                suggestion={comment.suggestion}
-                filePath={comment.filePath}
-                lineRange={comment.lineRange}
-              />
-            </div>
-          )}
+            {comment.suggestion && (
+              <div className='px-3 pb-3'>
+                <SuggestionBlock
+                  suggestion={comment.suggestion}
+                  filePath={comment.filePath}
+                  lineRange={comment.lineRange}
+                />
+              </div>
+            )}
 
-          {comment.attachments && comment.attachments.length > 0 && (
-            <div className='flex gap-2 flex-wrap px-3 pb-3'>
-              {comment.attachments.map(att => (
-                <AttachmentImage key={att.id} attachment={att} />
-              ))}
-            </div>
-          )}
+            {comment.attachments && comment.attachments.length > 0 && (
+              <div className='flex gap-2 flex-wrap px-3 pb-3'>
+                {comment.attachments.map(att => (
+                  <AttachmentImage key={att.id} attachment={att} />
+                ))}
+              </div>
+            )}
 
-          {/* Keep thread editors and Apply state mounted while disclosure hides the region. */}
-          {comment.replies && comment.replies.length > 0 && (
-            <div className='border-t border-separator' data-testid={`thread-${comment.id}`}>
-              {comment.replies.map(reply => (
-                <ReplyDisplay key={reply.id} commentId={comment.id} reply={reply} />
-              ))}
-            </div>
-          )}
+            {/* Keep thread editors and Apply state mounted while disclosure hides the region. */}
+            {comment.replies && comment.replies.length > 0 && (
+              <div className='border-t border-separator' data-testid={`thread-${comment.id}`}>
+                {comment.replies.map(reply => (
+                  <ReplyDisplay key={reply.id} commentId={comment.id} reply={reply} />
+                ))}
+              </div>
+            )}
 
-          {isReplying ? (
-            <div className='border-t border-separator p-2'>
-              <ReplyInput
-                commentId={comment.id}
-                onCancel={finishReplying}
-                onSubmit={finishReplying}
-              />
-            </div>
-          ) : (
-            <div className='px-2 pb-2'>
-              <Button
-                variant='ghost'
-                size='sm'
-                onClick={startReplying}
-                data-testid={`reply-btn-${comment.id}`}
-                className='text-label-secondary hover:text-label'
-              >
-                <ReplyIcon aria-hidden='true' />
-                {t('Reply')}
-              </Button>
-            </div>
-          )}
+            {isReplying ? (
+              <div className='border-t border-separator p-2'>
+                <ReplyInput
+                  commentId={comment.id}
+                  onCancel={finishReplying}
+                  onSubmit={finishReplying}
+                />
+              </div>
+            ) : (
+              <div className='px-2 pb-2'>
+                <Button
+                  variant='ghost'
+                  size='sm'
+                  onClick={startReplying}
+                  data-testid={`reply-btn-${comment.id}`}
+                  className='text-label-secondary hover:text-label'
+                >
+                  <ReplyIcon aria-hidden='true' />
+                  {t('Reply')}
+                </Button>
+              </div>
+            )}
+          </ComposerConcealedContext.Provider>
         </div>
       </ReviewedMedia>
     </div>

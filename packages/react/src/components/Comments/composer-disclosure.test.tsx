@@ -126,3 +126,30 @@ it('keeps unique controlled regions through collapse, bulk commands and a reply 
   expect(region!.hidden).toBe(false);
   expect(textarea.value).toBe('Keep this draft :smile:');
 });
+
+it('lists a reply draft for recovery only while its collapsed thread hides it', () => {
+  const comment = {
+    id: 'root',
+    filePath: 'a.txt',
+    lineRange: null,
+    body: 'Root',
+    category: 'note',
+    suggestion: null,
+  };
+  const adapter = { loadDiff: vi.fn() };
+  render(
+    <ReviewProviders adapter={adapter} initialFiles={[]}>
+      <CommentDisplay comment={comment} />
+    </ReviewProviders>
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Reply' }));
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Unsent reply' } });
+  expect(screen.queryByRole('region', { name: 'Unfinished drafts' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Collapse' }));
+  const recovery = screen.getByRole('region', { name: 'Unfinished drafts' });
+  // The composer is still mounted, so recovery offers Cancel but no second editor.
+  expect(within(recovery).queryByRole('button', { name: 'Continue draft' })).toBeNull();
+  expect(within(recovery).getByRole('button', { name: 'Cancel draft' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Expand' }));
+  expect(screen.queryByRole('region', { name: 'Unfinished drafts' })).toBeNull();
+});

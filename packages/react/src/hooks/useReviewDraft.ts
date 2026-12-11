@@ -15,6 +15,7 @@ import {
   type DraftContent,
   type DraftLocation,
 } from '../context/review-drafts';
+import { ComposerConcealedContext } from '../context/useReviewDrafts';
 import { collectVisibleRangeLines } from '../utils/comment-anchors';
 
 /** Synchronous close-event check, including edits queued before React commits. */
@@ -38,7 +39,8 @@ export function useReviewDraft(location: DraftLocation, initial: DraftContent) {
   const store = session?.drafts ?? local;
   const key = draftKey(location);
   const acquired = useMemo(() => store.acquire(location, initial), [store, key]);
-  useLayoutEffect(() => store.mount(key), [store, key]);
+  const concealed = useContext(ComposerConcealedContext);
+  useLayoutEffect(() => store.mount(key, !concealed), [store, key, concealed]);
   const cleared = useMemo(
     () => ({
       ...acquired,
