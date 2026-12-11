@@ -217,6 +217,9 @@
   /* Sheets hang just below the toolbar. */
   --sr-sheet-top: calc(var(--sr-toolbar-height) + 8px);
   --sr-sheet-max-height: calc(100vh - var(--sr-sheet-top) - 8px);
+  /* One diff row height for code, gutters, markers and hunk bars: 22px at
+   * the default 14px code size, growing with the configured font size. */
+  --sr-row-height: max(22px, calc(var(--sr-font-size, 14px) * 1.5));
 
   color-scheme: light;
   color: var(--sr-label);
@@ -279,6 +282,17 @@
     outline: 3px solid color-mix(in srgb, var(--sr-tint) 50%, transparent);
     outline-offset: 1px;
   }
+}
+
+/* Diff row metrics. Setting --tw-leading too keeps the row height when a
+ * type-ramp size (which reads --tw-leading) is on the same element. */
+@utility leading-row {
+  --tw-leading: var(--sr-row-height);
+  line-height: var(--sr-row-height);
+}
+
+@utility h-row {
+  height: var(--sr-row-height);
 }
 
 /* The one translucent fill. Opaque when the system asks for less transparency. */
@@ -403,11 +417,19 @@
 }
 
 /* Diff code text follows the configured `font-size`: ConfigProvider sets
- * --sr-font-size on the .self-review root. The line height scales with it but
- * never drops below the 22px diff row the gutters are laid out against. */
+ * --sr-font-size on the .self-review root. Its line height is the row height
+ * the gutters and markers share. */
 .self-review .sr-diff-code {
   font-size: var(--sr-font-size, 14px);
-  line-height: max(22px, calc(var(--sr-font-size, 14px) * 1.5));
+  line-height: var(--sr-row-height);
+}
+
+/* A line covered by a comment carries a mark on its leading edge. */
+.self-review [data-commented] {
+  box-shadow: inset 3px 0 0 0 var(--sr-warning);
+}
+.self-review [data-commented]:dir(rtl) {
+  box-shadow: inset -3px 0 0 0 var(--sr-warning);
 }
 
 /* Rendered text previews are contained. Reviewed Markdown, HTML and guide

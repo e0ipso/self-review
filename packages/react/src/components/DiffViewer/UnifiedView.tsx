@@ -35,9 +35,9 @@ export default function UnifiedView({
   const filePath = diffFilePath(file);
 
   return (
-    <div className='font-mono text-[13px] leading-[22px] unified-view'>
+    <div className='unified-view'>
       {highlighting.limited && (
-        <p role='status' className='px-3 py-1 text-xs font-sans text-muted-foreground'>
+        <p role='status' className='px-3 py-1 text-caption text-label-secondary'>
           {t('Highlighting is limited for this file. All source lines remain available.')}
         </p>
       )}
@@ -104,7 +104,8 @@ export default function UnifiedView({
                     originalCode={originalCode}
                     onCancel={onCancelComment}
                     onSaved={onCommentSaved}
-                    indentClass='ms-[100px]'
+                    // Two w-10 line-number gutters and the w-4 marker column.
+                    indentClass='ms-24'
                     getOriginalCodeForComment={getOriginalCodeForComment}
                   />
                 )}

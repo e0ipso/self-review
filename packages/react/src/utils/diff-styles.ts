@@ -8,10 +8,10 @@ export function getLineBg(line: DiffLine | null): string {
 }
 
 export function getGutterBg(line: DiffLine | null): string {
-  if (!line) return 'bg-muted/30';
+  if (!line) return 'bg-window/60';
   if (line.type === 'addition') return 'bg-diff-add-gutter';
   if (line.type === 'deletion') return 'bg-diff-del-gutter';
-  return 'bg-muted/30';
+  return 'bg-window/60';
 }
 
 export function getFileStats(file: DiffFile): { additions: number; deletions: number } {

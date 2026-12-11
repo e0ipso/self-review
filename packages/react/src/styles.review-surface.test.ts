@@ -21,4 +21,12 @@ describe('review surface styles', () => {
       }
     }
   );
+
+  it('derives every diff row metric from one row height', () => {
+    expect(css).toMatch(
+      /--sr-row-height:\s*max\(22px, calc\(var\(--sr-font-size, 14px\) \* 1\.5\)\)/
+    );
+    expect(ruleFor('.self-review .sr-diff-code')).toMatch(/line-height:\s*var\(--sr-row-height\)/);
+    expect(ruleFor('@utility leading-row')).toMatch(/line-height:\s*var\(--sr-row-height\)/);
+  });
 });

@@ -237,6 +237,7 @@ export const SPANISH_REVIEW = {
   Update: 'Actualizar',
   Comment: 'Comentar',
   'Esc to unfocus': 'Esc para quitar el foco',
+  'Loading hidden lines': 'Cargando líneas ocultas',
   'Comment on old line {line}': 'Comentar línea anterior {line}',
   'Comment on new line {line}': 'Comentar línea nueva {line}',
   'Comments on source lines': 'Comentarios en líneas de origen',

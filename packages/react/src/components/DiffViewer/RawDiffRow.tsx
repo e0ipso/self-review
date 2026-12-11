@@ -57,12 +57,12 @@ export const RawDiffRow = React.memo(function RawDiffRow({
     const coordinate = unified ? rowIndex! : number!;
     return (
       <div
-        className={`w-10 flex-shrink-0 text-end pe-2 text-[11px] leading-[22px] text-muted-foreground select-none ${getGutterBg(line)} ${group === 'gutter-old' ? 'group/gutter-old' : group === 'gutter-new' ? 'group/gutter-new' : 'group/gutter'} relative`}
+        className={`relative w-10 shrink-0 select-none pe-2 text-end font-mono text-caption leading-row tabular-nums text-label-secondary ${getGutterBg(line)} ${group === 'gutter-old' ? 'group/gutter-old' : group === 'gutter-new' ? 'group/gutter-new' : 'group/gutter'}`}
         data-testid={number ? `${gutterSide}-line-${filePath}-${number}` : undefined}
       >
         {number && (
           <CommentGutterButton
-            className={`absolute start-0 top-1/2 -translate-y-1/2 opacity-0 ${group === 'gutter-old' ? 'group-hover/gutter-old:opacity-100' : group === 'gutter-new' ? 'group-hover/gutter-new:opacity-100' : 'group-hover/gutter:opacity-100'}`}
+            className={`absolute start-0 top-1/2 h-row -translate-y-1/2 opacity-0 ${group === 'gutter-old' ? 'group-hover/gutter-old:opacity-100' : group === 'gutter-new' ? 'group-hover/gutter-new:opacity-100' : 'group-hover/gutter:opacity-100'}`}
             label={t(
               gutterSide === 'old' ? 'Comment on old line {line}' : 'Comment on new line {line}',
               { line: number }
@@ -83,8 +83,14 @@ export const RawDiffRow = React.memo(function RawDiffRow({
 
   return (
     <div
-      className={`${unified ? 'flex' : 'split-half w-1/2 flex'} ${isSelected ? 'bg-blue-100 dark:bg-blue-900/30' : getLineBg(line)} ${hasComment ? 'shadow-[inset_4px_0_0_0_#d97706] dark:shadow-[inset_4px_0_0_0_#fcd34d]' : ''} ${lineType === 'addition' ? 'diff-line-addition' : ''} ${lineType === 'deletion' ? 'diff-line-deletion' : ''}`}
-      style={unified ? { contentVisibility: 'auto', containIntrinsicSize: 'auto 26px' } : undefined}
+      className={`${unified ? 'flex' : 'split-half w-1/2 flex'} ${isSelected ? 'bg-selection/15' : getLineBg(line)} ${lineType === 'addition' ? 'diff-line-addition' : ''} ${lineType === 'deletion' ? 'diff-line-deletion' : ''}`}
+      style={
+        unified
+          ? { contentVisibility: 'auto', containIntrinsicSize: 'auto var(--sr-row-height)' }
+          : undefined
+      }
+      data-selected={isSelected || undefined}
+      data-commented={hasComment || undefined}
       data-line-number={lineNumber || undefined}
       data-line-side={side}
       data-line-type={lineType}
@@ -101,7 +107,7 @@ export const RawDiffRow = React.memo(function RawDiffRow({
               ? 'Removed line'
               : 'Unchanged line'
         )}
-        className='w-4 shrink-0 select-none text-center leading-[26px] font-mono'
+        className='w-4 shrink-0 select-none text-center leading-row text-label-secondary'
         style={{ userSelect: 'none' }}
       >
         <svg
@@ -115,12 +121,10 @@ export const RawDiffRow = React.memo(function RawDiffRow({
             <path d='M8 3v10M3 8h10' />
           ) : lineType === 'deletion' ? (
             <path d='M3 8h10' />
-          ) : (
-            <path d='M3 6h10M3 10h10' />
-          )}
+          ) : null}
         </svg>
       </span>
-      <div className={`flex-1 px-3 py-0.5 leading-[22px]${wordWrap ? '' : ' overflow-x-auto'}`}>
+      <div className={`min-w-0 flex-1 px-3${wordWrap ? '' : ' overflow-x-auto'}`}>
         <SyntaxLine content={content} language={language} wordWrap={wordWrap} />
       </div>
     </div>

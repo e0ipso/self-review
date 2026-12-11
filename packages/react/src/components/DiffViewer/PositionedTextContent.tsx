@@ -202,7 +202,7 @@ function BlockWrapper({
 
   const gutter = (
     <GutterEl
-      className='rendered-gutter absolute start-0 top-0 w-16 text-end pe-2 select-none cursor-pointer text-[11px] text-muted-foreground'
+      className='rendered-gutter absolute start-0 top-0 w-16 select-none pe-2 text-end font-mono text-caption tabular-nums text-label-secondary'
       style={{ lineHeight: 'inherit' }}
       onMouseDown={e => {
         e.preventDefault();
