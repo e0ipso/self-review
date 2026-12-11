@@ -1,18 +1,105 @@
 import { expect, it, vi } from 'vitest';
 import type { MenuItemConstructorOptions } from 'electron';
-import { createMenuTemplate } from './menu-template';
+import { createMenuTemplate, type MenuState } from './menu-template';
+
+const click = (item: MenuItemConstructorOptions | undefined) =>
+  item!.click!(undefined!, undefined!, undefined!);
+const submenu = (
+  template: MenuItemConstructorOptions[],
+  match: (item: MenuItemConstructorOptions) => boolean
+) => template.find(match)!.submenu as MenuItemConstructorOptions[];
+
+const state: MenuState = {
+  theme: 'dark',
+  diffView: 'unified',
+  wordWrap: false,
+  sidebarVisible: true,
+  canFinish: true,
+};
 
 it.each([true, false])('keeps native roles and supplied actions on mac=%s', isMac => {
-  const actions = { documentation: vi.fn(), about: vi.fn() };
+  const actions = { documentation: vi.fn(), about: vi.fn(), command: vi.fn() };
   const template = createMenuTemplate({ isMac, isPackaged: true }, actions);
   expect(template.some(item => item.role === 'appMenu')).toBe(isMac);
   for (const role of ['fileMenu', 'editMenu', 'windowMenu'])
     expect(template.some(item => item.role === role)).toBe(true);
-  const help = template.find(item => item.role === 'help')!.submenu as MenuItemConstructorOptions[];
-  help.find(item => item.label === 'Documentation')!.click!(undefined!, undefined!, undefined!);
-  help.find(item => item.label === 'About')!.click!(undefined!, undefined!, undefined!);
+  const help = submenu(template, item => item.role === 'help');
+  click(help.find(item => item.label === 'Documentation'));
   expect(actions.documentation).toHaveBeenCalledOnce();
-  expect(actions.about).toHaveBeenCalledOnce();
-  // Native file/app menu roles own Quit; no direct exit callback bypasses interception.
+  // macOS shows About from the application menu's native panel; Linux keeps it under Help.
+  const about = help.find(item => item.label === 'About');
+  expect(Boolean(about)).toBe(!isMac);
+  if (about) {
+    click(about);
+    expect(actions.about).toHaveBeenCalledOnce();
+  }
+  // Native roles own Quit and Close, so before-quit interception still sees every exit.
   expect(template.some(item => item.role === 'quit' || item.label === 'Quit')).toBe(false);
+  const file = submenu(template, item => item.role === 'fileMenu');
+  expect(file.some(item => item.role === (isMac ? 'close' : 'quit'))).toBe(true);
+});
+
+it('disables review commands until the window reports its state', () => {
+  const template = createMenuTemplate(
+    { isMac: false, isPackaged: true },
+    { documentation: vi.fn(), about: vi.fn(), command: vi.fn() }
+  );
+  const file = submenu(template, item => item.role === 'fileMenu');
+  expect(file.find(item => item.label === 'Finish Review')!.enabled).toBe(false);
+  const view = submenu(template, item => item.label === 'View');
+  expect(view.find(item => item.label === 'Wrap Lines')!.enabled).toBe(false);
+});
+
+it('mirrors the review state and sends each command', () => {
+  const command = vi.fn();
+  const template = createMenuTemplate(
+    { isMac: true, isPackaged: true },
+    { documentation: vi.fn(), about: vi.fn(), command },
+    undefined,
+    state
+  );
+  const file = submenu(template, item => item.role === 'fileMenu');
+  const finish = file.find(item => item.label === 'Finish Review')!;
+  expect(finish).toMatchObject({ enabled: true, accelerator: 'CmdOrCtrl+S' });
+  click(finish);
+  const view = submenu(template, item => item.label === 'View');
+  const sidebar = view.find(item => item.label === 'Hide Sidebar')!;
+  expect(sidebar.accelerator).toBe('Ctrl+Command+S');
+  click(sidebar);
+  expect(view.find(item => item.label === 'Split view')!.checked).toBe(false);
+  const unified = view.find(item => item.label === 'Unified view')!;
+  expect(unified.checked).toBe(true);
+  click(unified);
+  const wrap = view.find(item => item.label === 'Wrap Lines')!;
+  expect(wrap).toMatchObject({ type: 'checkbox', checked: false });
+  click(wrap);
+  const appearance = view.find(item => item.label === 'Appearance')!
+    .submenu as MenuItemConstructorOptions[];
+  expect(appearance.map(item => [item.label, item.checked])).toEqual([
+    ['Light', false],
+    ['Dark', true],
+    ['System', false],
+  ]);
+  click(appearance[0]);
+  expect(command.mock.calls.map(([name]) => name)).toEqual([
+    'finish-review',
+    'toggle-sidebar',
+    'view-unified',
+    'toggle-word-wrap',
+    'theme-light',
+  ]);
+});
+
+it('offers Show Sidebar while the sidebar is hidden', () => {
+  const template = createMenuTemplate(
+    { isMac: false, isPackaged: true },
+    { documentation: vi.fn(), about: vi.fn(), command: vi.fn() },
+    undefined,
+    { ...state, sidebarVisible: false, canFinish: false }
+  );
+  const view = submenu(template, item => item.label === 'View');
+  const sidebar = view.find(item => item.label === 'Show Sidebar')!;
+  expect(sidebar.accelerator).toBeUndefined();
+  const file = submenu(template, item => item.role === 'fileMenu');
+  expect(file.find(item => item.label === 'Finish Review')!.enabled).toBe(false);
 });

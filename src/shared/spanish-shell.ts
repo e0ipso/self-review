@@ -161,4 +161,6 @@ export const SPANISH_SHELL = {
     'Muestra todos los archivos como nuevos, útil para revisar código generado',
   'Browse...': 'Examinar...',
   'Start Review': 'Iniciar revisión',
+  'Show Sidebar': 'Mostrar barra lateral',
+  'Hide Sidebar': 'Ocultar barra lateral',
 } satisfies Record<string, LocalizedMessage>;

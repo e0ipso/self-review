@@ -57,6 +57,9 @@ export const IPC_BINDINGS = {
   chooseApplyDestination: ['invoke', IPC.SUGGESTION_CHOOSE_DESTINATION],
   onShowAbout: ['subscribe', IPC.APP_SHOW_ABOUT],
   getAppInfo: ['invoke', IPC.APP_GET_INFO],
+  setWindowChrome: ['send', IPC.WINDOW_CHROME_STATE],
+  onMenuCommand: ['subscribe', IPC.WINDOW_MENU_COMMAND],
+  showApplicationMenu: ['send', IPC.WINDOW_SHOW_APP_MENU],
 } as const satisfies { [K in keyof ElectronAPI]-?: BindingFor<ElectronAPI[K]> };
 
 // Payloads and results come exclusively from the explicit public bridge signatures.

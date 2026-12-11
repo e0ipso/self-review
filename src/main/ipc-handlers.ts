@@ -11,6 +11,7 @@ import { registerContentHandlers } from './content-ipc';
 import { registerSuggestionHandlers } from './suggestion-ipc';
 import { registerApplicationHandlers } from './application-ipc';
 import { registerFindHandlers } from './find-in-page';
+import { registerWindowChromeHandlers } from './window-chrome-ipc';
 import { startDirectoryReview } from './directory-review';
 export { sendDiffLoad, sendConfigLoad, sendResumeLoad, sendGuideLoad } from './ipc-delivery';
 export { registerFindInPageForWindow } from './find-in-page';
@@ -27,6 +28,7 @@ export function registerIpcHandlers(
   registerSuggestionHandlers(review, boundary, operations, presentation);
   registerApplicationHandlers(boundary, operations, presentation);
   registerFindHandlers(boundary, operations.signal);
+  registerWindowChromeHandlers(boundary);
   const selection = new DirectorySelection(
     transition,
     boundary.capture,

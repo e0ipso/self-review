@@ -1,10 +1,10 @@
 import type { IpcRenderer } from 'electron';
-import type { ElectronAPI } from '../shared/types';
+import type { DesktopBridge } from '../shared/types';
 import { IPC_BINDINGS as PRELOAD_BINDINGS } from '../shared/ipc-contract';
 
 export function createElectronAPI(
   ipcRenderer: Pick<IpcRenderer, 'on' | 'removeListener' | 'send' | 'invoke'>
-): ElectronAPI {
+): DesktopBridge {
   function subscribe(channel: string, callback: (...args: unknown[]) => void): () => void {
     const handler = (_event: Electron.IpcRendererEvent, ...args: unknown[]) => callback(...args);
     ipcRenderer.on(channel, handler);
@@ -32,7 +32,7 @@ export function createElectronAPI(
         break;
     }
   }
-  // Object iteration erases the per-method tuples. The exhaustive catalog checks
-  // each transport against ElectronAPI; these wrappers forward its arguments unchanged.
-  return api as unknown as ElectronAPI;
+  // Object iteration erases the per-method tuples. The exhaustive catalog binds every
+  // ElectronAPI member, optional ones included; these wrappers forward arguments unchanged.
+  return api as unknown as DesktopBridge;
 }
