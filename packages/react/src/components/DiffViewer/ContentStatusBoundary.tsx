@@ -27,9 +27,9 @@ export function ContentStatusBoundary({
       <div
         role='status'
         data-testid='content-omitted'
-        className='m-3 flex items-start gap-2 text-sm text-muted-foreground p-3 border rounded'
+        className='m-3 flex items-start gap-2 text-body text-label-secondary p-3 border rounded-md'
       >
-        <AlertTriangle className='h-4 w-4 mt-0.5 shrink-0' aria-hidden='true' />
+        <AlertTriangle className='size-4 mt-0.5 shrink-0' aria-hidden='true' />
         <p className='min-w-0 flex-1 break-words'>{omittedReason}</p>
       </div>
     );
@@ -39,9 +39,9 @@ export function ContentStatusBoundary({
     return (
       <div
         role='status'
-        className='flex items-center justify-center py-12 text-sm text-muted-foreground'
+        className='flex items-center justify-center py-12 text-body text-label-secondary'
       >
-        <Loader2 className='h-4 w-4 animate-spin me-2' />
+        <Loader2 className='size-4 animate-spin me-2' />
         {t('Loading file content...')}
       </div>
     );
@@ -52,13 +52,13 @@ export function ContentStatusBoundary({
       <div
         role='alert'
         data-testid='content-load-error'
-        className='m-3 flex items-start gap-2 text-destructive text-sm p-3 border border-destructive/20 rounded'
+        className='m-3 flex items-start gap-2 text-danger text-body p-3 border border-danger/30 rounded-md'
       >
-        <AlertTriangle className='h-4 w-4 mt-0.5 shrink-0' aria-hidden='true' />
+        <AlertTriangle className='size-4 mt-0.5 shrink-0' aria-hidden='true' />
         <div className='min-w-0 flex-1 space-y-1'>
           <p>{t('The content of this file could not be loaded.')}</p>
-          <p className='text-xs text-muted-foreground break-words'>{contentLoad.message}</p>
-          <p className='text-xs text-muted-foreground'>
+          <p className='text-callout text-label-secondary break-words'>{contentLoad.message}</p>
+          <p className='text-callout text-label-secondary'>
             {t(
               'Nothing will be requested again until you retry. If the review host stopped, restart it and then retry.'
             )}

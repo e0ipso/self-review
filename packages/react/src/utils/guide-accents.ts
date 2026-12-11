@@ -4,7 +4,7 @@
  * Each chapter of the walkthrough is a leg of the route, and like a metro
  * network map every leg gets its own line color: the same hue appears on
  * the group's sidebar segment and station, its leg and station on the
- * overview route map, its chapter numeral and strip dot, its HUD dot, and
+ * overview route map, its chapter station and strip dot, its HUD dot, and
  * the waypoint dot on each of its files — so membership reads at a glance
  * anywhere in the review. Color is always redundant with the stop number,
  * never the sole encoding.
@@ -38,8 +38,6 @@ export interface GuideAccent {
   fill: string;
   /** SVG station number fill. */
   fillText: string;
-  /** Chapter numeral outline color (inline -webkit-text-stroke). */
-  numeralStroke: string;
 }
 
 const ACCENTS: GuideAccent[] = [
@@ -54,7 +52,6 @@ const ACCENTS: GuideAccent[] = [
     strokeSoft: 'stroke-indigo-500/45 dark:stroke-indigo-400/45',
     fill: 'fill-indigo-500 dark:fill-indigo-400',
     fillText: 'fill-indigo-600 dark:fill-indigo-400',
-    numeralStroke: 'rgb(99 102 241 / 0.34)',
   },
   {
     text: 'text-teal-600 dark:text-teal-400',
@@ -67,7 +64,6 @@ const ACCENTS: GuideAccent[] = [
     strokeSoft: 'stroke-teal-500/45 dark:stroke-teal-400/45',
     fill: 'fill-teal-500 dark:fill-teal-400',
     fillText: 'fill-teal-600 dark:fill-teal-400',
-    numeralStroke: 'rgb(20 184 166 / 0.34)',
   },
   {
     text: 'text-amber-600 dark:text-amber-400',
@@ -80,7 +76,6 @@ const ACCENTS: GuideAccent[] = [
     strokeSoft: 'stroke-amber-500/45 dark:stroke-amber-400/45',
     fill: 'fill-amber-500 dark:fill-amber-400',
     fillText: 'fill-amber-600 dark:fill-amber-400',
-    numeralStroke: 'rgb(245 158 11 / 0.34)',
   },
   {
     text: 'text-rose-600 dark:text-rose-400',
@@ -93,7 +88,6 @@ const ACCENTS: GuideAccent[] = [
     strokeSoft: 'stroke-rose-500/45 dark:stroke-rose-400/45',
     fill: 'fill-rose-500 dark:fill-rose-400',
     fillText: 'fill-rose-600 dark:fill-rose-400',
-    numeralStroke: 'rgb(244 63 94 / 0.34)',
   },
   {
     text: 'text-sky-600 dark:text-sky-400',
@@ -106,7 +100,6 @@ const ACCENTS: GuideAccent[] = [
     strokeSoft: 'stroke-sky-500/45 dark:stroke-sky-400/45',
     fill: 'fill-sky-500 dark:fill-sky-400',
     fillText: 'fill-sky-600 dark:fill-sky-400',
-    numeralStroke: 'rgb(14 165 233 / 0.34)',
   },
   {
     text: 'text-violet-600 dark:text-violet-400',
@@ -119,7 +112,6 @@ const ACCENTS: GuideAccent[] = [
     strokeSoft: 'stroke-violet-500/45 dark:stroke-violet-400/45',
     fill: 'fill-violet-500 dark:fill-violet-400',
     fillText: 'fill-violet-600 dark:fill-violet-400',
-    numeralStroke: 'rgb(139 92 246 / 0.34)',
   },
 ];
 
@@ -134,7 +126,6 @@ const IMPLICIT_ACCENT: GuideAccent = {
   strokeSoft: 'stroke-muted-foreground/50',
   fill: 'fill-muted-foreground/60',
   fillText: 'fill-muted-foreground',
-  numeralStroke: 'hsl(240 4% 46% / 0.3)',
 };
 
 /** Accent for the group at `index` in display order. */

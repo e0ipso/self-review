@@ -27,7 +27,7 @@ export default function RenderedSvgView({ file }: RenderedSvgViewProps) {
       <div
         role='alert'
         aria-label={t('SVG preview unavailable')}
-        className='flex justify-center items-center p-8 text-sm text-muted-foreground'
+        className='flex justify-center items-center p-8 text-body text-label-secondary'
       >
         {t(failed ? 'Failed to load SVG preview.' : 'SVG content could not be extracted.')}
       </div>

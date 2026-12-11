@@ -25,8 +25,8 @@ export function HintOverlay({ hints, inputBuffer }: HintOverlayProps) {
         <span
           key={hint.label}
           data-testid={`hint-label-${hint.label}`}
-          // Yellow with black text stays legible over either theme.
-          className='absolute rounded-sm bg-yellow-400 px-[3px] py-px font-mono text-[11px] font-bold leading-none text-black'
+          // The accent fill with its own label color is AA in both themes.
+          className='absolute rounded-sm bg-tint px-1 py-px font-mono text-caption font-semibold text-tint-foreground shadow-popover'
           style={{ left: hint.rect.left, top: hint.rect.top }}
         >
           <span className='opacity-40'>{hint.label.slice(0, inputBuffer.length)}</span>

@@ -34,7 +34,7 @@ export function GuideStation({
   index,
   implicit,
   complete = false,
-  surfaceClassName = 'bg-background',
+  surfaceClassName = 'bg-content',
   className = '',
 }: GuideStationProps) {
   const { number } = useLocalization();
@@ -42,13 +42,13 @@ export function GuideStation({
   const ring = accent.ring;
   const fill = complete
     ? implicit
-      ? 'bg-muted-foreground/60 text-background'
+      ? 'bg-label-tertiary text-content'
       : `${accent.dot} text-white`
     : `${surfaceClassName} ${accent.text}`;
 
   return (
     <span
-      className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full ring-2 text-[10px] font-semibold leading-none ${ring} ${fill} ${className}`}
+      className={`flex size-5.5 shrink-0 items-center justify-center rounded-full text-caption font-semibold tabular-nums ring-2 ${ring} ${fill} ${className}`}
       aria-hidden='true'
     >
       {complete ? (
