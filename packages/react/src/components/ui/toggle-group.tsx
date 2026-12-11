@@ -4,19 +4,20 @@ import { Toggle } from '@base-ui/react/toggle';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../../lib/utils';
 
+// A macOS segmented control: a recessed track with the selected segment
+// raised. Both variants render the same control; `outline` is kept for callers.
 const toggleGroupItemVariants = cva(
-  'inline-flex items-center justify-center whitespace-nowrap rounded-none text-sm font-medium transition-colors hover:bg-muted hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[pressed]:bg-accent data-[pressed]:text-accent-foreground first:rounded-l-md last:rounded-r-md [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+  'focus-ring inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-sm text-label transition-colors duration-150 ease-out not-data-[pressed]:hover:bg-control-hover disabled:pointer-events-none disabled:opacity-50 data-[pressed]:bg-control-selected data-[pressed]:shadow-control [&_svg]:pointer-events-none [&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        default: 'bg-transparent',
-        outline:
-          'border border-input bg-transparent shadow-sm hover:bg-accent hover:text-accent-foreground',
+        default: '',
+        outline: '',
       },
       size: {
-        default: 'h-9 px-3 min-w-9',
-        sm: 'h-8 px-2 min-w-8',
-        lg: 'h-10 px-3 min-w-10',
+        default: 'h-6 min-w-6 px-2.5 text-body [&_svg]:size-4',
+        sm: 'h-5 min-w-5 px-2 text-callout [&_svg]:size-3.5',
+        lg: 'h-7 min-w-7 px-3 text-body [&_svg]:size-4',
       },
     },
     defaultVariants: {
@@ -75,7 +76,10 @@ const ToggleGroup = React.forwardRef<HTMLDivElement, ToggleGroupProps>(
         value={baseValue}
         defaultValue={baseDefaultValue}
         onValueChange={handleValueChange}
-        className={cn('inline-flex -space-x-px rounded-md shadow-sm', className)}
+        className={cn(
+          'box-content inline-flex items-center gap-0.5 rounded-md border border-control-border bg-window p-0.5',
+          className
+        )}
         {...props}
       >
         <ToggleGroupContext.Provider value={{ variant, size }}>
