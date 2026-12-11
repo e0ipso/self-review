@@ -169,7 +169,6 @@ export function FileSectionHeader({
           {/* Raw/Rendered toggle for eligible files (markdown, images, SVGs) */}
           {isPreviewable && (
             <ToggleGroup
-              type='single'
               value={renderViewMode}
               onValueChange={v => v && onRenderViewModeChange(v as 'raw' | 'rendered')}
               size='sm'

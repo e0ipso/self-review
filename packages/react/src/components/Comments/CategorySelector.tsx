@@ -21,7 +21,6 @@ export default function CategorySelector({ value, onChange }: CategorySelectorPr
 
   return (
     <ToggleGroup
-      type='single'
       size='sm'
       value={value}
       onValueChange={next => {
