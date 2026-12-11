@@ -16,6 +16,7 @@ import { ReviewedImage } from '../ReviewedMedia/ReviewedImage';
 import { CommentGutterButton } from './CommentGutterButton';
 import { MarkdownCode } from './MarkdownCode';
 import { remarkEmoji } from '../../utils/remark-emoji';
+import { cn } from '../../lib/utils';
 import type { RenderedTextMode } from '../../utils/file-type-utils';
 
 // ===== Nesting Context =====
@@ -158,7 +159,6 @@ interface BlockWrapperProps {
   endLine: number | undefined;
   children: React.ReactNode;
   tag: BlockTag;
-  className?: string;
   tagProps?: Record<string, unknown>;
 }
 
@@ -167,9 +167,12 @@ function BlockWrapper({
   endLine,
   children,
   tag: Tag,
-  className,
-  tagProps,
+  tagProps = {},
 }: BlockWrapperProps) {
+  // Content classes (for example a kept `language-*`) join the wrapper classes, never replace them.
+  const { className: tagClassName, style: tagStyle, ...restTagProps } = tagProps;
+  const style = tagStyle as React.CSSProperties | undefined;
+  const className = typeof tagClassName === 'string' ? tagClassName : undefined;
   const { t, number } = useLocalization();
   const { commentRange, onGutterMouseDown } = useRenderedBlockContext();
   const isNested = useContext(GutterNestingContext);
@@ -178,7 +181,7 @@ function BlockWrapper({
   // render the tag directly without a gutter row.
   if (isNested || startLine === undefined || endLine === undefined) {
     return (
-      <Tag className={className} {...tagProps}>
+      <Tag {...restTagProps} style={style} className={className}>
         {children}
       </Tag>
     );
@@ -222,24 +225,22 @@ function BlockWrapper({
 
   const selected =
     commentRange?.side === 'new' && commentRange.start <= endLine && commentRange.end >= startLine;
-  const blockClassName = [
+  const blockClassName = cn(
     className,
     'rendered-block group/rendered-block relative',
-    selected ? 'bg-blue-100 dark:bg-blue-900/30' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+    selected && 'bg-blue-100 dark:bg-blue-900/30'
+  );
 
   if (isInlineSafe) {
     // The semantic Tag is the positioned container; gutter lives inside it.
     return (
       <GutterNestingContext.Provider value={true}>
         <Tag
+          {...restTagProps}
           className={blockClassName}
           data-source-start-line={startLine}
           data-source-end-line={endLine}
-          style={{ paddingInlineStart: '4rem' }}
-          {...tagProps}
+          style={{ ...style, paddingInlineStart: '4rem' }}
         >
           {gutter}
           {children}
@@ -260,9 +261,9 @@ function BlockWrapper({
       >
         {gutter}
         {isVoid ? (
-          <Tag className={className} {...tagProps} />
+          <Tag {...restTagProps} style={style} className={className} />
         ) : (
-          <Tag className={className} {...tagProps}>
+          <Tag {...restTagProps} style={style} className={className}>
             {children}
           </Tag>
         )}

@@ -90,7 +90,6 @@ export default function CommentDisplay({
             <div className='px-3 pb-3'>
               <SuggestionBlock
                 suggestion={comment.suggestion}
-                language='typescript'
                 filePath={comment.filePath}
                 lineRange={comment.lineRange}
               />

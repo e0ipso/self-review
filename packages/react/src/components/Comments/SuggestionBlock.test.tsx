@@ -86,3 +86,18 @@ it('never highlights an oversized suggestion line', () => {
   expect(container.querySelector('script')).toBeNull();
   expect(container.querySelector('.suggestion-addition')?.textContent).toBe('+' + source);
 });
+
+it("highlights with the language of the comment's file", () => {
+  const highlight = vi.spyOn(Prism, 'highlight');
+  try {
+    render(
+      <SuggestionBlock
+        suggestion={{ originalCode: 'def a(): pass', proposedCode: 'def b(): pass' }}
+        filePath='tools/build.py'
+      />
+    );
+    expect(highlight).toHaveBeenCalledWith('def a(): pass', Prism.languages.python, 'python');
+  } finally {
+    highlight.mockRestore();
+  }
+});
