@@ -476,6 +476,23 @@
   margin-bottom: 1em;
 }
 
+/* Inline code in rendered Markdown is a quiet chip. Typography's default
+ * wraps it in literal backticks that the source does not contain. */
+.self-review .rendered-markdown-view code::before,
+.self-review .rendered-markdown-view code::after,
+.self-review .guide-overview-prose code::before,
+.self-review .guide-overview-prose code::after {
+  content: none;
+}
+
+.self-review .rendered-markdown-view :not(pre) > code,
+.self-review .guide-overview-prose :not(pre) > code {
+  border-radius: 4px;
+  background-color: var(--sr-code-block);
+  padding: 0.1em 0.3em;
+  font-weight: 400;
+}
+
 /* Rendered markdown code blocks share the Prism code surface. */
 .self-review .rendered-markdown-view {
   --tw-prose-pre-bg: var(--sr-code-block);
