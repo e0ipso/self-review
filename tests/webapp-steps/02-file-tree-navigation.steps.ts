@@ -32,7 +32,7 @@ Then('the diff viewer should scroll to the {string} file section', async ({}, fi
 Then('the {string} entry in the file tree should be highlighted', async ({}, filePath: string) => {
   const page = getPage();
   const entry = page.locator(`[data-testid="file-entry-${filePath}"]`);
-  await expect(entry).toHaveClass(/bg-accent/);
+  await expect(entry).toHaveAttribute('aria-selected', 'true');
 });
 
 When('I scroll the diff viewer to the {string} file section', async ({}, filePath: string) => {
@@ -44,7 +44,7 @@ When('I scroll the diff viewer to the {string} file section', async ({}, filePat
     .waitForFunction(
       (fp: string) => {
         const entry = document.querySelector(`[data-testid="file-entry-${fp}"]`);
-        return entry?.className.includes('bg-accent') ?? false;
+        return entry?.getAttribute('aria-selected') === 'true';
       },
       filePath,
       { timeout: 5000 }

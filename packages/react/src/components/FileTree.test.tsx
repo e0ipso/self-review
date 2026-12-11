@@ -155,3 +155,73 @@ describe('FileTree search', () => {
     expect(screen.queryByTestId('file-entry-src/foo.ts')).toBeNull();
   });
 });
+
+describe('FileTree source list', () => {
+  const files: DiffFile[] = ['a.ts', 'b.ts', 'c.ts'].map(path => ({
+    oldPath: path,
+    newPath: path,
+    changeType: 'modified',
+    isBinary: false,
+    hunks: [],
+  }));
+
+  function renderList() {
+    render(
+      <ConfigProvider>
+        <ReviewProvider initialFiles={files}>
+          <DiffNavigationProvider>
+            <FileTree />
+          </DiffNavigationProvider>
+        </ReviewProvider>
+      </ConfigProvider>
+    );
+    return files.map(f => screen.getByTestId(`file-entry-${f.newPath}`));
+  }
+
+  it('exposes one named tree with a single tab stop', () => {
+    const rows = renderList();
+    const tree = screen.getByRole('tree', { name: 'Changed files' });
+    expect(screen.getAllByRole('treeitem')).toEqual(rows);
+    expect(tree.contains(rows[0])).toBe(true);
+    expect(rows.map(row => row.tabIndex)).toEqual([0, -1, -1]);
+    expect(rows.map(row => row.getAttribute('aria-selected'))).toEqual(['false', 'false', 'false']);
+    expect(screen.getByTestId('viewed-toggle-a.ts').tabIndex).toBe(-1);
+    expect(rows[0].getAttribute('aria-label')).toBe('a.ts');
+  });
+
+  it('moves focus with the arrow, Home and End keys and keeps the tab stop on it', () => {
+    const rows = renderList();
+    rows[0].focus();
+    fireEvent.keyDown(rows[0], { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(rows[1]);
+    expect(rows.map(row => row.tabIndex)).toEqual([-1, 0, -1]);
+    fireEvent.keyDown(rows[1], { key: 'End' });
+    expect(document.activeElement).toBe(rows[2]);
+    fireEvent.keyDown(rows[2], { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(rows[2]);
+    fireEvent.keyDown(rows[2], { key: 'Home' });
+    expect(document.activeElement).toBe(rows[0]);
+    fireEvent.keyDown(rows[0], { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(rows[0]);
+  });
+
+  it('toggles the focused file with Space', () => {
+    const rows = renderList();
+    rows[1].focus();
+    fireEvent.keyDown(rows[1], { key: ' ' });
+    expect(screen.getByTestId('viewed-toggle-b.ts').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('viewed-toggle-a.ts').getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('enters the list from the filter field with ArrowDown', () => {
+    const rows = renderList();
+    fireEvent.keyDown(screen.getByTestId('file-search'), { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(rows[0]);
+  });
+
+  it('shows the number of changed files next to the section header', () => {
+    renderList();
+    const heading = screen.getByText('Changed files');
+    expect(heading.nextElementSibling?.textContent).toBe('3');
+  });
+});
