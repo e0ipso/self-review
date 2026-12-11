@@ -98,9 +98,10 @@ retyped address does not have it, and a lost URL means stopping the process and 
 ### Browsers
 
 Use a current Chromium-based browser (Chrome, Edge or Chromium). The test suites run against
-Chromium only. The client bundle is compiled for Vite's default targets (Chrome and Edge 107,
-Firefox 104, Safari 16), and the page uses the `inert` attribute to freeze the review while it
-saves, which needs Firefox 112 or later. Other browsers can work, but nothing tests them.
+Chromium only. The stylesheet is built with Tailwind CSS v4 and uses `color-mix()`, cascade layers,
+registered custom properties and `:dir()`, so the page needs at least Chrome and Edge 111, Safari
+16.4 or Firefox 128. Older browsers load the page with broken colors and layout. Other browsers at
+or above those versions can work, but nothing tests them.
 
 The output path is set once, when the process starts, by `-o` or by `output-file` in your config. No
 route and no browser control changes it afterward.
