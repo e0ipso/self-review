@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { DiffFile } from '@self-review/types';
 import type { FilePreviewDescriptor } from '../../services/content-preview';
+import { diffFilePath } from '../../utils/diff-path';
 
 const NO_CONTENT: readonly string[] = [];
 
@@ -20,7 +21,7 @@ export function useFilePreviewMode(file: DiffFile, preview: FilePreviewDescripto
         : NO_CONTENT,
     [file.hunks, preview.available]
   );
-  const path = file.newPath || file.oldPath;
+  const path = diffFilePath(file);
   const policy = {
     path,
     content,

@@ -1,9 +1,10 @@
 import type { DiffFile, FileReviewState, LineRange, ReviewComment } from '@self-review/types';
+import { diffFilePath } from '../utils/diff-path';
 
 function indexed(files: DiffFile[]) {
   const byPath = new Map<string, DiffFile>();
   for (const file of files) {
-    const path = file.newPath || file.oldPath;
+    const path = diffFilePath(file);
     if (!byPath.has(path)) byPath.set(path, file);
   }
   return byPath;

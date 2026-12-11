@@ -14,6 +14,7 @@ import { reviewSessionIdentity, useReviewedFile } from './context/ReviewContext'
 import { ReviewProviders } from './ReviewProviders';
 import FileSection from './components/DiffViewer/FileSection';
 import { type ReviewHandle, useReviewBridge } from './hooks/useReviewBridge';
+import { diffFilePath } from './utils/diff-path';
 
 export type SingleFileReviewHandle = ReviewHandle;
 
@@ -58,7 +59,7 @@ interface SingleFileReviewInnerProps {
 const SingleFileReviewInner = forwardRef<ReviewHandle, SingleFileReviewInnerProps>(
   function SingleFileReviewInner({ file, viewMode, onReviewChange, className }, ref) {
     useReviewBridge(ref, onReviewChange);
-    const currentFile = useReviewedFile(file.newPath || file.oldPath);
+    const currentFile = useReviewedFile(diffFilePath(file));
     return (
       <div className={className}>
         <>{currentFile && <FileSection file={currentFile} viewMode={viewMode} />}</>
@@ -162,12 +163,9 @@ export const SingleFileReview = forwardRef<ReviewHandle, SingleFileReviewProps>(
   ) {
     const resolvedSource: DiffSource = source || {
       type: 'file',
-      sourcePath: file.newPath || file.oldPath,
+      sourcePath: diffFilePath(file),
     };
-    const sessionKey = JSON.stringify([
-      file.newPath || file.oldPath,
-      reviewSessionIdentity(resolvedSource),
-    ]);
+    const sessionKey = JSON.stringify([diffFilePath(file), reviewSessionIdentity(resolvedSource)]);
 
     // Initial-only, like the other providers: a later prop change never reconfigures a session.
     const [sessionConfig] = useState(() => ({

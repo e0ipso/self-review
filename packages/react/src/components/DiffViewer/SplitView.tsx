@@ -1,7 +1,7 @@
 import { useLocalization } from '../../localization/LocalizationContext';
-import type { DragStartHandler } from './useDragSelection';
+import type { RawViewProps } from './raw-view-props';
 import React, { useMemo } from 'react';
-import type { DiffFile, DiffLine } from '@self-review/types';
+import type { DiffLine } from '@self-review/types';
 import { RawDiffRow, useRawDragStart } from './RawDiffRow';
 import { useRawDiffAnnotations } from './useRawDiffAnnotations';
 import { HunkSeparator } from './HunkSeparator';
@@ -11,27 +11,9 @@ import { getLanguageFromPath } from '../../utils/file-type-utils';
 import { InlineCommentSlot } from './InlineCommentSlot';
 import { buildSplitRows } from './split-rows';
 import EmptyLinePane from './EmptyLinePane';
+import { diffFilePath } from '../../utils/diff-path';
 
-export interface SplitViewProps {
-  file: DiffFile;
-  commentRange: { start: number; end: number; side: 'old' | 'new' } | null;
-  dragState: {
-    startLine: number;
-    currentLine: number;
-    side: 'old' | 'new';
-  } | null;
-  onDragStart: DragStartHandler;
-  onCancelComment: () => void;
-  onCommentSaved: () => void;
-  onExpandContext?: (
-    direction: 'up' | 'down' | 'all',
-    hunkIndex: number,
-    position: 'top' | 'between' | 'bottom'
-  ) => void;
-  isExpandable?: boolean;
-  expandLoading?: boolean;
-  totalLines?: number | null;
-}
+export type SplitViewProps = RawViewProps;
 
 export default function SplitView({
   file,
@@ -51,7 +33,7 @@ export default function SplitView({
     useRawDiffAnnotations(file, commentRange);
   const highlighting = useMemo(() => planHighlighting(file), [file]);
   const config = useAppearance();
-  const filePath = file.newPath || file.oldPath;
+  const filePath = diffFilePath(file);
   const language = getLanguageFromPath(filePath);
 
   const isLineSelected = (lineNumber: number, side: 'old' | 'new') => {
@@ -147,7 +129,7 @@ export default function SplitView({
                     commentsToRender={commentsToRender}
                     showCommentInput={!!showCommentInputHere}
                     commentRange={commentRange}
-                    filePath={file.newPath || file.oldPath}
+                    filePath={diffFilePath(file)}
                     originalCode={originalCode}
                     onCancel={onCancelComment}
                     onSaved={onCommentSaved}

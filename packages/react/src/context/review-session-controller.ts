@@ -18,6 +18,27 @@ function message(error: unknown): string {
 }
 
 type ResumeOwner = { session: number; snapshot: number; settled: boolean };
+
+/**
+ * Whether saved feedback is still to arrive for a received diff, so saving must wait:
+ * - a pushed diff from a host that also pushes resume data;
+ * - a pulled diff, or any diff before the first load settles, from a host that can read resume;
+ * - a diff replacing a placeholder (welcome or loading) that was itself waiting for resume.
+ */
+function expectsResume(
+  host: SessionHost | null,
+  previous: { diffSource: DiffSource; resumePending: boolean },
+  fromPull: boolean,
+  initialLoadSettled: boolean
+): boolean {
+  if (!fromPull && host?.onResumeLoad) return true;
+  if (!canReadResumedReview(host)) return false;
+  return (
+    fromPull ||
+    !initialLoadSettled ||
+    (isPlaceholderSource(previous.diffSource) && previous.resumePending)
+  );
+}
 type SessionHost = Pick<
   ReviewAdapter,
   | 'loadDiff'
@@ -121,13 +142,7 @@ export function createReviewSessionController(
       type: 'payload',
       payload,
       initialComments,
-      resumePending: !!(
-        (!fromPull && host?.onResumeLoad) ||
-        (canReadResumedReview(host) &&
-          (fromPull ||
-            !initialLoadSettled ||
-            (isPlaceholderSource(previous.diffSource) && previous.resumePending)))
-      ),
+      resumePending: expectsResume(host, previous, fromPull, initialLoadSettled),
     });
     // Desktop answers the welcome screen's pending resume after pushing its real diff.
     if (isPlaceholderSource(previous.diffSource) && resumeOwner?.session === previous.sessionId) {

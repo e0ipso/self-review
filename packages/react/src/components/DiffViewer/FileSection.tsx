@@ -16,6 +16,7 @@ import { useFileSectionExpansion } from './useFileSectionExpansion';
 import { FileSectionHeader } from './FileSectionHeader';
 import { FileSectionBody } from './FileSectionBody';
 import { createCommentAnchorMatcher } from '../../utils/comment-anchors';
+import { diffFilePath } from '../../utils/diff-path';
 
 export interface FileSectionProps {
   file: DiffFile;
@@ -33,7 +34,7 @@ function FileSection({
   const { t } = useLocalization();
   const { toggleViewed } = useReviewCommands();
   const diffSource = useReviewSource();
-  const fileState = useFileReview(file.newPath || file.oldPath);
+  const fileState = useFileReview(diffFilePath(file));
   const { mode: guideMode, getFileDescription, getFileGroupIndex } = useGuide();
   const bodyId = useId();
   const sectionRef = useRef<HTMLDivElement | null>(null);
@@ -45,7 +46,7 @@ function FileSection({
   const preview = useMemo(() => resolveFilePreview(file, renderer), [file, renderer]);
   const { renderViewMode, setRenderViewMode } = useFilePreviewMode(file, preview);
 
-  const filePath = file.newPath || file.oldPath;
+  const filePath = diffFilePath(file);
   const guideDescription = guideMode === 'guided' ? getFileDescription(filePath) : undefined;
   const comments = fileState?.comments ?? [];
   const fileComments = comments.filter(c => c.lineRange === null);

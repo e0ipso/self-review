@@ -1,6 +1,7 @@
 import { useCallback, useState, type RefObject } from 'react';
 import type { DiffFile, LineRange } from '@self-review/types';
 import { useDragSelection } from './useDragSelection';
+import { diffFilePath } from '../../utils/diff-path';
 
 /** Owns the file's comment targets; drafts remain owned by their composers. */
 export function useFileCommentSelection(
@@ -20,7 +21,7 @@ export function useFileCommentSelection(
     sectionRef,
     effectiveViewMode,
     file,
-    filePath: file.newPath || file.oldPath,
+    filePath: diffFilePath(file),
     commentRange,
     onCommentRange,
   });

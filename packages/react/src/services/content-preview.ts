@@ -5,6 +5,7 @@ import {
   isPreviewableSvg,
   type RenderedTextMode,
 } from '../utils/file-type-utils';
+import { diffFilePath } from '../utils/diff-path';
 
 export type ContentPreview =
   | { kind: 'none' }
@@ -15,7 +16,7 @@ export type ContentPreview =
 /** Eligibility and default mode are shared by the header and the content dispatcher. */
 export function getContentPreview(file: DiffFile): ContentPreview {
   if (file.changeType !== 'added') return { kind: 'none' };
-  const path = file.newPath || file.oldPath;
+  const path = diffFilePath(file);
   if (file.isBinary && isPreviewableImage(path)) return { kind: 'image' };
   if (isPreviewableSvg(path)) return { kind: 'svg' };
   const mode = getRenderedTextMode(path);

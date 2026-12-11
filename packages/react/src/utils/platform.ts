@@ -20,6 +20,11 @@ export function primaryModifierLabel(apple = isApplePlatform()): string {
   return apple ? '⌘' : 'Ctrl';
 }
 
+/** A primary-modifier shortcut as shown in labels: ⌘F on Apple platforms, Ctrl+F elsewhere. */
+export function primaryShortcutLabel(key: string, apple = isApplePlatform()): string {
+  return apple ? `⌘${key}` : `Ctrl+${key}`;
+}
+
 /** True when only the platform's primary modifier is held: ⌘ on Apple platforms, Ctrl elsewhere. */
 export function hasOnlyPrimaryModifier(event: ModifierState, apple = isApplePlatform()): boolean {
   if (event.altKey || event.shiftKey) return false;

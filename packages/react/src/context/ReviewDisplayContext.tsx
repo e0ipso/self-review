@@ -11,6 +11,7 @@ import React, {
 } from 'react';
 import type { DiffFile, FileReviewState } from '@self-review/types';
 import { usePortalContainer } from './ConfigContext';
+import { diffFilePath } from '../utils/diff-path';
 
 /** Above this file count all sections start collapsed. Large payloads always do. */
 export const COLLAPSE_THRESHOLD = 50;
@@ -87,7 +88,7 @@ export function ReviewDisplayProvider({
     const next = new Map(replacement ? [] : expanded);
     const initial = !isLargePayload && files.length <= COLLAPSE_THRESHOLD;
     for (const file of files) {
-      const path = file.newPath || file.oldPath;
+      const path = diffFilePath(file);
       if (!next.has(path)) next.set(path, initial);
     }
     setExpansion(next);
@@ -121,7 +122,7 @@ export function ReviewDisplayProvider({
     () => ({
       expanded,
       setExpanded,
-      setAllExpanded: (value, paths = files.map(file => file.newPath || file.oldPath)) =>
+      setAllExpanded: (value, paths = files.map(file => diffFilePath(file))) =>
         setExpansion(previous => {
           const next = new Map(previous);
           for (const path of paths) next.set(path, value);
@@ -189,7 +190,7 @@ function LegacyDisplayBridge({
       if (event.type === 'toggle-all-sections' && typeof detail?.expanded === 'boolean')
         setAllExpanded(
           detail.expanded,
-          files.map(file => file.newPath || file.oldPath)
+          files.map(file => diffFilePath(file))
         );
       if (event.type === 'toggle-all-comments' && typeof detail?.collapsed === 'boolean')
         setAllCollapsed(detail.collapsed);

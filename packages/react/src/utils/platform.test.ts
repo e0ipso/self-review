@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasOnlyPrimaryModifier, primaryModifierLabel } from './platform';
+import { hasOnlyPrimaryModifier, primaryModifierLabel, primaryShortcutLabel } from './platform';
 
 const keys = { ctrlKey: false, metaKey: false, altKey: false, shiftKey: false };
 
@@ -21,5 +21,7 @@ describe('platform shortcut helpers', () => {
   it('labels the primary modifier for the platform', () => {
     expect(primaryModifierLabel(true)).toBe('⌘');
     expect(primaryModifierLabel(false)).toBe('Ctrl');
+    expect(primaryShortcutLabel('F', true)).toBe('⌘F');
+    expect(primaryShortcutLabel('F', false)).toBe('Ctrl+F');
   });
 });

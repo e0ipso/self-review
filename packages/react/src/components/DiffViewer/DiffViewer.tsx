@@ -14,6 +14,7 @@ import { EmptyDiffMessage } from './EmptyDiffMessage';
 import { DiffDiagnostics } from './DiffDiagnostics';
 import GuideOverviewPanel from './GuideOverviewPanel';
 import GuideChapterDivider from './GuideChapterDivider';
+import { diffFilePath } from '../../utils/diff-path';
 
 export default function DiffViewer() {
   const { t } = useLocalization();
@@ -127,7 +128,7 @@ export default function DiffViewer() {
             />
           )}
           {section.entries.map(({ file, key }) => {
-            const filePath = file.newPath || file.oldPath;
+            const filePath = diffFilePath(file);
             // Net for failures outside FileSection's own preview boundary.
             return (
               <PreviewErrorBoundary
