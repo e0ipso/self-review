@@ -6,10 +6,21 @@ import { usePortalContainer } from '../../context/ConfigContext';
 const Popover = PopoverPrimitive.Root;
 const PopoverTitle = PopoverPrimitive.Title;
 
-/** Pass the trigger control as the only child; it keeps its own role and name. */
-function PopoverTrigger({ children }: { children: React.ReactElement }): React.ReactElement {
-  return <PopoverPrimitive.Trigger render={children} />;
+export interface PopoverTriggerProps extends Omit<
+  PopoverPrimitive.Trigger.Props,
+  'children' | 'render'
+> {
+  /** The trigger control; it keeps its own role and name. */
+  children: React.ReactElement;
 }
+
+/** Renders its child as the trigger, merging the given props and ref into it. */
+const PopoverTrigger = React.forwardRef<HTMLButtonElement, PopoverTriggerProps>(
+  ({ children, ...props }, ref) => (
+    <PopoverPrimitive.Trigger ref={ref} {...props} render={children} />
+  )
+);
+PopoverTrigger.displayName = 'PopoverTrigger';
 
 const PopoverContent = React.forwardRef<
   HTMLDivElement,
