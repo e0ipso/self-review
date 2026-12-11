@@ -129,7 +129,7 @@ async function launchElectron(args: string[], cwd: string, waitFiles = true): Pr
   // A tiling compositor would stretch the window, so the gallery floats it at the
   // gallery size; the page then lays out against the real window, title bar and
   // window controls included. Without sway, the viewport is emulated instead.
-  if (process.env.UI_GALLERY_WINDOW === '1' && floatWindow(pid)) {
+  if (process.env.UI_GALLERY_WINDOW === '1' && (await floatWindow(pid))) {
     windowPids.set(page, pid);
     await page.waitForFunction(
       size => window.innerWidth === size.width && window.innerHeight === size.height,
@@ -184,13 +184,24 @@ function findSwayWindow(socket: string, pid: number): SwayNode | undefined {
   return undefined;
 }
 
-/** Float the app's window at the gallery size. False when sway or the window is missing. */
-function floatWindow(pid: number): boolean {
+/**
+ * Float the app's window at the gallery size. The window maps a moment after
+ * Electron reports it, so this polls for it. False when sway or the window is
+ * missing.
+ */
+async function floatWindow(pid: number): Promise<boolean> {
   const socket = swaySocket();
   if (socket === undefined) return false;
   try {
-    const node = findSwayWindow(socket, pid);
-    if (node?.id === undefined) return false;
+    let node: SwayNode | undefined;
+    for (let attempt = 0; attempt < 50 && node?.id === undefined; attempt++) {
+      node = findSwayWindow(socket, pid);
+      if (node?.id === undefined) await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    if (node?.id === undefined) {
+      console.error(`ui-gallery: no sway window for pid ${pid}; emulating the viewport`);
+      return false;
+    }
     const { width, height } = VIEWPORT;
     swaymsg(socket, [
       `[con_id=${node.id}]`,
