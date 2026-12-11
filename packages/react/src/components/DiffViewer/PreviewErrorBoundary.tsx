@@ -79,7 +79,7 @@ function PreviewFailure({
           {t('The rest of the review is unaffected.')}
         </p>
       </div>
-      <Button variant='outline' size='sm' onClick={retry}>
+      <Button variant='secondary' size='sm' onClick={retry}>
         {t('Try again')}
       </Button>
     </div>

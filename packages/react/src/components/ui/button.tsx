@@ -17,9 +17,6 @@ const buttonVariants = cva(
           'border border-control-border bg-control text-danger shadow-control hover:bg-control-hover active:bg-control-active',
         ghost: 'text-label hover:bg-control-hover active:bg-control-active',
         link: 'cursor-pointer text-link underline-offset-4 hover:underline',
-        /** Same push button as `secondary`; kept for existing callers. */
-        outline:
-          'border border-control-border bg-control text-label shadow-control hover:bg-control-hover active:bg-control-active',
       },
       size: {
         default: 'h-7 rounded-md px-3 text-body [&_svg]:size-4',
@@ -27,8 +24,6 @@ const buttonVariants = cva(
         mini: 'h-5.5 rounded-sm px-2 text-caption [&_svg]:size-3',
         icon: 'size-7 rounded-md [&_svg]:size-4',
         'icon-sm': 'size-6 rounded-md [&_svg]:size-3.5',
-        /** Large push button; kept for existing callers. */
-        lg: 'h-8 rounded-md px-4 text-body [&_svg]:size-4',
       },
     },
     defaultVariants: {

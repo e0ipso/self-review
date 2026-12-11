@@ -179,7 +179,7 @@ export default function WelcomeScreen({ api = window.electronAPI }: { api?: Welc
                 />
                 <Button
                   data-testid='remote-url-submit'
-                  variant='outline'
+                  variant='secondary'
                   onClick={handleOpenRemoteUrl}
                   disabled={loading}
                 >
@@ -210,7 +210,7 @@ export default function WelcomeScreen({ api = window.electronAPI }: { api?: Welc
               <div className='flex items-center gap-3'>
                 <Button
                   data-testid='browse-button'
-                  variant='outline'
+                  variant='secondary'
                   onClick={handleBrowse}
                   disabled={loading}
                 >

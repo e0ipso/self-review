@@ -32,7 +32,7 @@ export function DeletionUndoNotice({
           <span>{t(deleted === 'comment' ? 'Comment deleted.' : 'Reply deleted.')}</span>
           <Button
             size='sm'
-            variant='outline'
+            variant='secondary'
             className='h-6 px-2 text-xs'
             onClick={onUndo}
             data-testid='deletion-undo-btn'
