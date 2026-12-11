@@ -15,6 +15,7 @@ const harness = vi.hoisted(() => ({
   operations: null as DesktopOperations | null,
   boundary: null as ReturnType<typeof import('./ipc-boundary').createIpcBoundary> | null,
   requestUpdate: vi.fn(),
+  useMockKeychain: vi.fn(),
   presentation: vi.fn(),
   locale: 'ar-EG',
   remote: {
@@ -77,6 +78,7 @@ vi.mock('./remote-open-handler', () => ({ registerRemoteOpenHandler: vi.fn() }))
 vi.mock('./app-assets', () => ({ getAppIconDataUri: vi.fn() }));
 vi.mock('./menu', () => ({ setupMenu: vi.fn() }));
 vi.mock('./electron-update-request', () => ({ requestUpdate: harness.requestUpdate }));
+vi.mock('./macos-keychain', () => ({ useMockKeychain: harness.useMockKeychain }));
 import { app } from 'electron';
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -202,6 +204,7 @@ describe('desktop composition', () => {
       await vi.waitFor(() => expect(harness.createWindow).toHaveBeenCalledOnce());
       expect(app.commandLine.appendSwitch).not.toHaveBeenCalled();
       expect(app.disableHardwareAcceleration).not.toHaveBeenCalled();
+      expect(harness.useMockKeychain).toHaveBeenCalledExactlyOnceWith(app.commandLine);
     }
   );
 

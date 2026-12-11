@@ -16,6 +16,7 @@ import { createIpcBoundary } from './ipc-boundary';
 import { registerLifecycleHandlers } from './lifecycle-handlers';
 import { UpdateService } from './update-service';
 import { requestUpdate } from './electron-update-request';
+import { useMockKeychain } from './macos-keychain';
 import { setupMenu } from './menu';
 import { getAppIconDataUri } from './app-assets';
 import {
@@ -29,6 +30,7 @@ import { registerRemoteOpenHandler } from './remote-open-handler';
 import { bindRemoteOpening } from './remote-opening-binding';
 import { IPC } from '../shared/ipc-channels';
 
+useMockKeychain(app.commandLine);
 const desktop = createDesktopSession(process.cwd());
 const updates = new UpdateService(app.getVersion(), requestUpdate);
 const startupOperations = createDesktopStartupOperations(desktop);
