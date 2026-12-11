@@ -413,4 +413,8 @@ export const SPANISH_REVIEW = {
   'Show file tree': 'Mostrar el árbol de archivos',
   'Hide file tree': 'Ocultar el árbol de archivos',
   'Keyboard shortcuts ({keys})': 'Atajos de teclado ({keys})',
+  'Comment category': 'Categoría del comentario',
+  'Comment deleted.': 'Comentario eliminado.',
+  'Reply deleted.': 'Respuesta eliminada.',
+  Undo: 'Deshacer',
 } satisfies Record<keyof typeof ENGLISH, LocalizedMessage>;

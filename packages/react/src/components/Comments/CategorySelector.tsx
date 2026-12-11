@@ -1,5 +1,6 @@
 import React from 'react';
 import { useCategories } from '../../context/ConfigContext';
+import { useLocalization } from '../../localization/LocalizationContext';
 import { getUsableCategories } from '../../utils/category-utils';
 import { Button } from '../ui/button';
 import { Tooltip, TooltipTrigger, TooltipContent } from '../ui/tooltip';
@@ -10,6 +11,7 @@ export interface CategorySelectorProps {
 }
 
 export default function CategorySelector({ value, onChange }: CategorySelectorProps) {
+  const { t } = useLocalization();
   const categories = useCategories();
   const usableCategories = getUsableCategories(categories);
 
@@ -18,7 +20,12 @@ export default function CategorySelector({ value, onChange }: CategorySelectorPr
   }
 
   return (
-    <div data-testid='category-selector' className='flex items-center gap-1'>
+    <div
+      role='group'
+      aria-label={t('Comment category')}
+      data-testid='category-selector'
+      className='flex items-center gap-1'
+    >
       {usableCategories.map(cat => {
         const isActive = value === cat.name;
         return (
@@ -30,6 +37,7 @@ export default function CategorySelector({ value, onChange }: CategorySelectorPr
                 size='sm'
                 data-testid={`category-option-${cat.name}`}
                 data-hint-action='select-category'
+                aria-pressed={isActive}
                 onClick={() => {
                   if (!isActive) onChange(cat.name);
                 }}

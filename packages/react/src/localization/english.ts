@@ -371,6 +371,10 @@ export const ENGLISH = {
     'Save review',
     'Show file tree',
     'Hide file tree',
-    'Keyboard shortcuts ({keys})'
+    'Keyboard shortcuts ({keys})',
+    'Comment category',
+    'Comment deleted.',
+    'Reply deleted.',
+    'Undo'
   ),
 } satisfies Record<string, LocalizedMessage>;

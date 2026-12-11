@@ -22,9 +22,13 @@ export interface ReviewCommands {
   ) => void;
   editComment: (id: string, updates: Partial<ReviewComment>) => void;
   deleteComment: (id: string) => void;
+  /** Undoes a deletion: puts the thread back at `index` in its file. */
+  restoreComment: (comment: ReviewComment, index: number) => void;
   addReply: (commentId: string, body: string, author?: string, attachments?: Attachment[]) => void;
   updateReply: (commentId: string, replyId: string, updates: Partial<Reply>) => void;
   deleteReply: (commentId: string, replyId: string) => void;
+  /** Undoes a deletion: puts the reply back at `index` in its thread. */
+  restoreReply: (commentId: string, reply: Reply, index: number) => void;
   toggleViewed: (filePath: string) => void;
   expandFileContext: (
     filePath: string,
@@ -48,9 +52,11 @@ export function createSessionCommands(
     addComment: review.addComment,
     editComment: review.updateComment,
     deleteComment: review.deleteComment,
+    restoreComment: review.restoreComment,
     addReply: review.addReply,
     updateReply: review.updateReply,
     deleteReply: review.deleteReply,
+    restoreReply: review.restoreReply,
     toggleViewed: review.toggleViewed,
     isCurrentSession: owner.current,
     expandFileContext: owner.expandFileContext,

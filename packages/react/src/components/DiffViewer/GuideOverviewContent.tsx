@@ -1,9 +1,7 @@
 import { useLocalization } from '../../localization/LocalizationContext';
+import { ReviewMarkdown } from '../ReviewMarkdown';
 import React, { useMemo } from 'react';
-import ReactMarkdown from 'react-markdown';
-import { localContentUrlTransform, rehypePassiveContent } from '../../utils/passive-content';
-import { ReviewedImage, ReviewedMedia } from '../ReviewedMedia/ReviewedImage';
-import remarkGfm from 'remark-gfm';
+import { ReviewedMedia } from '../ReviewedMedia/ReviewedImage';
 import { Map as MapIcon } from 'lucide-react';
 import type { DiffFile } from '@self-review/types';
 import { ViewedReview } from '../../context/ViewedReview';
@@ -11,8 +9,6 @@ import { useGuide } from '../../context/GuideContext';
 import { useDiffReview } from '../../context/ReviewContext';
 import { useOptionalDiffNavigation } from '../../context/DiffNavigationContext';
 import { GuideRouteMap } from '../GuideRouteMap';
-import { remarkEmoji } from '../../utils/remark-emoji';
-import { MarkdownCode } from './MarkdownCode';
 import { diffTotals } from '../../utils/diff-totals';
 
 export interface GuideOverviewContentProps {
@@ -101,14 +97,7 @@ function OverviewContent({
 
       <div className='guide-overview-prose prose prose-sm dark:prose-invert mt-5 max-w-none'>
         <ReviewedMedia>
-          <ReactMarkdown
-            urlTransform={localContentUrlTransform}
-            remarkPlugins={[remarkGfm, remarkEmoji]}
-            rehypePlugins={[rehypePassiveContent]}
-            components={{ code: MarkdownCode, img: ReviewedImage }}
-          >
-            {guide.overview}
-          </ReactMarkdown>
+          <ReviewMarkdown diagrams>{guide.overview}</ReviewMarkdown>
         </ReviewedMedia>
       </div>
     </div>
