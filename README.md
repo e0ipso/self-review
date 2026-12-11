@@ -188,13 +188,6 @@ unzip Self.Review-darwin-*.zip -d /Applications
 
 </details>
 
-Because the app is not yet code-signed, macOS Gatekeeper will flag it as damaged. Remove the
-quarantine attribute before opening:
-
-```bash
-xattr -cr /Applications/Self\ Review.app
-```
-
 To use the `self-review` command from the terminal, create a wrapper script:
 
 ```bash
@@ -569,16 +562,35 @@ See [docs/PRD.md](docs/PRD.md#7-configuration) for complete documentation.
 - **AI-native output.** The XML format is designed to be parsed by LLMs, with an XSD schema they can
   reference for structure.
 
-### macOS packages and optional signing
+### macOS packages and signing
 
-The macOS release workflow builds unsigned ZIP archives and requires no Apple credentials. Before
-uploading an archive, it checks that the ZIP contains exactly one application and the executable
-declared by its `Info.plist`.
+The macOS release workflow builds signed, notarized and stapled ZIP archives. Before uploading an
+archive, it checks that the ZIP contains exactly one application and the executable declared by its
+`Info.plist`, and that the app passes `codesign --verify --deep --strict`, `spctl --assess` and
+`xcrun stapler validate`. If any credential is missing or signing fails, the release fails and
+uploads nothing.
 
-For an optional local signed build, set `SELF_REVIEW_MAC_RELEASE=1`, `APPLE_SIGNING_KEYCHAIN`,
+The workflow reads these values from the `macos-signing` GitHub environment:
+
+| Name                           | Kind     | Value                                                      |
+| ------------------------------ | -------- | ---------------------------------------------------------- |
+| `APPLE_CERTIFICATE_P12_BASE64` | secret   | Base64 of the Developer ID Application certificate and key |
+| `APPLE_CERTIFICATE_PASSWORD`   | secret   | Password of that `.p12` export                             |
+| `APPLE_ID`                     | secret   | Apple ID used for notarization                             |
+| `APPLE_APP_SPECIFIC_PASSWORD`  | secret   | App-specific password of that Apple ID                     |
+| `APPLE_SIGNING_IDENTITY`       | variable | `Developer ID Application: <name> (<team ID>)`             |
+| `APPLE_TEAM_ID`                | variable | Apple Developer team ID                                    |
+
+The Developer ID portal accepts only RSA 2048 signing requests. Create the `.p12` value with
+`base64 -w0 certificate.p12` on Linux or `base64 -i certificate.p12` on macOS. The workflow imports
+the certificate into a temporary keychain and deletes that keychain when the job ends.
+[docs/release-security.md](docs/release-security.md) describes the environment settings.
+
+For a local signed build, set `SELF_REVIEW_MAC_RELEASE=1`, `APPLE_SIGNING_KEYCHAIN`,
 `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, and `APPLE_TEAM_ID`. Use an
 existing unlocked keychain with a Developer ID Application certificate. Xcode with `notarytool` and
-an enrolled Apple Developer account are required.
+an enrolled Apple Developer account are required. Without `SELF_REVIEW_MAC_RELEASE=1`, builds are
+unsigned and need no Apple credentials.
 
 Signed builds enable hardened runtime and the JIT entitlement needed by Electron's V8 runtime. Forge
 notarizes and staples the app during packaging. See
