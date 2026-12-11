@@ -1,5 +1,5 @@
-import type { Emoji } from '@emoji-mart/data';
-import data from '@emoji-mart/data';
+import type { Emoji, EmojiMartData } from '@emoji-mart/data';
+import { EMOJI_SHORTCODES } from './emoji-shortcodes';
 
 export interface EmojiMatch {
   id: string;
@@ -7,18 +7,38 @@ export interface EmojiMatch {
   native: string;
 }
 
-const emojis: Record<string, Emoji> = data.emojis;
-const aliases: Record<string, string> = data.aliases;
-
 const MAX_RESULTS = 8;
 
-export function searchEmojis(query: string): EmojiMatch[] {
+// The full set, with names and keywords, is 430 KB, so it loads on the first autocomplete
+// trigger instead of with the page. Shortcode rendering uses the generated compact map.
+let searchIndex: Emoji[] | null = null;
+let loading: Promise<void> | null = null;
+
+/** Loads the autocomplete index once. A failed load can be retried by calling again. */
+export function loadEmojiSearch(): Promise<void> {
+  loading ??= import('@emoji-mart/data').then(
+    module => {
+      // A JSON module: bundlers expose the document as the default export.
+      const data = (module as unknown as { default: EmojiMartData }).default;
+      searchIndex = Object.values(data.emojis);
+    },
+    error => {
+      loading = null;
+      throw error;
+    }
+  );
+  return loading;
+}
+
+/** Matches for a query, or null while the index is not loaded yet. */
+export function searchEmojis(query: string): EmojiMatch[] | null {
   if (!query) return [];
+  if (!searchIndex) return null;
 
   const q = query.toLowerCase();
   const results: EmojiMatch[] = [];
 
-  for (const emoji of Object.values(emojis)) {
+  for (const emoji of searchIndex) {
     if (results.length >= MAX_RESULTS) break;
 
     const matches =
@@ -39,13 +59,7 @@ export function searchEmojis(query: string): EmojiMatch[] {
 }
 
 export function resolveShortcode(shortcode: string): string | null {
-  if (Object.prototype.hasOwnProperty.call(emojis, shortcode))
-    return emojis[shortcode].skins[0].native;
-
-  const canonicalId = Object.prototype.hasOwnProperty.call(aliases, shortcode)
-    ? aliases[shortcode]
-    : null;
-  return canonicalId && Object.prototype.hasOwnProperty.call(emojis, canonicalId)
-    ? emojis[canonicalId].skins[0].native
+  return Object.prototype.hasOwnProperty.call(EMOJI_SHORTCODES, shortcode)
+    ? EMOJI_SHORTCODES[shortcode]
     : null;
 }

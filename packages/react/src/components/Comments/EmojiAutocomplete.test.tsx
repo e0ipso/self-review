@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import { beforeAll, expect, it, vi } from 'vitest';
 import axe from 'axe-core';
 import { ConfigProvider } from '../../context/ConfigContext';
 import { ReviewProvider } from '../../context/ReviewContext';
@@ -8,8 +8,11 @@ import { LocalizationProvider } from '../../localization/LocalizationContext';
 import { installBrowserApiStubs } from '../../test-helpers';
 import CommentInput from './CommentInput';
 import ReplyInput from './ReplyInput';
+import { loadEmojiSearch } from '../../utils/emoji-data';
 
 installBrowserApiStubs();
+// The index loads on first use; these interaction tests start with it loaded.
+beforeAll(() => loadEmojiSearch());
 const comment = {
   id: 'comment',
   filePath: 'a.ts',

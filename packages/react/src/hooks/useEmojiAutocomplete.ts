@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useRef, useId } from 'react';
-import { searchEmojis, type EmojiMatch } from '../utils/emoji-data';
+import { loadEmojiSearch, searchEmojis, type EmojiMatch } from '../utils/emoji-data';
 
 export interface EmojiAutocompleteState {
   isOpen: boolean;
@@ -129,6 +129,7 @@ export function useEmojiAutocomplete(
       close();
       return;
     }
+    let active = true;
     const update = () => {
       const cursor = textarea.selectionStart;
       const signature = `${cursor}:${textarea.value}`;
@@ -144,6 +145,16 @@ export function useEmojiAutocomplete(
         return;
       }
       const results = searchEmojis(match[1]);
+      if (results === null) {
+        // The index loads on first use; check the caret again once it arrives.
+        void loadEmojiSearch().then(
+          () => {
+            if (active) update();
+          },
+          () => {}
+        );
+        return;
+      }
       if (!results.length) {
         close();
         return;
@@ -189,6 +200,7 @@ export function useEmojiAutocomplete(
     document.addEventListener('selectionchange', update);
     update();
     return () => {
+      active = false;
       events.forEach(event => textarea.removeEventListener(event, update));
       textarea.removeEventListener('blur', close);
       textarea.removeEventListener('compositionstart', startComposition);
