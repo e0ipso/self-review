@@ -5,7 +5,7 @@ import { useLocalization } from '../../localization/LocalizationContext';
 import { useOptionalSnapshotKey } from '../../context/ReviewContext';
 import { Button } from '../ui/button';
 import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription } from '../ui/dialog';
-import { ImageOff } from 'lucide-react';
+import { ImageOff, Loader2 } from 'lucide-react';
 import { readAttachment } from '../../read-service';
 
 export interface AttachmentImageProps {
@@ -61,18 +61,27 @@ export function AttachmentImage({ attachment }: AttachmentImageProps) {
     return (
       <div
         role='alert'
-        className='flex items-center gap-1 text-muted-foreground text-sm p-2 border rounded bg-muted'
+        className='flex items-center gap-2 rounded-md border border-separator bg-window p-2 text-callout text-label-secondary'
       >
-        <ImageOff className='h-4 w-4' />
+        <ImageOff className='size-4' aria-hidden='true' />
         <span>{error}</span>
-        <Button variant='outline' size='sm' onClick={() => setRetry(value => value + 1)}>
+        <Button variant='secondary' size='sm' onClick={() => setRetry(value => value + 1)}>
           {t('Retry')}
         </Button>
       </div>
     );
   }
 
-  if (!imageUrl) return <span role='status'>{t('Loading attachment...')}</span>;
+  if (!imageUrl)
+    return (
+      <span
+        role='status'
+        className='inline-flex items-center gap-1.5 text-callout text-label-secondary'
+      >
+        <Loader2 className='size-3.5 animate-spin' aria-hidden='true' />
+        {t('Loading attachment...')}
+      </span>
+    );
 
   return (
     <Dialog>
@@ -86,7 +95,7 @@ export function AttachmentImage({ attachment }: AttachmentImageProps) {
           <img
             src={imageUrl}
             alt={t('Attachment')}
-            className='max-h-48 rounded border hover:opacity-80'
+            className='max-h-48 rounded-md border border-separator'
             onError={() => setError(t('Image not found'))}
           />
         </Button>

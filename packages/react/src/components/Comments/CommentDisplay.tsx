@@ -5,6 +5,7 @@ import { ReviewedMedia } from '../ReviewedMedia/ReviewedImage';
 import type { ReviewComment } from '@self-review/types';
 import { Button } from '../ui/button';
 import { Reply as ReplyIcon } from 'lucide-react';
+import { ContextMenuArea, ContextMenuItem, ContextMenuSeparator } from '../ui/context-menu';
 import { CommentHeader } from './CommentHeader';
 import { useCommentThread } from './useCommentThread';
 import CommentInput from './CommentInput';
@@ -57,22 +58,41 @@ export default function CommentDisplay({
 
   return (
     <div
-      className='rounded-lg border border-foreground/15 bg-card text-sm group shadow-sm'
+      className='group rounded-lg border border-separator bg-content font-sans text-body text-label'
       data-testid={`comment-${comment.id}`}
     >
-      <CommentHeader
-        comment={comment}
-        contentId={contentId}
-        isCollapsed={isCollapsed}
-        anchorFullyVisible={anchorFullyVisible}
-        onEdit={startEditing}
-        onDelete={deleteThread}
-        onToggleCollapse={toggleCollapse}
-      />
+      {/* The header owns the context menu: the body may hold a reply editor, which keeps
+          the browser's own text menu. */}
+      <ContextMenuArea
+        render={<div />}
+        menu={
+          <>
+            <ContextMenuItem onClick={startEditing}>{t('Edit')}</ContextMenuItem>
+            <ContextMenuItem onClick={startReplying}>{t('Reply')}</ContextMenuItem>
+            <ContextMenuItem onClick={toggleCollapse}>
+              {t(isCollapsed ? 'Expand' : 'Collapse')}
+            </ContextMenuItem>
+            <ContextMenuSeparator />
+            <ContextMenuItem destructive onClick={deleteThread}>
+              {t('Delete')}
+            </ContextMenuItem>
+          </>
+        }
+      >
+        <CommentHeader
+          comment={comment}
+          contentId={contentId}
+          isCollapsed={isCollapsed}
+          anchorFullyVisible={anchorFullyVisible}
+          onEdit={startEditing}
+          onDelete={deleteThread}
+          onToggleCollapse={toggleCollapse}
+        />
+      </ContextMenuArea>
 
       <ReviewedMedia documentPath={comment.filePath || undefined}>
         <div id={contentId} hidden={isCollapsed}>
-          <div className={`px-3 pb-3 text-sm text-foreground leading-relaxed ${PROSE_CLASSES}`}>
+          <div className={`px-3 pb-2 ${PROSE_CLASSES}`}>
             <ReviewMarkdown>{comment.body}</ReviewMarkdown>
           </div>
 
@@ -96,7 +116,7 @@ export default function CommentDisplay({
 
           {/* Keep thread editors and Apply state mounted while disclosure hides the region. */}
           {comment.replies && comment.replies.length > 0 && (
-            <div className='ms-4 border-s-2 border-border/60' data-testid={`thread-${comment.id}`}>
+            <div className='border-t border-separator' data-testid={`thread-${comment.id}`}>
               {comment.replies.map(reply => (
                 <ReplyDisplay key={reply.id} commentId={comment.id} reply={reply} />
               ))}
@@ -104,7 +124,7 @@ export default function CommentDisplay({
           )}
 
           {isReplying ? (
-            <div className='ms-4 px-3 pb-3 pt-2'>
+            <div className='border-t border-separator p-2'>
               <ReplyInput
                 commentId={comment.id}
                 onCancel={finishReplying}
@@ -112,15 +132,15 @@ export default function CommentDisplay({
               />
             </div>
           ) : (
-            <div className='px-3 pb-3'>
+            <div className='px-2 pb-2'>
               <Button
                 variant='ghost'
                 size='sm'
                 onClick={startReplying}
                 data-testid={`reply-btn-${comment.id}`}
-                className='h-7 gap-1.5 text-xs text-muted-foreground'
+                className='text-label-secondary hover:text-label'
               >
-                <ReplyIcon className='h-3.5 w-3.5' />
+                <ReplyIcon aria-hidden='true' />
                 {t('Reply')}
               </Button>
             </div>

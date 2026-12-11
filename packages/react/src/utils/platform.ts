@@ -15,11 +15,6 @@ export function isApplePlatform(): boolean {
   return typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform ?? '');
 }
 
-/** The primary shortcut modifier as shown in labels: ⌘ on Apple platforms, Ctrl elsewhere. */
-export function primaryModifierLabel(apple = isApplePlatform()): string {
-  return apple ? '⌘' : 'Ctrl';
-}
-
 /** A primary-modifier shortcut as shown in labels: ⌘F on Apple platforms, Ctrl+F elsewhere. */
 export function primaryShortcutLabel(key: string, apple = isApplePlatform()): string {
   return apple ? `⌘${key}` : `Ctrl+${key}`;

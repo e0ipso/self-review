@@ -33,7 +33,7 @@ export function InlineCommentSlot({
     <>
       {commentsToRender.length > 0 && (
         <div
-          className={`border-y border-border bg-muted/50 px-4 py-3 space-y-2${indentClass ? ` ${indentClass}` : ''}`}
+          className={`space-y-2 border-y border-separator bg-window/60 px-3 py-2 font-sans text-body${indentClass ? ` ${indentClass}` : ''}`}
         >
           {commentsToRender.map(comment => {
             const visibleCode = getOriginalCodeForComment?.(comment);
@@ -54,7 +54,7 @@ export function InlineCommentSlot({
       )}
       {showCommentInput && commentRange && (
         <div
-          className={`border-y border-border bg-muted/50 px-4 py-3${indentClass ? ` ${indentClass}` : ''}`}
+          className={`border-y border-separator bg-window/60 px-3 py-2 font-sans text-body${indentClass ? ` ${indentClass}` : ''}`}
         >
           <CommentInput
             filePath={filePath}

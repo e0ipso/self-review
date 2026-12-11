@@ -141,7 +141,7 @@ export function ComposerCore({
   return (
     <AttachmentProcessingContext.Provider value={ingestion}>
       <div
-        className={`rounded-lg border bg-card shadow-sm overflow-hidden relative ${isDragging ? 'border-primary border-2' : 'border-foreground/15'}`}
+        className={`relative overflow-hidden rounded-lg border bg-content font-sans text-body text-label ${isDragging ? 'border-tint ring-1 ring-tint' : 'border-separator'}`}
         data-testid={testId}
       >
         <AttachmentDropZone
@@ -208,7 +208,7 @@ export function ComposerCore({
         </AttachmentDropZone>
 
         {attachments.length > 0 && (
-          <div className='flex gap-2 flex-wrap px-3 py-2 border-t border-border/50'>
+          <div className='flex flex-wrap gap-2 border-t border-separator px-3 py-2'>
             {attachments.map(att => (
               <AttachmentThumbnail
                 key={att.id}
@@ -216,7 +216,7 @@ export function ComposerCore({
                 onRemove={() => setAttachments(prev => prev.filter(a => a.id !== att.id))}
               />
             ))}
-            <span className='self-center text-[11px] text-muted-foreground'>
+            <span className='self-center text-caption text-label-secondary'>
               {t('images', { count: attachments.length })}
             </span>
           </div>
@@ -249,14 +249,8 @@ export function AttachButton({ setAttachments }: AttachButtonProps) {
 
   return (
     <>
-      <Button
-        type='button'
-        variant='ghost'
-        size='sm'
-        onClick={() => fileInputRef.current?.click()}
-        className='h-7 gap-1.5 text-xs'
-      >
-        <Paperclip className='h-3.5 w-3.5' />
+      <Button type='button' variant='ghost' size='sm' onClick={() => fileInputRef.current?.click()}>
+        <Paperclip aria-hidden='true' />
         {t('Attach')}
       </Button>
       {!shared && <AttachmentProcessingStatus ingestion={local} />}

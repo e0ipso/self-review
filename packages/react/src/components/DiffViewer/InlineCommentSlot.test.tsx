@@ -122,3 +122,22 @@ describe('InlineCommentSlot anchor visibility', () => {
     expect(getByTestId('comment-full').getAttribute('data-anchor-fully-visible')).toBe('true');
   });
 });
+
+describe('InlineCommentSlot typography', () => {
+  it('sets feedback in the system font, not the monospace font of the code around it', () => {
+    const { getByTestId } = render(
+      <InlineCommentSlot
+        commentsToRender={[makeComment('a')]}
+        showCommentInput
+        commentRange={{ side: 'new', start: 1, end: 1 }}
+        filePath='src/foo.ts'
+        originalCode={undefined}
+        onCancel={() => {}}
+        onSaved={() => {}}
+      />
+    );
+    for (const id of ['comment-a', 'comment-input']) {
+      expect(getByTestId(id).parentElement?.classList.contains('font-sans')).toBe(true);
+    }
+  });
+});

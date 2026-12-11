@@ -21,11 +21,11 @@ export function SuggestionPanel({
   return (
     <>
       <Separator />
-      <div className='p-3 space-y-2 bg-muted/20'>
+      <div className='space-y-2 bg-window/40 p-3'>
         <div data-testid='suggestion-original'>
           <label
             htmlFor={`${id}-original`}
-            className='text-[11px] font-medium uppercase tracking-wider text-muted-foreground mb-1 block'
+            className='mb-1 block text-caption font-semibold text-label-secondary'
           >
             {t('Original')}
           </label>
@@ -33,14 +33,14 @@ export function SuggestionPanel({
             id={`${id}-original`}
             value={originalCode}
             disabled
-            className='font-mono text-xs bg-muted/30 resize-none'
+            className='resize-none bg-window/60 font-mono text-callout'
             rows={3}
           />
         </div>
         <div data-testid='suggestion-proposed'>
           <label
             htmlFor={`${id}-proposed`}
-            className='text-[11px] font-medium uppercase tracking-wider text-muted-foreground mb-1 block'
+            className='mb-1 block text-caption font-semibold text-label-secondary'
           >
             {t('Suggested')}
           </label>
@@ -55,7 +55,7 @@ export function SuggestionPanel({
               }
             }}
             placeholder={t('Enter your suggested code...')}
-            className='font-mono text-xs resize-y'
+            className='resize-y font-mono text-callout'
             rows={3}
           />
         </div>
