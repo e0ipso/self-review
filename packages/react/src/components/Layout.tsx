@@ -22,7 +22,8 @@ import { useLocalization } from '../localization/LocalizationContext';
 export interface LayoutProps {
   /** Content of the unified toolbar row above the content pane. */
   toolbar?: ReactNode;
-  /** A strip attached under the toolbar, above the info bars, such as a find bar. */
+  /** A strip shown under the toolbar, above the info bars, such as a find bar. It comes last in
+   *  the DOM, after the status bar. */
   toolbarAccessory?: ReactNode;
   /** Info bars under the toolbar. Session notices join them through `ReviewNotice`. */
   notices?: ReactNode;
@@ -166,7 +167,7 @@ function Layout({ toolbar, toolbarAccessory, notices, statusBar, windowControls 
         <Panel id={diffPanelId} minSize='360px'>
           <div className='flex h-full min-w-0 flex-col bg-content'>
             <div
-              className='window-drag flex h-(--sr-toolbar-height) shrink-0 items-center border-b border-separator bg-window ps-3 pe-[max(12px,var(--sr-titlebar-inset-end))]'
+              className='window-drag order-first flex h-(--sr-toolbar-height) shrink-0 items-center border-b border-separator bg-window ps-3 pe-[max(12px,var(--sr-titlebar-inset-end))]'
               style={
                 fileTreeCollapsed && windowControlsWidth
                   ? { paddingInlineStart: windowControlsWidth }
@@ -175,7 +176,6 @@ function Layout({ toolbar, toolbarAccessory, notices, statusBar, windowControls 
             >
               {toolbar}
             </div>
-            {toolbarAccessory}
             <div className='flex shrink-0 flex-col'>
               {notices}
               {/* Session notices portal here; React never manages this element's children. */}
@@ -192,6 +192,11 @@ function Layout({ toolbar, toolbarAccessory, notices, statusBar, windowControls 
               </div>
             </div>
             {statusBar}
+            {/* Shown under the toolbar but last in the DOM: native Find counts a find field's
+                own text as a match, and the field must be the last match for the counter. */}
+            {toolbarAccessory && (
+              <div className='-order-1 flex shrink-0 flex-col'>{toolbarAccessory}</div>
+            )}
           </div>
         </Panel>
       </Group>
