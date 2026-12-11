@@ -18,6 +18,7 @@ vi.mock('electron', () => ({
     getLocale: () => 'en',
     getVersion: () => '2.0.4',
     quit: vi.fn(),
+    commandLine: { appendSwitch: vi.fn() },
   },
   ipcMain: {
     on: (channel: string, run: (...args: unknown[]) => unknown) => {
