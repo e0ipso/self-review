@@ -8,6 +8,7 @@ const context = vi.hoisted(() => ({
 }));
 vi.mock('../../../packages/react/src/context/ReviewContext', () => ({
   useReview: () => context,
+  useReviewFiles: () => context.files,
   useReviewSessionId: () => 1,
   useReviewSnapshotId: () => 0,
   useReviewSaveTransaction: () => ({
@@ -32,8 +33,10 @@ function api() {
       return () => {};
     }),
     discardAndQuit: vi.fn(),
-    submitReview: vi.fn(),
-    saveAndQuit: vi.fn(),
+    saveReview: vi.fn(async () => ({ status: 'saved', receipt: 'saved' }) as const),
+    acknowledgeReviewSave: vi.fn(),
+    getSaveResult: vi.fn(async () => null),
+    onSaveFailed: () => () => {},
     close: () => act(() => close()),
   };
 }
@@ -49,8 +52,9 @@ it('offers Save, Discard and Cancel for viewed-only progress and submits it inta
   expect(screen.getByTestId('close-confirm-dialog')).toBeTruthy();
   expect(host.discardAndQuit).not.toHaveBeenCalled();
   fireEvent.click(screen.getByTestId('close-confirm-save'));
-  expect(host.submitReview).toHaveBeenCalledWith(expect.objectContaining({ files: context.files }));
-  expect(host.saveAndQuit).toHaveBeenCalledOnce();
+  expect(host.saveReview).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ files: context.files })
+  );
 });
 
 it('keeps the prompt after deleting the final resumed comment', () => {
@@ -74,7 +78,7 @@ it('keeps the prompt after deleting the final resumed comment', () => {
   expect(screen.getByTestId('close-confirm-dialog')).toBeTruthy();
   expect(host.discardAndQuit).not.toHaveBeenCalled();
   fireEvent.click(screen.getByTestId('close-confirm-cancel'));
-  expect(host.saveAndQuit).not.toHaveBeenCalled();
+  expect(host.saveReview).not.toHaveBeenCalled();
 });
 
 it('closes a pristine review directly but protects a viewed flag that was subsequently cleared', () => {
@@ -111,5 +115,5 @@ it('names the close decision and focuses Cancel under the shared RTL locale boun
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }))
   );
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-  expect(host.submitReview).not.toHaveBeenCalled();
+  expect(host.saveReview).not.toHaveBeenCalled();
 });

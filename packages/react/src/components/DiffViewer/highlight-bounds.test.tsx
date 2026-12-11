@@ -18,7 +18,7 @@ it('keeps long lines and fences literal without passing them to Prism', () => {
   const text = '<img src=x onerror=alert(1)>' + 'x'.repeat(HIGHLIGHT_MAX_LINE_CHARS);
   const { container } = render(
     <>
-      <SyntaxLine content={text} language='typescript' lineType='context' />
+      <SyntaxLine content={text} language='typescript' />
       <MarkdownCode className='language-javascript'>{text}</MarkdownCode>
     </>
   );

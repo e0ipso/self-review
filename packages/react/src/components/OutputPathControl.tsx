@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocalization } from '../localization/LocalizationContext';
 import { useOutputPath } from '../context/ConfigContext';
 import { useAdapter } from '../context/ReviewAdapterContext';
+import { useReviewSessionId } from '../context/ReviewContext';
 import { Button } from './ui/button';
 import { Separator } from './ui/separator';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
@@ -12,10 +13,24 @@ export default function OutputPathControl() {
   const { t } = useLocalization();
   const { outputPathInfo, setOutputPathInfo } = useOutputPath();
   const adapter = useAdapter();
+  const sessionId = useReviewSessionId();
+  const currentSession = useRef(sessionId);
+  const [changeFailed, setChangeFailed] = useState(false);
+  useEffect(() => {
+    currentSession.current = sessionId;
+    setChangeFailed(false);
+  }, [sessionId]);
   const handleChangeOutputPath = async () => {
     if (!adapter?.changeOutputPath) return;
-    const result = await adapter.changeOutputPath();
-    if (result) setOutputPathInfo(result);
+    const requestedIn = currentSession.current;
+    setChangeFailed(false);
+    try {
+      const result = await adapter.changeOutputPath();
+      // A replaced review owns its own output path; drop the stale choice.
+      if (result && currentSession.current === requestedIn) setOutputPathInfo(result);
+    } catch {
+      if (currentSession.current === requestedIn) setChangeFailed(true);
+    }
   };
   return (
     <>
@@ -30,7 +45,8 @@ export default function OutputPathControl() {
                 <TooltipTrigger asChild>
                   <TruncatedPath
                     path={outputPathInfo.resolvedOutputPath}
-                    className='cursor-default'
+                    tabIndex={0}
+                    className='cursor-default rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
                   />
                 </TooltipTrigger>
                 <TooltipContent side='right' className='max-w-sm'>
@@ -56,6 +72,11 @@ export default function OutputPathControl() {
             </div>
             {!outputPathInfo.outputPathWritable && (
               <p className='text-xs text-danger'>{t('Path not writable')}</p>
+            )}
+            {changeFailed && (
+              <p role='alert' className='text-xs text-red-700 dark:text-red-400'>
+                {t('The output path could not be changed.')}
+              </p>
             )}
           </div>
         </>

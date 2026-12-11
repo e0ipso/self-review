@@ -1,18 +1,16 @@
 import type { ReviewReads, DesktopReadRequest, DesktopContentAPI } from '../shared/types';
 import type { ElectronRequests } from './electron-requests';
 import { decodeReadResult } from './read-result';
-import { createLegacyDesktopReads } from './legacy-desktop-reads';
 
 type ReadInput<T> = T extends unknown ? Omit<T, 'id'> : never;
 
-/** Select once when composing the renderer, including hosts that expose only half a capability. */
+/** Every read is correlated, so cancelling one releases only that request in main. */
 export function createDesktopReads(
   api: DesktopContentAPI,
   requests: ElectronRequests
 ): Required<ReviewReads> {
-  const readContent = api.readContent?.bind(api);
-  const cancelContentRead = api.cancelContentRead?.bind(api);
-  if (!readContent || !cancelContentRead) return createLegacyDesktopReads(api, requests);
+  const readContent = api.readContent.bind(api);
+  const cancelContentRead = api.cancelContentRead.bind(api);
   const read = (request: ReadInput<DesktopReadRequest>, signal: AbortSignal) =>
     requests.read(
       async id => {

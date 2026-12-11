@@ -2,7 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import { ReviewDisplayProvider } from '../../context/ReviewDisplayContext';
 import { render as testingRender } from '@testing-library/react';
-import DiffViewer, { COLLAPSE_THRESHOLD } from './DiffViewer';
+import DiffViewer from './DiffViewer';
+import { COLLAPSE_THRESHOLD } from '../../context/ReviewDisplayContext';
 import type { DiffFile } from '@self-review/types';
 
 // Mock context hooks

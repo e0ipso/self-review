@@ -1,15 +1,12 @@
 import { useLocalization } from '../../localization/LocalizationContext';
+import { ReviewMarkdown } from '../ReviewMarkdown';
 import React, { useState } from 'react';
-import ReactMarkdown from 'react-markdown';
-import { localContentUrlTransform, rehypePassiveContent } from '../../utils/passive-content';
-import { ReviewedImage } from '../ReviewedMedia/ReviewedImage';
-import remarkGfm from 'remark-gfm';
 import type { Reply } from '@self-review/types';
 import { useReviewCommands } from '../../context/ReviewContext';
+import { useOptionalDeletionUndo } from '../../context/DeletionUndoContext';
 import { Button } from '../ui/button';
 import { Pencil, Trash2, Bot, User } from 'lucide-react';
 import ReplyInput from './ReplyInput';
-import { remarkEmoji } from '../../utils/remark-emoji';
 import { AttachmentImage } from './AttachmentImage';
 
 /**
@@ -37,6 +34,7 @@ export interface ReplyDisplayProps {
 export default function ReplyDisplay({ commentId, reply }: ReplyDisplayProps) {
   const { t } = useLocalization();
   const { deleteReply } = useReviewCommands();
+  const undo = useOptionalDeletionUndo();
   const [isEditing, setIsEditing] = useState(false);
 
   if (isEditing) {
@@ -85,7 +83,9 @@ export default function ReplyDisplay({ commentId, reply }: ReplyDisplayProps) {
           <Button
             variant='ghost'
             size='sm'
-            onClick={() => deleteReply(commentId, reply.id)}
+            onClick={() =>
+              undo ? undo.deleteReply(commentId, reply) : deleteReply(commentId, reply.id)
+            }
             data-testid={`delete-reply-btn-${reply.id}`}
             className='h-6 w-6 p-0 text-muted-foreground hover:text-destructive'
           >
@@ -96,14 +96,7 @@ export default function ReplyDisplay({ commentId, reply }: ReplyDisplayProps) {
       </div>
 
       <div className={`px-3 pb-2 text-sm text-foreground leading-relaxed ${PROSE_CLASSES}`}>
-        <ReactMarkdown
-          urlTransform={localContentUrlTransform}
-          remarkPlugins={[remarkGfm, remarkEmoji]}
-          rehypePlugins={[rehypePassiveContent]}
-          components={{ img: ReviewedImage }}
-        >
-          {reply.body}
-        </ReactMarkdown>
+        <ReviewMarkdown>{reply.body}</ReviewMarkdown>
       </div>
 
       {reply.attachments && reply.attachments.length > 0 && (

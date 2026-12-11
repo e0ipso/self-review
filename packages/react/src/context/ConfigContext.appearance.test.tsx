@@ -5,7 +5,7 @@ import { ConfigProvider, useConfig, type ConfigContextValue } from './ConfigCont
 import { PreviewRenderingProvider } from './PreviewRenderingContext';
 import MermaidBlock from '../components/DiffViewer/MermaidBlock';
 import { ComposerCore } from '../components/Comments/ComposerCore';
-import type { DiagramRenderRequest } from '../components/DiffViewer/diagram-service';
+import type { DiagramRenderRequest } from '../services/diagram-service';
 
 function systemAppearance(dark = false) {
   const listeners = new Set<(event: { matches: boolean }) => void>();

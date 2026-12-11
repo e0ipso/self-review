@@ -96,6 +96,38 @@ describe('FileTree output path footer', () => {
     renderWithAdapter({ loadDiff, changeOutputPath: async () => null });
     expect(screen.queryByText('Change...')).not.toBeNull();
   });
+
+  it('reports a rejected path change instead of leaking the rejection', async () => {
+    renderWithAdapter({
+      loadDiff,
+      changeOutputPath: () => Promise.reject(new Error('dialog failed')),
+    });
+    fireEvent.click(screen.getByText('Change...'));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The output path could not be changed.'
+    );
+    expect(screen.getByText('review.xml')).not.toBeNull();
+  });
+
+  it('applies a successful path change', async () => {
+    renderWithAdapter({
+      loadDiff,
+      changeOutputPath: async () => ({
+        resolvedOutputPath: '/elsewhere/picked.xml',
+        outputPathWritable: true,
+      }),
+    });
+    fireEvent.click(screen.getByText('Change...'));
+    expect(await screen.findByText('picked.xml')).not.toBeNull();
+  });
+
+  it('makes the full-path tooltip trigger reachable by keyboard', () => {
+    renderWithAdapter({ loadDiff });
+    const trigger = screen.getByText('review.xml').parentElement as HTMLElement;
+    expect(trigger.tabIndex).toBe(0);
+    // The tooltip trigger merges its id and handlers into the path element.
+    expect(trigger.id).not.toBe('');
+  });
 });
 
 describe('FileTree search', () => {

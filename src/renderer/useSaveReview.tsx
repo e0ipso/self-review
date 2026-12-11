@@ -12,31 +12,26 @@ import {
   useReviewSessionId,
   useReviewSnapshotId,
 } from '../../packages/react/src';
-import type { ElectronAPI } from '../shared/types';
+import type { DesktopBridge } from '../shared/types';
 import { Button } from '../../packages/react/src/components/ui/button';
 import { useDesktopLocalization } from './useDesktopLocalization';
 import {
   createDesktopPublicationClient,
   DesktopPublicationError,
 } from './desktop-publication-client';
-import { useInteractionLock } from './useInteractionLock';
+import { useInteractionLock } from '../../packages/react/src/hooks/useInteractionLock';
 
 type SaveAPI = Pick<
-  ElectronAPI,
-  | 'submitReview'
-  | 'saveAndQuit'
-  | 'saveReview'
-  | 'acknowledgeReviewSave'
-  | 'onSaveFailed'
-  | 'getSaveResult'
+  DesktopBridge,
+  'saveReview' | 'acknowledgeReviewSave' | 'onSaveFailed' | 'getSaveResult'
 > &
-  Partial<Pick<ElectronAPI, 'discardAndQuit' | 'handoffReview'>>;
+  Partial<Pick<DesktopBridge, 'discardAndQuit'>>;
 type SaveState = 'reviewing' | 'saving' | 'unknown' | 'closing' | 'published';
 interface SaveControl {
   save: () => void;
   status: SaveState;
   detail: string | null;
-  check: (() => void) | undefined;
+  check: () => void;
   requestClose: (() => void) | undefined;
 }
 const SaveContext = createContext<SaveControl | null>(null);
@@ -80,7 +75,7 @@ function useOwnedSave(api: SaveAPI, enabled = true): SaveControl {
   useLayoutEffect(() => {
     if (!enabled) return;
     const client = protocol.current?.client;
-    return api.onSaveFailed?.(() => {
+    return api.onSaveFailed(() => {
       const owner = active.current;
       if (protocol.current?.client !== client || !owner?.current() || closeRequested.current)
         return;
@@ -110,15 +105,10 @@ function useOwnedSave(api: SaveAPI, enabled = true): SaveControl {
       } else {
         setStatus(closeRequested.current ? 'closing' : 'unknown');
       }
-      if (error instanceof DesktopPublicationError) {
-        if (error.handoff)
-          setDetail(
-            t('The host could not accept the review state. {detail}', { detail: error.message })
-          );
-        else if (!error.uncertain) setDetail([error.message, ...error.details].join('\n\n'));
-      }
+      if (error instanceof DesktopPublicationError && !error.uncertain)
+        setDetail([error.message, ...error.details].join('\n\n'));
     },
-    [t]
+    []
   );
 
   const save = useCallback(() => {
@@ -145,7 +135,7 @@ function useOwnedSave(api: SaveAPI, enabled = true): SaveControl {
     const current = () =>
       protocol.current?.client === client && active.current === owner && owner.current();
     void client
-      .finish(owner.state, api, current)
+      .publish(owner.state, current)
       .then(() => {
         // A receipt proves publication; sending the void acknowledgement cannot
         // prove that main accepted it or that the native window will close.
@@ -153,21 +143,19 @@ function useOwnedSave(api: SaveAPI, enabled = true): SaveControl {
       })
       .catch(error => settleFailure(error, owner, client));
   }, [api, transaction, enabled, t, settleFailure]);
-  const check = api.getSaveResult
-    ? () => {
-        const owner = active.current;
-        const client = protocol.current?.client;
-        if (!owner?.current() || !client || protocol.current?.api !== api) return;
-        const current = () =>
-          protocol.current?.client === client && active.current === owner && owner.current();
-        void client
-          .inspect(current)
-          .then(() => {
-            if (current()) setStatus(closeRequested.current ? 'closing' : 'published');
-          })
-          .catch(error => settleFailure(error, owner, client));
-      }
-    : undefined;
+  const check = () => {
+    const owner = active.current;
+    const client = protocol.current?.client;
+    if (!owner?.current() || !client || protocol.current?.api !== api) return;
+    const current = () =>
+      protocol.current?.client === client && active.current === owner && owner.current();
+    void client
+      .inspect(current)
+      .then(() => {
+        if (current()) setStatus(closeRequested.current ? 'closing' : 'published');
+      })
+      .catch(error => settleFailure(error, owner, client));
+  };
   const requestClose = api.discardAndQuit
     ? () => {
         if (!active.current?.current() || protocol.current?.api !== api) return;
@@ -211,7 +199,7 @@ export function SaveReviewBoundary({
           )}
         </div>
       )}
-      {recovery && control.check && (
+      {recovery && (
         <Button data-save-recovery onClick={control.check}>
           {t('Check publication status')}
         </Button>

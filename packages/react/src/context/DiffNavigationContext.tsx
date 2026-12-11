@@ -6,32 +6,88 @@ import React, {
   useCallback,
   useMemo,
   useRef,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import { reviewElement } from '../utils/review-root';
 import { usePortalContainer } from './ConfigContext';
 
-export interface DiffNavigationContextValue {
-  activeFilePath: string | null;
+/** Stable commands. Their identities never change while the provider is mounted. */
+export interface DiffNavigationCommands {
   scrollToFile: (filePath: string) => void;
   /** Lookup by path, never a CSS selector: quotes, backslashes and newlines break selectors. */
   registerFileElement: (filePath: string, element: HTMLElement) => void;
   unregisterFileElement: (filePath: string, element: HTMLElement) => void;
   getFileElement: (filePath: string) => HTMLElement | null;
 }
-const DiffNavigationContext = createContext<DiffNavigationContextValue | null>(null);
-export function useDiffNavigationContext(): DiffNavigationContextValue {
+export interface DiffNavigationContextValue extends DiffNavigationCommands {
+  activeFilePath: string | null;
+}
+
+/** The file most visible in the diff pane. Changes while scrolling, so it is a separate store. */
+interface ActiveFileStore {
+  get: () => string | null;
+  set: (path: string | null) => void;
+  subscribe: (listener: () => void) => () => void;
+}
+function createActiveFileStore(): ActiveFileStore {
+  let active: string | null = null;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => active,
+    set: path => {
+      if (path === active) return;
+      active = path;
+      listeners.forEach(listener => listener());
+    },
+    subscribe: listener => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}
+
+const DiffNavigationContext = createContext<DiffNavigationCommands | null>(null);
+const ActiveFileContext = createContext<ActiveFileStore | null>(null);
+
+function useActiveFileStore(): ActiveFileStore {
+  const store = useContext(ActiveFileContext);
+  if (!store) throw new Error('Active file reads must be used within a DiffNavigationProvider');
+  return store;
+}
+/** Re-renders when the most visible file changes. */
+export function useActiveFilePath(): string | null {
+  const store = useActiveFileStore();
+  return useSyncExternalStore(store.subscribe, store.get, store.get);
+}
+/** Re-renders only when this path gains or loses the active state. */
+export function useIsActiveFile(filePath: string): boolean {
+  const store = useActiveFileStore();
+  const read = () => store.get() === filePath;
+  return useSyncExternalStore(store.subscribe, read, read);
+}
+/** Commands only, so scrolling never re-renders the caller. */
+export function useDiffNavigationCommands(): DiffNavigationCommands {
   const value = useContext(DiffNavigationContext);
   if (!value)
-    throw new Error('useDiffNavigationContext must be used within a DiffNavigationProvider');
+    throw new Error('useDiffNavigationCommands must be used within a DiffNavigationProvider');
   return value;
 }
-export function useOptionalDiffNavigation() {
+/** Commands plus the active file. Prefer the narrower hooks when only one part is needed. */
+export function useDiffNavigationContext(): DiffNavigationContextValue {
+  const commands = useContext(DiffNavigationContext);
+  if (!commands)
+    throw new Error('useDiffNavigationContext must be used within a DiffNavigationProvider');
+  const activeFilePath = useActiveFilePath();
+  return useMemo(() => ({ ...commands, activeFilePath }), [commands, activeFilePath]);
+}
+/** Commands for components that also render outside a provider. */
+export function useOptionalDiffNavigation(): DiffNavigationCommands | null {
   return useContext(DiffNavigationContext);
 }
 
 export function DiffNavigationProvider({ children }: { children: ReactNode }) {
-  const [activeFilePath, setActiveFilePath] = useState<string | null>(null);
+  const [activeFile] = useState(createActiveFileStore);
   const portalContainer = usePortalContainer();
   const files = useRef(new Map<string, Set<HTMLElement>>());
   const intersections = useRef(new Map<Element, number>());
@@ -48,8 +104,8 @@ export function DiffNavigationProvider({ children }: { children: ReactNode }) {
         }
       });
     });
-    setActiveFilePath(path);
-  }, []);
+    activeFile.set(path);
+  }, [activeFile]);
   const registerFileElement = useCallback((path: string, element: HTMLElement) => {
     let elements = files.current.get(path);
     if (!elements) {
@@ -117,15 +173,13 @@ export function DiffNavigationProvider({ children }: { children: ReactNode }) {
       intersections.current.clear();
     };
   }, [portalContainer, chooseActive]);
-  const value = useMemo(
-    () => ({
-      activeFilePath,
-      scrollToFile,
-      registerFileElement,
-      unregisterFileElement,
-      getFileElement,
-    }),
-    [activeFilePath, scrollToFile, registerFileElement, unregisterFileElement, getFileElement]
+  const commands = useMemo(
+    () => ({ scrollToFile, registerFileElement, unregisterFileElement, getFileElement }),
+    [scrollToFile, registerFileElement, unregisterFileElement, getFileElement]
   );
-  return <DiffNavigationContext.Provider value={value}>{children}</DiffNavigationContext.Provider>;
+  return (
+    <DiffNavigationContext.Provider value={commands}>
+      <ActiveFileContext.Provider value={activeFile}>{children}</ActiveFileContext.Provider>
+    </DiffNavigationContext.Provider>
+  );
 }

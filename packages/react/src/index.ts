@@ -160,3 +160,7 @@ export { ReviewShortcutProvider, useReviewShortcutPolicy } from './context/Revie
 export type { ReviewShortcutPolicy } from './context/ReviewShortcutContext';
 export { ReviewShortcutToggle } from './components/ReviewShortcutToggle';
 export { KeyboardNavigationManager } from './components/KeyboardNavigationManager';
+
+export { ReviewShellErrorBoundary } from './components/ReviewShellErrorBoundary';
+export type { ReviewShellErrorBoundaryProps } from './components/ReviewShellErrorBoundary';
+export { useUnsavedReviewWork } from './hooks/useUnsavedReviewWork';

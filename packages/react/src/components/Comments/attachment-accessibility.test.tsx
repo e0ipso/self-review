@@ -58,7 +58,7 @@ it('reports clipboard capability failure and permits an explicit retry', async (
           isViewed={false}
           isPreviewable={false}
           renderViewMode='raw'
-          comments={[]}
+          commentCount={0}
           onToggle={vi.fn()}
           onViewedToggle={vi.fn()}
           onAddFileComment={vi.fn()}

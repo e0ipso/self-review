@@ -11,13 +11,6 @@ import {
   MERMAID_MAX_SOURCE_CHARS,
   MERMAID_RENDER_TIMEOUT_MS,
 } from '../../services/diagram-service';
-// Preserve existing imports from this component.
-export {
-  MERMAID_MAX_SOURCE_CHARS,
-  MERMAID_RENDER_TIMEOUT_MS,
-  MERMAID_SECURE_KEYS,
-  MERMAID_MAX_ADMITTED_RENDERS,
-} from '../../services/diagram-service';
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
 interface DiagramImage {

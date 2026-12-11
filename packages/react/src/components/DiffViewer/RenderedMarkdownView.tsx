@@ -12,6 +12,7 @@ import FrontMatterTable from './FrontMatterTable';
 import type { RenderedTextMode } from '../../utils/file-type-utils';
 import { extractAddedFileLines, extractFileContent, getAddedLineNumber } from './rendered-source';
 import { PositionedTextContent, type RenderedBlockContextValue } from './PositionedTextContent';
+import { diffFilePath } from '../../utils/diff-path';
 
 const NO_COMMENTS: ReviewComment[] = [];
 
@@ -41,7 +42,7 @@ export default function RenderedMarkdownView({
   );
   const markdownBody = frontMatter ? frontMatter.body : content;
   const lineOffset = frontMatter ? frontMatter.lineOffset : 0;
-  const filePath = file.newPath || file.oldPath;
+  const filePath = diffFilePath(file);
   const fileComments = useFileReview(filePath)?.comments ?? NO_COMMENTS;
   const hasAnchor = useMemo(() => createCommentAnchorMatcher(file), [file]);
   const comments = useMemo(

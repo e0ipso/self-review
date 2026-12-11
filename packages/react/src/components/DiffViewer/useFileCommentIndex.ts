@@ -2,11 +2,12 @@ import { useMemo } from 'react';
 import type { DiffFile, ReviewComment } from '@self-review/types';
 import { useFileReview } from '../../context/ReviewContext';
 import { createCommentAnchorMatcher } from '../../utils/comment-anchors';
+import { diffFilePath } from '../../utils/diff-path';
 const EMPTY: ReviewComment[] = [];
 
 /** Index each thread once, rather than searching review state for every rendered diff row. */
 export function useFileCommentIndex(file: DiffFile) {
-  const comments = useFileReview(file.newPath || file.oldPath)?.comments ?? EMPTY;
+  const comments = useFileReview(diffFilePath(file))?.comments ?? EMPTY;
   return useMemo(() => {
     const ends = new Map<string, ReviewComment[]>();
     const covered = new Set<string>();

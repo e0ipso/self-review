@@ -16,6 +16,16 @@ import { createReviewServer, listenLoopback } from '../server';
 import { completeReviewOnSubmit } from '../lifecycle';
 import { App, takeCapabilityFromLocation } from './index';
 
+const shell = vi.hoisted(() => ({ layoutError: null as Error | null }));
+vi.mock('@self-review/react', async importOriginal => {
+  const actual = await importOriginal<typeof import('@self-review/react')>();
+  function Layout() {
+    if (shell.layoutError) throw shell.layoutError;
+    return <actual.Layout />;
+  }
+  return { ...actual, Layout };
+});
+
 installBrowserApiStubs();
 
 // The real Layout's resizable panels need ResizeObserver, which jsdom lacks.
@@ -116,6 +126,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  shell.layoutError = null;
   cleanup();
   errors.mockRestore();
   vi.unstubAllGlobals();
@@ -150,6 +161,17 @@ it('keeps the adapter alive through StrictMode effect replay', async () => {
   expect(view.getByText('Needs a test.')).toBeTruthy();
   fireEvent.click(view.getByTestId('finish-review-btn'));
   expect(await view.findByText('Review saved', {}, { timeout: 2_000 })).toBeTruthy();
+});
+
+it('saves the review from the fallback when the review shell fails to render', async () => {
+  shell.layoutError = new Error('layout exploded');
+  const view = render(<App capability={CAPABILITY} />);
+  const fallback = await view.findByTestId('review-shell-error', {}, { timeout: 10_000 });
+  expect(fallback.textContent).toContain('layout exploded');
+  await waitFor(() => expect(closeIsGuarded()).toBe(true), { timeout: 10_000 });
+  fireEvent.click(view.getByTestId('review-shell-save'));
+  expect(await view.findByText('Review saved', {}, { timeout: 10_000 })).toBeTruthy();
+  expect(fs.readFileSync(outputPath, 'utf-8')).toContain('Needs a test.');
 });
 
 describe('session capability', () => {

@@ -1,15 +1,13 @@
-import type { ElectronAPI, ReviewSaveResult, ReviewState } from '../shared/types';
+import type { DesktopBridge, ReviewSaveResult, ReviewState } from '../shared/types';
 
-type PublicationAPI = Pick<ElectronAPI, 'saveReview' | 'acknowledgeReviewSave' | 'getSaveResult'>;
-type LegacySaveAPI = Pick<ElectronAPI, 'submitReview' | 'saveAndQuit' | 'handoffReview'>;
+type PublicationAPI = Pick<DesktopBridge, 'saveReview' | 'acknowledgeReviewSave' | 'getSaveResult'>;
 
 /** Waiting can end without cancelling the host's write. Only an explicit refusal is retryable. */
 export class DesktopPublicationError extends Error {
   constructor(
     message: string,
     readonly uncertain = true,
-    readonly details: string[] = [],
-    readonly handoff = false
+    readonly details: string[] = []
   ) {
     super(message);
   }
@@ -38,7 +36,7 @@ function decodeResult(value: unknown): ReviewSaveResult | null {
   return null;
 }
 
-function transportError(error: unknown, handoff = false): DesktopPublicationError {
+function transportError(error: unknown): DesktopPublicationError {
   if (error instanceof DesktopPublicationError) return error;
   const known =
     typeof error === 'object' &&
@@ -47,9 +45,7 @@ function transportError(error: unknown, handoff = false): DesktopPublicationErro
     error.uncertain === false;
   return new DesktopPublicationError(
     error instanceof Error ? error.message : String(error),
-    !known,
-    [],
-    handoff
+    !known
   );
 }
 
@@ -59,12 +55,10 @@ function transportError(error: unknown, handoff = false): DesktopPublicationErro
 export function createDesktopPublicationClient(api: PublicationAPI) {
   let disposed = false;
   const pending = new Set<() => void>();
-  const modern = !!(api.saveReview && api.acknowledgeReviewSave);
 
   function wait<T>(
     operation: (current: () => boolean) => Promise<T>,
-    ownsSnapshot: () => boolean,
-    handoff = false
+    ownsSnapshot: () => boolean
   ): Promise<T> {
     if (disposed)
       return Promise.reject(new DesktopPublicationError('Publication client disposed.'));
@@ -82,14 +76,14 @@ export function createDesktopPublicationClient(api: PublicationAPI) {
         finish(() => reject(new DesktopPublicationError('Save receipt unavailable')));
       const timer = setTimeout(stop, 60_000);
       pending.add(stop);
-      // Start synchronously, preserving legacy event ordering and immediate snapshot capture.
+      // Start synchronously, so the snapshot is sent before any later event.
       try {
         void operation(current).then(
           value => finish(() => resolve(value)),
-          error => finish(() => reject(transportError(error, handoff)))
+          error => finish(() => reject(transportError(error)))
         );
       } catch (error) {
-        finish(() => reject(transportError(error, handoff)));
+        finish(() => reject(transportError(error)));
       }
     });
   }
@@ -101,8 +95,6 @@ export function createDesktopPublicationClient(api: PublicationAPI) {
     if (result.status === 'failed')
       throw new DesktopPublicationError(result.message, false, [result.detail]);
     if (result.status === 'busy') throw new DesktopPublicationError('Another save is in progress.');
-    if (!api.acknowledgeReviewSave)
-      throw new DesktopPublicationError('Save acknowledgement unavailable');
     try {
       await api.acknowledgeReviewSave(result.receipt);
     } catch {
@@ -112,39 +104,17 @@ export function createDesktopPublicationClient(api: PublicationAPI) {
   }
 
   function publish(state: ReviewState, current: () => boolean = () => true): Promise<void> {
-    if (!modern) return Promise.reject(new DesktopPublicationError('Save receipt unavailable'));
     return wait(async owns => {
       if (!owns()) throw new DesktopPublicationError('The save owner changed.');
-      await accept(await api.saveReview!(state), owns);
+      await accept(await api.saveReview(state), owns);
     }, current);
   }
 
   return {
-    modern,
-    canInspect: !!api.getSaveResult,
     publish,
-    finish(state: ReviewState, legacy: LegacySaveAPI, current: () => boolean): Promise<void> {
-      if (modern) return publish(state, current);
-      return wait(async owns => {
-        if (!owns()) throw new DesktopPublicationError('The save owner changed.');
-        if (legacy.handoffReview) {
-          try {
-            await legacy.handoffReview(state);
-          } catch (error) {
-            throw transportError(error, true);
-          }
-          if (!owns()) throw new DesktopPublicationError('The save owner changed.');
-        } else {
-          legacy.submitReview(state);
-        }
-        legacy.saveAndQuit();
-        throw new DesktopPublicationError('Save receipt unavailable');
-      }, current);
-    },
     inspect(current: () => boolean): Promise<void> {
       return wait(async owns => {
-        if (!owns() || !api.getSaveResult)
-          throw new DesktopPublicationError('Save receipt unavailable');
+        if (!owns()) throw new DesktopPublicationError('Save receipt unavailable');
         // Inspection errors cannot prove that an earlier write did not commit.
         let result: unknown;
         try {

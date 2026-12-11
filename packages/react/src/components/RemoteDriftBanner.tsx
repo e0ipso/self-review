@@ -2,7 +2,7 @@ import { useLocalization } from '../localization/LocalizationContext';
 import React, { useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import { Button } from './ui/button';
-import { useReview } from '../context/ReviewContext';
+import { useRemoteDrift } from '../context/ReviewContext';
 
 /** First seven characters of a SHA, the conventional short form. */
 function shortSha(sha: string): string {
@@ -15,7 +15,7 @@ function shortSha(sha: string): string {
  * Orientation only — dismissible, never gates any review interaction.
  */
 export default function RemoteDriftBanner() {
-  const { remoteDrift } = useReview();
+  const remoteDrift = useRemoteDrift();
   const { t } = useLocalization();
   const [dismissed, setDismissed] = useState(false);
 

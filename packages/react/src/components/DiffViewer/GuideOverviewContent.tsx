@@ -1,19 +1,14 @@
 import { useLocalization } from '../../localization/LocalizationContext';
-import React, { useMemo, useContext } from 'react';
-import ReactMarkdown from 'react-markdown';
-import { localContentUrlTransform, rehypePassiveContent } from '../../utils/passive-content';
-import { ReviewedImage, ReviewedMedia } from '../ReviewedMedia/ReviewedImage';
-import remarkGfm from 'remark-gfm';
+import { ReviewMarkdown } from '../ReviewMarkdown';
+import React, { useMemo } from 'react';
+import { ReviewedMedia } from '../ReviewedMedia/ReviewedImage';
 import { Map as MapIcon } from 'lucide-react';
 import type { DiffFile } from '@self-review/types';
-import { SessionStoreContext } from '../../context/review-context';
 import { ViewedReview } from '../../context/ViewedReview';
 import { useGuide } from '../../context/GuideContext';
-import { useReview, useDiffReview } from '../../context/ReviewContext';
+import { useDiffReview } from '../../context/ReviewContext';
 import { useOptionalDiffNavigation } from '../../context/DiffNavigationContext';
 import { GuideRouteMap } from '../GuideRouteMap';
-import { remarkEmoji } from '../../utils/remark-emoji';
-import { MarkdownCode } from './MarkdownCode';
 import { diffTotals } from '../../utils/diff-totals';
 
 export interface GuideOverviewContentProps {
@@ -32,23 +27,7 @@ export interface GuideOverviewContentProps {
  * opened from the wayfinding HUD — so both always show the same thing.
  */
 export default function GuideOverviewContent(props: GuideOverviewContentProps) {
-  const store = useContext(SessionStoreContext);
-  return store ? <StoredOverview {...props} /> : <LegacyOverview {...props} />;
-}
-
-function StoredOverview(props: GuideOverviewContentProps) {
   const { diffFiles } = useDiffReview();
-  return (
-    <ViewedReview match='any'>
-      {viewedPaths => (
-        <OverviewContent {...props} diffFiles={diffFiles} viewedPaths={viewedPaths} />
-      )}
-    </ViewedReview>
-  );
-}
-
-function LegacyOverview(props: GuideOverviewContentProps) {
-  const { diffFiles } = useReview();
   return (
     <ViewedReview match='any'>
       {viewedPaths => (
@@ -118,14 +97,7 @@ function OverviewContent({
 
       <div className='guide-overview-prose prose prose-sm dark:prose-invert mt-5 max-w-none'>
         <ReviewedMedia>
-          <ReactMarkdown
-            urlTransform={localContentUrlTransform}
-            remarkPlugins={[remarkGfm, remarkEmoji]}
-            rehypePlugins={[rehypePassiveContent]}
-            components={{ code: MarkdownCode, img: ReviewedImage }}
-          >
-            {guide.overview}
-          </ReactMarkdown>
+          <ReviewMarkdown diagrams>{guide.overview}</ReviewMarkdown>
         </ReviewedMedia>
       </div>
     </div>

@@ -3,6 +3,7 @@ import React from 'react';
 import { ViewedReview } from '../../context/ViewedReview';
 import { getGuideAccent } from '../../utils/guide-accents';
 import type { GuideDisplayEntry, GuideDisplayHeader } from '../../utils/guide-display';
+import { diffFilePath } from '../../utils/diff-path';
 
 export interface GuideChapterDividerProps {
   header: GuideDisplayHeader;
@@ -41,7 +42,7 @@ function ChapterDivider({
   const { t, locale } = useLocalization();
 
   const viewedCount = entries.filter(({ file }) => {
-    const path = file.newPath || file.oldPath;
+    const path = diffFilePath(file);
     return viewedPaths.has(path);
   }).length;
 

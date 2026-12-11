@@ -12,6 +12,7 @@ import { DraftStatus } from './DraftStatus';
 import CategorySelector from './CategorySelector';
 import { ComposerCore, AttachButton } from './ComposerCore';
 import { SuggestionPanel } from './SuggestionPanel';
+import { ComposerActions } from './ComposerActions';
 
 export interface CommentInputProps {
   filePath: string;
@@ -140,66 +141,45 @@ export default function CommentInput({
 
       <Separator />
 
-      {/* Actions bar */}
-      <div
-        className='flex items-center justify-between px-3 py-2 bg-muted/10 outline-none'
-        data-testid='comment-actions'
-        tabIndex={-1}
-        ref={actionsRef}
+      <ComposerActions
+        testId='comment-actions'
+        actionsRef={actionsRef}
+        cancel={{
+          label: t('Cancel'),
+          onClick: handleCancel,
+          testId: 'cancel-comment-btn',
+          hintAction: 'cancel-comment',
+        }}
+        submit={{
+          label: t(location.existingComment ? 'Update' : 'Comment'),
+          onClick: handleSubmit,
+          testId: 'add-comment-btn',
+          hintAction: 'submit-comment',
+          disabled:
+            !isValid || editor.draft.pending || editor.draft.stale || editor.draft.interrupted,
+        }}
       >
-        <div className='flex items-center gap-2'>
-          <CategorySelector value={category} onChange={setCategory} />
-          {suggestionOriginal && (
-            <Button
-              type='button'
-              variant={showSuggestion ? 'secondary' : 'ghost'}
-              size='sm'
-              data-testid='add-suggestion-btn'
-              onClick={() => {
-                if (!showSuggestion && proposedCode.length === 0) {
-                  setProposedCode(suggestionOriginal);
-                }
-                setShowSuggestion(!showSuggestion);
-              }}
-              className='h-7 gap-1.5 text-xs'
-            >
-              <Code2 className='h-3.5 w-3.5' />
-              {t(showSuggestion ? 'Remove suggestion' : 'Suggest')}
-            </Button>
-          )}
-          <AttachButton setAttachments={setAttachments} />
-        </div>
-
-        <div className='flex items-center gap-1.5'>
-          <span className='text-[10px] text-muted-foreground me-0.5'>{t('Esc to unfocus')}</span>
+        <CategorySelector value={category} onChange={setCategory} />
+        {suggestionOriginal && (
           <Button
-            data-testid='cancel-comment-btn'
-            data-hint-action='cancel-comment'
-            variant='ghost'
+            type='button'
+            variant={showSuggestion ? 'secondary' : 'ghost'}
             size='sm'
-            onClick={handleCancel}
-            className='h-7 text-xs'
+            data-testid='add-suggestion-btn'
+            onClick={() => {
+              if (!showSuggestion && proposedCode.length === 0) {
+                setProposedCode(suggestionOriginal);
+              }
+              setShowSuggestion(!showSuggestion);
+            }}
+            className='h-7 gap-1.5 text-xs'
           >
-            {t('Cancel')}
+            <Code2 className='h-3.5 w-3.5' />
+            {t(showSuggestion ? 'Remove suggestion' : 'Suggest')}
           </Button>
-          <Button
-            data-testid='add-comment-btn'
-            data-hint-action='submit-comment'
-            size='sm'
-            onClick={handleSubmit}
-            disabled={
-              !isValid || editor.draft.pending || editor.draft.stale || editor.draft.interrupted
-            }
-            className='h-7 text-xs gap-1.5'
-          >
-            {t(location.existingComment ? 'Update' : 'Comment')}
-            <kbd className='pointer-events-none inline-flex items-center rounded border border-current/20 px-1 font-mono text-[10px] font-medium opacity-60'>
-              {navigator.platform?.includes('Mac') ? '\u2318' : 'Ctrl'}
-              {'\u21B5'}
-            </kbd>
-          </Button>
-        </div>
-      </div>
+        )}
+        <AttachButton setAttachments={setAttachments} />
+      </ComposerActions>
     </ComposerCore>
   );
 }

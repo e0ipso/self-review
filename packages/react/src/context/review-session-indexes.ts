@@ -1,9 +1,6 @@
 import type { DiffFile, FileReviewState } from '@self-review/types';
 import type { ReviewSessionState } from './review-session-transitions';
-
-function pathOf(file: DiffFile): string {
-  return file.newPath || file.oldPath;
-}
+import { diffFilePath } from '../utils/diff-path';
 
 export interface FileReviewSummary {
   readonly viewed: boolean;
@@ -73,7 +70,7 @@ export function createReviewSessionIndexes(read: () => ReviewSessionState) {
         indexedDiff = read().allDiffFiles;
         diffByPath = new Map();
         for (const file of read().allDiffFiles) {
-          const path = pathOf(file);
+          const path = diffFilePath(file);
           if (!diffByPath.has(path)) diffByPath.set(path, file);
         }
       }

@@ -1,5 +1,5 @@
 import { afterEach, it, expect, vi } from 'vitest';
-import type { DiffLoadPayload, ResumeLoadPayload } from '../shared/types';
+import type { DesktopReadRequest, DiffLoadPayload, ResumeLoadPayload } from '../shared/types';
 import { createElectronAdapter } from './electron-adapter';
 import { ElectronRequests } from './electron-requests';
 
@@ -14,17 +14,38 @@ function fixture() {
         listeners.delete(callback);
       };
     };
+  // Each read kind answers through its own mock, behind the one correlated read channel.
+  const reads = { file: vi.fn(), image: vi.fn(), attachment: vi.fn(), context: vi.fn() };
+  const readContent = vi.fn(async (request: DesktopReadRequest) => {
+    switch (request.kind) {
+      case 'file':
+        return { kind: 'file' as const, hunks: await reads.file(request.filePath) };
+      case 'image':
+        return { kind: 'image' as const, image: await reads.image(request.filePath) };
+      case 'attachment':
+        return { kind: 'attachment' as const, data: await reads.attachment(request.reference) };
+      case 'context':
+        return { kind: 'context' as const, context: await reads.context(request.request) };
+    }
+  });
   const api = {
     onDiffLoad: subscribe(diffs),
     onResumeLoad: subscribe(resumes),
     requestDiffData: vi.fn(),
     requestResumeData: vi.fn(),
     submitReview: vi.fn(),
-    expandContext: vi.fn(),
-    loadFileContent: vi.fn(),
-    readAttachment: vi.fn(),
+    readContent,
+    cancelContentRead: vi.fn(),
+    onContentRefused: vi.fn(() => () => {}),
+    handoffReview: vi.fn(async () => {}),
+    saveReview: vi.fn(
+      async (): Promise<import('../shared/types').ReviewSaveResult> => ({
+        status: 'busy',
+      })
+    ),
+    acknowledgeReviewSave: vi.fn(),
+    getSaveResult: vi.fn(async () => null),
     changeOutputPath: vi.fn(),
-    loadImage: vi.fn(),
     applySuggestion: vi.fn(),
     chooseApplyDestination: vi.fn(),
     onGuideLoad: vi.fn(() => () => {}),
@@ -32,6 +53,7 @@ function fixture() {
   const bridge = createElectronAdapter(api, new ElectronRequests(100, 3));
   return {
     api,
+    reads,
     bridge,
     diffs,
     resumes,
@@ -47,28 +69,28 @@ function fixture() {
 }
 afterEach(() => vi.useRealTimers());
 
-it('keeps old ElectronAPI reads usable and makes pre-aborted optional reads transport-free', async () => {
+it('reads through the correlated channel and keeps pre-aborted reads transport-free', async () => {
   const f = fixture();
   const abort = new AbortController();
   abort.abort();
-  await expect(f.bridge.adapter.reads!.loadFileContent!('old.ts', abort.signal)).rejects.toThrow(
+  await expect(f.bridge.adapter.reads!.loadFileContent!('a.ts', abort.signal)).rejects.toThrow(
     /cancelled/
   );
-  expect(f.api.loadFileContent).not.toHaveBeenCalled();
-  f.api.loadFileContent.mockResolvedValue([]);
+  expect(f.api.readContent).not.toHaveBeenCalled();
+  f.reads.file.mockResolvedValue([]);
   await expect(
-    f.bridge.adapter.reads!.loadFileContent!('old.ts', new AbortController().signal)
+    f.bridge.adapter.reads!.loadFileContent!('a.ts', new AbortController().signal)
   ).resolves.toEqual([]);
-  f.api.expandContext.mockResolvedValue({ hunks: [], totalLines: 1 });
+  f.reads.context.mockResolvedValue({ hunks: [], totalLines: 1 });
   await expect(
     f.bridge.adapter.reads!.expandContext!(
-      { filePath: 'old.ts', contextLines: 1 },
+      { filePath: 'a.ts', contextLines: 1 },
       new AbortController().signal
     )
   ).resolves.toEqual({ hunks: [], totalLines: 1 });
-  f.api.readAttachment.mockResolvedValue(new ArrayBuffer(1));
+  f.reads.attachment.mockResolvedValue(new ArrayBuffer(1));
   await expect(
-    f.bridge.adapter.reads!.readAttachment!('old.png', new AbortController().signal)
+    f.bridge.adapter.reads!.readAttachment!('a.png', new AbortController().signal)
   ).resolves.toHaveProperty('byteLength', 1);
   f.bridge.dispose();
 });
@@ -97,7 +119,7 @@ it('settles initial requests and distinguishes resume acknowledgements from late
 
 it('rejects every pending initial/read request on disposal and drops late pushes', async () => {
   const f = fixture();
-  f.api.loadImage.mockReturnValue(new Promise(() => {}));
+  f.reads.image.mockReturnValue(new Promise(() => {}));
   const pending = [
     f.bridge.adapter.loadDiff(),
     f.bridge.adapter.loadResumedReview!(),
@@ -122,7 +144,7 @@ it('rejects every pending initial/read request on disposal and drops late pushes
 it('bounds read deadlines and admission, removes listeners, and never times out or replays Apply', async () => {
   vi.useFakeTimers();
   const f = fixture();
-  f.api.loadImage.mockReturnValue(new Promise(() => {}));
+  f.reads.image.mockReturnValue(new Promise(() => {}));
   const pending = [
     f.bridge.adapter.loadDiff(),
     f.bridge.adapter.loadResumedReview!(),
@@ -159,7 +181,7 @@ it('bounds read deadlines and admission, removes listeners, and never times out 
 it('handles reordered asynchronous invocation replies without cross-settling them', async () => {
   const f = fixture();
   const replies: Array<(value: null) => void> = [];
-  f.api.loadFileContent.mockImplementation(() => new Promise(resolve => replies.push(resolve)));
+  f.reads.file.mockImplementation(() => new Promise(resolve => replies.push(resolve)));
   const first = f.bridge.adapter.loadFileContent!('a');
   const second = f.bridge.adapter.loadFileContent!('b');
   await Promise.resolve();
@@ -197,34 +219,25 @@ it('releases a failed resume request before later hydration and drops callbacks 
   f.bridge.dispose();
 });
 
-it('offers state handoff and publication only when their acknowledgements exist', async () => {
-  const legacy = fixture();
-  expect(legacy.bridge.adapter.handoffReview).toBeUndefined();
-  expect(legacy.bridge.adapter.publishReview).toBeUndefined();
-  legacy.bridge.dispose();
+it('hands off state and publishes only after an acknowledged receipt', async () => {
+  const f = fixture();
   let finish!: (value: import('../shared/types').ReviewSaveResult) => void;
-  const api = {
-    ...legacy.api,
-    handoffReview: vi.fn(async () => {}),
-    saveReview: vi.fn(
-      () =>
-        new Promise<import('../shared/types').ReviewSaveResult>(resolve => {
-          finish = resolve;
-        })
-    ),
-    acknowledgeReviewSave: vi.fn(),
-  };
-  const current = createElectronAdapter(api);
+  f.api.saveReview.mockImplementation(
+    () =>
+      new Promise(resolve => {
+        finish = resolve;
+      })
+  );
   const state = { timestamp: 'now', source: { type: 'welcome' as const }, files: [] };
-  await current.adapter.handoffReview!(state);
-  expect(api.handoffReview).toHaveBeenCalledWith(state);
-  expect(api.saveReview).not.toHaveBeenCalled();
-  const saved = current.adapter.publishReview!(state);
-  expect(api.acknowledgeReviewSave).not.toHaveBeenCalled();
+  await f.bridge.adapter.handoffReview!(state);
+  expect(f.api.handoffReview).toHaveBeenCalledWith(state);
+  expect(f.api.saveReview).not.toHaveBeenCalled();
+  const saved = f.bridge.adapter.publishReview!(state);
+  expect(f.api.acknowledgeReviewSave).not.toHaveBeenCalled();
   finish({ status: 'saved', receipt: 'written' });
   await saved;
-  expect(api.acknowledgeReviewSave).toHaveBeenCalledExactlyOnceWith('written');
-  current.dispose();
+  expect(f.api.acknowledgeReviewSave).toHaveBeenCalledExactlyOnceWith('written');
+  f.bridge.dispose();
 });
 
 const state = { timestamp: 'now', source: { type: 'welcome' as const }, files: [] };
@@ -233,10 +246,10 @@ const flush = async () => {
 };
 
 function publicationFixture(requests = new ElectronRequests()) {
-  const legacy = fixture();
-  legacy.bridge.dispose();
+  const base = fixture();
+  base.bridge.dispose();
   const api = {
-    ...legacy.api,
+    ...base.api,
     saveReview: vi.fn(
       async (): Promise<import('../shared/types').ReviewSaveResult> => ({
         status: 'saved',
@@ -338,23 +351,16 @@ it.each(['deadline', 'dispose'] as const)(
   }
 );
 
-it('keeps the read protocol selected at composition across all adapter entry points', async () => {
+it('keeps the read channel bound at composition across all adapter entry points', async () => {
   const f = fixture();
-  f.api.loadFileContent.mockResolvedValue([]);
-  const readContent = vi.fn(async () => ({ kind: 'file' as const, hunks: [] }));
-  const api: Parameters<typeof createElectronAdapter>[0] = {
-    ...f.api,
-    readContent,
-    cancelContentRead: vi.fn(),
-  };
-  const bridge = createElectronAdapter(api);
-  api.readContent = undefined;
-  await expect(bridge.adapter.loadFileContent!('modern.ts')).resolves.toEqual([]);
+  f.reads.file.mockResolvedValue([]);
+  const readContent = f.api.readContent;
+  f.api.readContent = vi.fn();
+  await expect(f.bridge.adapter.loadFileContent!('a.ts')).resolves.toEqual([]);
   await expect(
-    bridge.adapter.reads!.loadFileContent!('modern.ts', new AbortController().signal)
+    f.bridge.adapter.reads!.loadFileContent!('a.ts', new AbortController().signal)
   ).resolves.toEqual([]);
   expect(readContent).toHaveBeenCalledTimes(2);
-  expect(api.loadFileContent).not.toHaveBeenCalled();
-  bridge.dispose();
+  expect(f.api.readContent).not.toHaveBeenCalled();
   f.bridge.dispose();
 });

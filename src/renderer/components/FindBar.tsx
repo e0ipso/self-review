@@ -46,7 +46,8 @@ export function FindBar({ isOpen, onClose, api = window.electronAPI }: FindBarPr
     <div
       ref={barRef}
       className='fixed flex items-center gap-1 rounded-md border bg-background p-1.5 shadow-lg'
-      style={{ top: 44, insetInlineEnd: 16, zIndex: 9998 }}
+      // Below the toolbar; the host chrome can set --sr-toolbar-height when its height changes.
+      style={{ top: 'var(--sr-toolbar-height, 44px)', insetInlineEnd: 16, zIndex: 9998 }}
     >
       <Input
         ref={inputRef}

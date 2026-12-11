@@ -30,7 +30,8 @@
     "build": "tsup && npm run build:css",
     "build:css": "tailwindcss -i src/build-styles.css -o dist/styles.css --minify",
     "dev": "tsup --watch src --onSuccess \"npm run build:css\"",
-    "test:unit": "vitest run"
+    "test:unit": "vitest run",
+    "generate:emoji": "node scripts/generate-emoji-shortcodes.mjs && prettier --write src/utils/emoji-shortcodes.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.1.0",

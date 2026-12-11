@@ -1,4 +1,5 @@
 import React from 'react';
+import { primaryShortcutLabel } from '../utils/platform';
 import { useLocalization } from '../localization/LocalizationContext';
 import { useAppearance } from '../context/ConfigContext';
 import { useDiffReview } from '../context/ReviewContext';
@@ -72,7 +73,7 @@ export default function FileTreeControls() {
           <div className='font-medium mb-1'>{t('Keyboard Shortcuts')}</div>
           <div className='flex justify-between gap-4'>
             <span>{t('Find in page')}</span>
-            <kbd className='font-mono'>Ctrl+F</kbd>
+            <kbd className='font-mono'>{primaryShortcutLabel('F')}</kbd>
           </div>
           <div className='flex justify-between gap-4'>
             <span>{t('Comment on line')}</span>

@@ -1,13 +1,14 @@
 import React from 'react';
-import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { DiffFile } from '@self-review/types';
 import {
   PreviewRenderingProvider,
+  usePreviewRenderer,
   type PreviewRenderer,
 } from '../../context/PreviewRenderingContext';
-import { DiffContentArea, type DiffContentAreaProps } from './DiffContentArea';
-import type { FileSectionBodyProps, FileSectionBody } from './FileSectionBody';
+import { resolveFilePreview } from '../../services/content-preview';
+import { FileSectionBody, type FileSectionBodyProps } from './FileSectionBody';
 import type { RenderedTextMode } from '../../utils/file-type-utils';
 
 vi.mock('../../context/ReviewAdapterContext', () => ({
@@ -65,48 +66,49 @@ function makeFile(filePath: string, overrides: Partial<DiffFile> = {}): DiffFile
   };
 }
 
-function renderContentArea(
-  overrides: Partial<DiffContentAreaProps> = {},
-  previewRenderer?: PreviewRenderer
-) {
+type BodyOverrides = Partial<Omit<FileSectionBodyProps, 'preview'>>;
+
+/** Resolves the preview exactly as FileSection does, including a host renderer. */
+function Body(props: Omit<FileSectionBodyProps, 'preview'>) {
+  const renderer = usePreviewRenderer();
+  return <FileSectionBody {...props} preview={resolveFilePreview(props.file, renderer)} />;
+}
+
+function renderContentArea(overrides: BodyOverrides = {}, previewRenderer?: PreviewRenderer) {
   const file = overrides.file ?? makeFile('index.html');
-  const props: DiffContentAreaProps = {
+  const props: Omit<FileSectionBodyProps, 'preview'> = {
     file,
     filePath: file.newPath || file.oldPath,
     viewMode: 'unified',
     renderViewMode: 'rendered',
-    isEligibleForRenderedView: true,
-    renderedTextMode: 'html',
-    showImagePreview: false,
-    showSvgPreview: false,
     contentLoad: { kind: 'idle' },
-    onRetry: vi.fn(),
-    commentRange: null,
-    dragState: null,
-    onDragStart: vi.fn(),
-    onCancelComment: vi.fn(),
-    onCommentSaved: vi.fn(),
+    onRetryContent: vi.fn(),
+    fileComments: [],
+    orphanedComments: [],
+    showingFileComment: false,
+    onCloseFileComment: vi.fn(),
+    lineComments: { commentRange: null, onCancelComment: vi.fn(), onCommentSaved: vi.fn() },
+    rawSelection: { dragState: null, onDragStart: vi.fn() },
     onCommentRange: vi.fn(),
-    isExpandable: false,
-    expandLoading: false,
-    totalLines: null,
-    handleExpandContext: vi.fn(),
+    expansion: {
+      isExpandable: false,
+      expandLoading: false,
+      totalLines: null,
+      onExpandContext: vi.fn(),
+    },
     ...overrides,
   };
 
   render(
     <PreviewRenderingProvider previewRenderer={previewRenderer}>
-      <DiffContentArea {...props} />
+      <Body {...props} />
     </PreviewRenderingProvider>
   );
 }
 
-describe('DiffContentArea rendered preview dispatch', () => {
+describe('FileSectionBody preview dispatch', () => {
   it('dispatches added HTML files to the rendered text view with html mode', () => {
-    renderContentArea({
-      file: makeFile('index.html'),
-      renderedTextMode: 'html',
-    });
+    renderContentArea({ file: makeFile('index.html') });
 
     expect(screen.getByTestId('rendered-text-view').getAttribute('data-content-mode')).toBe('html');
   });
@@ -132,7 +134,6 @@ describe('DiffContentArea rendered preview dispatch', () => {
           },
         ],
       }),
-      renderedTextMode: 'markdown',
     });
 
     expect(screen.getByTestId('rendered-text-view').getAttribute('data-content-mode')).toBe(
@@ -143,9 +144,6 @@ describe('DiffContentArea rendered preview dispatch', () => {
   it('keeps raster image previews on the image branch', () => {
     renderContentArea({
       file: makeFile('assets/photo.png', { isBinary: true, hunks: [] }),
-      isEligibleForRenderedView: false,
-      renderedTextMode: null,
-      showImagePreview: true,
     });
 
     expect(screen.getByTestId('rendered-image-view').getAttribute('data-file-path')).toBe(
@@ -157,35 +155,26 @@ describe('DiffContentArea rendered preview dispatch', () => {
   it('keeps SVG previews on the SVG branch', () => {
     renderContentArea({
       file: makeFile('assets/icon.svg'),
-      isEligibleForRenderedView: false,
-      renderedTextMode: null,
-      showSvgPreview: true,
     });
 
     expect(screen.getByTestId('rendered-svg-view')).toBeTruthy();
     expect(screen.queryByTestId('rendered-text-view')).toBeNull();
   });
 
-  it('falls back to raw diff rendering when rendered text mode is unavailable', () => {
-    renderContentArea({
-      renderViewMode: 'rendered',
-      isEligibleForRenderedView: false,
-      renderedTextMode: null,
-    });
+  it('falls back to raw diff rendering when the file has no preview', () => {
+    renderContentArea({ file: makeFile('src/app.ts'), renderViewMode: 'rendered' });
 
     expect(screen.getByTestId('unified-view')).toBeTruthy();
     expect(screen.queryByTestId('rendered-text-view')).toBeNull();
   });
 });
 
-describe('DiffContentArea omitted content', () => {
+describe('FileSectionBody omitted content', () => {
   it('shows why a file was listed without content instead of "No changes to display"', () => {
     const reason = 'Not loaded: this file is 7 MiB, over the 5 MiB per-file read budget.';
     renderContentArea({
       file: makeFile('huge.log', { hunks: [], omittedReason: reason }),
       renderViewMode: 'raw',
-      isEligibleForRenderedView: false,
-      renderedTextMode: null,
       contentLoad: { kind: 'loaded' },
     });
 
@@ -194,17 +183,7 @@ describe('DiffContentArea omitted content', () => {
   });
 });
 
-it('keeps the legacy preview flag property types required', () => {
-  expectTypeOf<
-    React.ComponentProps<typeof FileSectionBody>
-  >().toEqualTypeOf<FileSectionBodyProps>();
-  expectTypeOf<DiffContentAreaProps['showImagePreview']>().toEqualTypeOf<boolean>();
-  expectTypeOf<DiffContentAreaProps['showSvgPreview']>().toEqualTypeOf<boolean>();
-  expectTypeOf<DiffContentAreaProps['isEligibleForRenderedView']>().toEqualTypeOf<boolean>();
-  expectTypeOf<DiffContentAreaProps['renderedTextMode']>().toEqualTypeOf<RenderedTextMode | null>();
-});
-
-it('lets a host wrap the built-in preview without altering legacy dispatch', () => {
+it('lets a host wrap the built-in preview without altering built-in dispatch', () => {
   renderContentArea(
     {},
     {
@@ -225,7 +204,7 @@ it('lets a host wrap the built-in preview without altering legacy dispatch', () 
 });
 it('lets a host render an added format while keeping raw mode available', () => {
   renderContentArea(
-    { file: makeFile('schema.custom'), preview: { kind: 'none' } },
+    { file: makeFile('schema.custom') },
     {
       supports: file => file.newPath.endsWith('.custom'),
       component: ({ filePath, children }) => (

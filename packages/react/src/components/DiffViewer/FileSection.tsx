@@ -13,13 +13,10 @@ import { usePreviewRenderer } from '../../context/PreviewRenderingContext';
 import { resolveFilePreview } from '../../services/content-preview';
 import { getGuideAccent } from '../../utils/guide-accents';
 import { useFileSectionExpansion } from './useFileSectionExpansion';
-import { FileSectionHeaderPresentation } from './FileSectionHeader';
-import { FileSectionBodyLayout } from './FileSectionBody';
-import { ContentStatusBoundary } from './ContentStatusBoundary';
-import { FilePreview } from './FilePreview';
-import { RawDiffContent } from './RawDiffContent';
-import PreviewErrorBoundary from './PreviewErrorBoundary';
+import { FileSectionHeader } from './FileSectionHeader';
+import { FileSectionBody } from './FileSectionBody';
 import { createCommentAnchorMatcher } from '../../utils/comment-anchors';
+import { diffFilePath } from '../../utils/diff-path';
 
 export interface FileSectionProps {
   file: DiffFile;
@@ -28,7 +25,7 @@ export interface FileSectionProps {
   onToggleExpanded?: (filePath: string) => void;
 }
 
-export default function FileSection({
+function FileSection({
   file,
   viewMode,
   expanded: controlledExpanded,
@@ -37,7 +34,7 @@ export default function FileSection({
   const { t } = useLocalization();
   const { toggleViewed } = useReviewCommands();
   const diffSource = useReviewSource();
-  const fileState = useFileReview(file.newPath || file.oldPath);
+  const fileState = useFileReview(diffFilePath(file));
   const { mode: guideMode, getFileDescription, getFileGroupIndex } = useGuide();
   const bodyId = useId();
   const sectionRef = useRef<HTMLDivElement | null>(null);
@@ -46,10 +43,10 @@ export default function FileSection({
   const unregisterFileElement = navigation?.unregisterFileElement;
 
   const renderer = usePreviewRenderer();
-  const preview = resolveFilePreview(file, renderer);
+  const preview = useMemo(() => resolveFilePreview(file, renderer), [file, renderer]);
   const { renderViewMode, setRenderViewMode } = useFilePreviewMode(file, preview);
 
-  const filePath = file.newPath || file.oldPath;
+  const filePath = diffFilePath(file);
   const guideDescription = guideMode === 'guided' ? getFileDescription(filePath) : undefined;
   const comments = fileState?.comments ?? [];
   const fileComments = comments.filter(c => c.lineRange === null);
@@ -108,7 +105,7 @@ export default function FileSection({
       data-file-path={filePath}
       data-testid={`file-section-${filePath}`}
     >
-      <FileSectionHeaderPresentation
+      <FileSectionHeader
         bodyId={bodyId}
         file={file}
         filePath={filePath}
@@ -150,49 +147,33 @@ export default function FileSection({
           </p>
         )}
         {expanded && (
-          <FileSectionBodyLayout
+          <FileSectionBody
+            file={file}
             filePath={filePath}
+            preview={preview}
+            renderViewMode={renderViewMode}
+            viewMode={effectiveViewMode}
+            contentLoad={contentLoad}
+            onRetryContent={retryContentLoad}
             fileComments={fileComments}
             orphanedComments={orphanedComments}
             showingFileComment={fileComment.showingFileComment}
-            onCancelFileComment={fileComment.closeFileComment}
-            onFileCommentSubmit={fileComment.closeFileComment}
-          >
-            <PreviewErrorBoundary
-              filePath={filePath}
-              resetKeys={[file, renderViewMode, effectiveViewMode]}
-            >
-              <ContentStatusBoundary
-                omittedReason={file.omittedReason}
-                contentLoaded={file.contentLoaded}
-                contentLoad={contentLoad}
-                onRetry={retryContentLoad}
-              >
-                <FilePreview
-                  file={file}
-                  preview={preview.builtIn}
-                  descriptor={preview}
-                  filePath={filePath}
-                  mode={renderViewMode}
-                  {...lineComments}
-                  onCommentRange={onCommentRange}
-                >
-                  <RawDiffContent
-                    file={file}
-                    viewMode={effectiveViewMode}
-                    {...lineComments}
-                    {...rawSelection}
-                    isExpandable={isExpandable}
-                    expandLoading={expandLoading}
-                    totalLines={totalLines}
-                    onExpandContext={isExpandable ? handleExpandContext : undefined}
-                  />
-                </FilePreview>
-              </ContentStatusBoundary>
-            </PreviewErrorBoundary>
-          </FileSectionBodyLayout>
+            onCloseFileComment={fileComment.closeFileComment}
+            lineComments={lineComments}
+            rawSelection={rawSelection}
+            onCommentRange={onCommentRange}
+            expansion={{
+              isExpandable,
+              expandLoading,
+              totalLines,
+              onExpandContext: handleExpandContext,
+            }}
+          />
         )}
       </div>
     </div>
   );
 }
+
+/** Memoized: a section re-renders only for its own file, layout or expansion changes. */
+export default React.memo(FileSection);

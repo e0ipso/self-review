@@ -74,3 +74,16 @@ describe('CategorySelector', () => {
     expect(onChange).toHaveBeenCalledWith('nit');
   });
 });
+
+it('exposes the selected category to assistive technology', () => {
+  renderWithCategories(
+    [
+      { name: 'bug', description: 'Bug', color: '#ff0000' },
+      { name: 'nit', description: 'Nit', color: '#00ff00' },
+    ],
+    'nit'
+  );
+  expect(screen.getByRole('group', { name: 'Comment category' })).toBeTruthy();
+  expect(screen.getByTestId('category-option-nit').getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getByTestId('category-option-bug').getAttribute('aria-pressed')).toBe('false');
+});

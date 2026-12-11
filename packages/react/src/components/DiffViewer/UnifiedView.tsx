@@ -1,6 +1,6 @@
 import { useLocalization } from '../../localization/LocalizationContext';
+import type { RawViewProps } from './raw-view-props';
 import React, { useMemo } from 'react';
-import type { DiffFile } from '@self-review/types';
 import { RawDiffRow, useRawDragStart } from './RawDiffRow';
 import { useRawDiffAnnotations } from './useRawDiffAnnotations';
 import { HunkSeparator } from './HunkSeparator';
@@ -8,27 +8,9 @@ import { useAppearance } from '../../context/ConfigContext';
 import { planHighlighting } from './highlight-budget';
 import { getLanguageFromPath } from '../../utils/file-type-utils';
 import { InlineCommentSlot } from './InlineCommentSlot';
+import { diffFilePath } from '../../utils/diff-path';
 
-export interface UnifiedViewProps {
-  file: DiffFile;
-  commentRange: { start: number; end: number; side: 'old' | 'new' } | null;
-  dragState: {
-    startLine: number;
-    currentLine: number;
-    side: 'old' | 'new';
-  } | null;
-  onDragStart: (lineNumber: number, side: 'old' | 'new', keyboard?: boolean) => void;
-  onCancelComment: () => void;
-  onCommentSaved: () => void;
-  onExpandContext?: (
-    direction: 'up' | 'down' | 'all',
-    hunkIndex: number,
-    position: 'top' | 'between' | 'bottom'
-  ) => void;
-  isExpandable?: boolean;
-  expandLoading?: boolean;
-  totalLines?: number | null;
-}
+export type UnifiedViewProps = RawViewProps;
 
 export default function UnifiedView({
   file,
@@ -48,9 +30,9 @@ export default function UnifiedView({
     useRawDiffAnnotations(file, commentRange);
   const highlighting = useMemo(() => planHighlighting(file), [file]);
   const config = useAppearance();
-  const language = getLanguageFromPath(file.newPath || file.oldPath);
+  const language = getLanguageFromPath(diffFilePath(file));
 
-  const filePath = file.newPath || file.oldPath;
+  const filePath = diffFilePath(file);
 
   return (
     <div className='font-mono text-[13px] leading-[22px] unified-view'>
@@ -118,7 +100,7 @@ export default function UnifiedView({
                     commentsToRender={commentsToRender}
                     showCommentInput={!!showCommentInputHere}
                     commentRange={commentRange}
-                    filePath={file.newPath || file.oldPath}
+                    filePath={diffFilePath(file)}
                     originalCode={originalCode}
                     onCancel={onCancelComment}
                     onSaved={onCommentSaved}

@@ -1,30 +1,15 @@
 import React from 'react';
 import { expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import type { ReviewComment } from '@self-review/types';
-import { FileSectionHeader, type FileSectionHeaderProps } from './FileSectionHeader';
+import { FileSectionHeader } from './FileSectionHeader';
 import { installBrowserApiStubs } from '../../test-helpers';
 installBrowserApiStubs();
 
-// A required comments property is part of the existing deep-import contract.
-const commentsRequired: FileSectionHeaderProps extends { comments: ReviewComment[] }
-  ? true
-  : false = true;
-
-it('keeps required comment entities and every existing header action in the compatibility facade', () => {
-  expect(commentsRequired).toBe(true);
+it('shows the comment count and wires every header action', () => {
   const onToggle = vi.fn();
   const onViewedToggle = vi.fn();
   const onAddFileComment = vi.fn();
   const onRenderViewModeChange = vi.fn();
-  const comment: ReviewComment = {
-    id: 'c',
-    filePath: 'a.md',
-    body: 'finding',
-    category: 'bug',
-    suggestion: null,
-    lineRange: null,
-  };
   render(
     <FileSectionHeader
       file={{ oldPath: '', newPath: 'a.md', changeType: 'added', hunks: [], isBinary: false }}
@@ -34,7 +19,7 @@ it('keeps required comment entities and every existing header action in the comp
       isPreviewable
       renderViewMode='raw'
       bodyId='body'
-      comments={[comment, { ...comment, id: 'c2' }]}
+      commentCount={2}
       onToggle={onToggle}
       onViewedToggle={onViewedToggle}
       onAddFileComment={onAddFileComment}

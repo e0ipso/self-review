@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { useReviewExpansion } from '../../context/ReviewDisplayContext';
+import { useFileExpansion } from '../../context/ReviewDisplayContext';
 
 /** One expansion owner for header actions and viewed changes from either panel. */
 export function useFileSectionExpansion(
@@ -8,8 +8,9 @@ export function useFileSectionExpansion(
   controlledExpanded?: boolean,
   onToggleExpanded?: (filePath: string) => void
 ) {
-  const { expanded: expansion, setExpanded } = useReviewExpansion();
-  const expanded = controlledExpanded ?? expansion.get(filePath) ?? false;
+  // A per-file read, so another file's toggle never re-renders this section.
+  const { expanded: stored, setExpanded } = useFileExpansion(filePath);
+  const expanded = controlledExpanded ?? stored;
   const changeExpanded = useCallback(
     (next: boolean) => {
       if (expanded === next) return;

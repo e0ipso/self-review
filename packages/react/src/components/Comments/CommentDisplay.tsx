@@ -1,9 +1,7 @@
 import { useLocalization } from '../../localization/LocalizationContext';
+import { ReviewMarkdown } from '../ReviewMarkdown';
 import React, { useId } from 'react';
-import ReactMarkdown from 'react-markdown';
-import { localContentUrlTransform, rehypePassiveContent } from '../../utils/passive-content';
-import { ReviewedImage, ReviewedMedia } from '../ReviewedMedia/ReviewedImage';
-import remarkGfm from 'remark-gfm';
+import { ReviewedMedia } from '../ReviewedMedia/ReviewedImage';
 import type { ReviewComment } from '@self-review/types';
 import { Button } from '../ui/button';
 import { Reply as ReplyIcon } from 'lucide-react';
@@ -13,7 +11,6 @@ import CommentInput from './CommentInput';
 import ReplyInput from './ReplyInput';
 import ReplyDisplay, { PROSE_CLASSES } from './ReplyDisplay';
 import SuggestionBlock from './SuggestionBlock';
-import { remarkEmoji } from '../../utils/remark-emoji';
 import { AttachmentImage } from './AttachmentImage';
 
 export interface CommentDisplayProps {
@@ -41,7 +38,7 @@ export default function CommentDisplay({
     isCollapsed,
     toggleCollapse,
     deleteThread,
-  } = useCommentThread(comment.id);
+  } = useCommentThread(comment);
 
   const originalCode = originalCodeProp ?? comment.suggestion?.originalCode;
 
@@ -76,21 +73,13 @@ export default function CommentDisplay({
       <ReviewedMedia documentPath={comment.filePath || undefined}>
         <div id={contentId} hidden={isCollapsed}>
           <div className={`px-3 pb-3 text-sm text-foreground leading-relaxed ${PROSE_CLASSES}`}>
-            <ReactMarkdown
-              urlTransform={localContentUrlTransform}
-              remarkPlugins={[remarkGfm, remarkEmoji]}
-              rehypePlugins={[rehypePassiveContent]}
-              components={{ img: ReviewedImage }}
-            >
-              {comment.body}
-            </ReactMarkdown>
+            <ReviewMarkdown>{comment.body}</ReviewMarkdown>
           </div>
 
           {comment.suggestion && (
             <div className='px-3 pb-3'>
               <SuggestionBlock
                 suggestion={comment.suggestion}
-                language='typescript'
                 filePath={comment.filePath}
                 lineRange={comment.lineRange}
               />

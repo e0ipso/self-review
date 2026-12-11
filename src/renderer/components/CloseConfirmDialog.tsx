@@ -1,4 +1,4 @@
-import type { ElectronAPI } from '../../shared/types';
+import type { DesktopBridge } from '../../shared/types';
 import React, { useState, useEffect } from 'react';
 import {
   AlertDialog,
@@ -11,19 +11,18 @@ import {
   AlertDialogTitle,
 } from '../../../packages/react/src/components/ui/alert-dialog';
 import { useReviewDraftGuard } from '../../../packages/react/src/hooks/useReviewDraft';
-import { useUnsavedReviewWork } from '../useUnsavedReviewWork';
+import { useUnsavedReviewWork } from '../../../packages/react/src/hooks/useUnsavedReviewWork';
 import { useDesktopLocalization } from '../useDesktopLocalization';
 import { useSaveReview } from '../useSaveReview';
 
 type CloseConfirmDialogAPI = Pick<
-  ElectronAPI,
+  DesktopBridge,
   | 'onCloseRequested'
   | 'discardAndQuit'
-  | 'submitReview'
-  | 'saveAndQuit'
   | 'saveReview'
   | 'acknowledgeReviewSave'
   | 'onSaveFailed'
+  | 'getSaveResult'
 >;
 
 export default function CloseConfirmDialog({

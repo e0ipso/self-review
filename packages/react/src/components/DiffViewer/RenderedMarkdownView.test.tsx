@@ -174,6 +174,18 @@ describe('RenderedMarkdownView', () => {
     expect(onGutterMouseDown).toHaveBeenCalledWith(3, 3);
   });
 
+  it('keeps the gutter anchor classes when a block carries its own language class', () => {
+    const file = makeAddedFile('index.html', ['<pre class="language-js">const a = 1;</pre>']);
+
+    renderView(file, 'html');
+    const block = screen.getByText('const a = 1;').closest('pre') as HTMLElement;
+
+    expect(block.classList.contains('language-js')).toBe(true);
+    expect(block.classList.contains('rendered-block')).toBe(true);
+    expect(block.classList.contains('relative')).toBe(true);
+    expect(block.getAttribute('data-source-start-line')).toBe('1');
+  });
+
   it('displays existing line comments on rendered HTML blocks', () => {
     mockState.comments = [
       {

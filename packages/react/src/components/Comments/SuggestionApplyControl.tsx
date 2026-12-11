@@ -4,6 +4,7 @@ import React, { useState, useLayoutEffect, useRef } from 'react';
 import type { LineRange, Suggestion, SuggestionApplyOutcome } from '@self-review/types';
 import { Check, CircleAlert, FolderOpen, Loader2 } from 'lucide-react';
 import { Button } from '../ui/button';
+import { Checkbox } from '../ui/checkbox';
 import { useAdapter } from '../../context/ReviewAdapterContext';
 import { useApplyOperation } from '../../context/apply-operation';
 import { useOptionalApplySession } from '../../context/ReviewContext';
@@ -179,11 +180,11 @@ function OwnedSuggestionApplyControl({
               'The apply outcome is unknown. Inspect the destination file before allowing another attempt. Nothing is retried automatically.'
             )}
           </p>
-          <label>
-            <input
-              type='checkbox'
+          <label className='flex items-start gap-1.5'>
+            <Checkbox
+              className='mt-px'
               checked={inspected}
-              onChange={event => setInspected(event.target.checked)}
+              onCheckedChange={checked => setInspected(checked === true)}
             />
             {t('I inspected the destination file and confirmed this proposal was not applied.')}
           </label>

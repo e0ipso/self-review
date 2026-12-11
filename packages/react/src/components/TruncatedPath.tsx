@@ -1,4 +1,5 @@
 import React from 'react';
+import { cn } from '../lib/utils';
 
 function splitPath(fullPath: string) {
   const lastSlash = fullPath.lastIndexOf('/');
@@ -9,18 +10,26 @@ function splitPath(fullPath: string) {
   };
 }
 
-interface TruncatedPathProps {
+interface TruncatedPathProps extends React.HTMLAttributes<HTMLSpanElement> {
   path: string;
-  className?: string;
 }
 
-export default function TruncatedPath({ path, className = '' }: TruncatedPathProps) {
-  const { dir, fileName } = splitPath(path);
+/** Forwards its ref and props so tooltip and popover triggers can render through it. */
+const TruncatedPath = React.forwardRef<HTMLSpanElement, TruncatedPathProps>(
+  ({ path, className, ...props }, ref) => {
+    const { dir, fileName } = splitPath(path);
+    return (
+      <span
+        ref={ref}
+        {...props}
+        className={cn('flex-1 min-w-0 flex font-mono text-xs leading-tight', className)}
+      >
+        {dir && <span className='truncate text-muted-foreground'>{dir}</span>}
+        <span className='truncate flex-shrink-0 max-w-full'>{fileName}</span>
+      </span>
+    );
+  }
+);
+TruncatedPath.displayName = 'TruncatedPath';
 
-  return (
-    <span className={`flex-1 min-w-0 flex font-mono text-xs leading-tight ${className}`}>
-      {dir && <span className='truncate text-muted-foreground'>{dir}</span>}
-      <span className='truncate flex-shrink-0 max-w-full'>{fileName}</span>
-    </span>
-  );
-}
+export default TruncatedPath;

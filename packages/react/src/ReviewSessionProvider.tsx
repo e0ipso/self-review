@@ -25,6 +25,7 @@ import { createReviewStateQueries } from './context/review-state-queries';
 import { createSessionCommands, type ReviewCommands } from './context/review-commands';
 import { projectReviewContext } from './context/review-compatibility';
 import { ReviewDisplayProvider } from './context/ReviewDisplayContext';
+import { DeletionUndoProvider } from './context/DeletionUndoContext';
 import { ReviewLifecycleContext } from './context/ReviewLifecycleContext';
 import { ReviewLoadContext } from './context/ReviewLoadContext';
 import { ApplyOperationsContext, createApplyOperations } from './context/apply-operation';
@@ -184,7 +185,9 @@ function ReviewSessionProjection({
           reviewFiles={state.files}
         >
           {recovery}
-          {children}
+          <DeletionUndoProvider sessionId={state.sessionId} commands={commands} store={store}>
+            {children}
+          </DeletionUndoProvider>
         </ReviewDisplayProvider>
       </ReviewLoadContext.Provider>
     </ReviewContext.Provider>

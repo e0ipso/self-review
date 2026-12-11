@@ -140,16 +140,15 @@ export interface ElectronAPI {
   chooseApplyDestination: () => Promise<ApplyDestinationOutcome>;
 }
 
-// Consumer roles retain the flat public bridge and its original optional methods.
-export type DesktopContentAPI = Pick<
-  ElectronAPI,
-  | 'readContent'
-  | 'cancelContentRead'
-  | 'loadFileContent'
-  | 'loadImage'
-  | 'readAttachment'
-  | 'expandContext'
->;
+/**
+ * The bridge the first-party preload exposes. `PRELOAD_BINDINGS` binds every `ElectronAPI`
+ * member, including the ones the public type keeps optional, so the bundled renderer can rely
+ * on all of them. The optional markers stay on `ElectronAPI` for existing consumers of that type.
+ */
+export type DesktopBridge = Required<ElectronAPI>;
+
+// Renderer reads go through the correlated, cancellable read channel.
+export type DesktopContentAPI = Pick<DesktopBridge, 'readContent' | 'cancelContentRead'>;
 export type DesktopFindAPI = Pick<ElectronAPI, 'findInPage' | 'onFindResult'> & {
   stopFindInPage: (action: import('../../packages/types/src/index').FindInPageAction) => void;
 };
@@ -161,7 +160,7 @@ export interface DesktopHostInfo {
 
 declare global {
   interface Window {
-    electronAPI: ElectronAPI;
+    electronAPI: DesktopBridge;
     desktopHost?: DesktopHostInfo;
   }
 }

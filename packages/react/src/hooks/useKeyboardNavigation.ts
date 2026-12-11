@@ -3,7 +3,7 @@ import { reviewElement, reviewElements } from '../utils/review-root';
 import { useReviewShortcutPolicy } from '../context/ReviewShortcutContext';
 import { usePortalContainer } from '../context/ConfigContext';
 import { useFileTreeExpansion } from '../context/FileTreeExpansionContext';
-import { useDiffNavigationContext } from '../context/DiffNavigationContext';
+import { useDiffNavigationCommands } from '../context/DiffNavigationContext';
 
 export type HintMode = 'normal' | 'hint-diff' | 'hint-file';
 
@@ -74,7 +74,7 @@ export function useKeyboardNavigation() {
   const [hints, setHints] = useState<HintItem[]>([]);
   const [inputBuffer, setInputBuffer] = useState('');
 
-  const { scrollToFile } = useDiffNavigationContext();
+  const { scrollToFile } = useDiffNavigationCommands();
 
   const modeRef = useRef(mode);
   const hintsRef = useRef(hints);

@@ -10,7 +10,7 @@ export function ReviewShortcutToggle() {
   const { t } = useLocalization();
   if (!policy) return null;
   const Icon = policy.characterShortcuts ? Keyboard : KeyboardOff;
-  const label = `${t('Keyboard shortcuts')} (f, g, j, k)`;
+  const label = t('Keyboard shortcuts ({keys})', { keys: 'f, g, j, k' });
   return (
     <Button
       variant='ghost'

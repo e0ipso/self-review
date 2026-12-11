@@ -1,23 +1,14 @@
 import React from 'react';
 import { useLocalization } from '../../localization/LocalizationContext';
-import Prism from 'prismjs';
 import { createHighlightBudget } from '../DiffViewer/highlight-budget';
 import type { LineRange, Suggestion } from '@self-review/types';
 import SuggestionApplyControl from './SuggestionApplyControl';
-import 'prismjs/components/prism-typescript';
-import 'prismjs/components/prism-javascript';
-import 'prismjs/components/prism-jsx';
-import 'prismjs/components/prism-tsx';
-import 'prismjs/components/prism-python';
-import 'prismjs/components/prism-java';
-import 'prismjs/components/prism-go';
-import 'prismjs/components/prism-rust';
-import 'prismjs/components/prism-css';
-import 'prismjs/components/prism-json';
-import 'prismjs/components/prism-markdown';
+import Prism from '../../utils/prism-languages';
+import { getLanguageFromPath } from '../../utils/file-type-utils';
 
 export interface SuggestionBlockProps {
   suggestion: Suggestion;
+  /** Prism language. Defaults to the language of `filePath`, or plain text without one. */
   language?: string;
   /**
    * Path of the file the owning comment is anchored in, relative to the
@@ -31,10 +22,11 @@ export interface SuggestionBlockProps {
 
 export default function SuggestionBlock({
   suggestion,
-  language = 'typescript',
+  language: languageOverride,
   filePath,
   lineRange = null,
 }: SuggestionBlockProps) {
+  const language = languageOverride ?? (filePath ? getLanguageFromPath(filePath) : 'plaintext');
   const { t } = useLocalization();
   const budget = createHighlightBudget();
   const highlightCode = (code: string, lang: string): string | null => {

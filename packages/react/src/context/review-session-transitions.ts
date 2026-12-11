@@ -10,6 +10,7 @@ import type {
 } from '@self-review/types';
 import type { SetStateAction } from 'react';
 import { reconcileRemoteFeedback } from './reconcile-remote-feedback';
+import { diffFilePath } from '../utils/diff-path';
 
 function groupCommentsByFile(comments: ReviewComment[]): Map<string, ReviewComment[]> {
   const byFile = new Map<string, ReviewComment[]>();
@@ -75,15 +76,11 @@ function isPlaceholderSource(source: DiffSource): boolean {
 export const LOADING_SOURCE: DiffSource = { type: 'loading' };
 export const DEFAULT_STATIC_SOURCE: DiffSource = { type: 'directory', sourcePath: '' };
 
-function pathOf(file: DiffFile): string {
-  return file.newPath || file.oldPath;
-}
-
 /** Returns `prev` itself when nothing changed, so a no-op reconciliation does not re-render. */
 function seedFileStates(diffFiles: DiffFile[], prev: FileReviewState[]): FileReviewState[] {
   const prevByPath = new Map(prev.map(f => [f.path, f]));
   const next = diffFiles.map((file): FileReviewState => {
-    const path = pathOf(file);
+    const path = diffFilePath(file);
     const existing = prevByPath.get(path);
     if (existing) {
       return existing.changeType === file.changeType
@@ -98,7 +95,7 @@ function seedFileStates(diffFiles: DiffFile[], prev: FileReviewState[]): FileRev
 
 /** State without a diff entry is dropped on reconcile, so off-diff comments need a synthetic one. */
 function withSyntheticEntries(diffFiles: DiffFile[], paths: Iterable<string>): DiffFile[] {
-  const known = new Set(diffFiles.map(pathOf));
+  const known = new Set(diffFiles.map(diffFilePath));
   const extras: DiffFile[] = [];
   for (const path of paths) {
     if (known.has(path)) continue;
@@ -177,7 +174,7 @@ export function createReviewSessionState(
     diffSource,
     allDiffFiles: files ?? [],
     files: seedFileStates(files ?? [], []),
-    reviewedPaths: new Set((files ?? []).map(pathOf)),
+    reviewedPaths: new Set((files ?? []).map(diffFilePath)),
     remote: null,
     diagnostics: [],
     isLargePayload: false,
@@ -271,7 +268,7 @@ export function transitionReviewSession(
           allDiffFiles,
           files: seedFileStates(allDiffFiles, same ? reconciliation.files : []),
           anchorDiagnostics: [...next.anchorDiagnostics, ...reconciliation.diagnostics],
-          reviewedPaths: new Set(payload.files.map(pathOf)),
+          reviewedPaths: new Set(payload.files.map(diffFilePath)),
           remote: payload.remote ?? null,
           diagnostics: payload.diagnostics ?? [],
           isLargePayload: payload.isLargePayload === true,
@@ -329,7 +326,9 @@ export function transitionReviewSession(
       return {
         ...state,
         allDiffFiles: state.allDiffFiles.map(f =>
-          pathOf(f) === action.filePath ? { ...f, hunks: action.hunks, contentLoaded: true } : f
+          diffFilePath(f) === action.filePath
+            ? { ...f, hunks: action.hunks, contentLoaded: true }
+            : f
         ),
       };
     case 'destination':

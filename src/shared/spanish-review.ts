@@ -405,4 +405,16 @@ export const SPANISH_REVIEW = {
   'SVG content could not be extracted.': 'No se pudo extraer el contenido SVG.',
   'Failed to load SVG preview.': 'No se pudo cargar la vista previa de SVG.',
   'SVG preview': 'Vista previa de SVG',
+  'The output path could not be changed.': 'No se pudo cambiar la ruta de salida.',
+  'The review could not be displayed.': 'No se pudo mostrar la revisión.',
+  'Your comments are kept. Save the review now, or try to display it again.':
+    'Tus comentarios se conservan. Guarda la revisión ahora o intenta mostrarla de nuevo.',
+  'Save review': 'Guardar revisión',
+  'Show file tree': 'Mostrar el árbol de archivos',
+  'Hide file tree': 'Ocultar el árbol de archivos',
+  'Keyboard shortcuts ({keys})': 'Atajos de teclado ({keys})',
+  'Comment category': 'Categoría del comentario',
+  'Comment deleted.': 'Comentario eliminado.',
+  'Reply deleted.': 'Respuesta eliminada.',
+  Undo: 'Deshacer',
 } satisfies Record<keyof typeof ENGLISH, LocalizedMessage>;

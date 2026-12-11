@@ -2,6 +2,7 @@ import { useLocalization } from '../../localization/LocalizationContext';
 import React, { useMemo, useState, useEffect } from 'react';
 import type { DiffFile } from '@self-review/types';
 import { svgToDataUri } from '../../utils/svg-data-uri';
+import { diffFilePath } from '../../utils/diff-path';
 
 interface RenderedSvgViewProps {
   file: DiffFile;
@@ -39,7 +40,7 @@ export default function RenderedSvgView({ file }: RenderedSvgViewProps) {
     <div className='flex justify-center p-4'>
       <img
         src={dataUri}
-        alt={file.newPath || file.oldPath || t('SVG preview')}
+        alt={diffFilePath(file) || t('SVG preview')}
         onError={() => setFailed(true)}
         style={{ maxWidth: '100%', maxHeight: '80vh', objectFit: 'contain' }}
       />
