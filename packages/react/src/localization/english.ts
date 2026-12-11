@@ -113,6 +113,7 @@ export const ENGLISH = {
     'Keyboard shortcuts',
     'Change...',
     'Copy file path',
+    'Copy line',
     'Raw',
     'Rendered',
     'Add comment',

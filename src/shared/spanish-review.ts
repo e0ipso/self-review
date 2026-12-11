@@ -133,6 +133,7 @@ export const SPANISH_REVIEW = {
   'Keyboard shortcuts': 'Atajos de teclado',
   'Change...': 'Cambiar...',
   'Copy file path': 'Copiar ruta del archivo',
+  'Copy line': 'Copiar línea',
   Raw: 'Sin procesar',
   Rendered: 'Renderizado',
   'Add comment': 'Añadir comentario',
