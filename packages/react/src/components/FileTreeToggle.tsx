@@ -1,5 +1,5 @@
 import React from 'react';
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { PanelLeft } from 'lucide-react';
 import { Button } from './ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 import { useLocalization } from '../localization/LocalizationContext';
@@ -13,23 +13,21 @@ export interface FileTreeToggleProps {
 }
 
 /**
- * Collapses and restores the file tree panel. Floats over the diff pane in the
- * same spot in both states so the way back is never further than the way out,
- * and carries `aria-expanded`/`aria-controls` because the panel it operates on
- * is a sibling rather than its own child.
+ * Shows and hides the sidebar. It stays at the window's leading edge, beside the window
+ * controls, in both states, and carries `aria-expanded`/`aria-controls` because the panel
+ * it operates on is a sibling rather than its own child.
  */
 export default function FileTreeToggle({ collapsed, controls, onToggle }: FileTreeToggleProps) {
   const { t } = useLocalization();
   const label = t(collapsed ? 'Show file tree' : 'Hide file tree');
-  const Icon = collapsed ? PanelLeftOpen : PanelLeftClose;
 
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <Button
-          variant='outline'
+          variant='ghost'
           size='icon'
-          className='h-7 w-7 rounded-full shadow-md text-muted-foreground hover:text-foreground'
+          className='text-label-secondary hover:text-label'
           data-testid='file-tree-toggle'
           data-review-navigation=''
           aria-expanded={!collapsed}
@@ -37,10 +35,10 @@ export default function FileTreeToggle({ collapsed, controls, onToggle }: FileTr
           aria-label={label}
           onClick={onToggle}
         >
-          <Icon className='h-3.5 w-3.5' />
+          <PanelLeft aria-hidden='true' />
         </Button>
       </TooltipTrigger>
-      <TooltipContent side='right'>{label}</TooltipContent>
+      <TooltipContent side='bottom'>{label}</TooltipContent>
     </Tooltip>
   );
 }

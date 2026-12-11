@@ -19,7 +19,9 @@ import { SPANISH_REVIEW } from '../shared/spanish-review';
 import App from './App';
 
 // Keep the real shell and Toolbar, but avoid unrelated diff layout work in a locale test.
-vi.mock('../../packages/react/src/components/Layout', () => ({ default: () => null }));
+vi.mock('../../packages/react/src/components/Layout', () => ({
+  default: ({ toolbar }: { toolbar?: React.ReactNode }) => <>{toolbar}</>,
+}));
 
 beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({
@@ -89,6 +91,8 @@ function api(locale: ApplicationLocale | undefined, welcome: boolean) {
     getSaveResult: vi.fn(),
     onSaveFailed: () => () => {},
     discardAndQuit: vi.fn(),
+    setWindowChrome: vi.fn(),
+    onMenuCommand: () => () => {},
   } as unknown as DesktopBridge;
 }
 

@@ -65,6 +65,10 @@ export function useRemoteDrift() {
 export function useReviewSource() {
   return useSessionSelection(state => state.diffSource);
 }
+/** Remote PR/MR provenance of the session, or null for a local review. */
+export function useReviewRemote() {
+  return useSessionSelection(state => state.remote);
+}
 export function useReviewSessionId() {
   return useSessionSelection(state => state.sessionId);
 }

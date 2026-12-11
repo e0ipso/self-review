@@ -1,7 +1,6 @@
 import { useLocalization } from '../localization/LocalizationContext';
 import React, { useState, useContext, useMemo, useSyncExternalStore } from 'react';
-import { AlertTriangle, X } from 'lucide-react';
-import { Button } from './ui/button';
+import { InfoBar } from './InfoBar';
 import { SessionStoreContext } from '../context/review-context';
 
 const NO_DIAGNOSTICS: string[] = [];
@@ -29,34 +28,21 @@ function DiagnosticsBanner({ importDiagnostics }: { importDiagnostics: string[] 
   if (importDiagnostics.length === 0 || dismissed) return null;
 
   return (
-    <div
+    <InfoBar
+      tone='warning'
       role='alert'
-      className='flex shrink-0 items-start justify-between gap-3 px-3 py-1.5 border-b border-border bg-amber-50 dark:bg-amber-950 text-xs'
       data-testid='import-diagnostics-banner'
+      onDismiss={() => setDismissed(true)}
+      dismissTestId='import-diagnostics-banner-dismiss'
     >
-      <div className='flex min-w-0 items-start gap-2'>
-        <AlertTriangle className='mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400' />
-        <div className='min-w-0'>
-          <span>{t('Resumed comments without anchors', { count: importDiagnostics.length })}</span>
-          <ul className='mt-0.5 list-disc space-y-0.5 ps-5 text-muted-foreground'>
-            {importDiagnostics.map((message, index) => (
-              <li key={index} className='font-mono break-words'>
-                {message}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-      <Button
-        variant='ghost'
-        size='sm'
-        className='h-5 w-5 shrink-0 p-0 text-muted-foreground hover:text-foreground'
-        onClick={() => setDismissed(true)}
-        data-testid='import-diagnostics-banner-dismiss'
-      >
-        <X className='h-3 w-3' />
-        <span className='sr-only'>{t('Dismiss')}</span>
-      </Button>
-    </div>
+      <span>{t('Resumed comments without anchors', { count: importDiagnostics.length })}</span>
+      <ul className='mt-0.5 max-h-24 list-disc space-y-0.5 overflow-y-auto ps-5 text-label-secondary'>
+        {importDiagnostics.map((message, index) => (
+          <li key={index} className='break-words font-mono'>
+            {message}
+          </li>
+        ))}
+      </ul>
+    </InfoBar>
   );
 }

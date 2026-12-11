@@ -88,6 +88,8 @@ import type {
   SuggestionApplyOutcome,
   ApplyDestinationOutcome,
 } from '../../packages/types/src/index';
+import type { MenuCommand, MenuPosition, WindowChromeState } from './window-chrome';
+export type { MenuCommand, MenuPosition, WindowChromeState } from './window-chrome';
 
 /** Subscriptions have independent, idempotent disposers. Invocations are never replayed.
  * Writes keep their main-process owner until the final result, without a retryable timeout.
@@ -138,6 +140,12 @@ export interface ElectronAPI {
   openRemoteUrl: (url: string) => Promise<RemoteOpenUrlResult>;
   applySuggestion: (request: SuggestionApplyRequest) => Promise<SuggestionApplyOutcome>;
   chooseApplyDestination: () => Promise<ApplyDestinationOutcome>;
+  /** Mirror theme, view state and the reviewed path into the native window and menu. */
+  setWindowChrome: (state: WindowChromeState) => void;
+  /** Native menu commands for the review window. */
+  onMenuCommand: (callback: (command: MenuCommand) => void) => () => void;
+  /** Open the application menu at a window point; hosts without a menu bar use it. */
+  showApplicationMenu: (position: MenuPosition) => void;
 }
 
 /**

@@ -16,14 +16,14 @@ import { createReviewServer, listenLoopback } from '../server';
 import { completeReviewOnSubmit } from '../lifecycle';
 import { App, takeCapabilityFromLocation } from './index';
 
-const shell = vi.hoisted(() => ({ layoutError: null as Error | null }));
+const shell = vi.hoisted(() => ({ toolbarError: null as Error | null }));
 vi.mock('@self-review/react', async importOriginal => {
   const actual = await importOriginal<typeof import('@self-review/react')>();
-  function Layout() {
-    if (shell.layoutError) throw shell.layoutError;
-    return <actual.Layout />;
+  function Toolbar(props: React.ComponentProps<typeof actual.Toolbar>) {
+    if (shell.toolbarError) throw shell.toolbarError;
+    return <actual.Toolbar {...props} />;
   }
-  return { ...actual, Layout };
+  return { ...actual, Toolbar };
 });
 
 installBrowserApiStubs();
@@ -126,7 +126,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
-  shell.layoutError = null;
+  shell.toolbarError = null;
   cleanup();
   errors.mockRestore();
   vi.unstubAllGlobals();
@@ -164,10 +164,10 @@ it('keeps the adapter alive through StrictMode effect replay', async () => {
 });
 
 it('saves the review from the fallback when the review shell fails to render', async () => {
-  shell.layoutError = new Error('layout exploded');
+  shell.toolbarError = new Error('toolbar exploded');
   const view = render(<App capability={CAPABILITY} />);
   const fallback = await view.findByTestId('review-shell-error', {}, { timeout: 10_000 });
-  expect(fallback.textContent).toContain('layout exploded');
+  expect(fallback.textContent).toContain('toolbar exploded');
   await waitFor(() => expect(closeIsGuarded()).toBe(true), { timeout: 10_000 });
   fireEvent.click(view.getByTestId('review-shell-save'));
   expect(await view.findByText('Review saved', {}, { timeout: 10_000 })).toBeTruthy();

@@ -381,4 +381,13 @@ export const ENGLISH = {
     'Reply deleted.',
     'Undo'
   ),
+  ...sourceMessages(
+    'Show keyboard shortcuts',
+    'Appearance',
+    'Loading review',
+    'Saving review…',
+    'Review saved',
+    'Review not saved',
+    'Save outcome unknown'
+  ),
 } satisfies Record<string, LocalizedMessage>;

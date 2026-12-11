@@ -36,6 +36,8 @@ When(
 
 When('I switch the theme to {string} in the toolbar', async ({}, theme: string) => {
   const page = getPage();
+  // The theme options live in the toolbar's Appearance pop-up.
+  await page.locator('[data-testid="appearance-menu-btn"]').click();
   await page.locator(`[data-testid="theme-option-${theme.toLowerCase()}"]`).click();
 });
 

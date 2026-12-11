@@ -6,7 +6,20 @@ options `initialFiles`, `initialSource`, and `initialComments`. Children can ren
 welcome/loading view, or `Layout`, and can call all review, guide, configuration and navigation
 hooks. The provider adds no layout or keyboard manager. Keep adapter identity stable. Static files
 suppress diff loading and diff subscriptions; initial comments hydrate once. `ReviewPanel` retains
-its children and imperative handle contracts.
+its imperative handle contract; its children render in the toolbar row.
+
+## Review shell
+
+`ReviewShell` is the window every first-party host renders inside `ReviewProviders`: a full-height
+sidebar, a toolbar row (`toolbar`, usually `<Toolbar onFinishReview={…} />`), info bars under it
+(`notices`), the diff, and a status bar with totals, progress, the output path and the host's
+`saveStatus`. `windowControls` adds host buttons beside the sidebar toggle. It contains render
+failures with `ReviewShellErrorBoundary` and offers `onSave` from the fallback. `ReviewPanel` uses
+it too. The platform passed to the providers selects the window chrome: `darwin` leaves room for the
+traffic lights, `linux` for the title bar overlay, and only desktop platforms mark drag regions.
+
+Session notices that render outside the layout, such as load recovery, use `ReviewNotice`: inside
+`ReviewProviders` with a mounted `Layout` they appear under the toolbar, otherwise in place.
 
 ## Session updates
 

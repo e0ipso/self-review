@@ -29,14 +29,14 @@ export default function ReviewProgress() {
   const percentage = Math.round((viewedCount / totalFiles) * 100);
 
   return (
-    <div className='flex items-center gap-2'>
+    <div className='flex items-center gap-3'>
       <Tooltip>
         <TooltipTrigger asChild>
           <div
-            className='flex items-center gap-1.5 text-xs text-muted-foreground'
+            className='flex items-center gap-1.5 text-caption text-label-secondary'
             data-testid='review-progress'
           >
-            <Eye className='h-3 w-3' />
+            <Eye aria-hidden='true' className='size-3' />
             <span className='tabular-nums'>
               {number(viewedCount)}/{number(totalFiles)}
             </span>
@@ -46,10 +46,10 @@ export default function ReviewProgress() {
               aria-valuemin={0}
               aria-valuemax={totalFiles}
               aria-valuenow={viewedCount}
-              className='w-16 h-1.5 rounded-full bg-muted overflow-hidden'
+              className='h-1 w-16 overflow-hidden rounded-full bg-control-active'
             >
               <div
-                className='h-full rounded-full bg-green-600 dark:bg-green-500 transition-all duration-300'
+                className='h-full rounded-full bg-tint transition-[width] duration-200 ease-out motion-reduce:transition-none'
                 style={{ width: `${percentage}%` }}
               />
             </div>
@@ -63,10 +63,10 @@ export default function ReviewProgress() {
         <Tooltip>
           <TooltipTrigger asChild>
             <div
-              className='flex items-center gap-1 text-xs text-muted-foreground'
+              className='flex items-center gap-1 text-caption text-label-secondary'
               data-testid='review-stats'
             >
-              <MessageSquare className='h-3 w-3' />
+              <MessageSquare aria-hidden='true' className='size-3' />
               <span className='tabular-nums'>{number(commentCount)}</span>
             </div>
           </TooltipTrigger>

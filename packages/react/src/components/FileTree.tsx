@@ -14,7 +14,6 @@ import { FileTreeGuideSection } from './FileTreeGuideSection';
 import { FileTreeContextMenu, type FileTreeMenuTarget } from './FileTreeContextMenu';
 import { CountCapsule } from './CountCapsule';
 import FileTreeControls from './FileTreeControls';
-import OutputPathControl from './OutputPathControl';
 
 export default function FileTree() {
   const { t, number } = useLocalization();
@@ -163,8 +162,6 @@ export default function FileTree() {
           </p>
         )}
       </div>
-
-      <OutputPathControl />
     </div>
   );
 }

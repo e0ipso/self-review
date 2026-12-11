@@ -42,4 +42,7 @@ export const IPC = {
   REMOTE_OPEN_URL: 'remote:open-url',
   SUGGESTION_APPLY: 'suggestion:apply',
   SUGGESTION_CHOOSE_DESTINATION: 'suggestion:choose-destination',
+  WINDOW_CHROME_STATE: 'window:chrome-state',
+  WINDOW_MENU_COMMAND: 'window:menu-command',
+  WINDOW_SHOW_APP_MENU: 'window:show-app-menu',
 } as const;

@@ -5,6 +5,8 @@ import React, { useEffect, useState } from 'react';
 import { parseForgeUrl } from '../../../packages/core/src/browser';
 import { Button } from '../../../packages/react/src/components/ui/button';
 import { Input } from '../../../packages/react/src/components/ui/input';
+import { usePlatform } from '../../../packages/react/src/context/PlatformContext';
+import { ApplicationMenuButton } from './ApplicationMenuButton';
 import {
   Card,
   CardContent,
@@ -61,6 +63,7 @@ type WelcomeScreenAPI = Pick<
 
 export default function WelcomeScreen({ api = window.electronAPI }: { api?: WelcomeScreenAPI }) {
   const { t } = useDesktopLocalization();
+  const platform = usePlatform();
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -119,121 +122,123 @@ export default function WelcomeScreen({ api = window.electronAPI }: { api?: Welc
   };
 
   return (
-    <div
-      data-testid='welcome-screen'
-      className='flex items-center justify-center h-full bg-background'
-    >
-      <div className='w-full max-w-lg space-y-6 p-6'>
-        <div className='text-center space-y-4'>
-          <Logo className='w-20 h-20 mx-auto' />
-          <div className='space-y-2'>
-            <h1 className='text-2xl font-bold tracking-tight'>self-review</h1>
-            <p className='text-muted-foreground'>
-              {t(
-                'GitHub-style PR review UI for local git diffs. Designed for solo developers reviewing AI-generated code.'
-              )}
-            </p>
+    <div data-testid='welcome-screen' className='flex h-screen flex-col bg-window text-label'>
+      <div className='window-drag flex h-(--sr-toolbar-height) shrink-0 items-center ps-[calc(var(--sr-titlebar-inset-start)+12px)]'>
+        {platform === 'linux' && <ApplicationMenuButton />}
+      </div>
+      <div className='min-h-0 flex-1 overflow-y-auto'>
+        <div className='mx-auto w-full max-w-lg space-y-6 px-6 pb-10'>
+          <div className='text-center space-y-4'>
+            <Logo className='size-16 mx-auto' />
+            <div className='space-y-2'>
+              <h1 className='text-large-title font-semibold'>self-review</h1>
+              <p className='text-body text-label-secondary'>
+                {t(
+                  'GitHub-style PR review UI for local git diffs. Designed for solo developers reviewing AI-generated code.'
+                )}
+              </p>
+            </div>
           </div>
-        </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('Git Mode')}</CardTitle>
-            <CardDescription>
-              {t('Runs git diff to show actual changes in your repository')}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p className='text-sm text-muted-foreground'>
-              {t('Launch from the CLI with diff arguments to use this mode.')}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('Remote Mode')}</CardTitle>
-            <CardDescription>
-              {t('Review a GitHub pull request or GitLab merge request by URL')}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className='space-y-4'>
-            <div className='flex items-center gap-3'>
-              <Input
-                data-testid='remote-url-input'
-                aria-label={t('GitHub PR or GitLab MR URL')}
-                aria-describedby={remoteError ? 'remote-url-error' : undefined}
-                aria-invalid={!!remoteError}
-                type='url'
-                placeholder='https://github.com/owner/repo/pull/42'
-                value={remoteUrl}
-                onChange={e => setRemoteUrl(e.target.value)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter') handleOpenRemoteUrl();
-                }}
-                disabled={loading}
-              />
-              <Button
-                data-testid='remote-url-submit'
-                variant='outline'
-                onClick={handleOpenRemoteUrl}
-                disabled={loading}
-              >
-                {loading ? t('Loading...') : t('Open')}
-              </Button>
-            </div>
-            {remoteError && (
-              <p
-                id='remote-url-error'
-                role='alert'
-                data-testid='remote-url-error'
-                className='text-sm text-destructive'
-              >
-                {remoteOpenFailure(remoteError, t)}
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('Git Mode')}</CardTitle>
+              <CardDescription>
+                {t('Runs git diff to show actual changes in your repository')}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className='text-callout text-label-secondary'>
+                {t('Launch from the CLI with diff arguments to use this mode.')}
               </p>
-            )}
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('Directory Mode')}</CardTitle>
-            <CardDescription>
-              {t('Shows all files as new additions — useful for reviewing generated code')}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className='space-y-4'>
-            <div className='flex items-center gap-3'>
-              <Button
-                data-testid='browse-button'
-                variant='outline'
-                onClick={handleBrowse}
-                disabled={loading}
-              >
-                {t('Browse...')}
-              </Button>
-              {selectedPath && (
-                <span
-                  data-testid='directory-path'
-                  className='text-sm text-muted-foreground truncate'
-                  title={selectedPath}
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('Remote Mode')}</CardTitle>
+              <CardDescription>
+                {t('Review a GitHub pull request or GitLab merge request by URL')}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className='space-y-4'>
+              <div className='flex items-center gap-3'>
+                <Input
+                  data-testid='remote-url-input'
+                  aria-label={t('GitHub PR or GitLab MR URL')}
+                  aria-describedby={remoteError ? 'remote-url-error' : undefined}
+                  aria-invalid={!!remoteError}
+                  type='url'
+                  placeholder='https://github.com/owner/repo/pull/42'
+                  value={remoteUrl}
+                  onChange={e => setRemoteUrl(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') handleOpenRemoteUrl();
+                  }}
+                  disabled={loading}
+                />
+                <Button
+                  data-testid='remote-url-submit'
+                  variant='outline'
+                  onClick={handleOpenRemoteUrl}
+                  disabled={loading}
                 >
-                  {selectedPath}
-                </span>
+                  {loading ? t('Loading...') : t('Open')}
+                </Button>
+              </div>
+              {remoteError && (
+                <p
+                  id='remote-url-error'
+                  role='alert'
+                  data-testid='remote-url-error'
+                  className='text-callout text-danger'
+                >
+                  {remoteOpenFailure(remoteError, t)}
+                </p>
               )}
-            </div>
-            {selectedPath && (
-              <Button onClick={handleStartReview} disabled={loading} className='w-full'>
-                {loading ? t('Loading...') : t('Start Review')}
-              </Button>
-            )}
-            {error && (
-              <p role='alert' data-testid='welcome-error' className='text-sm text-destructive'>
-                {error}
-              </p>
-            )}
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('Directory Mode')}</CardTitle>
+              <CardDescription>
+                {t('Shows all files as new additions — useful for reviewing generated code')}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className='space-y-4'>
+              <div className='flex items-center gap-3'>
+                <Button
+                  data-testid='browse-button'
+                  variant='outline'
+                  onClick={handleBrowse}
+                  disabled={loading}
+                >
+                  {t('Browse...')}
+                </Button>
+                {selectedPath && (
+                  <span
+                    data-testid='directory-path'
+                    className='truncate text-callout text-label-secondary'
+                    title={selectedPath}
+                  >
+                    {selectedPath}
+                  </span>
+                )}
+              </div>
+              {selectedPath && (
+                <Button onClick={handleStartReview} disabled={loading} className='w-full'>
+                  {loading ? t('Loading...') : t('Start Review')}
+                </Button>
+              )}
+              {error && (
+                <p role='alert' data-testid='welcome-error' className='text-callout text-danger'>
+                  {error}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   );

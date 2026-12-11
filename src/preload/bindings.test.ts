@@ -26,6 +26,9 @@ import type {
   SuggestionApplyRequest,
   SuggestionApplyOutcome,
   ApplyDestinationOutcome,
+  MenuCommand,
+  MenuPosition,
+  WindowChromeState,
 } from '../shared/types';
 
 // Source-only consumer frozen before the binding refactor. This is deliberately
@@ -76,6 +79,9 @@ interface OriginalElectronAPI {
   openRemoteUrl: (url: string) => Promise<RemoteOpenUrlResult>;
   applySuggestion: (request: SuggestionApplyRequest) => Promise<SuggestionApplyOutcome>;
   chooseApplyDestination: () => Promise<ApplyDestinationOutcome>;
+  setWindowChrome: (state: WindowChromeState) => void;
+  onMenuCommand: (callback: (command: MenuCommand) => void) => () => void;
+  showApplicationMenu: (position: MenuPosition) => void;
 }
 
 it('retains the original explicit consumer contract in both directions', () => {

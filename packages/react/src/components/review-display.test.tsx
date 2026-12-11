@@ -11,6 +11,7 @@ import { SingleFileReview } from '../SingleFileReview';
 import { installBrowserApiStubs } from '../test-helpers';
 import FileTree from './FileTree';
 import Toolbar from './Toolbar';
+import StatusBar from './StatusBar';
 import DiffViewer from './DiffViewer/DiffViewer';
 
 installBrowserApiStubs();
@@ -33,13 +34,20 @@ const comment = (id: string, path = 'a'): ReviewComment => ({
 });
 const initialFiles = [file('a'), file('b')];
 
-function Parts({ navigationRender }: { navigationRender?: () => void }) {
+function Parts({
+  navigationRender,
+  status = false,
+}: {
+  navigationRender?: () => void;
+  status?: boolean;
+}) {
   return (
     <DiffNavigationProvider>
       <Profiler id='navigation' onRender={() => navigationRender?.()}>
         <FileTree />
       </Profiler>
       <Toolbar />
+      {status && <StatusBar />}
       <DiffViewer />
     </DiffNavigationProvider>
   );
@@ -150,7 +158,7 @@ it('does not render navigation for body/reply edits, but updates counts and view
   render(
     <ConfigProvider>
       <ReviewProvider initialFiles={initialFiles} initialComments={[comment('c1')]}>
-        <Parts navigationRender={navigationRender} />
+        <Parts navigationRender={navigationRender} status />
         <Probe />
       </ReviewProvider>
     </ConfigProvider>

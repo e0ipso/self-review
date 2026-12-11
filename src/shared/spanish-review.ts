@@ -421,4 +421,11 @@ export const SPANISH_REVIEW = {
   'Comment deleted.': 'Comentario eliminado.',
   'Reply deleted.': 'Respuesta eliminada.',
   Undo: 'Deshacer',
+  'Show keyboard shortcuts': 'Mostrar atajos de teclado',
+  Appearance: 'Apariencia',
+  'Loading review': 'Cargando revisión',
+  'Saving review…': 'Guardando revisión…',
+  'Review saved': 'Revisión guardada',
+  'Review not saved': 'Revisión sin guardar',
+  'Save outcome unknown': 'Resultado del guardado desconocido',
 } satisfies Record<keyof typeof ENGLISH, LocalizedMessage>;

@@ -23,6 +23,8 @@ import { ConfigProvider } from '../context/ConfigContext';
 import { ReviewProvider } from '../context/ReviewContext';
 import { DiffNavigationProvider } from '../context/DiffNavigationContext';
 import { ReviewShortcutToggle } from './ReviewShortcutToggle';
+import { ReviewNotice, ReviewNoticeAreaProvider } from '../context/ReviewNoticeContext';
+import { useFileTreeCollapsed, useFileTreeExpansion } from '../context/FileTreeExpansionContext';
 
 const file: DiffFile = {
   oldPath: 'src/foo.ts',
@@ -342,3 +344,108 @@ it.each(['ltr', 'rtl'] as const)(
     expect(second.getAttribute('aria-expanded')).toBe('false');
   }
 );
+
+describe('Layout window chrome', () => {
+  function Notice() {
+    return (
+      <ReviewNotice>
+        <div data-testid='session-notice'>Session notice</div>
+      </ReviewNotice>
+    );
+  }
+
+  function renderWindow() {
+    return render(
+      <ReviewNoticeAreaProvider>
+        <ConfigProvider>
+          <ReviewProvider initialFiles={[file]}>
+            <DiffNavigationProvider>
+              <Layout
+                toolbar={<div data-testid='toolbar-content'>Toolbar</div>}
+                notices={<div data-testid='host-notice'>Host notice</div>}
+                statusBar={<div data-testid='status-content'>Status</div>}
+                windowControls={<button type='button'>Menu</button>}
+              />
+              <Notice />
+            </DiffNavigationProvider>
+          </ReviewProvider>
+        </ConfigProvider>
+      </ReviewNoticeAreaProvider>
+    );
+  }
+
+  const position = (a: Element, b: Element) => a.compareDocumentPosition(b);
+
+  it('stacks toolbar, notices, diff and status bar in the content pane', () => {
+    renderWindow();
+    const toolbar = screen.getByTestId('toolbar-content');
+    const hostNotice = screen.getByTestId('host-notice');
+    const sessionNotice = screen.getByTestId('session-notice');
+    const diff = document.querySelector('[data-scroll-container="diff"]')!;
+    const status = screen.getByTestId('status-content');
+    for (const [before, after] of [
+      [toolbar, hostNotice],
+      [hostNotice, sessionNotice],
+      [sessionNotice, diff],
+      [diff, status],
+    ])
+      expect(position(before, after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(fileTreePanel().contains(toolbar)).toBe(false);
+  });
+
+  it('keeps the sidebar toggle and host controls outside the collapsible sidebar', () => {
+    renderWindow();
+    const toggle = screen.getByTestId('file-tree-toggle');
+    const menu = screen.getByRole('button', { name: 'Menu' });
+    fireEvent.click(toggle);
+    expect(sidebar().hasAttribute('inert')).toBe(true);
+    expect(fileTreePanel().contains(toggle)).toBe(false);
+    expect(fileTreePanel().contains(menu)).toBe(false);
+  });
+
+  it('makes room for the window controls in the toolbar row while the sidebar is hidden', () => {
+    const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(96);
+    try {
+      renderWindow();
+      const row = screen.getByTestId('toolbar-content').parentElement!;
+      expect(row.style.paddingInlineStart).toBe('');
+      fireEvent.click(screen.getByTestId('file-tree-toggle'));
+      expect(row.style.paddingInlineStart).toBe('96px');
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  it('renders session notices in place without a shell', () => {
+    render(
+      <ReviewNoticeAreaProvider>
+        <Notice />
+      </ReviewNoticeAreaProvider>
+    );
+    expect(screen.getByTestId('session-notice')).toBeTruthy();
+  });
+
+  it('lets menus outside the layout toggle the sidebar and read its state', () => {
+    let expansion: ReturnType<typeof useFileTreeExpansion> = null;
+    let collapsed = false;
+    function Probe() {
+      expansion = useFileTreeExpansion();
+      collapsed = useFileTreeCollapsed();
+      return null;
+    }
+    renderLayout(<Probe />);
+    expect(collapsed).toBe(false);
+    act(() => expansion!.toggle());
+    expect(collapsed).toBe(true);
+    expect(screen.getByTestId('file-tree-toggle').getAttribute('aria-expanded')).toBe('false');
+    act(() => expansion!.toggle());
+    expect(collapsed).toBe(false);
+  });
+
+  it('divides the panes with a hairline separator and no grip', () => {
+    renderLayout();
+    const separator = document.querySelector('[data-separator]')!;
+    expect(separator.className).toContain('w-px');
+    expect(separator.querySelector('svg')).toBeNull();
+  });
+});

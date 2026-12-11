@@ -14,7 +14,6 @@ import { registerRemoteOpenHandler } from './remote-open-handler';
 import { createElectronAPI } from '../preload/bridge';
 import { createElectronAdapter } from '../renderer/electron-adapter';
 import { IPC } from '../shared/ipc-channels';
-import type { DesktopBridge } from '../shared/types';
 import { DEFAULT_CONFIG } from '../../packages/react/src/config-defaults';
 import { bindDesktopReviewOperations } from './review-operations';
 import { MAX_CONTENT_TEXT_BYTES } from './content-budget';
@@ -88,7 +87,7 @@ function fixture(reads: Partial<Pick<ReviewAdapter, 'loadDiff' | 'loadResumedRev
     removeListener: renderer.removeListener.bind(renderer),
     invoke,
     send: (channel: string, ...args: unknown[]) => handlers.get(channel)!(event, ...args),
-  } as unknown as IpcRenderer) as DesktopBridge; // The preload binds every member.
+  } as unknown as IpcRenderer);
   const bridge = createElectronAdapter(api);
   const store = createReviewSessionStore(createReviewSession());
   const controller = createReviewSessionController(store, { ...bridge.adapter, ...reads });

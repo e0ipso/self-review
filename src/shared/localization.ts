@@ -36,13 +36,39 @@ export type DesktopLocalization = ReturnType<typeof createDesktopLocalization>;
 
 /** The same pure catalog is used by native messages and the renderer provider. */
 export function resolveDesktopCatalog(
-  locale = 'en'
+  locale = 'en',
+  platform: 'darwin' | 'linux' = 'linux'
 ): Readonly<Record<string, DesktopMessage | undefined>> {
   const language = resolveApplicationLocale(locale).locale.split('-')[0];
-  return language === 'es' ? SPANISH : ENGLISH;
+  const catalog = language === 'es' ? SPANISH : ENGLISH;
+  return platform === 'darwin' ? withMacShortcuts(catalog) : catalog;
 }
 const ENGLISH = { ...REVIEW_ENGLISH, ...DESKTOP_ENGLISH };
 const SPANISH = { ...ENGLISH, ...SPANISH_REVIEW, ...SPANISH_SHELL };
+
+/** The editor's `ctrl` shortcuts are ⌘ on macOS; its labels say so in the menu-glyph form. */
+export function macShortcutLabel(message: string): string {
+  return message.replace(
+    /\(ctrl \+ (shift \+ )?(\w)\)/g,
+    (_match, shift: string | undefined, key: string) => `(${shift ? '⇧' : ''}⌘${key.toUpperCase()})`
+  );
+}
+const macCatalogs = new WeakMap<object, Record<string, DesktopMessage | undefined>>();
+function withMacShortcuts(
+  catalog: Record<string, DesktopMessage | undefined>
+): Record<string, DesktopMessage | undefined> {
+  let mac = macCatalogs.get(catalog);
+  if (!mac) {
+    mac = Object.fromEntries(
+      Object.entries(catalog).map(([key, message]) => [
+        key,
+        typeof message === 'string' ? macShortcutLabel(message) : message,
+      ])
+    );
+    macCatalogs.set(catalog, mac);
+  }
+  return mac;
+}
 
 /** Host locale affects formatters and direction; missing catalogs use the English source. */
 export function resolveApplicationLocale(candidate?: string): import('./types').ApplicationLocale {

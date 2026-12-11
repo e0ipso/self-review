@@ -1,308 +1,219 @@
-import { useLocalization } from '../localization/LocalizationContext';
-import React, { useMemo } from 'react';
+import { useLocalization, type MessageKey } from '../localization/LocalizationContext';
+import React, { type ReactNode } from 'react';
 import { useConfiguration, useOutputPath } from '../context/ConfigContext';
-import { useDiffReview } from '../context/ReviewContext';
+import { useReviewSource } from '../context/ReviewContext';
 import { useGuide } from '../context/GuideContext';
-import { useAdapter } from '../context/ReviewAdapterContext';
+import { useCommentDisclosure } from '../context/ReviewDisplayContext';
+import { useReviewTitle } from '../hooks/useReviewTitle';
 import { Button } from './ui/button';
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group';
-import { Separator } from './ui/separator';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 import {
-  Sun,
-  Moon,
-  Monitor,
-  MessageSquare,
-  MessageSquareOff,
+  AlignJustify,
+  Columns2,
   FilePlus2,
-  FileX,
-  WrapText,
-  MoveHorizontal,
-  Terminal,
-  FolderOpen,
-  FileText,
-  CheckCircle2,
-  Route,
   List,
+  MessageSquare,
+  Route,
+  WrapText,
+  type LucideIcon,
 } from 'lucide-react';
-import { useCommentDisclosure } from '../context/ReviewDisplayContext';
 import { ReviewShortcutToggle } from './ReviewShortcutToggle';
-import ReviewProgress from './ReviewProgress';
-import { diffTotals } from '../utils/diff-totals';
+import { AppearanceMenu } from './AppearanceMenu';
 
 export interface ToolbarProps {
   /** Callback when "Finish Review" is clicked. If not provided, the button is hidden. */
   onFinishReview?: () => void;
 }
 
-export default function Toolbar({ onFinishReview }: ToolbarProps = {}) {
-  const { t, number } = useLocalization();
+/** The review source as the window title and subtitle. */
+function ReviewTitle() {
+  const { title, subtitle } = useReviewTitle();
+  return (
+    <div className='flex min-w-0 flex-1 flex-col justify-center' data-testid='review-title'>
+      <span className='truncate text-headline text-label'>{title}</span>
+      {subtitle && (
+        <span className='truncate text-caption text-label-secondary' title={subtitle}>
+          {subtitle}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** A borderless toolbar toggle: one fixed label, its state shown as a pressed bezel. */
+function ToolbarToggle({
+  label,
+  hint,
+  icon: Icon,
+  pressed,
+  onToggle,
+  testId,
+}: {
+  label: MessageKey;
+  hint: MessageKey;
+  icon: LucideIcon;
+  pressed: boolean;
+  onToggle: () => void;
+  testId: string;
+}) {
+  const { t } = useLocalization();
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant='ghost'
+          size='icon'
+          data-testid={testId}
+          aria-label={t(label)}
+          aria-pressed={pressed}
+          onClick={onToggle}
+          className='text-label-secondary hover:text-label aria-pressed:bg-control-active aria-pressed:text-label'
+        >
+          <Icon aria-hidden='true' />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{t(hint)}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+function ToolbarGroup({ children }: { children: ReactNode }) {
+  return <div className='flex items-center gap-1'>{children}</div>;
+}
+
+const GUIDE_MODES = [
+  { value: 'guided', label: 'Guided', hint: 'Group files by the review walkthrough', icon: Route },
+  { value: 'flat', label: 'Flat', hint: 'Flat file list (diff order)', icon: List },
+] as const;
+
+function GuideModeControl() {
+  const { t } = useLocalization();
+  const { guide, mode, setMode } = useGuide();
+  if (!guide) return null;
+  return (
+    <ToggleGroup
+      type='single'
+      value={mode}
+      onValueChange={value => {
+        if (value === 'guided' || value === 'flat') setMode(value);
+      }}
+    >
+      {GUIDE_MODES.map(({ value, label, hint, icon: Icon }) => (
+        <Tooltip key={value}>
+          <TooltipTrigger asChild>
+            <ToggleGroupItem value={value} data-testid={`guide-mode-${value}`}>
+              <Icon aria-hidden='true' />
+              {t(label)}
+            </ToggleGroupItem>
+          </TooltipTrigger>
+          <TooltipContent>{t(hint)}</TooltipContent>
+        </Tooltip>
+      ))}
+    </ToggleGroup>
+  );
+}
+
+function DiffViewControl() {
+  const { t } = useLocalization();
   const { config, updateConfig } = useConfiguration();
+  const items = [
+    { value: 'split', label: 'Split view', hint: 'Side-by-side view', icon: Columns2 },
+    { value: 'unified', label: 'Unified view', hint: 'Unified view', icon: AlignJustify },
+  ] as const;
+  return (
+    <ToggleGroup
+      type='single'
+      value={config.diffView}
+      onValueChange={value => {
+        if (value === 'split' || value === 'unified') updateConfig({ diffView: value });
+      }}
+    >
+      {items.map(({ value, label, hint, icon: Icon }) => (
+        <Tooltip key={value}>
+          <TooltipTrigger asChild>
+            <ToggleGroupItem value={value} data-testid={`view-mode-${value}`} aria-label={t(label)}>
+              <Icon aria-hidden='true' />
+            </ToggleGroupItem>
+          </TooltipTrigger>
+          <TooltipContent>{t(hint)}</TooltipContent>
+        </Tooltip>
+      ))}
+    </ToggleGroup>
+  );
+}
+
+function FinishReviewButton({ onFinishReview }: { onFinishReview: () => void }) {
+  const { t } = useLocalization();
   const { outputPathInfo } = useOutputPath();
-  const { diffFiles, diffSource } = useDiffReview();
-  const { guide, mode: guideMode, setMode: setGuideMode } = useGuide();
-  const adapter = useAdapter();
-  const { allCollapsed: allCommentsCollapsed, setAllCollapsed } = useCommentDisclosure();
+  const source = useReviewSource();
+  const writable = outputPathInfo.outputPathWritable;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        {/* A disabled button gets no pointer events; the span keeps the reason reachable. */}
+        <span className='inline-flex'>
+          <Button
+            data-testid='finish-review-btn'
+            data-hint-action='finish-review'
+            onClick={() => onFinishReview()}
+            disabled={!writable || source.type === 'loading'}
+          >
+            {t('Finish Review')}
+          </Button>
+        </span>
+      </TooltipTrigger>
+      {!writable && <TooltipContent>{t('Output path is not writable.')}</TooltipContent>}
+    </Tooltip>
+  );
+}
 
-  const stats = useMemo(() => diffTotals(diffFiles), [diffFiles]);
-
-  const handleToggleAllComments = () => {
-    setAllCollapsed(!allCommentsCollapsed);
-  };
-
-  const handleThemeChange = (theme: 'light' | 'dark' | 'system') => {
-    updateConfig({ theme });
-  };
+/**
+ * Unified toolbar content: the review title, view controls and Finish Review. The layout
+ * supplies the bar itself (height, drag region and window-control insets).
+ */
+export default function Toolbar({ onFinishReview }: ToolbarProps = {}) {
+  const { config, updateConfig } = useConfiguration();
+  const source = useReviewSource();
+  const { allCollapsed, setAllCollapsed } = useCommentDisclosure();
 
   return (
-    <div
-      className='flex shrink-0 z-20 items-center justify-between h-11 px-3 border-b border-border bg-background'
-      data-testid='toolbar'
-    >
-      <div className='flex items-center gap-2'>
-        {diffSource.type === 'git' && (
-          <>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant='ghost'
-                  size='sm'
-                  data-testid='toggle-untracked-btn'
-                  onClick={() => updateConfig({ showUntracked: !config.showUntracked })}
-                  className='gap-1.5 h-8 px-2.5 text-muted-foreground hover:text-foreground'
-                >
-                  {config.showUntracked ? (
-                    <FileX className='h-3.5 w-3.5' />
-                  ) : (
-                    <FilePlus2 className='h-3.5 w-3.5' />
-                  )}
-                  <span className='text-xs'>
-                    {t(config.showUntracked ? 'Hide New Files' : 'Show New Files')}
-                  </span>
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                {config.showUntracked
-                  ? t('Hide new files not yet in git')
-                  : t('Show new files not yet in git')}
-              </TooltipContent>
-            </Tooltip>
-
-            <Separator orientation='vertical' className='h-5' />
-          </>
-        )}
-
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant='ghost'
-              size='sm'
-              data-testid={
-                allCommentsCollapsed ? 'expand-all-comments-btn' : 'collapse-all-comments-btn'
-              }
-              onClick={handleToggleAllComments}
-              className='gap-1.5 h-8 px-2.5 text-muted-foreground hover:text-foreground'
-            >
-              {allCommentsCollapsed ? (
-                <MessageSquare className='h-3.5 w-3.5' />
-              ) : (
-                <MessageSquareOff className='h-3.5 w-3.5' />
-              )}
-              <span className='text-xs'>
-                {t(allCommentsCollapsed ? 'Expand Comments' : 'Collapse Comments')}
-              </span>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>
-            {t(allCommentsCollapsed ? 'Expand all comments' : 'Collapse all comments')}
-          </TooltipContent>
-        </Tooltip>
-
-        {guide && (
-          <>
-            <Separator orientation='vertical' className='h-5' />
-
-            <ToggleGroup
-              type='single'
-              variant='outline'
-              size='sm'
-              value={guideMode}
-              onValueChange={value => {
-                if (value === 'guided' || value === 'flat') {
-                  setGuideMode(value);
-                }
-              }}
-            >
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <ToggleGroupItem
-                    value='guided'
-                    data-testid='guide-mode-guided'
-                    className='h-8 px-2.5 gap-1.5'
-                  >
-                    <Route className='h-3.5 w-3.5' />
-                    <span className='text-xs'>{t('Guided')}</span>
-                  </ToggleGroupItem>
-                </TooltipTrigger>
-                <TooltipContent>{t('Group files by the review walkthrough')}</TooltipContent>
-              </Tooltip>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <ToggleGroupItem
-                    value='flat'
-                    data-testid='guide-mode-flat'
-                    className='h-8 px-2.5 gap-1.5'
-                  >
-                    <List className='h-3.5 w-3.5' />
-                    <span className='text-xs'>{t('Flat')}</span>
-                  </ToggleGroupItem>
-                </TooltipTrigger>
-                <TooltipContent>{t('Flat file list (diff order)')}</TooltipContent>
-              </Tooltip>
-            </ToggleGroup>
-          </>
-        )}
-      </div>
-
-      <div
-        className='flex items-center gap-2 text-xs text-muted-foreground'
-        data-testid='diff-stats'
-      >
-        <span className='inline-flex items-center gap-1 font-mono'>
-          {diffSource.type === 'file' ? (
-            <FileText className='h-3 w-3' />
-          ) : diffSource.type === 'directory' ? (
-            <FolderOpen className='h-3 w-3' />
-          ) : (
-            <Terminal className='h-3 w-3' />
+    <div className='flex h-full min-w-0 flex-1 items-center gap-3' data-testid='toolbar'>
+      <ReviewTitle />
+      <div className='flex shrink-0 items-center gap-3'>
+        <GuideModeControl />
+        <DiffViewControl />
+        <ToolbarGroup>
+          {source.type === 'git' && (
+            <ToolbarToggle
+              label='Show New Files'
+              hint='Show new files not yet in git'
+              icon={FilePlus2}
+              pressed={config.showUntracked}
+              onToggle={() => updateConfig({ showUntracked: !config.showUntracked })}
+              testId='toggle-untracked-btn'
+            />
           )}
-          {diffSource.type === 'git'
-            ? `git diff${diffSource.gitDiffArgs ? ` ${diffSource.gitDiffArgs}` : ''}`
-            : diffSource.type === 'directory'
-              ? t('Directory: {path}', { path: diffSource.sourcePath })
-              : diffSource.type === 'file'
-                ? t('File: {path}', { path: diffSource.sourcePath.split('/').pop() ?? '' })
-                : ''}
-        </span>
-        <Separator orientation='vertical' className='h-3.5' />
-        <span>{t('files changed', { count: stats.files })}</span>
-        {!stats.complete && <span>{t('Line totals unavailable')}</span>}
-        {stats.additions > 0 && (
-          <span className='text-emerald-700 dark:text-emerald-400'>+{number(stats.additions)}</span>
-        )}
-        {stats.deletions > 0 && (
-          <span className='text-red-700 dark:text-red-400'>-{number(stats.deletions)}</span>
-        )}
-      </div>
-
-      <div className='flex items-center gap-2'>
-        <ReviewShortcutToggle />
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant='ghost'
-              size='sm'
-              data-testid='toggle-word-wrap-btn'
-              onClick={() => updateConfig({ wordWrap: !config.wordWrap })}
-              className='gap-1.5 h-8 px-2.5 text-muted-foreground hover:text-foreground'
-            >
-              {config.wordWrap ? (
-                <WrapText className='h-3.5 w-3.5' />
-              ) : (
-                <MoveHorizontal className='h-3.5 w-3.5' />
-              )}
-              <span className='text-xs'>{t(config.wordWrap ? 'Wrap Lines' : 'No Wrap')}</span>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>
-            {t(config.wordWrap ? 'Wrap long lines' : 'Scroll long lines horizontally')}
-          </TooltipContent>
-        </Tooltip>
-
-        <Separator orientation='vertical' className='h-5' />
-
-        <ToggleGroup
-          type='single'
-          variant='outline'
-          size='sm'
-          value={config.theme}
-          onValueChange={value => value && handleThemeChange(value as 'light' | 'dark' | 'system')}
-        >
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <ToggleGroupItem
-                value='light'
-                data-testid='theme-option-light'
-                className='h-8 w-8 p-0'
-              >
-                <Sun className='h-3.5 w-3.5' />
-                <span className='sr-only'>{t('Light theme')}</span>
-              </ToggleGroupItem>
-            </TooltipTrigger>
-            <TooltipContent>{t('Light theme')}</TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <ToggleGroupItem value='dark' data-testid='theme-option-dark' className='h-8 w-8 p-0'>
-                <Moon className='h-3.5 w-3.5' />
-                <span className='sr-only'>{t('Dark theme')}</span>
-              </ToggleGroupItem>
-            </TooltipTrigger>
-            <TooltipContent>{t('Dark theme')}</TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <ToggleGroupItem
-                value='system'
-                data-testid='theme-option-system'
-                className='h-8 w-8 p-0'
-              >
-                <Monitor className='h-3.5 w-3.5' />
-                <span className='sr-only'>{t('System theme')}</span>
-              </ToggleGroupItem>
-            </TooltipTrigger>
-            <TooltipContent>{t('System theme')}</TooltipContent>
-          </Tooltip>
-        </ToggleGroup>
-
-        <Separator orientation='vertical' className='h-5' />
-
-        <ReviewProgress />
-
-        {onFinishReview && (
-          <>
-            <Separator orientation='vertical' className='h-5' />
-
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span>
-                  <Button
-                    variant='default'
-                    size='sm'
-                    data-testid='finish-review-btn'
-                    data-hint-action='finish-review'
-                    onClick={() => onFinishReview()}
-                    className='gap-1.5 h-8 px-3'
-                    disabled={!outputPathInfo.outputPathWritable || diffSource.type === 'loading'}
-                  >
-                    <CheckCircle2 className='h-3.5 w-3.5' />
-                    <span className='text-xs font-medium'>{t('Finish Review')}</span>
-                  </Button>
-                </span>
-              </TooltipTrigger>
-              {!outputPathInfo.outputPathWritable && (
-                <TooltipContent>
-                  {/* The file tree only shows "Change..." when the host can change the path. */}
-                  {adapter?.changeOutputPath
-                    ? t(
-                        "Output path is not writable. Click 'Change...' in the file tree to pick a save location."
-                      )
-                    : t('Output path is not writable.')}
-                </TooltipContent>
-              )}
-            </Tooltip>
-          </>
-        )}
+          <ToolbarToggle
+            label='Wrap Lines'
+            hint='Wrap long lines'
+            icon={WrapText}
+            pressed={config.wordWrap}
+            onToggle={() => updateConfig({ wordWrap: !config.wordWrap })}
+            testId='toggle-word-wrap-btn'
+          />
+          <ToolbarToggle
+            label='Collapse Comments'
+            hint='Collapse all comments'
+            icon={MessageSquare}
+            pressed={allCollapsed}
+            onToggle={() => setAllCollapsed(!allCollapsed)}
+            testId={allCollapsed ? 'expand-all-comments-btn' : 'collapse-all-comments-btn'}
+          />
+          <ReviewShortcutToggle />
+          <AppearanceMenu />
+        </ToolbarGroup>
+        {onFinishReview && <FinishReviewButton onFinishReview={onFinishReview} />}
       </div>
     </div>
   );
