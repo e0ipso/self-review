@@ -46,22 +46,21 @@ export default function CommentDisplay({
 
   if (isEditing) {
     return (
-      <CommentInput
-        filePath={comment.filePath}
-        lineRange={comment.lineRange}
-        onCancel={finishEditing}
-        onSubmit={finishEditing}
-        existingComment={comment}
-        originalCode={originalCode}
-      />
+      <div className='px-3 py-2'>
+        <CommentInput
+          filePath={comment.filePath}
+          lineRange={comment.lineRange}
+          onCancel={finishEditing}
+          onSubmit={finishEditing}
+          existingComment={comment}
+          originalCode={originalCode}
+        />
+      </div>
     );
   }
 
   return (
-    <div
-      className='group rounded-lg border border-separator bg-content font-sans text-body text-label'
-      data-testid={`comment-${comment.id}`}
-    >
+    <div className='group font-sans text-body text-label' data-testid={`comment-${comment.id}`}>
       {/* The header owns the context menu: the body may hold a reply editor, which keeps
           the browser's own text menu. */}
       <ContextMenuArea

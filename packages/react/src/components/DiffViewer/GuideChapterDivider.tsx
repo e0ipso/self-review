@@ -46,7 +46,7 @@ function ChapterDivider({
 
   return (
     <section
-      className='mx-3 mt-6 flex items-start gap-3 px-1 pb-1'
+      className='flex items-start gap-3 border-b border-separator px-4 pb-3 pt-6'
       data-testid={`guide-chapter-${header.name}`}
     >
       <GuideStation

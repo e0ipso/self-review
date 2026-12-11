@@ -27,7 +27,7 @@ export function ContentStatusBoundary({
       <div
         role='status'
         data-testid='content-omitted'
-        className='m-3 flex items-start gap-2 text-body text-label-secondary p-3 border rounded-md'
+        className='flex items-start gap-2 px-4 py-3 text-body text-label-secondary'
       >
         <AlertTriangle className='size-4 mt-0.5 shrink-0' aria-hidden='true' />
         <p className='min-w-0 flex-1 break-words'>{omittedReason}</p>
@@ -52,7 +52,7 @@ export function ContentStatusBoundary({
       <div
         role='alert'
         data-testid='content-load-error'
-        className='m-3 flex items-start gap-2 text-danger text-body p-3 border border-danger/30 rounded-md'
+        className='flex items-start gap-2 px-4 py-3 text-body text-danger'
       >
         <AlertTriangle className='size-4 mt-0.5 shrink-0' aria-hidden='true' />
         <div className='min-w-0 flex-1 space-y-1'>

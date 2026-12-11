@@ -124,6 +124,24 @@ describe('InlineCommentSlot anchor visibility', () => {
 });
 
 describe('InlineCommentSlot typography', () => {
+  it('stacks threads in the band with hairlines instead of boxing each one', () => {
+    const { getByTestId } = render(
+      <InlineCommentSlot
+        commentsToRender={[makeComment('a'), makeComment('b')]}
+        showCommentInput={false}
+        commentRange={null}
+        filePath='src/foo.ts'
+        originalCode={undefined}
+        onCancel={() => {}}
+        onSaved={() => {}}
+      />
+    );
+    for (const id of ['comment-a', 'comment-b']) {
+      expect(getByTestId(id).className).not.toMatch(/\b(border|rounded|shadow)(-|\b)/);
+    }
+    expect(getByTestId('comment-a').parentElement?.className).toContain('divide-separator');
+  });
+
   it('sets feedback in the system font, not the monospace font of the code around it', () => {
     const { getByTestId } = render(
       <InlineCommentSlot
@@ -137,7 +155,8 @@ describe('InlineCommentSlot typography', () => {
       />
     );
     for (const id of ['comment-a', 'comment-input']) {
-      expect(getByTestId(id).parentElement?.classList.contains('font-sans')).toBe(true);
+      // The band around the feedback resets the font the code rows set.
+      expect(getByTestId(id).parentElement?.closest('.font-sans')).not.toBeNull();
     }
   });
 });

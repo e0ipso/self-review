@@ -100,13 +100,7 @@ export default function DiffViewer() {
   }
 
   return (
-    <div
-      ref={containerRef}
-      // Bottom padding keeps the last file clear of the floating route HUD.
-      className={`flex-1${totalStops > 0 ? ' pb-16' : ''}`}
-      data-testid='diff-viewer'
-      data-diff-viewer
-    >
+    <div ref={containerRef} className='flex-1' data-testid='diff-viewer' data-diff-viewer>
       {diagnostics.length > 0 && (
         <div className='px-4 pt-4'>
           <DiffDiagnostics
