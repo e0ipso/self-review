@@ -166,10 +166,22 @@ Then(
   'the {string} file header should sit directly below the toolbar',
   async ({}, filePath: string) => {
     const page = getPage();
+    const bottom = await toolbarBottom(page);
+    // A smooth scroll may not have started yet: wait for where it ends.
+    await expect
+      .poll(
+        async () => {
+          const header = await page
+            .locator(`[data-testid="file-header-${filePath}"]`)
+            .boundingBox();
+          return header ? Math.abs(header.y - bottom) : Infinity;
+        },
+        { timeout: 5_000 }
+      )
+      .toBeLessThanOrEqual(1);
     await settleScroll(page);
     const header = await page.locator(`[data-testid="file-header-${filePath}"]`).boundingBox();
-    expect(header).not.toBeNull();
-    expect(Math.abs(header!.y - (await toolbarBottom(page)))).toBeLessThanOrEqual(1);
+    expect(Math.abs(header!.y - bottom)).toBeLessThanOrEqual(1);
   }
 );
 
@@ -277,4 +289,34 @@ Then('no hint label should point at a line under the stuck file header', async (
       !header.controls.some(own => sameCorner(own, label))
   );
   expect(covered).toEqual([]);
+});
+
+When('I focus a line control hidden under the stuck file header', async () => {
+  const page = getPage();
+  const header = await stuckHeader(page);
+  const focused = await page.evaluate(
+    ({ path, top, bottom }) => {
+      const section = Array.from(
+        document.querySelectorAll('[data-scroll-container="diff"] [data-file-path]')
+      ).find(element => element.getAttribute('data-file-path') === path)!;
+      const control = Array.from(
+        section.querySelectorAll<HTMLElement>('[data-comment-gutter]')
+      ).find(button => {
+        const box = button.getBoundingClientRect();
+        return box.top >= top && box.top < bottom;
+      });
+      control?.focus();
+      return control?.getAttribute('aria-label') ?? null;
+    },
+    { path: header.path, top: header.top, bottom: header.bottom }
+  );
+  expect(focused).not.toBeNull();
+  await settleScroll(page);
+});
+
+Then('the focused control should be below the stuck file header', async () => {
+  const page = getPage();
+  const header = await stuckHeader(page);
+  const top = await page.evaluate(() => document.activeElement!.getBoundingClientRect().top);
+  expect(top).toBeGreaterThanOrEqual(header.bottom - 0.5);
 });

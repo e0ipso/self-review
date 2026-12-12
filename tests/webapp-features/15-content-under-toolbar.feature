@@ -27,6 +27,11 @@ Feature: Content under the toolbar
     Then every diff hint label should be below the toolbar
     And no hint label should point at a line under the stuck file header
 
+  Scenario: Focusing a line control under the stuck header brings it into view
+    When I scroll the diff viewer down by 300 pixels
+    And I focus a line control hidden under the stuck file header
+    Then the focused control should be below the stuck file header
+
   Scenario: Collapsing a file whose header is stuck keeps the next file in place
     When I scroll so that the "src/config.ts" section starts under the toolbar
     And I collapse the "src/config.ts" file from its header
