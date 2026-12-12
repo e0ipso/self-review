@@ -12,6 +12,7 @@ import type {
   CategoryDef,
   GuideLoadPayload,
   RemoteSessionInfo,
+  ResumeLoadPayload,
 } from '../../packages/core/src/types';
 
 // ── src/auth/login.ts — modified ──
@@ -449,6 +450,40 @@ export function createFixturePayload(): DiffLoadPayload {
  * it on `diff:load`. `temporaryClone` is the write boundary the Apply
  * control branches on, so a fixture has to be able to say either answer.
  */
+/** Saved feedback on login.ts: a line thread with an assistant reply, and a suggestion. */
+export function createResumedComments(): ResumeLoadPayload {
+  return {
+    comments: [
+      {
+        id: 'fixture-thread',
+        filePath: 'src/auth/login.ts',
+        lineRange: { side: 'new', start: 9, end: 10 },
+        body: 'Returning `null` here hides the failure from callers that expected an exception. Is every caller updated?',
+        category: 'question',
+        suggestion: null,
+        replies: [
+          {
+            id: 'fixture-thread-reply',
+            author: 'assistant',
+            body: 'Yes: both callers in `src/routes/` now check for `null` and answer 401.',
+          },
+        ],
+      },
+      {
+        id: 'fixture-suggestion',
+        filePath: 'src/auth/login.ts',
+        lineRange: { side: 'new', start: 7, end: 7 },
+        body: 'Look the user up by a normalized name.',
+        category: 'bug',
+        suggestion: {
+          originalCode: '  const user = await db.findUser(username);',
+          proposedCode: '  const user = await db.findUser(username.trim().toLowerCase());',
+        },
+      },
+    ],
+  };
+}
+
 export function createRemoteSession(temporaryClone: boolean): RemoteSessionInfo {
   return {
     remoteUrl: 'https://github.com/mock/self-review/pull/42',

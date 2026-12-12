@@ -49,6 +49,33 @@ export default defineConfig({
       },
     },
     {
+      // Screenshot regression tests over the webapp harness. Baselines are
+      // rendered in the Playwright Docker image; run through
+      // `npm run test:visual` so fonts match CI.
+      name: 'visual',
+      testDir: 'tests/visual',
+      timeout: 120_000,
+      retries: 0,
+      snapshotPathTemplate: '{testDir}/__screenshots__/{arg}{ext}',
+      expect: {
+        toHaveScreenshot: {
+          animations: 'disabled',
+          caret: 'hide',
+          scale: 'css',
+          // Same image, same pixels: a small per-pixel threshold still catches token changes.
+          threshold: 0.05,
+          maxDiffPixelRatio: 0.001,
+        },
+      },
+      use: {
+        viewport: { width: 1280, height: 800 },
+        deviceScaleFactor: 1,
+        // Jumps to a file scroll instantly, so every capture starts at the same offset.
+        contextOptions: { reducedMotion: 'reduce' },
+        trace: 'retain-on-failure',
+      },
+    },
+    {
       name: 'recording',
       testDir: 'tests/recording',
       timeout: 120_000,
