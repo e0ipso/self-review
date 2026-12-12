@@ -448,6 +448,30 @@ describe('Layout window chrome', () => {
     }
   });
 
+  it('publishes the height of the chrome over the diff for its offsets', () => {
+    // jsdom performs no layout: the toolbar, find strip and info bar rows get fixed heights.
+    const rows: Array<[string, number]> = [
+      ['row-start-1', 52],
+      ['row-start-2', 36],
+      ['row-start-3', 30],
+    ];
+    const rect = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        const height = rows.find(([row]) => this.classList.contains(row))?.[1] ?? 0;
+        return { top: 0, bottom: height, left: 0, right: 0, width: 0, height } as DOMRect;
+      });
+    try {
+      renderWindow();
+      const pane = document.querySelector<HTMLElement>('[data-scroll-container="diff"]')!
+        .parentElement!.parentElement!;
+      // The diff spans the toolbar rows; only the chrome rows add to the inset.
+      expect(pane.style.getPropertyValue('--sr-content-inset-top')).toBe('118px');
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
   it('renders session notices in place without a shell', () => {
     render(
       <ReviewNoticeAreaProvider>

@@ -13,6 +13,7 @@ import type {
 } from '../../packages/core/src/types';
 import {
   createFixturePayload,
+  createManyFilesPayload,
   createEmptyPayload,
   createMarkdownPayload,
   createRenderedHtmlPayload,
@@ -32,7 +33,7 @@ import './styles.css';
  * read the review state when ready.
  *
  * URL parameters control behavior:
- * - ?fixture=empty|markdown|rendered-html|hostile-content
+ * - ?fixture=empty|markdown|rendered-html|hostile-content|many-files
  *                             — Select fixture dataset (default: full fixture)
  * - ?gitDiffArgs=...          — Pass gitDiffArgs to empty fixture
  * - ?categories=commenting    — Use commenting test categories (bug, nit, question)
@@ -90,6 +91,7 @@ function getFixturePayload(): DiffLoadPayload {
   if (fixture === 'markdown') return createMarkdownPayload();
   if (fixture === 'rendered-html') return createRenderedHtmlPayload();
   if (fixture === 'hostile-content') return createHostileContentPayload();
+  if (fixture === 'many-files') return createManyFilesPayload();
   const remote = getUrlParam('remote');
   if (remote === 'temporary' || remote === 'reused') {
     return { ...createFixturePayload(), remote: createRemoteSession(remote === 'temporary') };

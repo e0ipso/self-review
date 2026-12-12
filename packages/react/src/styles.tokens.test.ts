@@ -92,6 +92,39 @@ const diffRows = [
   'diff-hunk',
 ];
 const statuses = textTokens.filter(token => token.startsWith('status-'));
+// Surfaces that scroll beneath the toolbar and the stuck file headers.
+const diffBackdrops = [
+  'content',
+  'window',
+  'code-block',
+  'control',
+  'control-hover',
+  'control-active',
+  'control-selected',
+  'selection-unfocused',
+  ...diffRows,
+];
+
+function percentage(value: string | undefined): number {
+  const match = /^(\d+(?:\.\d+)?)%$/.exec(value ?? '');
+  if (!match) throw new Error(`Expected a percentage, got ${value}`);
+  return Number(match[1]) / 100;
+}
+
+function saturation(filter: string | undefined): number {
+  const match = /saturate\((\d+(?:\.\d+)?)\)/.exec(filter ?? '');
+  return match ? Number(match[1]) : 1;
+}
+
+// The Filter Effects saturate matrix, applied to sRGB channels and clamped.
+function saturate([r, g, b]: Rgb, s: number): Rgb {
+  const rows = [
+    [0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s],
+    [0.213 - 0.213 * s, 0.715 + 0.285 * s, 0.072 - 0.072 * s],
+    [0.213 - 0.213 * s, 0.715 - 0.715 * s, 0.072 + 0.928 * s],
+  ];
+  return rows.map(([kr, kg, kb]) => Math.min(255, Math.max(0, kr * r + kg * g + kb * b))) as Rgb;
+}
 
 describe.each(Object.entries(themes))('%s theme tokens', (_theme, palette) => {
   it.each(surfaces.flatMap(surface => textTokens.map(text => [text, surface])))(
@@ -123,6 +156,29 @@ describe.each(Object.entries(themes))('%s theme tokens', (_theme, palette) => {
       expect(contrast(text, wash)).toBeGreaterThanOrEqual(4.5);
     }
   );
+
+  // Materials: the toolbar and stuck file headers are a translucent window fill over the blurred
+  // diff. Blur averages glyphs into their row, so the surfaces of the diff are what remains
+  // beneath; their saturation is boosted first, as `--sr-material-filter` does. Change-type
+  // badges keep an opaque window base in the header, covered by the badge pairs above.
+  describe.each([
+    ['toolbar', ['label', 'label-secondary']],
+    ['header', ['label', 'label-secondary', 'status-added', 'status-deleted', 'success']],
+  ] as const)('%s material', (role, texts) => {
+    const share = percentage(palette[`material-${role}-opacity`]);
+    const boost = saturation(palette['material-filter']);
+    const fills = diffBackdrops.map(backdrop => {
+      const beneath = saturate(rgb(backdrop, palette), boost);
+      return [backdrop, mix(rgb('window', palette), beneath, share)] as const;
+    });
+
+    const pairs = texts.flatMap(text =>
+      fills.map(([backdrop, fill]): [string, string, Rgb] => [text, backdrop, fill])
+    );
+    it.each(pairs)('%s text is AA over %s', (text, _backdrop, fill) => {
+      expect(contrast(rgb(text, palette), fill)).toBeGreaterThanOrEqual(4.5);
+    });
+  });
 
   // Tertiary labels are for glyphs and disabled text: the non-text minimum.
   it.each(surfaces)('label-tertiary glyphs reach 3:1 on %s', surface => {

@@ -252,6 +252,13 @@ async function reviewScenarios(page: Page, host: string, theme: Theme): Promise<
   await page.locator('[data-testid="file-section-src/auth/login.ts"]').scrollIntoViewIfNeeded();
   await capture(page, shotPath(host, theme, '02-comment-thread'));
 
+  // Mid-file: code under the toolbar and under the stuck file header.
+  await page
+    .locator('[data-scroll-container="diff"]')
+    .evaluate(scroller => scroller.scrollBy({ top: 160, behavior: 'instant' }));
+  await capture(page, shotPath(host, theme, '11-scrolled'));
+  if (host === 'electron') captureWindow(page, shotPath(host, theme, '11-scrolled-window'));
+
   await triggerCommentIcon(page, 'src/config.ts', 4, 'new');
   await page
     .locator('[data-testid="comment-input"] .w-md-editor-text-input')

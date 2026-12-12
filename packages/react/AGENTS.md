@@ -129,7 +129,13 @@ The UI follows the macOS desktop idiom. The token contract is documented at the 
   (`shadow-control`, `shadow-popover`, `shadow-sheet`) belong to controls and floating surfaces
   only.
 - Focus: add `focus-ring` to interactive elements, never with `outline-none`. Translucency: use the
-  `material` utility, which has the reduced-transparency fallback.
+  material utilities, one per role: `material` (sidebar), `material-toolbar` and `material-header`
+  (stuck file headers, through the `stuck:` variant). Each has the reduced-transparency and
+  no-`backdrop-filter` fallbacks; the toolbar is opaque on Linux, beside the window controls
+  overlay. `styles.tokens.test.ts` checks text on each fill over every diff surface.
+- The toolbar and the strips under it overlay the diff scroller. `Layout` publishes their height as
+  `--sr-content-inset-top`, which sets the diff's resting offset, its `scroll-padding-top` and the
+  sticky header position. Code that measures the visible diff uses `utils/diff-viewport.ts`.
 - `cn()` knows the type ramp, so `cn('text-body', 'text-label')` keeps both classes. Add new
   `text-*` sizes there too.
 - `styles.tokens.test.ts` checks AA contrast for the documented text/background pairs in both

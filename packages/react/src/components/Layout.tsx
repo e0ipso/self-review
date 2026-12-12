@@ -49,6 +49,37 @@ function useInlineSize(ref: RefObject<HTMLElement | null>): number | undefined {
   return size;
 }
 
+/**
+ * Publishes the combined height of the chrome stacked over the diff (toolbar, find strip,
+ * info bars) as `--sr-content-inset-top` on the pane. A style property rather than state, so
+ * a notice that wraps never re-renders the layout.
+ */
+function useContentInset(
+  pane: RefObject<HTMLElement | null>,
+  chrome: ReadonlyArray<RefObject<HTMLElement | null>>
+) {
+  useLayoutEffect(() => {
+    const target = pane.current;
+    const elements = chrome
+      .map(ref => ref.current)
+      .filter((element): element is HTMLElement => element !== null);
+    if (!target) return;
+    const measure = () => {
+      const height = elements.reduce(
+        (total, element) => total + element.getBoundingClientRect().height,
+        0
+      );
+      target.style.setProperty('--sr-content-inset-top', `${height}px`);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    elements.forEach(element => observer.observe(element));
+    return () => observer.disconnect();
+    // Ref objects are stable, and their elements mount once with the layout.
+  }, [pane, ...chrome]);
+}
+
 /** The diff, or a progress indicator until the first payload. A load failure shows as an info bar. */
 function ReviewContent() {
   const source = useReviewSource();
@@ -63,6 +94,8 @@ function ReviewContent() {
  * The review window: a full-height sidebar and a content pane with the toolbar row, info
  * bars, the diff and a status bar. The sidebar toggle stays at the window's leading edge,
  * after the macOS traffic lights; when the sidebar is hidden, the toolbar makes room for it.
+ * The toolbar and the strips under it overlay the diff, which scrolls beneath the toolbar's
+ * material and rests below them.
  */
 function Layout({ toolbar, toolbarAccessory, notices, statusBar, windowControls }: LayoutProps) {
   const expansion = useFileTreeExpansion();
@@ -74,6 +107,11 @@ function Layout({ toolbar, toolbarAccessory, notices, statusBar, windowControls 
   const windowControlsRef = useRef<HTMLDivElement | null>(null);
   const windowControlsWidth = useInlineSize(windowControlsRef);
   const [fileTreeCollapsed, setFileTreeCollapsed] = useState(false);
+  const contentPaneRef = useRef<HTMLDivElement | null>(null);
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
+  const accessoryRef = useRef<HTMLDivElement | null>(null);
+  const noticesRef = useRef<HTMLDivElement | null>(null);
+  useContentInset(contentPaneRef, [toolbarRef, accessoryRef, noticesRef]);
 
   // The panel itself holds the authoritative collapsed state; mirroring it into
   // React state keeps the toggle's icon, label and the sidebar's inert flag in
@@ -165,9 +203,16 @@ function Layout({ toolbar, toolbarAccessory, notices, statusBar, windowControls 
         <Separator className='focus-ring relative w-px bg-separator outline-none transition-colors duration-150 before:absolute before:inset-y-0 before:-start-1 before:w-2 before:content-[""] data-[separator=active]:bg-tint data-[separator=hover]:bg-label-tertiary' />
 
         <Panel id={diffPanelId} minSize='360px'>
-          <div className='flex h-full min-w-0 flex-col bg-content'>
+          {/* One column; rows: toolbar, accessory, notices, diff, status bar. The diff spans
+              the first four rows, so it scrolls under the chrome stacked over it. Grid
+              placement leaves the DOM order free: the accessory still comes last. */}
+          <div
+            ref={contentPaneRef}
+            className='grid h-full min-w-0 grid-cols-1 grid-rows-[auto_auto_auto_minmax(0,1fr)_auto] bg-content'
+          >
             <div
-              className='window-drag order-first flex h-(--sr-toolbar-height) shrink-0 items-center border-b border-separator bg-window ps-3 pe-[max(12px,var(--sr-titlebar-inset-end))]'
+              ref={toolbarRef}
+              className='window-drag material-toolbar z-20 col-start-1 row-start-1 flex h-(--sr-toolbar-height) items-center border-b border-separator ps-3 pe-[max(12px,var(--sr-titlebar-inset-end))]'
               style={
                 fileTreeCollapsed && windowControlsWidth
                   ? { paddingInlineStart: windowControlsWidth }
@@ -176,27 +221,39 @@ function Layout({ toolbar, toolbarAccessory, notices, statusBar, windowControls 
             >
               {toolbar}
             </div>
-            <div className='flex shrink-0 flex-col'>
+            <div ref={noticesRef} className='z-20 col-start-1 row-start-3 flex flex-col'>
               {notices}
               {/* Session notices portal here; React never manages this element's children. */}
               <div ref={noticeAreaRef} className='contents' />
             </div>
-            <div className='relative min-h-0 flex-1'>
-              {/* `relative` keeps absolutely positioned descendants (sr-only labels) clipped
-                  here; otherwise they overflow the window column, which then scrolls on focus. */}
+            {/* `relative` keeps absolutely positioned descendants (sr-only labels) clipped
+                here; otherwise they overflow the window column, which then scrolls on focus.
+                `isolate` keeps sticky headers under the toolbar when a section pushes its
+                header up. */}
+            <div className='relative isolate col-start-1 row-start-1 row-end-5 min-h-0'>
+              {/* Scroll padding keeps scrolled-to targets (files, focus, find matches)
+                  below the chrome. */}
               <div
-                className='relative h-full overflow-y-auto bg-content'
+                className='relative h-full scroll-pt-(--sr-content-inset-top) overflow-y-auto bg-content'
                 data-scroll-container='diff'
               >
-                <ReviewContent />
+                <div className='flex min-h-full flex-col'>
+                  {/* Rests under the chrome; window-colored so the toolbar matches the
+                      window until code scrolls beneath it. */}
+                  <div
+                    aria-hidden='true'
+                    className='h-(--sr-content-inset-top) shrink-0 bg-window'
+                  />
+                  <ReviewContent />
+                </div>
               </div>
             </div>
-            {statusBar}
+            <div className='col-start-1 row-start-5'>{statusBar}</div>
             {/* Shown under the toolbar but last in the DOM: native Find counts a find field's
                 own text as a match, and the field must be the last match for the counter. */}
-            {toolbarAccessory && (
-              <div className='-order-1 flex shrink-0 flex-col'>{toolbarAccessory}</div>
-            )}
+            <div ref={accessoryRef} className='z-20 col-start-1 row-start-2 flex flex-col'>
+              {toolbarAccessory}
+            </div>
           </div>
         </Panel>
       </Group>

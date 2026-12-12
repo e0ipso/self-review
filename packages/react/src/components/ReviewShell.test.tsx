@@ -76,7 +76,9 @@ it('shows the toolbar accessory under the toolbar while keeping it last in the D
   // Native Find counts the strip's own field; after the diff and status bar it is the last match.
   expect(following(screen.getByTestId('status-bar'), strip)).toBe(true);
   expect(toolbarRow.parentElement).toBe(strip.parentElement!.parentElement);
-  // Flex order places it right under the toolbar row and above the info bars.
-  expect(toolbarRow.className).toContain('order-first');
-  expect(strip.parentElement!.className).toContain('-order-1');
+  // Grid rows place it right under the toolbar row and above the info bars.
+  expect(toolbarRow.className).toContain('row-start-1');
+  expect(strip.parentElement!.className).toContain('row-start-2');
+  const notices = screen.getByRole('alert').closest('.row-start-3');
+  expect(notices?.parentElement).toBe(toolbarRow.parentElement);
 });

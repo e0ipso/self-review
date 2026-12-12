@@ -115,13 +115,20 @@ export function FileSectionHeader({
           </>
         }
         render={
+          // Sticks directly below the toolbar and the strips under it.
           <div
-            className='sticky top-0 z-10 flex h-10 select-none items-center gap-2 border-b border-separator bg-window ps-2 pe-2'
+            className='scroll-state-container sticky top-(--sr-content-inset-top) z-10 flex h-(--sr-file-header-height) select-none items-center gap-2 border-b border-separator ps-2 pe-2'
             data-testid={`file-header-${filePath}`}
+            data-file-header=''
             onClick={onToggle}
           />
         }
       >
+        {/* The header's fill: opaque at rest, the header material while stuck over code. */}
+        <span
+          aria-hidden='true'
+          className='pointer-events-none absolute inset-0 -z-10 bg-window stuck:material-header'
+        />
         <Button
           variant='ghost'
           size={null}
@@ -142,10 +149,15 @@ export function FileSectionHeader({
         </Button>
 
         <span className='flex shrink-0 items-center gap-2'>
-          {/* Change type */}
-          <Badge variant='secondary' className={`${getChangeTypeInfo(file.changeType).className}`}>
-            {changeLabel}
-          </Badge>
+          {/* Change type. The opaque base keeps its tint AA over the stuck header's material. */}
+          <span className='inline-flex rounded-full bg-window'>
+            <Badge
+              variant='secondary'
+              className={`${getChangeTypeInfo(file.changeType).className}`}
+            >
+              {changeLabel}
+            </Badge>
+          </span>
 
           {/* Line stats */}
           <span className='flex items-center gap-1 text-callout tabular-nums'>
