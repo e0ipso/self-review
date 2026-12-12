@@ -78,6 +78,10 @@ Feature: Guided Walkthrough Mode
     Then Finish Review should be fully visible and clickable
     When I switch to "Flat" using the toolbar overflow
     Then the guide overview panel should not be visible
+    When I switch to "Unified view" using the toolbar overflow
+    Then the "src/auth/login.ts" file section should use "unified" view
+    When I switch to "Split view" using the toolbar overflow
+    Then the "src/auth/login.ts" file section should use "split" view
     When I switch to "Guided" using the toolbar overflow
     And I hide the sidebar from the toolbar
     Then Finish Review should be fully visible and clickable

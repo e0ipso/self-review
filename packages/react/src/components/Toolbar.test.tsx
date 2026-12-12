@@ -58,6 +58,14 @@ describe('Toolbar view controls', () => {
     expect(screen.getByTestId('probe').textContent).toContain('unified');
   });
 
+  it('keeps the active diff view when its segment is pressed again', () => {
+    renderToolbar('split');
+    const split = screen.getByTestId('view-mode-split');
+    fireEvent.click(split);
+    expect(split.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('probe').textContent).toContain('split');
+  });
+
   it('keeps one label per toggle and reports its state with aria-pressed', () => {
     renderToolbar();
     const wrap = screen.getByRole('button', { name: 'Wrap Lines' });

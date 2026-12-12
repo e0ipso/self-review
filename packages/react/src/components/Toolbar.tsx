@@ -66,6 +66,13 @@ interface ToolbarAction {
   testId: string;
 }
 
+interface ToolbarMode {
+  id: 'guide-mode' | 'view-mode';
+  value: string;
+  options: readonly { value: string; label: MessageKey; hint: MessageKey; icon: LucideIcon }[];
+  onValueChange: (value: string) => void;
+}
+
 /** A borderless toolbar toggle: one fixed label, its state shown as a pressed bezel. */
 function ToolbarToggle({ label, hint, icon: Icon, pressed, onToggle, testId }: ToolbarAction) {
   const { t } = useLocalization();
@@ -99,23 +106,21 @@ const DIFF_VIEWS = [
   { value: 'unified', label: 'Unified view', hint: 'Unified view', icon: AlignJustify },
 ] as const;
 
-function GuideModeControl() {
+function ToolbarModeControl({ id, value, options, onValueChange }: ToolbarMode) {
   const { t } = useLocalization();
-  const { guide, mode, setMode } = useGuide();
-  if (!guide) return null;
+  const showLabels = id === 'guide-mode';
   return (
-    <ToggleGroup
-      value={mode}
-      onValueChange={value => {
-        if (value === 'guided' || value === 'flat') setMode(value);
-      }}
-    >
-      {GUIDE_MODES.map(({ value, label, hint, icon: Icon }) => (
+    <ToggleGroup value={value} onValueChange={onValueChange}>
+      {options.map(({ value, label, hint, icon: Icon }) => (
         <Tooltip key={value}>
           <TooltipTrigger asChild>
-            <ToggleGroupItem value={value} data-testid={`guide-mode-${value}`}>
+            <ToggleGroupItem
+              value={value}
+              data-testid={`${id}-${value}`}
+              aria-label={showLabels ? undefined : t(label)}
+            >
               <Icon aria-hidden='true' />
-              {t(label)}
+              {showLabels && t(label)}
             </ToggleGroupItem>
           </TooltipTrigger>
           <TooltipContent>{t(hint)}</TooltipContent>
@@ -125,34 +130,8 @@ function GuideModeControl() {
   );
 }
 
-function DiffViewControl() {
+function ToolbarOverflow({ modes, actions }: { modes: ToolbarMode[]; actions: ToolbarAction[] }) {
   const { t } = useLocalization();
-  const { config, updateConfig } = useConfiguration();
-  return (
-    <ToggleGroup
-      value={config.diffView}
-      onValueChange={value => {
-        if (value === 'split' || value === 'unified') updateConfig({ diffView: value });
-      }}
-    >
-      {DIFF_VIEWS.map(({ value, label, hint, icon: Icon }) => (
-        <Tooltip key={value}>
-          <TooltipTrigger asChild>
-            <ToggleGroupItem value={value} data-testid={`view-mode-${value}`} aria-label={t(label)}>
-              <Icon aria-hidden='true' />
-            </ToggleGroupItem>
-          </TooltipTrigger>
-          <TooltipContent>{t(hint)}</TooltipContent>
-        </Tooltip>
-      ))}
-    </ToggleGroup>
-  );
-}
-
-function ToolbarOverflow({ actions }: { actions: ToolbarAction[] }) {
-  const { t } = useLocalization();
-  const { guide, mode, setMode } = useGuide();
-  const { config, updateConfig } = useConfiguration();
   const shortcuts = useReviewShortcutPolicy();
   return (
     <DropdownMenu>
@@ -170,36 +149,18 @@ function ToolbarOverflow({ actions }: { actions: ToolbarAction[] }) {
         <ChevronsRight aria-hidden='true' className='rtl:rotate-180' />
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end'>
-        {guide && (
-          <>
-            <DropdownMenuRadioGroup
-              value={mode}
-              onValueChange={value => {
-                if (value === 'guided' || value === 'flat') setMode(value);
-              }}
-            >
-              {GUIDE_MODES.map(({ value, label }) => (
+        {modes.map(({ id, value, options, onValueChange }) => (
+          <React.Fragment key={id}>
+            <DropdownMenuRadioGroup value={value} onValueChange={onValueChange}>
+              {options.map(({ value, label }) => (
                 <DropdownMenuRadioItem key={value} value={value} closeOnClick>
                   {t(label)}
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
             <DropdownMenuSeparator />
-          </>
-        )}
-        <DropdownMenuRadioGroup
-          value={config.diffView}
-          onValueChange={value => {
-            if (value === 'split' || value === 'unified') updateConfig({ diffView: value });
-          }}
-        >
-          {DIFF_VIEWS.map(({ value, label }) => (
-            <DropdownMenuRadioItem key={value} value={value} closeOnClick>
-              {t(label)}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
+          </React.Fragment>
+        ))}
         {actions.map(({ label, pressed, onToggle }) => (
           <DropdownMenuCheckboxItem
             key={label}
@@ -262,8 +223,29 @@ function FinishReviewButton({ onFinishReview }: { onFinishReview: () => void }) 
  */
 export default function Toolbar({ onFinishReview }: ToolbarProps = {}) {
   const { config, updateConfig } = useConfiguration();
+  const { guide, mode, setMode } = useGuide();
   const source = useReviewSource();
   const { allCollapsed, setAllCollapsed } = useCommentDisclosure();
+  const modes: ToolbarMode[] = [
+    {
+      id: 'view-mode',
+      value: config.diffView,
+      options: DIFF_VIEWS,
+      onValueChange: value => {
+        if (value === 'split' || value === 'unified') updateConfig({ diffView: value });
+      },
+    },
+  ];
+  if (guide) {
+    modes.unshift({
+      id: 'guide-mode',
+      value: mode,
+      options: GUIDE_MODES,
+      onValueChange: value => {
+        if (value === 'guided' || value === 'flat') setMode(value);
+      },
+    });
+  }
   const actions: ToolbarAction[] = [
     {
       label: 'Wrap Lines',
@@ -300,8 +282,9 @@ export default function Toolbar({ onFinishReview }: ToolbarProps = {}) {
     >
       <ReviewTitle />
       <div className='hidden shrink-0 items-center gap-3 @[36rem]/review-toolbar:flex'>
-        <GuideModeControl />
-        <DiffViewControl />
+        {modes.map(mode => (
+          <ToolbarModeControl key={mode.id} {...mode} />
+        ))}
         <div className='flex items-center gap-1'>
           {actions.map(action => (
             <ToolbarToggle key={action.label} {...action} />
@@ -311,7 +294,7 @@ export default function Toolbar({ onFinishReview }: ToolbarProps = {}) {
         </div>
       </div>
       <div className='shrink-0 @[36rem]/review-toolbar:hidden'>
-        <ToolbarOverflow actions={actions} />
+        <ToolbarOverflow modes={modes} actions={actions} />
       </div>
       {onFinishReview && <FinishReviewButton onFinishReview={onFinishReview} />}
     </div>
