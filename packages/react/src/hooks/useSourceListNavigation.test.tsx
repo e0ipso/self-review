@@ -1,7 +1,11 @@
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { useSourceListNavigation, type SourceListRow } from './useSourceListNavigation';
+import {
+  SELECTION_INTERVAL_MS,
+  useSourceListNavigation,
+  type SourceListRow,
+} from './useSourceListNavigation';
 
 const rows: SourceListRow[] = [
   { key: 'a:0', path: 'a.ts' },
@@ -81,5 +85,44 @@ describe('useSourceListNavigation', () => {
     first.focus();
     fireEvent.keyDown(first, { key: 'ArrowDown', metaKey: true });
     expect(document.activeElement).toBe(first);
+  });
+
+  it('selects the row the arrow keys move to', () => {
+    const open = vi.fn();
+    render(<List selected={null} open={open} toggle={vi.fn()} />);
+    const first = screen.getByTestId('a:0');
+    first.focus();
+    fireEvent.keyDown(first, { key: 'End' });
+    expect(document.activeElement).toBe(screen.getByTestId('b:0'));
+    expect(open).toHaveBeenCalledWith('b.ts');
+  });
+
+  it('does not select again at either end of the list', () => {
+    const open = vi.fn();
+    render(<List selected={null} open={open} toggle={vi.fn()} />);
+    const first = screen.getByTestId('a:0');
+    first.focus();
+    fireEvent.keyDown(first, { key: 'ArrowUp' });
+    fireEvent.keyDown(first, { key: 'Home' });
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('shows at most one file per interval while an arrow key repeats, ending on the last row', () => {
+    vi.useFakeTimers();
+    try {
+      const open = vi.fn();
+      render(<List selected={null} open={open} toggle={vi.fn()} />);
+      act(() => screen.getByTestId('a:0').focus());
+      fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
+      fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
+      expect(document.activeElement).toBe(screen.getByTestId('b:0'));
+      expect(open.mock.calls).toEqual([['a.ts']]);
+      act(() => vi.advanceTimersByTime(SELECTION_INTERVAL_MS));
+      expect(open.mock.calls).toEqual([['a.ts'], ['b.ts']]);
+      act(() => vi.advanceTimersByTime(SELECTION_INTERVAL_MS * 3));
+      expect(open).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
