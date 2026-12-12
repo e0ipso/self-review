@@ -21,7 +21,6 @@ import type { ElectronApplication, Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import {
   appendFileSync,
-  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -31,6 +30,7 @@ import {
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import { triggerCommentIcon } from '../fixtures/comment-actions';
+import { electronArguments, electronExecutable } from '../fixtures/electron-app';
 import { startServe, type ServeProcess } from '../serve/serve-process';
 import {
   createAIReviewFixture,
@@ -43,7 +43,6 @@ const THEMES: Theme[] = ['light', 'dark'];
 const VIEWPORT = { width: 1280, height: 800 };
 const NARROW_VIEWPORT = { width: 720, height: VIEWPORT.height };
 const OUT_DIR = path.resolve(process.env.UI_GALLERY_DIR ?? 'test-results/ui-gallery');
-const ELECTRON_BIN = require('electron') as unknown as string;
 const CHROMIUM_FLAGS = ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'];
 
 const GUIDE_XML = [
@@ -102,21 +101,10 @@ async function waitForFiles(page: Page): Promise<void> {
     .waitFor({ state: 'visible', timeout: 20_000 });
 }
 
-function mainBundle(): string {
-  const root = path.resolve(__dirname, '../../.webpack');
-  for (const candidate of [
-    path.join(root, process.arch, 'main', 'index.js'),
-    path.join(root, 'main', 'index.js'),
-  ]) {
-    if (existsSync(candidate)) return candidate;
-  }
-  throw new Error(`No packaged main bundle under ${root}. Run \`npm run package\`.`);
-}
-
 async function launchElectron(args: string[], cwd: string, waitFiles = true): Promise<Page> {
   const app: ElectronApplication = await electron.launch({
-    executablePath: ELECTRON_BIN,
-    args: [...CHROMIUM_FLAGS, mainBundle(), ...args],
+    executablePath: electronExecutable,
+    args: electronArguments(args, CHROMIUM_FLAGS),
     cwd,
     env: { ...process.env, NODE_ENV: 'test' },
   });

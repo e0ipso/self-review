@@ -1,19 +1,17 @@
+import { ReviewTestProviders } from '../ReviewTestProviders';
+import { testDiffFile } from '../test-helpers';
 import React, { StrictMode } from 'react';
 import { act, render, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import type { DiffLoadPayload, ResumeLoadPayload } from '@self-review/types';
 import type { ReviewAdapter } from '../adapter';
 import { ReviewAdapterProvider } from './ReviewAdapterContext';
-import { ConfigProvider } from './ConfigContext';
 import {
-  ReviewProvider,
   useReview,
   useReviewSaveTransaction,
   type ReviewContextValue,
   type ReviewSaveTransaction,
 } from './ReviewContext';
-import { installBrowserApiStubs } from '../test-helpers';
-installBrowserApiStubs();
 it('owns StrictMode initial reads, reserves resume readiness and cancels only the disposed connection', async () => {
   const pulls: { signal: AbortSignal; resolve: (payload: DiffLoadPayload) => void }[] = [];
   const resumes: { signal: AbortSignal; resolve: (payload: ResumeLoadPayload) => void }[] = [];
@@ -35,11 +33,9 @@ it('owns StrictMode initial reads, reserves resume readiness and cancels only th
   const view = render(
     <StrictMode>
       <ReviewAdapterProvider adapter={adapter}>
-        <ConfigProvider>
-          <ReviewProvider>
-            <Probe />
-          </ReviewProvider>
-        </ConfigProvider>
+        <ReviewTestProviders>
+          <Probe />
+        </ReviewTestProviders>
       </ReviewAdapterProvider>
     </StrictMode>
   );
@@ -47,9 +43,7 @@ it('owns StrictMode initial reads, reserves resume readiness and cancels only th
   expect(pulls[0].signal.aborted).toBe(true);
   expect(pulls[1].signal.aborted).toBe(false);
   const payload: DiffLoadPayload = {
-    files: [
-      { newPath: 'source', oldPath: 'source', isBinary: false, changeType: 'modified', hunks: [] },
-    ],
+    files: [testDiffFile('source')],
     source: { type: 'directory', sourcePath: '/owned' },
   };
   await act(async () => pulls[1].resolve(payload));

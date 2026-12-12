@@ -10,7 +10,7 @@
  */
 import { test } from '@playwright/test';
 import { _electron as electron, ElectronApplication, Page } from '@playwright/test';
-import { existsSync, mkdirSync, rmSync } from 'fs';
+import { mkdirSync, rmSync } from 'fs';
 import * as path from 'path';
 import {
   createPlanReviewFixture,
@@ -19,24 +19,8 @@ import {
   createAIReviewFixture,
 } from './screenshot-fixtures';
 
-const ELECTRON_BIN: string = require('electron') as unknown as string;
-
-function findMainBundle(): string {
-  const root = path.resolve(__dirname, '../../.webpack');
-  const archPath = path.join(root, process.arch, 'main', 'index.js');
-  if (existsSync(archPath)) return archPath;
-  const devPath = path.join(root, 'main', 'index.js');
-  if (existsSync(devPath)) return devPath;
-  throw new Error(`Cannot find webpack main bundle in ${root}`);
-}
-
-const CHROMIUM_FLAGS = [
-  '--no-sandbox',
-  '--disable-dev-shm-usage',
-  '--disable-setuid-sandbox',
-  '--disable-gpu',
-  '--disable-namespace-sandbox',
-];
+import { electronArguments, electronExecutable } from '../fixtures/electron-app';
+import { triggerCommentIcon } from '../fixtures/comment-actions';
 
 const SCREENSHOTS_DIR = path.resolve(__dirname, '../../docs/screenshots');
 
@@ -48,8 +32,8 @@ async function launchElectron(
   cwd: string
 ): Promise<{ electronApp: ElectronApplication; page: Page }> {
   const electronApp = await electron.launch({
-    executablePath: ELECTRON_BIN,
-    args: [...CHROMIUM_FLAGS, findMainBundle(), ...cliArgs],
+    executablePath: electronExecutable,
+    args: electronArguments(cliArgs),
     cwd,
     env: { ...process.env, NODE_ENV: 'test' },
   });
@@ -92,29 +76,6 @@ async function closeElectron(electronApp: ElectronApplication): Promise<void> {
       resolve();
     });
   });
-}
-
-/**
- * Trigger the comment icon on a specific line via mousedown/mouseup.
- */
-async function triggerCommentIcon(
-  page: Page,
-  filePath: string,
-  line: number,
-  side: 'old' | 'new'
-): Promise<void> {
-  const section = page.locator(`[data-testid="file-section-${filePath}"]`);
-  const gutter = section.locator(`[data-testid="${side}-line-${filePath}-${line}"]`);
-  await gutter.hover();
-  const icon = section.locator(`[data-testid="comment-icon-${side}-${line}"]`);
-  await icon.waitFor({ state: 'visible', timeout: 5000 });
-  await icon.dispatchEvent('mousedown');
-  await page.waitForTimeout(150);
-  await page.evaluate(() => document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true })));
-  await section
-    .locator('[data-testid="comment-input"]')
-    .first()
-    .waitFor({ state: 'visible', timeout: 5000 });
 }
 
 /** Type text into the MDEditor textarea inside a comment input. */

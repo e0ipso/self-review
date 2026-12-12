@@ -1,3 +1,4 @@
+import { testDiffFile } from '../test-helpers';
 import { expect, it, vi } from 'vitest';
 import type { DiffLoadPayload, ResumeLoadPayload } from '@self-review/types';
 import type { ReviewAdapter } from '../adapter';
@@ -14,9 +15,7 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 const payload = (path = '/review'): DiffLoadPayload => ({
-  files: [
-    { oldPath: 'a.txt', newPath: 'a.txt', changeType: 'modified', isBinary: false, hunks: [] },
-  ],
+  files: [testDiffFile('a.txt')],
   source: { type: 'directory', sourcePath: path },
 });
 function fixture(adapter: ReviewAdapter, staticDiff = false) {

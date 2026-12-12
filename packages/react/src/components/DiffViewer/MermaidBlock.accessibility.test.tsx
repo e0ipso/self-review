@@ -5,9 +5,6 @@ import MermaidBlock from './MermaidBlock';
 import { PreviewRenderingProvider } from '../../context/PreviewRenderingContext';
 import { LocalizationProvider } from '../../localization/LocalizationContext';
 
-import { installBrowserApiStubs } from '../../test-helpers';
-installBrowserApiStubs();
-
 const source = 'flowchart LR\n A[unique source label] --> B';
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10">
 <title>Deployment &amp; rollback</title><desc>Build before release &lt;script&gt;alert(1)&lt;/script&gt;</desc>

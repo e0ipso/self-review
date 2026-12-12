@@ -1,23 +1,16 @@
+import { ReviewTestProviders } from '../../packages/react/src/ReviewTestProviders';
+import { testDiffFile } from '../../packages/react/src/test-helpers';
 import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { DiffFile, ReviewComment, UndoCommand } from '../shared/types';
-import { ConfigProvider } from '../../packages/react/src/context/ConfigContext';
-import { ReviewProvider, useReview } from '../../packages/react/src/context/ReviewContext';
+import { useReview } from '../../packages/react/src/context/ReviewContext';
 import CommentDisplay from '../../packages/react/src/components/Comments/CommentDisplay';
-import { installBrowserApiStubs } from '../../packages/react/src/test-helpers';
 import { useUndoMenu } from './useUndoMenu';
 
-installBrowserApiStubs();
 afterEach(() => vi.restoreAllMocks());
 
-const file: DiffFile = {
-  oldPath: 'a.ts',
-  newPath: 'a.ts',
-  changeType: 'modified',
-  isBinary: false,
-  hunks: [],
-};
+const file: DiffFile = testDiffFile('a.ts');
 const comment: ReviewComment = {
   id: 'c1',
   filePath: 'a.ts',
@@ -51,15 +44,13 @@ function setup() {
     );
   }
   const view = render(
-    <ConfigProvider>
-      <ReviewProvider
-        initialFiles={[file]}
-        initialSource={{ type: 'directory', sourcePath: '/r' }}
-        initialComments={[comment]}
-      >
-        <Host />
-      </ReviewProvider>
-    </ConfigProvider>
+    <ReviewTestProviders
+      initialFiles={[file]}
+      initialSource={{ type: 'directory', sourcePath: '/r' }}
+      initialComments={[comment]}
+    >
+      <Host />
+    </ReviewTestProviders>
   );
   return {
     api,

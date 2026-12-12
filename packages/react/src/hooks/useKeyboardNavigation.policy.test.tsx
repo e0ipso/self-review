@@ -9,8 +9,6 @@ import { KeyboardNavigationManager } from '../components/KeyboardNavigationManag
 import { ReviewShortcutToggle } from '../components/ReviewShortcutToggle';
 import { LocalizationProvider } from '../localization/LocalizationContext';
 import { useKeyboardNavigation } from './useKeyboardNavigation';
-import { installBrowserApiStubs } from '../test-helpers';
-installBrowserApiStubs();
 afterEach(cleanup);
 const files = [
   { oldPath: 'a.ts', newPath: 'a.ts', changeType: 'modified' as const, isBinary: false, hunks: [] },

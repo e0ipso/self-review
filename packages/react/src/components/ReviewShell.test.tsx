@@ -1,19 +1,10 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { installBrowserApiStubs } from '../test-helpers';
 import { ReviewPanel } from '../ReviewPanel';
 import { ReviewProviders } from '../ReviewProviders';
 import { ReviewShell } from './ReviewShell';
 import type { ReviewAdapter } from '../adapter';
-
-installBrowserApiStubs();
-class NoopResizeObserver {
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-}
-(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = NoopResizeObserver;
 
 const following = (a: Node, b: Node) =>
   Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);

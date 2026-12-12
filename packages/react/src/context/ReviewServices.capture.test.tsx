@@ -1,25 +1,20 @@
+import { ReviewTestProviders } from '../ReviewTestProviders';
+import { testDiffFile } from '../test-helpers';
 import React, { createRef } from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import type { DiffFile, DiffSource } from '@self-review/types';
-import { ConfigProvider } from './ConfigContext';
 import { ReviewServicesProvider } from './ReviewServicesContext';
 import {
-  ReviewProvider,
   useReview,
   useReviewSaveTransaction,
   type ReviewContextValue,
   type ReviewSaveTransaction,
 } from './ReviewContext';
 import { useReviewBridge, type ReviewHandle } from '../hooks/useReviewBridge';
-import { installBrowserApiStubs } from '../test-helpers';
-
-installBrowserApiStubs();
 afterEach(cleanup);
 
-const files: DiffFile[] = [
-  { oldPath: 'a', newPath: 'a', changeType: 'modified', isBinary: false, hunks: [] },
-];
+const files: DiffFile[] = [testDiffFile('a')];
 const source: DiffSource = { type: 'directory', sourcePath: '/review' };
 
 function mount(now: () => Date) {
@@ -35,11 +30,9 @@ function mount(now: () => Date) {
   function Host({ now }: { now: () => Date }) {
     return (
       <ReviewServicesProvider services={{ now, createId: () => 'comment' }}>
-        <ConfigProvider>
-          <ReviewProvider initialFiles={files} initialSource={source}>
-            <Probe />
-          </ReviewProvider>
-        </ConfigProvider>
+        <ReviewTestProviders initialFiles={files} initialSource={source}>
+          <Probe />
+        </ReviewTestProviders>
       </ReviewServicesProvider>
     );
   }

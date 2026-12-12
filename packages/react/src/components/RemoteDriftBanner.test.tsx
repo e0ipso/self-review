@@ -1,25 +1,17 @@
+import { testDiffFile } from '../test-helpers';
 import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { DiffFile, DiffLoadPayload, ResumeLoadPayload } from '@self-review/types';
 
-import { installBrowserApiStubs } from '../test-helpers';
 import { ConfigProvider } from '../context/ConfigContext';
 import { ReviewProvider } from '../context/ReviewContext';
 import { ReviewAdapterProvider } from '../context/ReviewAdapterContext';
 import type { ReviewAdapter } from '../adapter';
 import RemoteDriftBanner from './RemoteDriftBanner';
 
-installBrowserApiStubs();
-
 function diffFile(path: string): DiffFile {
-  return {
-    oldPath: path,
-    newPath: path,
-    changeType: 'modified',
-    isBinary: false,
-    hunks: [],
-  };
+  return testDiffFile(path);
 }
 
 const payload: DiffLoadPayload = {

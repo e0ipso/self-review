@@ -1,25 +1,15 @@
+import { ReviewTestProviders } from '../ReviewTestProviders';
+import { testDiffFile } from '../test-helpers';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { DiffFile } from '@self-review/types';
-import { installBrowserApiStubs } from '../test-helpers';
-
-installBrowserApiStubs();
-
 import FileTree from './FileTree';
-import { ConfigProvider } from '../context/ConfigContext';
-import { ReviewProvider } from '../context/ReviewContext';
 import { DiffNavigationProvider } from '../context/DiffNavigationContext';
 import { ReviewAdapterProvider } from '../context/ReviewAdapterContext';
 import type { ReviewAdapter } from '../adapter';
 
-const files: DiffFile[] = ['src/a.ts', 'src/b.ts'].map(path => ({
-  oldPath: path,
-  newPath: path,
-  changeType: 'modified',
-  isBinary: false,
-  hunks: [],
-}));
+const files: DiffFile[] = ['src/a.ts', 'src/b.ts'].map(path => testDiffFile(path));
 
 function renderTree(writeClipboard: ReviewAdapter['writeClipboard'] = vi.fn(async () => {})) {
   const adapter: ReviewAdapter = {
@@ -28,13 +18,11 @@ function renderTree(writeClipboard: ReviewAdapter['writeClipboard'] = vi.fn(asyn
   };
   render(
     <ReviewAdapterProvider adapter={adapter}>
-      <ConfigProvider>
-        <ReviewProvider initialFiles={files}>
-          <DiffNavigationProvider>
-            <FileTree />
-          </DiffNavigationProvider>
-        </ReviewProvider>
-      </ConfigProvider>
+      <ReviewTestProviders initialFiles={files}>
+        <DiffNavigationProvider>
+          <FileTree />
+        </DiffNavigationProvider>
+      </ReviewTestProviders>
     </ReviewAdapterProvider>
   );
   return writeClipboard;

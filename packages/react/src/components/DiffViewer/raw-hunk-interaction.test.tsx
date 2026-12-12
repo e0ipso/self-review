@@ -1,38 +1,18 @@
+import { ReviewTestProviders } from '../../ReviewTestProviders';
+import { testDiffFile, testHunkRows } from '../../test-helpers';
 import React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import type { DiffFile, ReviewComment } from '@self-review/types';
-import { ConfigProvider } from '../../context/ConfigContext';
-import { ReviewProvider } from '../../context/ReviewContext';
-import { installBrowserApiStubs } from '../../test-helpers';
 import UnifiedView from './UnifiedView';
 import SplitView from './SplitView';
 
-installBrowserApiStubs();
-const file: DiffFile = {
-  oldPath: 'a.txt',
-  newPath: 'a.txt',
-  changeType: 'modified',
-  isBinary: false,
+const file: DiffFile = testDiffFile('a.txt', {
   hunks: [
-    {
-      header: '@@ -5 +7 @@',
-      oldStart: 5,
-      newStart: 7,
-      oldLines: 1,
-      newLines: 1,
-      lines: [{ type: 'context', oldLineNumber: 5, newLineNumber: 7, content: 'first source' }],
-    },
-    {
-      header: '@@ -12 +14 @@',
-      oldStart: 12,
-      newStart: 14,
-      oldLines: 1,
-      newLines: 1,
-      lines: [{ type: 'context', oldLineNumber: 12, newLineNumber: 14, content: 'last source' }],
-    },
+    testHunkRows('@@ -5 +7 @@', [' first source']),
+    testHunkRows('@@ -12 +14 @@', [' last source']),
   ],
-};
+});
 const comments: ReviewComment[] = [
   {
     id: 'old',
@@ -57,21 +37,19 @@ it.each([UnifiedView, SplitView])(
     const expand = vi.fn();
     const drag = vi.fn();
     const { container } = render(
-      <ConfigProvider>
-        <ReviewProvider initialFiles={[file]} initialComments={comments}>
-          <View
-            file={file}
-            commentRange={{ side: 'old', start: 12, end: 12 }}
-            dragState={null}
-            onDragStart={drag}
-            onCancelComment={vi.fn()}
-            onCommentSaved={vi.fn()}
-            isExpandable
-            onExpandContext={expand}
-            totalLines={20}
-          />
-        </ReviewProvider>
-      </ConfigProvider>
+      <ReviewTestProviders initialFiles={[file]} initialComments={comments}>
+        <View
+          file={file}
+          commentRange={{ side: 'old', start: 12, end: 12 }}
+          dragState={null}
+          onDragStart={drag}
+          onCancelComment={vi.fn()}
+          onCommentSaved={vi.fn()}
+          isExpandable
+          onExpandContext={expand}
+          totalLines={20}
+        />
+      </ReviewTestProviders>
     );
     const bars = [...container.querySelectorAll<HTMLElement>('.expand-context-bar')];
     expect(bars).toHaveLength(3);

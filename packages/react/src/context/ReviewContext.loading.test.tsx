@@ -1,11 +1,9 @@
+import { ReviewTestProviders } from '../ReviewTestProviders';
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { ReviewProvider, useReview } from './ReviewContext';
-import { ConfigProvider } from './ConfigContext';
+import { useReview } from './ReviewContext';
 import { ReviewAdapterProvider } from './ReviewAdapterContext';
-import { installBrowserApiStubs } from '../test-helpers';
-installBrowserApiStubs();
 import type { ReviewAdapter } from '../adapter';
 
 function Probe() {
@@ -20,11 +18,9 @@ function Probe() {
 function mount(adapter: ReviewAdapter) {
   return render(
     <ReviewAdapterProvider adapter={adapter}>
-      <ConfigProvider>
-        <ReviewProvider>
-          <Probe />
-        </ReviewProvider>
-      </ConfigProvider>
+      <ReviewTestProviders>
+        <Probe />
+      </ReviewTestProviders>
     </ReviewAdapterProvider>
   );
 }

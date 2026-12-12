@@ -3,10 +3,6 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { ReviewAdapter } from './adapter';
 
-import { installBrowserApiStubs } from './test-helpers';
-
-installBrowserApiStubs();
-
 // Layout pulls in the full file tree + diff viewer stack, which is out of
 // scope here. Rendering the live categories from context instead of the
 // real Layout lets the SR-0040 fallback test below observe what

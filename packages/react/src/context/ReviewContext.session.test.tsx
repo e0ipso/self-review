@@ -1,3 +1,4 @@
+import { testDiffFile } from '../test-helpers';
 import React, { createRef, forwardRef, type ReactNode } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { act, render, waitFor } from '@testing-library/react';
@@ -10,17 +11,14 @@ import type {
   ReviewState,
 } from '@self-review/types';
 
-import { installBrowserApiStubs } from '../test-helpers';
 import type { ReviewAdapter } from '../adapter';
 import { ConfigProvider } from './ConfigContext';
 import { ReviewAdapterProvider } from './ReviewAdapterContext';
 import { ReviewProvider, useReview, type ReviewContextValue } from './ReviewContext';
 import { type ReviewHandle, useReviewBridge } from '../hooks/useReviewBridge';
 
-installBrowserApiStubs();
-
 function diffFile(path: string): DiffFile {
-  return { oldPath: path, newPath: path, changeType: 'modified', isBinary: false, hunks: [] };
+  return testDiffFile(path);
 }
 
 function dir(sourcePath: string): DiffSource {

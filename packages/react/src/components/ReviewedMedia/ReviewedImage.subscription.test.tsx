@@ -1,3 +1,4 @@
+import { testHunkRows } from '../../test-helpers';
 import React, { useLayoutEffect } from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -6,8 +7,6 @@ import { ReviewProviders } from '../../ReviewProviders';
 import { ReviewAdapterProvider } from '../../context/ReviewAdapterContext';
 import { useReview, type ReviewContextValue } from '../../context/ReviewContext';
 import { ReviewedImage } from './ReviewedImage';
-import { installBrowserApiStubs } from '../../test-helpers';
-installBrowserApiStubs();
 afterEach(cleanup);
 const files = [
   {
@@ -136,18 +135,7 @@ it('keeps a loaded image when another file gains hunks', async () => {
     </ReviewProviders>
   );
   await screen.findByRole('img');
-  act(() =>
-    review.updateFileHunks('notes.md', [
-      {
-        header: '@@ -1 +1 @@',
-        oldStart: 1,
-        oldLines: 1,
-        newStart: 1,
-        newLines: 1,
-        lines: [{ type: 'context', oldLineNumber: 1, newLineNumber: 1, content: 'x' }],
-      },
-    ])
-  );
+  act(() => review.updateFileHunks('notes.md', [testHunkRows('@@ -1 +1 @@', [' x'])]));
   expect(screen.getByRole('img').getAttribute('src')).toBe(png);
   expect(loadImage).toHaveBeenCalledOnce();
 });

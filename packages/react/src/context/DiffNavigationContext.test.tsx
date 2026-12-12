@@ -1,20 +1,9 @@
+import { testDiffFile, testHunkRows } from '../test-helpers';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { DiffFile } from '@self-review/types';
 import type { ReviewAdapter } from '../adapter';
-
-import { installBrowserApiStubs } from '../test-helpers';
-
-installBrowserApiStubs();
-
-// jsdom has no ResizeObserver, which react-resizable-panels needs.
-class NoopResizeObserver {
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-}
-(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = NoopResizeObserver;
 
 import { ReviewPanel } from '../ReviewPanel';
 
@@ -28,25 +17,9 @@ const AWKWARD_PATHS = [
 ];
 
 function makeFile(filePath: string): DiffFile {
-  return {
-    oldPath: filePath,
-    newPath: filePath,
-    changeType: 'modified',
-    isBinary: false,
-    hunks: [
-      {
-        header: '@@ -1,1 +1,1 @@',
-        oldStart: 1,
-        oldLines: 1,
-        newStart: 1,
-        newLines: 1,
-        lines: [
-          { type: 'deletion', oldLineNumber: 1, newLineNumber: null, content: 'old' },
-          { type: 'addition', oldLineNumber: null, newLineNumber: 1, content: 'new' },
-        ],
-      },
-    ],
-  };
+  return testDiffFile(filePath, {
+    hunks: [testHunkRows('@@ -1,1 +1,1 @@', ['-old', '+new'])],
+  });
 }
 
 const adapter: ReviewAdapter = {

@@ -1,28 +1,16 @@
+import { testDiffFile, testHunk } from './test-helpers';
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { DiffFile, DiffHunk } from '@self-review/types';
 import { SingleFileReview } from './SingleFileReview';
-import { installBrowserApiStubs } from './test-helpers';
-installBrowserApiStubs();
 function hunk(content: string): DiffHunk {
-  return {
-    header: '@@ -3 +3 @@',
-    oldStart: 3,
-    newStart: 3,
-    oldLines: 1,
-    newLines: 1,
-    lines: [{ type: 'context', oldLineNumber: 3, newLineNumber: 3, content }],
-  };
+  return testHunk('@@ -3 +3 @@', [
+    { type: 'context', oldLineNumber: 3, newLineNumber: 3, content },
+  ]);
 }
 function file(content: string): DiffFile {
-  return {
-    oldPath: 'a.ts',
-    newPath: 'a.ts',
-    changeType: 'modified',
-    isBinary: false,
-    hunks: [hunk(content)],
-  };
+  return testDiffFile('a.ts', { hunks: [hunk(content)] });
 }
 describe('single file content ownership', () => {
   it('renders content returned by a lazy adapter', async () => {

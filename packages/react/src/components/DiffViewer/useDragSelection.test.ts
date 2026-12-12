@@ -1,3 +1,4 @@
+import { testDiffFile, testHunkRows } from '../../test-helpers';
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useRef } from 'react';
@@ -7,11 +8,7 @@ import type { DiffFile } from '@self-review/types';
 function makeFile(
   lines: { type: 'addition' | 'deletion' | 'context'; old: number | null; new: number | null }[]
 ): DiffFile {
-  return {
-    oldPath: 'src/foo.ts',
-    newPath: 'src/foo.ts',
-    changeType: 'modified',
-    isBinary: false,
+  return testDiffFile('src/foo.ts', {
     hunks: [
       {
         header: '@@ -1,3 +1,3 @@',
@@ -27,7 +24,7 @@ function makeFile(
         })),
       },
     ],
-  };
+  });
 }
 
 const file = makeFile([
@@ -250,20 +247,7 @@ describe('useDragSelection', () => {
 describe('useDragSelection keyboard ranges and listeners', () => {
   const twoHunks: DiffFile = {
     ...file,
-    hunks: [
-      file.hunks[0],
-      {
-        header: '@@ -20,2 +20,2 @@',
-        oldStart: 20,
-        oldLines: 2,
-        newStart: 20,
-        newLines: 2,
-        lines: [
-          { type: 'context', content: 'x', oldLineNumber: 20, newLineNumber: 20 },
-          { type: 'addition', content: 'x', oldLineNumber: null, newLineNumber: 21 },
-        ],
-      },
-    ],
+    hunks: [file.hunks[0], testHunkRows('@@ -20,2 +20,2 @@', [' x', '+x'])],
   };
 
   function setup(commentRange: { start: number; end: number; side: 'old' | 'new' } | null) {

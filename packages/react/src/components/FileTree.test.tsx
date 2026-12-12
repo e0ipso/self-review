@@ -1,24 +1,14 @@
+import { ReviewTestProviders } from '../ReviewTestProviders';
+import { testDiffFile } from '../test-helpers';
 import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import type { DiffFile } from '@self-review/types';
 
-import { installBrowserApiStubs } from '../test-helpers';
-
-installBrowserApiStubs();
-
 import FileTree from './FileTree';
-import { ConfigProvider } from '../context/ConfigContext';
-import { ReviewProvider } from '../context/ReviewContext';
 import { DiffNavigationProvider } from '../context/DiffNavigationContext';
 
-const file: DiffFile = {
-  oldPath: 'src/foo.ts',
-  newPath: 'src/foo.ts',
-  changeType: 'modified',
-  isBinary: false,
-  hunks: [],
-};
+const file: DiffFile = testDiffFile('src/foo.ts');
 
 describe('FileTree search', () => {
   it('finds a deleted file, whose path lives only in oldPath', () => {
@@ -30,13 +20,11 @@ describe('FileTree search', () => {
       hunks: [],
     };
     render(
-      <ConfigProvider>
-        <ReviewProvider initialFiles={[file, deleted]}>
-          <DiffNavigationProvider>
-            <FileTree />
-          </DiffNavigationProvider>
-        </ReviewProvider>
-      </ConfigProvider>
+      <ReviewTestProviders initialFiles={[file, deleted]}>
+        <DiffNavigationProvider>
+          <FileTree />
+        </DiffNavigationProvider>
+      </ReviewTestProviders>
     );
 
     fireEvent.change(screen.getByTestId('file-search'), { target: { value: 'removed' } });
@@ -47,23 +35,15 @@ describe('FileTree search', () => {
 });
 
 describe('FileTree source list', () => {
-  const files: DiffFile[] = ['a.ts', 'b.ts', 'c.ts'].map(path => ({
-    oldPath: path,
-    newPath: path,
-    changeType: 'modified',
-    isBinary: false,
-    hunks: [],
-  }));
+  const files: DiffFile[] = ['a.ts', 'b.ts', 'c.ts'].map(path => testDiffFile(path));
 
   function renderList() {
     render(
-      <ConfigProvider>
-        <ReviewProvider initialFiles={files}>
-          <DiffNavigationProvider>
-            <FileTree />
-          </DiffNavigationProvider>
-        </ReviewProvider>
-      </ConfigProvider>
+      <ReviewTestProviders initialFiles={files}>
+        <DiffNavigationProvider>
+          <FileTree />
+        </DiffNavigationProvider>
+      </ReviewTestProviders>
     );
     return files.map(f => screen.getByTestId(`file-entry-${f.newPath}`));
   }

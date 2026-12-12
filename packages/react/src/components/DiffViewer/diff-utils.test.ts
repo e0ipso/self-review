@@ -1,3 +1,4 @@
+import { testDiffFile, testHunk } from '../../test-helpers';
 import { describe, it, expect } from 'vitest';
 import type { DiffFile, DiffLine } from '@self-review/types';
 import { extractOriginalCode } from './diff-utils';
@@ -24,30 +25,12 @@ const add = (newN: number): DiffLine => ({
 // Two hunks with a hidden gap between them on both sides:
 //   hunk 1: old 1–3, new 1–3
 //   hunk 2: old 10–12, new 11–13 (old 11 deleted, new 12 added)
-const file: DiffFile = {
-  oldPath: 'src/a.ts',
-  newPath: 'src/a.ts',
-  changeType: 'modified',
-  isBinary: false,
+const file: DiffFile = testDiffFile('src/a.ts', {
   hunks: [
-    {
-      header: '@@ -1,3 +1,3 @@',
-      oldStart: 1,
-      oldLines: 3,
-      newStart: 1,
-      newLines: 3,
-      lines: [ctx(1, 1), ctx(2, 2), ctx(3, 3)],
-    },
-    {
-      header: '@@ -10,3 +11,3 @@',
-      oldStart: 10,
-      oldLines: 3,
-      newStart: 11,
-      newLines: 3,
-      lines: [ctx(10, 11), del(11), add(12), ctx(12, 13)],
-    },
+    testHunk('@@ -1,3 +1,3 @@', [ctx(1, 1), ctx(2, 2), ctx(3, 3)]),
+    testHunk('@@ -10,3 +11,3 @@', [ctx(10, 11), del(11), add(12), ctx(12, 13)]),
   ],
-};
+});
 
 describe('extractOriginalCode coverage', () => {
   it('returns the visible code when every line of a new-side range is shown', () => {

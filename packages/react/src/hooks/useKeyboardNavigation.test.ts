@@ -7,10 +7,6 @@ import {
   DiffNavigationProvider,
   useDiffNavigationCommands,
 } from '../context/DiffNavigationContext';
-import { installBrowserApiStubs } from '../test-helpers';
-
-installBrowserApiStubs();
-
 describe('generateLabels', () => {
   it('returns empty array for zero count', () => {
     expect(generateLabels(0)).toEqual([]);

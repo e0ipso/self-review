@@ -1,7 +1,9 @@
 import { beforeAll, describe, it, expect } from 'vitest';
 import data from '@emoji-mart/data';
 import { searchEmojis, resolveShortcode, loadEmojiSearch } from './emoji-data';
-import { EMOJI_SHORTCODES } from './emoji-shortcodes';
+import shortcodes from './emoji-shortcodes.json';
+
+const EMOJI_SHORTCODES: Readonly<Record<string, string>> = shortcodes;
 
 describe('searchEmojis', () => {
   beforeAll(() => loadEmojiSearch());

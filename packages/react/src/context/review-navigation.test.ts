@@ -1,15 +1,10 @@
+import { testDiffFile } from '../test-helpers';
 import { expect, it } from 'vitest';
 import { createReviewSession, createReviewSessionStore } from './review-session';
 import type { DiffFile } from '@self-review/types';
 
 it('reuses indexed canonical files and stable navigation snapshots across body edits', () => {
-  const diff: DiffFile[] = ['a', 'b'].map(path => ({
-    oldPath: path,
-    newPath: path,
-    changeType: 'modified',
-    isBinary: false,
-    hunks: [],
-  }));
+  const diff: DiffFile[] = ['a', 'b'].map(path => testDiffFile(path));
   const store = createReviewSessionStore(createReviewSession(diff));
   store.dispatch({
     type: 'hydrate',

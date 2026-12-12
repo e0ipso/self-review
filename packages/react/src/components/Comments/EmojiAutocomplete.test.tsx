@@ -1,16 +1,13 @@
+import { ReviewTestProviders } from '../../ReviewTestProviders';
 import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeAll, expect, it, vi } from 'vitest';
 import axe from 'axe-core';
-import { ConfigProvider } from '../../context/ConfigContext';
-import { ReviewProvider } from '../../context/ReviewContext';
 import { LocalizationProvider } from '../../localization/LocalizationContext';
-import { installBrowserApiStubs } from '../../test-helpers';
 import CommentInput from './CommentInput';
 import ReplyInput from './ReplyInput';
 import { loadEmojiSearch } from '../../utils/emoji-data';
 
-installBrowserApiStubs();
 // The index loads on first use; these interaction tests start with it loaded.
 beforeAll(() => loadEmojiSearch());
 const comment = {
@@ -24,24 +21,22 @@ const comment = {
 const reply = { id: 'reply', body: 'Existing reply' };
 function Composer({ kind = 'comment' }: { kind?: string }) {
   return (
-    <ConfigProvider>
-      <ReviewProvider initialFiles={[]}>
-        {kind.includes('reply') ? (
-          <ReplyInput
-            commentId='comment'
-            existingReply={kind === 'edit-reply' ? reply : undefined}
-            onCancel={vi.fn()}
-          />
-        ) : (
-          <CommentInput
-            filePath='a.ts'
-            lineRange={null}
-            existingComment={kind === 'edit-comment' ? comment : undefined}
-            onCancel={vi.fn()}
-          />
-        )}
-      </ReviewProvider>
-    </ConfigProvider>
+    <ReviewTestProviders initialFiles={[]}>
+      {kind.includes('reply') ? (
+        <ReplyInput
+          commentId='comment'
+          existingReply={kind === 'edit-reply' ? reply : undefined}
+          onCancel={vi.fn()}
+        />
+      ) : (
+        <CommentInput
+          filePath='a.ts'
+          lineRange={null}
+          existingComment={kind === 'edit-comment' ? comment : undefined}
+          onCancel={vi.fn()}
+        />
+      )}
+    </ReviewTestProviders>
   );
 }
 function typeQuery(textarea: HTMLTextAreaElement, value = ':sm') {

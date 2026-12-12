@@ -8,10 +8,12 @@ import { getPage } from './app';
 const { Given, When, Then } = createBdd();
 
 const SCROLLER = '[data-scroll-container="diff"]';
+const toolbarRow = (page: Page) => page.getByTestId('toolbar').locator('..');
+const sectionTops = new WeakMap<Page, Record<string, number>>();
 
 /** The toolbar row: the bar that carries the material, not its content. */
 async function toolbarBottom(page: Page): Promise<number> {
-  const box = await page.locator('[data-testid="toolbar"]').locator('..').boundingBox();
+  const box = await toolbarRow(page).boundingBox();
   expect(box).not.toBeNull();
   return box!.y + box!.height;
 }
@@ -129,37 +131,29 @@ When(
 
 When('I collapse the {string} file from its header', async ({}, filePath: string) => {
   const page = getPage();
-  const boxes = await page.locator(`${SCROLLER} [data-file-path]`).evaluateAll(sections =>
-    sections.map(section => ({
-      path: section.getAttribute('data-file-path'),
-      top: section.getBoundingClientRect().top,
-    }))
-  );
-  await page.evaluate(entries => {
-    (window as unknown as { __sectionTops: typeof entries }).__sectionTops = entries;
-  }, boxes);
-  await page
-    .locator(`[data-testid="file-header-${filePath}"] button[aria-expanded="true"]`)
-    .click();
-  await expect(
-    page.locator(`[data-testid="file-header-${filePath}"] button[aria-expanded]`)
-  ).toHaveAttribute('aria-expanded', 'false');
+  const tops = await page
+    .locator(`${SCROLLER} [data-file-path]`)
+    .evaluateAll(sections =>
+      Object.fromEntries(
+        sections.map(section => [
+          section.getAttribute('data-file-path')!,
+          section.getBoundingClientRect().top,
+        ])
+      )
+    );
+  sectionTops.set(page, tops);
+  const button = page.getByTestId(`file-header-${filePath}`).locator('button[aria-expanded]');
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
 });
 
 Then('the {string} file section should not have moved', async ({}, filePath: string) => {
   const page = getPage();
-  const moved = await page.evaluate(path => {
-    const before = (
-      window as unknown as { __sectionTops: Array<{ path: string; top: number }> }
-    ).__sectionTops.find(entry => entry.path === path)!;
-    const section = Array.from(document.querySelectorAll('[data-file-path]')).find(
-      element =>
-        element.getAttribute('data-file-path') === path &&
-        element.closest('[data-scroll-container="diff"]')
-    )!;
-    return section.getBoundingClientRect().top - before.top;
-  }, filePath);
-  expect(Math.abs(moved)).toBeLessThanOrEqual(1);
+  const before = sectionTops.get(page)?.[filePath];
+  expect(before).toBeDefined();
+  const after = await page.getByTestId(`file-section-${filePath}`).boundingBox();
+  expect(Math.abs(after!.y - before!)).toBeLessThanOrEqual(1);
 });
 
 Then(
@@ -199,24 +193,26 @@ Then('diff lines should be beneath the toolbar', async () => {
   expect(beneath).toBeGreaterThan(0);
 });
 
-Then('the toolbar should blur the content beneath it', async () => {
-  const page = getPage();
-  const style = await page
-    .locator('[data-testid="toolbar"]')
-    .locator('..')
-    .evaluate(bar => {
-      const computed = getComputedStyle(bar);
-      return { backdropFilter: computed.backdropFilter, background: computed.backgroundColor };
-    });
-  expect(style.backdropFilter).toContain('blur');
-  expect(alphaOf(style.background)).toBeLessThan(1);
-});
-
-Then('the stuck file header should blur the content beneath it', async () => {
-  const header = await stuckHeader(getPage());
-  expect(header.backdropFilter).toContain('blur');
-  expect(alphaOf(header.background)).toBeLessThan(1);
-});
+Then(
+  /^the (toolbar|stuck file header) should be (translucent|opaque)$/,
+  async ({}, surface, material) => {
+    const page = getPage();
+    const style =
+      surface === 'toolbar'
+        ? await toolbarRow(page).evaluate(bar => {
+            const { backdropFilter, backgroundColor: background } = getComputedStyle(bar);
+            return { backdropFilter, background };
+          })
+        : await stuckHeader(page);
+    if (material === 'translucent') {
+      expect(style.backdropFilter).toContain('blur');
+      expect(alphaOf(style.background)).toBeLessThan(1);
+    } else {
+      expect(style.backdropFilter).toBe('none');
+      expect(alphaOf(style.background)).toBe(1);
+    }
+  }
+);
 
 Then('headers resting in their sections should stay opaque', async () => {
   const resting = (await headerStates(getPage())).filter(header => !header.displaced);
@@ -225,24 +221,6 @@ Then('headers resting in their sections should stay opaque', async () => {
     expect(header.backdropFilter, header.path).toBe('none');
     expect(alphaOf(header.background), header.path).toBe(1);
   }
-});
-
-Then('the toolbar should be opaque', async () => {
-  const style = await getPage()
-    .locator('[data-testid="toolbar"]')
-    .locator('..')
-    .evaluate(bar => {
-      const computed = getComputedStyle(bar);
-      return { backdropFilter: computed.backdropFilter, background: computed.backgroundColor };
-    });
-  expect(style.backdropFilter).toBe('none');
-  expect(alphaOf(style.background)).toBe(1);
-});
-
-Then('the stuck file header should be opaque', async () => {
-  const header = await stuckHeader(getPage());
-  expect(header.backdropFilter).toBe('none');
-  expect(alphaOf(header.background)).toBe(1);
 });
 
 /** Hint labels sit at their target's top-left corner. */
@@ -264,15 +242,12 @@ Then('every diff hint label should be below the toolbar', async () => {
   const page = getPage();
   const bottom = await toolbarBottom(page);
   // The toolbar's own controls take hints too.
-  const toolbarControls = await page
-    .locator('[data-testid="toolbar"]')
-    .locator('..')
-    .evaluate(bar =>
-      Array.from(bar.querySelectorAll('*')).map(element => {
-        const box = element.getBoundingClientRect();
-        return { left: box.left, top: box.top };
-      })
-    );
+  const toolbarControls = await toolbarRow(page).evaluate(bar =>
+    Array.from(bar.querySelectorAll('*')).map(element => {
+      const box = element.getBoundingClientRect();
+      return { left: box.left, top: box.top };
+    })
+  );
   const hidden = (await hintLabelCorners(page)).filter(
     label => label.top < bottom - 0.5 && !toolbarControls.some(own => sameCorner(own, label))
   );

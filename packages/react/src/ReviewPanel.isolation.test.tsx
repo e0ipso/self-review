@@ -4,8 +4,6 @@ import { fireEvent, render, within, waitFor } from '@testing-library/react';
 import { ReviewPanel } from './ReviewPanel';
 import Toolbar from './components/Toolbar';
 import { useReview } from './context/ReviewContext';
-import { installBrowserApiStubs } from './test-helpers';
-installBrowserApiStubs();
 const file = {
   oldPath: 'same.ts',
   newPath: 'same.ts',

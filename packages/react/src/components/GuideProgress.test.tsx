@@ -12,9 +12,6 @@ import { ConfigProvider } from '../context/ConfigContext';
 import { DiffNavigationProvider, useDiffNavigationContext } from '../context/DiffNavigationContext';
 import { GuideProvider, useGuide } from '../context/GuideContext';
 import { getGuideAccent } from '../utils/guide-accents';
-import { installBrowserApiStubs } from '../test-helpers';
-
-installBrowserApiStubs();
 afterEach(cleanup);
 
 const diff: DiffFile[] = [

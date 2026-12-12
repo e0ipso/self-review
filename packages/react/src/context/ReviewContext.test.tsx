@@ -1,24 +1,16 @@
+import { testDiffFile } from '../test-helpers';
 import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import type { DiffFile, DiffLoadPayload, ResumeLoadPayload } from '@self-review/types';
 
-import { installBrowserApiStubs } from '../test-helpers';
 import { ConfigProvider } from './ConfigContext';
 import { ReviewProvider, useReview } from './ReviewContext';
 import { ReviewAdapterProvider } from './ReviewAdapterContext';
 import type { ReviewAdapter } from '../adapter';
 
-installBrowserApiStubs();
-
 function diffFile(path: string): DiffFile {
-  return {
-    oldPath: path,
-    newPath: path,
-    changeType: 'modified',
-    isBinary: false,
-    hunks: [],
-  };
+  return testDiffFile(path);
 }
 
 const payload: DiffLoadPayload = {

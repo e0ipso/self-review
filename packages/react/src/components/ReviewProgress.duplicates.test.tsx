@@ -5,10 +5,8 @@ import type { DiffFile } from '@self-review/types';
 import { ConfigProvider } from '../context/ConfigContext';
 import { ReviewProvider, useReviewCommands } from '../context/ReviewContext';
 import { TooltipProvider } from './ui/tooltip';
-import { installBrowserApiStubs } from '../test-helpers';
 import ReviewProgress from './ReviewProgress';
 
-installBrowserApiStubs();
 afterEach(cleanup);
 
 const files: DiffFile[] = [

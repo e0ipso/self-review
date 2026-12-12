@@ -105,6 +105,7 @@ out/
 packages/*/dist/
 apps/*/dist/
 dist/
+/packages/react/src/utils/emoji-shortcodes.json
 
 # IDE
 .idea/

@@ -1,3 +1,4 @@
+import { testDiffFile } from '../../test-helpers';
 import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import { ReviewDisplayProvider } from '../../context/ReviewDisplayContext';
@@ -57,13 +58,7 @@ function render(ui: React.ReactElement) {
 }
 
 function makeDiffFile(path: string): DiffFile {
-  return {
-    oldPath: path,
-    newPath: path,
-    changeType: 'modified',
-    isBinary: false,
-    hunks: [],
-  };
+  return testDiffFile(path);
 }
 
 function makeDiffFiles(count: number): DiffFile[] {

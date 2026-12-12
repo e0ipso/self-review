@@ -6,10 +6,7 @@ import { AttachmentImage } from './AttachmentImage';
 import { ConfigProvider } from '../../context/ConfigContext';
 import { ReviewAdapterProvider } from '../../context/ReviewAdapterContext';
 import { LocalizationProvider } from '../../localization/LocalizationContext';
-import { installBrowserApiStubs } from '../../test-helpers';
 import { FileSectionHeader } from '../DiffViewer/FileSectionHeader';
-installBrowserApiStubs();
-
 it('names attachment activation and returns focus after Escape in RTL', async () => {
   URL.createObjectURL = vi.fn(() => 'blob:image');
   URL.revokeObjectURL = vi.fn();

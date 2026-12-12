@@ -1,11 +1,8 @@
+import { testDiffFile } from '../test-helpers';
 import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import type { DiffFile, GuideLoadPayload } from '@self-review/types';
-
-import { installBrowserApiStubs } from '../test-helpers';
-
-installBrowserApiStubs();
 
 import FileTree from '../components/FileTree';
 import Toolbar from '../components/Toolbar';
@@ -15,13 +12,7 @@ import { DiffNavigationProvider } from './DiffNavigationContext';
 import { GuideProvider } from './GuideContext';
 
 function makeFile(path: string): DiffFile {
-  return {
-    oldPath: path,
-    newPath: path,
-    changeType: 'modified',
-    isBinary: false,
-    hunks: [],
-  };
+  return testDiffFile(path);
 }
 
 const files = [makeFile('README.md'), makeFile('src/auth/login.ts'), makeFile('src/config.ts')];

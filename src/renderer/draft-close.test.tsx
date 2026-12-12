@@ -3,12 +3,10 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest';
 import { ReviewProviders } from '../../packages/react/src/ReviewProviders';
 import CommentInput from '../../packages/react/src/components/Comments/CommentInput';
-import { installBrowserApiStubs } from '../../packages/react/src/test-helpers';
 import { LocalizationProvider } from '../../packages/react/src/localization/LocalizationContext';
 import { resolveDesktopCatalog } from '../shared/localization';
 import { SaveReviewBoundary, useSaveReview } from './useSaveReview';
 import CloseConfirmDialog from './components/CloseConfirmDialog';
-installBrowserApiStubs();
 afterEach(cleanup);
 
 function saveBridge() {

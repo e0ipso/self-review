@@ -3,9 +3,6 @@ import { expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { FileSectionHeader } from './FileSectionHeader';
 import { ConfigProvider } from '../../context/ConfigContext';
-import { installBrowserApiStubs } from '../../test-helpers';
-installBrowserApiStubs();
-
 it('shows the comment count and wires every header action', () => {
   const onToggle = vi.fn();
   const onViewedToggle = vi.fn();

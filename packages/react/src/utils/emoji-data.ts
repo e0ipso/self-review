@@ -1,5 +1,5 @@
 import type { Emoji, EmojiMartData } from '@emoji-mart/data';
-import { EMOJI_SHORTCODES } from './emoji-shortcodes';
+import shortcodes from './emoji-shortcodes.json';
 
 export interface EmojiMatch {
   id: string;
@@ -8,6 +8,7 @@ export interface EmojiMatch {
 }
 
 const MAX_RESULTS = 8;
+const EMOJI_SHORTCODES: Readonly<Record<string, string>> = shortcodes;
 
 // The full set, with names and keywords, is 430 KB, so it loads on the first autocomplete
 // trigger instead of with the page. Shortcode rendering uses the generated compact map.

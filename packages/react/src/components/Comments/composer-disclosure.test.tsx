@@ -8,10 +8,6 @@ import CommentDisplay from './CommentDisplay';
 import { ReviewProviders } from '../../ReviewProviders';
 import { ConfigProvider } from '../../context/ConfigContext';
 import { LocalizationProvider, type MessageKey } from '../../localization/LocalizationContext';
-import { installBrowserApiStubs } from '../../test-helpers';
-
-installBrowserApiStubs();
-
 const labels = [
   'Add bold text (ctrl + b)',
   'Add italic text (ctrl + i)',

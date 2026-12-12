@@ -1,3 +1,4 @@
+import { testDiffFile } from '../test-helpers';
 import { expect, it, vi } from 'vitest';
 import type { DiffFile, DiffLoadPayload, ReviewComment } from '@self-review/types';
 import {
@@ -11,13 +12,7 @@ import { createReviewSessionState, transitionReviewSession } from './review-sess
 import { getViewedReviewIndex } from './review-viewed-index';
 import { emptyDraftContent } from './review-drafts';
 
-const file = (path: string): DiffFile => ({
-  oldPath: path,
-  newPath: path,
-  changeType: 'modified',
-  isBinary: false,
-  hunks: [],
-});
+const file = (path: string): DiffFile => testDiffFile(path);
 const comment = (id: string, filePath = 'a'): ReviewComment => ({
   id,
   filePath,

@@ -1,19 +1,12 @@
+import { testDiffFile } from '../../test-helpers';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { DiffFile } from '@self-review/types';
 import { ReviewPanel } from '../../ReviewPanel';
 import { useReview, type ReviewContextValue } from '../../context/ReviewContext';
-import { installBrowserApiStubs } from '../../test-helpers';
-installBrowserApiStubs();
 afterEach(cleanup);
-const file: DiffFile = {
-  oldPath: 'same',
-  newPath: 'same',
-  changeType: 'modified',
-  isBinary: false,
-  hunks: [],
-};
+const file: DiffFile = testDiffFile('same');
 const files = [file, { ...file }];
 it('renders duplicate entries without key collisions and preserves their live section state across updates', async () => {
   const errors = vi.spyOn(console, 'error').mockImplementation(() => {});

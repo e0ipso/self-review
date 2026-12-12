@@ -1,3 +1,4 @@
+import { testHunkRows } from '../../test-helpers';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { useRef } from 'react';
@@ -214,17 +215,7 @@ describe('useExpandContext', () => {
     mockExpandFileContext
       .mockResolvedValueOnce(null)
       .mockResolvedValue({ hunks: [makeHunk(1, 20)], totalLines: 40 });
-    const changed: DiffHunk = {
-      header: '@@ -10,1 +10,2 @@',
-      oldStart: 10,
-      oldLines: 1,
-      newStart: 10,
-      newLines: 2,
-      lines: [
-        { type: 'context', content: 'a', oldLineNumber: 10, newLineNumber: 10 },
-        { type: 'addition', content: 'b', oldLineNumber: null, newLineNumber: 11 },
-      ],
-    };
+    const changed: DiffHunk = testHunkRows('@@ -10,1 +10,2 @@', [' a', '+b']);
     const file = makeFile([changed]);
     const { result } = renderHook(() => {
       const ref = useRef<HTMLDivElement>(null);

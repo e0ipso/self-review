@@ -3,10 +3,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { Attachment, CategoryDef, ReviewComment } from '@self-review/types';
 
-import { installBrowserApiStubs } from '../../test-helpers';
-
-installBrowserApiStubs();
-
 import CommentInput from './CommentInput';
 import { ConfigProvider } from '../../context/ConfigContext';
 import { DEFAULT_CATEGORIES } from '../../config-defaults';

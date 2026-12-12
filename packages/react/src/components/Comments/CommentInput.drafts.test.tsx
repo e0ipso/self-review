@@ -1,3 +1,4 @@
+import { testHunk } from '../../test-helpers';
 import React from 'react';
 import { act, fireEvent, render, screen, within, cleanup } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -7,13 +8,11 @@ import { ReviewProviders } from '../../ReviewProviders';
 import type { ReviewAdapter } from '../../adapter';
 import { useReview, useReviewSaveTransaction } from '../../context/ReviewContext';
 import { useReviewDraftWork } from '../../hooks/useReviewDraft';
-import { installBrowserApiStubs } from '../../test-helpers';
 import CommentInput from './CommentInput';
 import { SuggestionPanel } from './SuggestionPanel';
 import { LocalizationProvider } from '../../localization/LocalizationContext';
 import { resolveDesktopCatalog } from '../../../../../src/shared/localization';
 
-installBrowserApiStubs();
 afterEach(cleanup);
 const range = { start: 1, end: 1, side: 'new' as const };
 function file(text = '# First'): DiffFile {
@@ -23,14 +22,9 @@ function file(text = '# First'): DiffFile {
     changeType: 'added',
     isBinary: false,
     hunks: [
-      {
-        header: '@@ -0,0 +1 @@',
-        oldStart: 0,
-        oldLines: 0,
-        newStart: 1,
-        newLines: 1,
-        lines: [{ type: 'addition', content: text, oldLineNumber: null, newLineNumber: 1 }],
-      },
+      testHunk('@@ -0,0 +1 @@', [
+        { type: 'addition', content: text, oldLineNumber: null, newLineNumber: 1 },
+      ]),
     ],
   };
 }

@@ -1,16 +1,15 @@
+import { testDiffFile } from '../../packages/react/src/test-helpers';
 import React, { useEffect } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ConfigProvider } from '../../packages/react/src/context/ConfigContext';
 import { ReviewProvider, useReview } from '../../packages/react/src/context/ReviewContext';
 import { ReviewAdapterProvider } from '../../packages/react/src/context/ReviewAdapterContext';
-import { installBrowserApiStubs } from '../../packages/react/src/test-helpers';
 import type { ReviewSaveResult, ReviewState, DiffLoadPayload } from '../shared/types';
 import { SaveReviewBoundary, useSaveReview } from './useSaveReview';
 
-installBrowserApiStubs();
 const payload: DiffLoadPayload = {
-  files: [{ oldPath: 'a.ts', newPath: 'a.ts', changeType: 'modified', isBinary: false, hunks: [] }],
+  files: [testDiffFile('a.ts')],
   source: { type: 'directory', sourcePath: '/review' },
 };
 function deferred<T>() {

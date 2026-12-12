@@ -1,35 +1,18 @@
+import { testDiffFile } from '../../packages/react/src/test-helpers';
 import React from 'react';
 import { act, render } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import type { DiffFile, DiffSource, MenuCommand, OutputPathInfo } from '../shared/types';
 import { ConfigProvider, useConfig } from '../../packages/react/src/context/ConfigContext';
 import { ReviewProvider } from '../../packages/react/src/context/ReviewContext';
 import { useFileTreeExpansion } from '../../packages/react/src/context/FileTreeExpansionContext';
-import { installBrowserApiStubs } from '../../packages/react/src/test-helpers';
 import { useWindowChrome } from './useWindowChrome';
 
-installBrowserApiStubs();
-
-const file: DiffFile = {
-  oldPath: 'a.ts',
-  newPath: 'a.ts',
-  changeType: 'modified',
-  isBinary: false,
-  hunks: [],
-};
+const file: DiffFile = testDiffFile('a.ts');
 const writable: OutputPathInfo = {
   resolvedOutputPath: '/repo/review.xml',
   outputPathWritable: true,
 };
-
-beforeEach(() => {
-  vi.stubGlobal('matchMedia', () => ({
-    matches: false,
-    addEventListener() {},
-    removeEventListener() {},
-  }));
-});
-afterEach(() => vi.unstubAllGlobals());
 
 function setup(source: DiffSource, output: OutputPathInfo = writable, withFind = true) {
   let send: ((command: MenuCommand) => void) | undefined;

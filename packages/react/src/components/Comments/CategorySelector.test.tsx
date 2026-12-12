@@ -2,10 +2,6 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 
-import { installBrowserApiStubs } from '../../test-helpers';
-
-installBrowserApiStubs();
-
 import CategorySelector from './CategorySelector';
 import { ConfigProvider } from '../../context/ConfigContext';
 import type { CategoryDef } from '@self-review/types';

@@ -1,9 +1,10 @@
+import { ReviewTestProviders } from '../ReviewTestProviders';
+import { testDiffFile } from '../test-helpers';
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { DiffFile, DiffLoadPayload, ResumeLoadPayload } from '@self-review/types';
 
-import { installBrowserApiStubs } from '../test-helpers';
 import { ConfigProvider } from '../context/ConfigContext';
 import { ReviewProvider, useReview } from '../context/ReviewContext';
 import { ReviewAdapterProvider } from '../context/ReviewAdapterContext';
@@ -12,10 +13,8 @@ import ImportDiagnosticsBanner from './ImportDiagnosticsBanner';
 
 import { SessionStoreContext } from '../context/review-context';
 
-installBrowserApiStubs();
-
 function diffFile(path: string): DiffFile {
-  return { oldPath: path, newPath: path, changeType: 'modified', isBinary: false, hunks: [] };
+  return testDiffFile(path);
 }
 
 const payload: DiffLoadPayload = {
@@ -90,14 +89,12 @@ it('subscribes only to diagnostics and resets dismissal on session replacement',
   }
   const commits = vi.fn();
   render(
-    <ConfigProvider>
-      <ReviewProvider initialFiles={payload.files} initialSource={payload.source}>
-        <Capture />
-        <React.Profiler id='diagnostics' onRender={commits}>
-          <ImportDiagnosticsBanner />
-        </React.Profiler>
-      </ReviewProvider>
-    </ConfigProvider>
+    <ReviewTestProviders initialFiles={payload.files} initialSource={payload.source}>
+      <Capture />
+      <React.Profiler id='diagnostics' onRender={commits}>
+        <ImportDiagnosticsBanner />
+      </React.Profiler>
+    </ReviewTestProviders>
   );
   act(() =>
     store.dispatch({

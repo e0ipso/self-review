@@ -8,8 +8,6 @@ import { useReviewSaveTransaction } from './context/ReviewContext';
 import { emptyDraftContent } from './context/review-drafts';
 import { ComposerConcealedContext } from './context/useReviewDrafts';
 import { useReviewDraft, useReviewDraftWork } from './hooks/useReviewDraft';
-import { installBrowserApiStubs } from './test-helpers';
-installBrowserApiStubs();
 afterEach(cleanup);
 const files = [
   { oldPath: 'a.ts', newPath: 'a.ts', changeType: 'added' as const, isBinary: false, hunks: [] },

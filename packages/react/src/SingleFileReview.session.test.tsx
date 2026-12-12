@@ -1,11 +1,8 @@
+import { testHunk } from './test-helpers';
 import React, { createRef } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import type { DiffFile, ReviewState } from '@self-review/types';
-
-import { installBrowserApiStubs } from './test-helpers';
-
-installBrowserApiStubs();
 
 // The probe acts on its file through the review context, as the real section header does.
 vi.mock('./components/DiffViewer/FileSection', async () => {
@@ -34,14 +31,7 @@ function diffFile(path: string, hunkCount = 0): DiffFile {
     newPath: path,
     changeType: 'modified',
     isBinary: false,
-    hunks: Array.from({ length: hunkCount }, () => ({
-      header: '@@ -1 +1 @@',
-      oldStart: 1,
-      oldLines: 1,
-      newStart: 1,
-      newLines: 1,
-      lines: [],
-    })),
+    hunks: Array.from({ length: hunkCount }, () => testHunk('@@ -1 +1 @@', [])),
   };
 }
 

@@ -12,8 +12,8 @@ Feature: Content under the toolbar
     Then the "README.md" file header should sit directly below the toolbar
     When I scroll the diff viewer down by 300 pixels
     Then diff lines should be beneath the toolbar
-    And the toolbar should blur the content beneath it
-    And the stuck file header should blur the content beneath it
+    And the toolbar should be translucent
+    And the stuck file header should be translucent
     And headers resting in their sections should stay opaque
 
   Scenario: A file chosen in the file tree lands below the toolbar

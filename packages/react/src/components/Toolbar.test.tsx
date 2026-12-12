@@ -1,23 +1,14 @@
+import { testDiffFile } from '../test-helpers';
 import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import type { DiffFile, DiffSource } from '@self-review/types';
-import { installBrowserApiStubs } from '../test-helpers';
-
-installBrowserApiStubs();
-
 import Toolbar from './Toolbar';
 import { ConfigProvider, useConfig } from '../context/ConfigContext';
 import { ReviewProvider } from '../context/ReviewContext';
 import { DiffNavigationProvider } from '../context/DiffNavigationContext';
 
-const file: DiffFile = {
-  oldPath: 'src/foo.ts',
-  newPath: 'src/foo.ts',
-  changeType: 'modified',
-  isBinary: false,
-  hunks: [],
-};
+const file: DiffFile = testDiffFile('src/foo.ts');
 
 function ConfigProbe() {
   const { config } = useConfig();

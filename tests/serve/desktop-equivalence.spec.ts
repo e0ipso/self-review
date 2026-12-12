@@ -18,7 +18,8 @@
 import { test, expect } from '@playwright/test';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
+import { findElectronBundle } from '../fixtures/electron-app';
 import { createTestRepo } from '../fixtures/test-repo';
 import { triggerCommentIcon } from '../fixtures/comment-actions';
 import { startServe, ServeProcess } from './serve-process';
@@ -35,18 +36,6 @@ import {
 
 const COMMENTED_FILE = 'src/auth/login.ts';
 const COMMENT_BODY = 'Fix this';
-
-/** Where `electron-forge package` and `electron-forge start` put the bundle. */
-function desktopBundle(): string | null {
-  const root = resolve(__dirname, '../../.webpack');
-  for (const candidate of [
-    join(root, process.arch, 'main', 'index.js'),
-    join(root, 'main', 'index.js'),
-  ]) {
-    if (existsSync(candidate)) return candidate;
-  }
-  return null;
-}
 
 let repoDir: string | null = null;
 let outputDir: string | null = null;
@@ -70,7 +59,7 @@ test('serve mode and the desktop application write the same document', async ({ 
   // pipeline broke — and a silent skip there would retire the only check
   // that notices the two front ends drifting apart. The environment says
   // which situation this is.
-  const bundle = desktopBundle();
+  const bundle = findElectronBundle();
   if (process.env.SELF_REVIEW_REQUIRE_DESKTOP === '1') {
     expect(
       bundle,

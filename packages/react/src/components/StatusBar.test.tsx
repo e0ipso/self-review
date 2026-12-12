@@ -1,11 +1,8 @@
+import { testDiffFile } from '../test-helpers';
 import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import type { DiffFile, OutputPathInfo } from '@self-review/types';
-import { installBrowserApiStubs } from '../test-helpers';
-
-installBrowserApiStubs();
-
 import StatusBar from './StatusBar';
 import { ConfigProvider } from '../context/ConfigContext';
 import { ReviewProvider } from '../context/ReviewContext';
@@ -14,13 +11,7 @@ import { ReviewAdapterProvider } from '../context/ReviewAdapterContext';
 import { PlatformProvider, type ReviewPlatform } from '../context/PlatformContext';
 import type { ReviewAdapter } from '../adapter';
 
-const file: DiffFile = {
-  oldPath: 'src/foo.ts',
-  newPath: 'src/foo.ts',
-  changeType: 'modified',
-  isBinary: false,
-  hunks: [],
-};
+const file: DiffFile = testDiffFile('src/foo.ts');
 
 const outputPath: OutputPathInfo = {
   resolvedOutputPath: '/repo/review.xml',

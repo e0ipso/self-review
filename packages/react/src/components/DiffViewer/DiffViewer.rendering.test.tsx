@@ -1,11 +1,9 @@
+import { ReviewTestProviders } from '../../ReviewTestProviders';
 import React from 'react';
 import { it, expect, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
-import { ConfigProvider } from '../../context/ConfigContext';
-import { ReviewProvider, useReview, type ReviewContextValue } from '../../context/ReviewContext';
+import { useReview, type ReviewContextValue } from '../../context/ReviewContext';
 import DiffViewer from './DiffViewer';
-import { installBrowserApiStubs } from '../../test-helpers';
-installBrowserApiStubs();
 const renders = vi.hoisted(() => new Map<string, number>());
 vi.mock('./FileSectionHeader', () => ({
   FileSectionHeader: ({ filePath }: { filePath: string }) => {
@@ -27,12 +25,10 @@ it('does not rerender an unrelated file section when another file gets a comment
     hunks: [],
   }));
   render(
-    <ConfigProvider>
-      <ReviewProvider initialFiles={files}>
-        <DiffViewer />
-        <Probe />
-      </ReviewProvider>
-    </ConfigProvider>
+    <ReviewTestProviders initialFiles={files}>
+      <DiffViewer />
+      <Probe />
+    </ReviewTestProviders>
   );
   const before = renders.get('a');
   const beforeB = renders.get('b')!;
@@ -56,12 +52,10 @@ it('re-renders only the toggled section when one file collapses', async () => {
     hunks: [],
   }));
   render(
-    <ConfigProvider>
-      <ReviewProvider initialFiles={files}>
-        <DiffViewer />
-        <Probe />
-      </ReviewProvider>
-    </ConfigProvider>
+    <ReviewTestProviders initialFiles={files}>
+      <DiffViewer />
+      <Probe />
+    </ReviewTestProviders>
   );
   const beforeC = renders.get('c');
   const beforeD = renders.get('d')!;

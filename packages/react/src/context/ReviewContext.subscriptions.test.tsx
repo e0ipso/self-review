@@ -1,17 +1,15 @@
+import { ReviewTestProviders } from '../ReviewTestProviders';
+import { testDiffFile } from '../test-helpers';
 import ReplyDisplay from '../components/Comments/ReplyDisplay';
 import React from 'react';
 import { it, expect, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
-import { ConfigProvider } from './ConfigContext';
 import {
-  ReviewProvider,
   useReview,
   useFileReview,
   useReviewCommands,
   type ReviewContextValue,
 } from './ReviewContext';
-import { installBrowserApiStubs } from '../test-helpers';
-installBrowserApiStubs();
 const leafRenders = vi.hoisted(() => ({ markdown: 0 }));
 vi.mock('react-markdown', () => ({
   default: ({ children }: { children: React.ReactNode }) => {
@@ -46,13 +44,11 @@ it('keeps file and command subscriptions quiet for unrelated file changes', () =
     hunks: [],
   }));
   render(
-    <ConfigProvider>
-      <ReviewProvider initialFiles={files}>
-        <File />
-        <Commands />
-        <Probe />
-      </ReviewProvider>
-    </ConfigProvider>
+    <ReviewTestProviders initialFiles={files}>
+      <File />
+      <Commands />
+      <Probe />
+    </ReviewTestProviders>
   );
   const before = { fileRenders, commandRenders };
   act(() => review.addComment('b', null, 'body', 'bug', null));
@@ -74,16 +70,10 @@ it('does not re-render a reply leaf for unrelated comments or viewed flags', () 
   }
   const reply = { id: 'r', body: 'unchanged reply' };
   const view = render(
-    <ConfigProvider>
-      <ReviewProvider
-        initialFiles={[
-          { oldPath: 'a', newPath: 'a', changeType: 'modified', isBinary: false, hunks: [] },
-        ]}
-      >
-        <Probe />
-        <ReplyDisplay commentId='root' reply={reply} />
-      </ReviewProvider>
-    </ConfigProvider>
+    <ReviewTestProviders initialFiles={[testDiffFile('a')]}>
+      <Probe />
+      <ReplyDisplay commentId='root' reply={reply} />
+    </ReviewTestProviders>
   );
   const before = leafRenders.markdown;
   expect(before).toBeGreaterThan(0);

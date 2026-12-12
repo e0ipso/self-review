@@ -1,22 +1,17 @@
+import { ReviewTestProviders } from '../../ReviewTestProviders';
+import { testDiffFile } from '../../test-helpers';
 import React from 'react';
 import { act, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import type { DiffFile } from '@self-review/types';
-import { ConfigProvider } from '../../context/ConfigContext';
-import { ReviewProvider, useReview, type ReviewContextValue } from '../../context/ReviewContext';
+import { useReview, type ReviewContextValue } from '../../context/ReviewContext';
 import { GuideProvider } from '../../context/GuideContext';
 import { DiffNavigationProvider } from '../../context/DiffNavigationContext';
 import { LocalizationProvider } from '../../localization/LocalizationContext';
 import { SPANISH_REVIEW } from '../../../../../src/shared/spanish-review';
 import StatusBar from '../StatusBar';
 import GuideOverviewContent from './GuideOverviewContent';
-import { installBrowserApiStubs } from '../../test-helpers';
-installBrowserApiStubs();
-const full: DiffFile = {
-  oldPath: 'a',
-  newPath: 'a',
-  changeType: 'modified',
-  isBinary: false,
+const full: DiffFile = testDiffFile('a', {
   hunks: [
     {
       header: '@@',
@@ -30,7 +25,7 @@ const full: DiffFile = {
       ],
     },
   ],
-};
+});
 function mount(files: DiffFile[], spanish = false) {
   let review!: ReviewContextValue;
   function Probe() {
@@ -43,19 +38,17 @@ function mount(files: DiffFile[], spanish = false) {
   };
   const view = render(
     <LocalizationProvider locale={spanish ? 'es' : 'en'} messages={spanish ? SPANISH_REVIEW : {}}>
-      <ConfigProvider>
-        <ReviewProvider initialFiles={files}>
-          <GuideProvider initialGuide={guide}>
-            <Probe />
-            <DiffNavigationProvider>
-              <StatusBar />
-            </DiffNavigationProvider>
-            <div data-testid='overview'>
-              <GuideOverviewContent />
-            </div>
-          </GuideProvider>
-        </ReviewProvider>
-      </ConfigProvider>
+      <ReviewTestProviders initialFiles={files}>
+        <GuideProvider initialGuide={guide}>
+          <Probe />
+          <DiffNavigationProvider>
+            <StatusBar />
+          </DiffNavigationProvider>
+          <div data-testid='overview'>
+            <GuideOverviewContent />
+          </div>
+        </GuideProvider>
+      </ReviewTestProviders>
     </LocalizationProvider>
   );
   return { ...view, review: () => review };

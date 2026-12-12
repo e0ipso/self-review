@@ -1,3 +1,4 @@
+import { testHunkRows } from '../../test-helpers';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
@@ -45,23 +46,7 @@ function makeFile(filePath: string, overrides: Partial<DiffFile> = {}): DiffFile
     newPath: filePath,
     changeType: 'added',
     isBinary: false,
-    hunks: [
-      {
-        header: '@@ -0,0 +1,1 @@',
-        oldStart: 0,
-        oldLines: 0,
-        newStart: 1,
-        newLines: 1,
-        lines: [
-          {
-            type: 'addition',
-            oldLineNumber: null,
-            newLineNumber: 1,
-            content: '<p>Hello</p>',
-          },
-        ],
-      },
-    ],
+    hunks: [testHunkRows('@@ -0,0 +1,1 @@', ['+<p>Hello</p>'])],
     ...overrides,
   };
 }
@@ -116,23 +101,7 @@ describe('FileSectionBody preview dispatch', () => {
   it('keeps added Markdown files on the rendered text view with markdown mode', () => {
     renderContentArea({
       file: makeFile('README.md', {
-        hunks: [
-          {
-            header: '@@ -0,0 +1,1 @@',
-            oldStart: 0,
-            oldLines: 0,
-            newStart: 1,
-            newLines: 1,
-            lines: [
-              {
-                type: 'addition',
-                oldLineNumber: null,
-                newLineNumber: 1,
-                content: '# Hello',
-              },
-            ],
-          },
-        ],
+        hunks: [testHunkRows('@@ -0,0 +1,1 @@', ['+# Hello'])],
       }),
     });
 

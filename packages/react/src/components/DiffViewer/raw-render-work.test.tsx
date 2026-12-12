@@ -1,26 +1,19 @@
+import { ReviewTestProviders } from '../../ReviewTestProviders';
+import { testDiffFile } from '../../test-helpers';
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import type { DiffFile } from '@self-review/types';
-import { ConfigProvider } from '../../context/ConfigContext';
-import { ReviewProvider } from '../../context/ReviewContext';
-import { installBrowserApiStubs } from '../../test-helpers';
 import * as slots from './InlineCommentSlot';
 import UnifiedView from './UnifiedView';
 import SplitView from './SplitView';
-
-installBrowserApiStubs();
 
 it.each([UnifiedView, SplitView])(
   'mounts feedback only where needed with all raw text immediately present',
   View => {
     const slot = vi.spyOn(slots, 'InlineCommentSlot');
     const count = 100;
-    const file: DiffFile = {
-      oldPath: 'source.txt',
-      newPath: 'source.txt',
-      changeType: 'modified',
-      isBinary: false,
+    const file: DiffFile = testDiffFile('source.txt', {
       hunks: [
         {
           header: '@@ -1,100 +1,100 @@',
@@ -36,20 +29,18 @@ it.each([UnifiedView, SplitView])(
           })),
         },
       ],
-    };
+    });
     const tree = (selected: boolean) => (
-      <ConfigProvider>
-        <ReviewProvider initialFiles={[file]}>
-          <View
-            file={file}
-            commentRange={selected ? { start: 10, end: 10, side: 'new' } : null}
-            dragState={null}
-            onDragStart={vi.fn()}
-            onCancelComment={vi.fn()}
-            onCommentSaved={vi.fn()}
-          />
-        </ReviewProvider>
-      </ConfigProvider>
+      <ReviewTestProviders initialFiles={[file]}>
+        <View
+          file={file}
+          commentRange={selected ? { start: 10, end: 10, side: 'new' } : null}
+          dragState={null}
+          onDragStart={vi.fn()}
+          onCancelComment={vi.fn()}
+          onCommentSaved={vi.fn()}
+        />
+      </ReviewTestProviders>
     );
     const { container, rerender } = render(tree(false));
     const source = Array.from(container.querySelectorAll('code'));

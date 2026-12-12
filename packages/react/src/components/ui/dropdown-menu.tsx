@@ -10,8 +10,6 @@ export const menuPopupClassName =
 
 const DropdownMenu = MenuPrimitive.Root;
 const DropdownMenuTrigger = MenuPrimitive.Trigger;
-const DropdownMenuGroup = MenuPrimitive.Group;
-const DropdownMenuPortal = MenuPrimitive.Portal;
 const DropdownMenuSub = MenuPrimitive.SubmenuRoot;
 const DropdownMenuRadioGroup = MenuPrimitive.RadioGroup;
 
@@ -136,24 +134,6 @@ const DropdownMenuRadioItem = React.forwardRef<
 ));
 DropdownMenuRadioItem.displayName = 'DropdownMenuRadioItem';
 
-const DropdownMenuLabel = React.forwardRef<
-  HTMLDivElement,
-  React.ComponentPropsWithoutRef<typeof MenuPrimitive.GroupLabel> & {
-    inset?: boolean;
-  }
->(({ className, inset, ...props }, ref) => (
-  <MenuPrimitive.GroupLabel
-    ref={ref}
-    className={cn(
-      'px-2 pb-1 pt-1.5 text-caption font-semibold text-label-secondary',
-      inset && 'ps-6',
-      className
-    )}
-    {...props}
-  />
-));
-DropdownMenuLabel.displayName = 'DropdownMenuLabel';
-
 const DropdownMenuSeparator = React.forwardRef<
   HTMLDivElement,
   React.ComponentPropsWithoutRef<typeof MenuPrimitive.Separator>
@@ -166,11 +146,6 @@ const DropdownMenuSeparator = React.forwardRef<
 ));
 DropdownMenuSeparator.displayName = 'DropdownMenuSeparator';
 
-const DropdownMenuShortcut = ({ className, ...props }: React.HTMLAttributes<HTMLSpanElement>) => {
-  return <span className={cn('ms-auto text-body text-label-secondary', className)} {...props} />;
-};
-DropdownMenuShortcut.displayName = 'DropdownMenuShortcut';
-
 export {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -178,11 +153,7 @@ export {
   DropdownMenuItem,
   DropdownMenuCheckboxItem,
   DropdownMenuRadioItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuShortcut,
-  DropdownMenuGroup,
-  DropdownMenuPortal,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,

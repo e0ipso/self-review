@@ -1,58 +1,37 @@
+import { ReviewTestProviders } from '../../ReviewTestProviders';
+import { testDiffFile, testHunkRows } from '../../test-helpers';
 import React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { DiffFile } from '@self-review/types';
 import type { ReviewAdapter } from '../../adapter';
 import { ReviewAdapterProvider } from '../../context/ReviewAdapterContext';
-import { ConfigProvider } from '../../context/ConfigContext';
-import { ReviewProvider } from '../../context/ReviewContext';
-import { installBrowserApiStubs } from '../../test-helpers';
 import UnifiedView from './UnifiedView';
 import SplitView from './SplitView';
 
-installBrowserApiStubs();
 afterEach(() => window.getSelection()?.removeAllRanges());
 
-const file: DiffFile = {
-  oldPath: 'a.ts',
-  newPath: 'a.ts',
-  changeType: 'modified',
-  isBinary: false,
-  hunks: [
-    {
-      header: '@@ -5,2 +5,2 @@',
-      oldStart: 5,
-      newStart: 5,
-      oldLines: 2,
-      newLines: 2,
-      lines: [
-        { type: 'context', oldLineNumber: 5, newLineNumber: 5, content: 'kept' },
-        { type: 'deletion', oldLineNumber: 6, newLineNumber: null, content: 'removed' },
-        { type: 'addition', oldLineNumber: null, newLineNumber: 6, content: 'added' },
-      ],
-    },
-  ],
-};
+const file: DiffFile = testDiffFile('a.ts', {
+  hunks: [testHunkRows('@@ -5,2 +5,2 @@', [' kept', '-removed', '+added'])],
+});
 
 function renderView(View: typeof UnifiedView) {
   const onDragStart = vi.fn();
   const writeClipboard = vi.fn(async () => {});
   const adapter = { loadDiff: vi.fn(), writeClipboard } as unknown as ReviewAdapter;
   const view = render(
-    <ConfigProvider>
-      <ReviewProvider initialFiles={[file]}>
-        <ReviewAdapterProvider adapter={adapter}>
-          <View
-            file={file}
-            commentRange={null}
-            dragState={null}
-            onDragStart={onDragStart}
-            onCancelComment={vi.fn()}
-            onCommentSaved={vi.fn()}
-          />
-        </ReviewAdapterProvider>
-      </ReviewProvider>
-    </ConfigProvider>
+    <ReviewTestProviders initialFiles={[file]}>
+      <ReviewAdapterProvider adapter={adapter}>
+        <View
+          file={file}
+          commentRange={null}
+          dragState={null}
+          onDragStart={onDragStart}
+          onCancelComment={vi.fn()}
+          onCommentSaved={vi.fn()}
+        />
+      </ReviewAdapterProvider>
+    </ReviewTestProviders>
   );
   return { ...view, onDragStart, writeClipboard };
 }

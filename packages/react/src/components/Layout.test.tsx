@@ -1,49 +1,27 @@
+import { ReviewTestProviders } from '../ReviewTestProviders';
+import { testDiffFile } from '../test-helpers';
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import type { DiffFile } from '@self-review/types';
 
-import { installBrowserApiStubs } from '../test-helpers';
-
-installBrowserApiStubs();
-
-// react-resizable-panels measures its panels through a ResizeObserver, which
-// jsdom does not implement. The stub never fires: the tests below drive the
-// panel through its imperative handle, not through layout changes.
-class NoopResizeObserver {
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-}
-(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = NoopResizeObserver;
-
 import Layout from './Layout';
 import { KeyboardNavigationManager } from './KeyboardNavigationManager';
-import { ConfigProvider } from '../context/ConfigContext';
-import { ReviewProvider } from '../context/ReviewContext';
 import { DiffNavigationProvider } from '../context/DiffNavigationContext';
 import { ReviewShortcutToggle } from './ReviewShortcutToggle';
 import { ReviewNotice, ReviewNoticeAreaProvider } from '../context/ReviewNoticeContext';
 import { useFileTreeCollapsed, useFileTreeExpansion } from '../context/FileTreeExpansionContext';
 
-const file: DiffFile = {
-  oldPath: 'src/foo.ts',
-  newPath: 'src/foo.ts',
-  changeType: 'modified',
-  isBinary: false,
-  hunks: [],
-};
+const file: DiffFile = testDiffFile('src/foo.ts');
 
 function renderLayout(children: React.ReactNode = null) {
   return render(
-    <ConfigProvider>
-      <ReviewProvider initialFiles={[file]}>
-        <DiffNavigationProvider>
-          <Layout />
-          {children}
-        </DiffNavigationProvider>
-      </ReviewProvider>
-    </ConfigProvider>
+    <ReviewTestProviders initialFiles={[file]}>
+      <DiffNavigationProvider>
+        <Layout />
+        {children}
+      </DiffNavigationProvider>
+    </ReviewTestProviders>
   );
 }
 
@@ -269,14 +247,12 @@ describe('file tree expansion request', () => {
 
   it('unregisters once Layout unmounts', () => {
     const { unmount } = render(
-      <ConfigProvider>
-        <ReviewProvider initialFiles={[file]}>
-          <DiffNavigationProvider>
-            <CaptureExpansion />
-            <LayoutWhile />
-          </DiffNavigationProvider>
-        </ReviewProvider>
-      </ConfigProvider>
+      <ReviewTestProviders initialFiles={[file]}>
+        <DiffNavigationProvider>
+          <CaptureExpansion />
+          <LayoutWhile />
+        </DiffNavigationProvider>
+      </ReviewTestProviders>
     );
     fireEvent.click(screen.getByTestId('file-tree-toggle'));
     act(() => hideLayout());
@@ -389,19 +365,17 @@ describe('Layout window chrome', () => {
   function renderWindow() {
     return render(
       <ReviewNoticeAreaProvider>
-        <ConfigProvider>
-          <ReviewProvider initialFiles={[file]}>
-            <DiffNavigationProvider>
-              <Layout
-                toolbar={<div data-testid='toolbar-content'>Toolbar</div>}
-                notices={<div data-testid='host-notice'>Host notice</div>}
-                statusBar={<div data-testid='status-content'>Status</div>}
-                windowControls={<button type='button'>Menu</button>}
-              />
-              <Notice />
-            </DiffNavigationProvider>
-          </ReviewProvider>
-        </ConfigProvider>
+        <ReviewTestProviders initialFiles={[file]}>
+          <DiffNavigationProvider>
+            <Layout
+              toolbar={<div data-testid='toolbar-content'>Toolbar</div>}
+              notices={<div data-testid='host-notice'>Host notice</div>}
+              statusBar={<div data-testid='status-content'>Status</div>}
+              windowControls={<button type='button'>Menu</button>}
+            />
+            <Notice />
+          </DiffNavigationProvider>
+        </ReviewTestProviders>
       </ReviewNoticeAreaProvider>
     );
   }

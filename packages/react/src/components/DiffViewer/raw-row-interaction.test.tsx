@@ -1,3 +1,5 @@
+import { ReviewTestProviders } from '../../ReviewTestProviders';
+import { testDiffFile, testHunkRows } from '../../test-helpers';
 import React, { Suspense, startTransition, useState } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
@@ -7,35 +9,14 @@ import { ReviewAdapterProvider } from '../../context/ReviewAdapterContext';
 import { ConfigProvider, useAppearance } from '../../context/ConfigContext';
 import { ReviewProvider, useReviewCommands } from '../../context/ReviewContext';
 import { LocalizationProvider } from '../../localization/LocalizationContext';
-import { installBrowserApiStubs } from '../../test-helpers';
 import * as styles from '../../utils/diff-styles';
 import UnifiedView from './UnifiedView';
 import SplitView from './SplitView';
 
-installBrowserApiStubs();
-
 function sourceFile(): DiffFile {
-  return {
-    oldPath: 'source.txt',
-    newPath: 'source.txt',
-    changeType: 'modified',
-    isBinary: false,
-    hunks: [
-      {
-        header: '@@ -5,2 +7,3 @@',
-        oldStart: 5,
-        newStart: 7,
-        oldLines: 2,
-        newLines: 3,
-        lines: [
-          { type: 'context', oldLineNumber: 5, newLineNumber: 7, content: '<div>&amp;\t😀 אבג' },
-          { type: 'deletion', oldLineNumber: 6, newLineNumber: null, content: 'removed' },
-          { type: 'addition', oldLineNumber: null, newLineNumber: 8, content: '' },
-          { type: 'addition', oldLineNumber: null, newLineNumber: 9, content: 'final\n' },
-        ],
-      },
-    ],
-  };
+  return testDiffFile('source.txt', {
+    hunks: [testHunkRows('@@ -5,2 +7,3 @@', [' <div>&amp;\t😀 אבג', '-removed', '+', '+final\n'])],
+  });
 }
 
 it.each([UnifiedView, SplitView])(
@@ -57,20 +38,18 @@ it.each([UnifiedView, SplitView])(
     const latest = vi.fn();
     const noop = vi.fn();
     const tree = (drag = first) => (
-      <ConfigProvider>
-        <ReviewProvider initialFiles={[file]}>
-          <ReviewAdapterProvider adapter={adapter}>
-            <View
-              file={file}
-              commentRange={null}
-              dragState={null}
-              onDragStart={drag}
-              onCancelComment={noop}
-              onCommentSaved={noop}
-            />
-          </ReviewAdapterProvider>
-        </ReviewProvider>
-      </ConfigProvider>
+      <ReviewTestProviders initialFiles={[file]}>
+        <ReviewAdapterProvider adapter={adapter}>
+          <View
+            file={file}
+            commentRange={null}
+            dragState={null}
+            onDragStart={drag}
+            onCancelComment={noop}
+            onCommentSaved={noop}
+          />
+        </ReviewAdapterProvider>
+      </ReviewTestProviders>
     );
     const { container, rerender } = render(tree());
     const codes = [...container.querySelectorAll('code')];
@@ -232,18 +211,16 @@ it.each([UnifiedView, SplitView])(
         direction={translated ? 'rtl' : 'ltr'}
         messages={translated ? { 'Comment on new line {line}': 'New source {line}' } : undefined}
       >
-        <ConfigProvider>
-          <ReviewProvider initialFiles={[file]}>
-            <View
-              file={file}
-              commentRange={null}
-              dragState={null}
-              onDragStart={drag}
-              onCancelComment={noop}
-              onCommentSaved={noop}
-            />
-          </ReviewProvider>
-        </ConfigProvider>
+        <ReviewTestProviders initialFiles={[file]}>
+          <View
+            file={file}
+            commentRange={null}
+            dragState={null}
+            onDragStart={drag}
+            onCancelComment={noop}
+            onCommentSaved={noop}
+          />
+        </ReviewTestProviders>
       </LocalizationProvider>
     );
     const { container, rerender } = render(tree());
@@ -271,26 +248,24 @@ it.each([UnifiedView, SplitView])(
     const file = sourceFile();
     const noop = vi.fn();
     const tree = (selected: boolean) => (
-      <ConfigProvider>
-        <ReviewProvider initialFiles={[file]}>
-          <View
-            file={file}
-            commentRange={null}
-            dragState={
-              selected
-                ? {
-                    startLine: View === UnifiedView ? 0 : 5,
-                    currentLine: View === UnifiedView ? 1 : 6,
-                    side: 'old',
-                  }
-                : null
-            }
-            onDragStart={noop}
-            onCancelComment={noop}
-            onCommentSaved={noop}
-          />
-        </ReviewProvider>
-      </ConfigProvider>
+      <ReviewTestProviders initialFiles={[file]}>
+        <View
+          file={file}
+          commentRange={null}
+          dragState={
+            selected
+              ? {
+                  startLine: View === UnifiedView ? 0 : 5,
+                  currentLine: View === UnifiedView ? 1 : 6,
+                  side: 'old',
+                }
+              : null
+          }
+          onDragStart={noop}
+          onCancelComment={noop}
+          onCommentSaved={noop}
+        />
+      </ReviewTestProviders>
     );
     const { container, rerender } = render(tree(false));
     const codes = [...container.querySelectorAll('code')];
@@ -340,21 +315,19 @@ it.each([UnifiedView, SplitView])(
       const [version, update] = useState(0);
       setVersion = update;
       return (
-        <ConfigProvider>
-          <ReviewProvider initialFiles={[file]}>
-            <Suspense fallback={<p>Pending</p>}>
-              <View
-                file={file}
-                commentRange={null}
-                dragState={null}
-                onDragStart={callbacks[version]}
-                onCancelComment={callbacks[0]}
-                onCommentSaved={callbacks[0]}
-              />
-              <Suspend version={version} />
-            </Suspense>
-          </ReviewProvider>
-        </ConfigProvider>
+        <ReviewTestProviders initialFiles={[file]}>
+          <Suspense fallback={<p>Pending</p>}>
+            <View
+              file={file}
+              commentRange={null}
+              dragState={null}
+              onDragStart={callbacks[version]}
+              onCancelComment={callbacks[0]}
+              onCommentSaved={callbacks[0]}
+            />
+            <Suspend version={version} />
+          </Suspense>
+        </ReviewTestProviders>
       );
     }
     render(<Fixture />);

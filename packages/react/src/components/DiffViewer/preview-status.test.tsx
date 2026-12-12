@@ -1,3 +1,4 @@
+import { testHunk } from '../../test-helpers';
 import React from 'react';
 import { afterEach, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -23,14 +24,9 @@ const svg = (content?: string): DiffFile => ({
   isBinary: false,
   hunks: content
     ? [
-        {
-          header: '@@ -0,0 +1 @@',
-          oldStart: 0,
-          oldLines: 0,
-          newStart: 1,
-          newLines: 1,
-          lines: [{ type: 'addition', newLineNumber: 1, oldLineNumber: null, content }],
-        },
+        testHunk('@@ -0,0 +1 @@', [
+          { type: 'addition', newLineNumber: 1, oldLineNumber: null, content },
+        ]),
       ]
     : [],
 });

@@ -1,13 +1,12 @@
+import { testHunk } from '../../test-helpers';
 import React, { useState } from 'react';
 import { expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { DiffFile } from '@self-review/types';
 import { ReviewProviders } from '../../ReviewProviders';
 import { useReviewCommands } from '../../context/ReviewContext';
-import { installBrowserApiStubs } from '../../test-helpers';
 import FileSection from './FileSection';
 import type { PreviewRenderer } from '../../services/preview-renderer';
-installBrowserApiStubs();
 function file(path = 'custom.widget', content = 'original'): DiffFile {
   return {
     oldPath: '',
@@ -15,14 +14,9 @@ function file(path = 'custom.widget', content = 'original'): DiffFile {
     changeType: 'added',
     isBinary: false,
     hunks: [
-      {
-        header: '@@ -0,0 +1,1 @@',
-        oldStart: 0,
-        oldLines: 0,
-        newStart: 1,
-        newLines: 1,
-        lines: [{ type: 'addition', oldLineNumber: null, newLineNumber: 1, content }],
-      },
+      testHunk('@@ -0,0 +1,1 @@', [
+        { type: 'addition', oldLineNumber: null, newLineNumber: 1, content },
+      ]),
     ],
   };
 }

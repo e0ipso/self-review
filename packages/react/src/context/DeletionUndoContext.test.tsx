@@ -1,28 +1,20 @@
+import { ReviewTestProviders } from '../ReviewTestProviders';
+import { testDiffFile } from '../test-helpers';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { DiffFile, DiffLoadPayload, ReviewComment } from '@self-review/types';
-import { ConfigProvider } from './ConfigContext';
-import { ReviewProvider, useReview, type ReviewContextValue } from './ReviewContext';
+import { useReview, type ReviewContextValue } from './ReviewContext';
 import { ReviewAdapterProvider } from './ReviewAdapterContext';
 import CommentDisplay from '../components/Comments/CommentDisplay';
 import { DeletionUndoNotice } from '../components/DeletionUndoNotice';
 import { UNDO_WINDOW_MS } from './DeletionUndoContext';
-import { installBrowserApiStubs } from '../test-helpers';
-
-installBrowserApiStubs();
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
 });
 
-const file: DiffFile = {
-  oldPath: 'a.ts',
-  newPath: 'a.ts',
-  changeType: 'modified',
-  isBinary: false,
-  hunks: [],
-};
+const file: DiffFile = testDiffFile('a.ts');
 const comment = (id: string, replies: ReviewComment['replies'] = []): ReviewComment => ({
   id,
   filePath: 'a.ts',
@@ -47,15 +39,13 @@ function Threads() {
 
 function renderThreads(initial: ReviewComment[]) {
   return render(
-    <ConfigProvider>
-      <ReviewProvider
-        initialFiles={[file]}
-        initialSource={{ type: 'directory', sourcePath: '/r' }}
-        initialComments={initial}
-      >
-        <Threads />
-      </ReviewProvider>
-    </ConfigProvider>
+    <ReviewTestProviders
+      initialFiles={[file]}
+      initialSource={{ type: 'directory', sourcePath: '/r' }}
+      initialComments={initial}
+    >
+      <Threads />
+    </ReviewTestProviders>
   );
 }
 
@@ -113,12 +103,10 @@ it('drops the offer when the review is replaced', async () => {
   }
   render(
     <ReviewAdapterProvider adapter={adapter}>
-      <ConfigProvider>
-        <ReviewProvider>
-          <Threads />
-          <Capture />
-        </ReviewProvider>
-      </ConfigProvider>
+      <ReviewTestProviders>
+        <Threads />
+        <Capture />
+      </ReviewTestProviders>
     </ReviewAdapterProvider>
   );
   await act(async () => {});
@@ -133,15 +121,13 @@ it('drops the offer when the review is replaced', async () => {
 
 it('keeps the provider data-only: nothing renders without a notice', () => {
   render(
-    <ConfigProvider>
-      <ReviewProvider
-        initialFiles={[file]}
-        initialSource={{ type: 'directory', sourcePath: '/r' }}
-        initialComments={[comment('c1')]}
-      >
-        {threadsOnly()}
-      </ReviewProvider>
-    </ConfigProvider>
+    <ReviewTestProviders
+      initialFiles={[file]}
+      initialSource={{ type: 'directory', sourcePath: '/r' }}
+      initialComments={[comment('c1')]}
+    >
+      {threadsOnly()}
+    </ReviewTestProviders>
   );
   fireEvent.click(within(screen.getByTestId('comment-c1')).getByRole('button', { name: 'Delete' }));
   expect(screen.queryByTestId('deletion-undo')).toBeNull();
