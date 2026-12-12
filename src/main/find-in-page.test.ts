@@ -61,6 +61,26 @@ function fixture(legacy = false) {
 }
 afterEach(() => vi.useRealTimers());
 
+it.each(['closed', 'destroyed'])(
+  'releases find listeners when %s fires after window destruction',
+  event => {
+    const f = fixture();
+    f.window.isDestroyed = () => true;
+    Object.defineProperty(f.window, 'webContents', {
+      get() {
+        throw new TypeError('Object has been destroyed');
+      },
+    });
+
+    if (event === 'closed') f.window.emit('closed');
+    else f.destroy();
+
+    expect(f.sender.eventNames()).toEqual([]);
+    expect(f.window.eventNames()).toEqual([]);
+    expect(f.sender.stopFindInPage).not.toHaveBeenCalled();
+  }
+);
+
 it('bounds text and validates frame/argv before invoking Chromium while retaining all find flags/actions', () => {
   const f = fixture();
   f.query('x'.repeat(MAX_FIND_QUERY_LENGTH + 1));
