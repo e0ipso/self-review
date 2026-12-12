@@ -445,6 +445,20 @@ export function createFixturePayload(): DiffLoadPayload {
 }
 
 /**
+ * A large review: the fixture's files copied into numbered directories until there are 51,
+ * for checking that scrolling stays smooth with many sections and sticky headers.
+ */
+export function createManyFilesPayload(count = 51): DiffLoadPayload {
+  const files = Array.from({ length: count }, (_, index) => {
+    const file = fixtureFiles[index % fixtureFiles.length];
+    const prefix = `batch-${String(Math.floor(index / fixtureFiles.length)).padStart(2, '0')}/`;
+    const move = (path: string) => (path === '/dev/null' ? path : `${prefix}${path}`);
+    return { ...file, oldPath: move(file.oldPath), newPath: move(file.newPath) };
+  });
+  return { files, source: fixtureSource };
+}
+
+/**
  * Provenance of a remote PR/MR session, as the Electron main process sends
  * it on `diff:load`. `temporaryClone` is the write boundary the Apply
  * control branches on, so a fixture has to be able to say either answer.
