@@ -200,7 +200,7 @@ function Layout({ toolbar, toolbarAccessory, notices, statusBar, windowControls 
           </div>
         </Panel>
 
-        <Separator className='focus-ring relative w-px bg-separator outline-none transition-colors duration-150 before:absolute before:inset-y-0 before:-start-1 before:w-2 before:content-[""] data-[separator=active]:bg-tint data-[separator=hover]:bg-label-tertiary' />
+        <Separator className='focus-ring relative w-px bg-separator transition-colors duration-150 before:absolute before:inset-y-0 before:-start-1 before:w-2 before:content-[""] data-[separator=active]:bg-tint data-[separator=hover]:bg-label-tertiary' />
 
         <Panel id={diffPanelId} minSize='360px'>
           {/* One column; rows: toolbar, accessory, notices, diff, status bar. The diff spans
