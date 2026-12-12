@@ -62,7 +62,7 @@ function mount(files: DiffFile[], spanish = false) {
 }
 function expectTotals(additions: string, deletions: string) {
   expect(screen.getByTestId('diff-stats').textContent).toContain(additions);
-  expect(screen.getByTestId('diff-stats').textContent).toContain(`-${deletions}`);
+  expect(screen.getByTestId('diff-stats').textContent).toContain(`−${deletions}`);
   expect(screen.getByTestId('overview').textContent).toContain(additions);
   expect(screen.getByTestId('overview').textContent).toContain(`−${deletions}`);
 }

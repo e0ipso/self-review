@@ -56,12 +56,12 @@ describe('StatusBar output path', () => {
   it('hides the change button for an adapter without changeOutputPath', () => {
     renderStatusBar({ loadDiff });
     expect(screen.getByText('Output:')).not.toBeNull();
-    expect(screen.queryByText('Change...')).toBeNull();
+    expect(screen.queryByText('Change…')).toBeNull();
   });
 
   it('shows the change button when the adapter implements changeOutputPath', () => {
     renderStatusBar({ loadDiff, changeOutputPath: async () => null });
-    expect(screen.queryByText('Change...')).not.toBeNull();
+    expect(screen.queryByText('Change…')).not.toBeNull();
   });
 
   it('reports a rejected path change instead of leaking the rejection', async () => {
@@ -69,7 +69,7 @@ describe('StatusBar output path', () => {
       loadDiff,
       changeOutputPath: () => Promise.reject(new Error('dialog failed')),
     });
-    fireEvent.click(screen.getByText('Change...'));
+    fireEvent.click(screen.getByText('Change…'));
     expect((await screen.findByRole('alert')).textContent).toBe(
       'The output path could not be changed.'
     );
@@ -84,7 +84,7 @@ describe('StatusBar output path', () => {
         outputPathWritable: true,
       }),
     });
-    fireEvent.click(screen.getByText('Change...'));
+    fireEvent.click(screen.getByText('Change…'));
     expect(await screen.findByText('picked.xml')).not.toBeNull();
   });
 

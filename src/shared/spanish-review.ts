@@ -8,7 +8,7 @@ export const SPANISH_REVIEW = {
   'Unchanged line': 'Línea sin cambios',
   Original: 'Original',
   Suggested: 'Propuesto',
-  'Enter your suggested code...': 'Escribe el código propuesto...',
+  'Enter your suggested code...': 'Escribe el código propuesto…',
   'Finish or cancel unfinished drafts before saving the review.':
     'Termina o cancela los borradores pendientes antes de guardar la revisión.',
   'The reviewed content changed. Check this draft against the current diff before continuing.':
@@ -132,7 +132,7 @@ export const SPANISH_REVIEW = {
   'Split view': 'Vista dividida',
   'Unified view': 'Vista unificada',
   'Keyboard shortcuts': 'Atajos de teclado',
-  'Change...': 'Cambiar...',
+  'Change...': 'Cambiar…',
   'Copy file path': 'Copiar ruta del archivo',
   'Copy line': 'Copiar línea',
   Raw: 'Sin procesar',
@@ -141,7 +141,7 @@ export const SPANISH_REVIEW = {
   'Add file comment': 'Añadir comentario al archivo',
   Attach: 'Adjuntar',
   Cancel: 'Cancelar',
-  'Loading file content...': 'Cargando contenido del archivo...',
+  'Loading file content...': 'Cargando contenido del archivo…',
   'The content of this file could not be loaded.':
     'No se pudo cargar el contenido de este archivo.',
   'Nothing will be requested again until you retry. If the review host stopped, restart it and then retry.':
@@ -164,7 +164,7 @@ export const SPANISH_REVIEW = {
   'Wrap long lines': 'Ajustar líneas largas',
   'Scroll long lines horizontally': 'Desplazar horizontalmente las líneas largas',
   "Output path is not writable. Click 'Change...' in the file tree to pick a save location.":
-    "No se puede escribir en la ruta de salida. Pulsa 'Cambiar...' en el árbol de archivos para elegir dónde guardar.",
+    "No se puede escribir en la ruta de salida. Pulsa 'Cambiar…' en el árbol de archivos para elegir dónde guardar.",
   'Output path is not writable.': 'No se puede escribir en la ruta de salida.',
   'files changed': {
     plural: 'count',
@@ -214,7 +214,7 @@ export const SPANISH_REVIEW = {
   'Expand all files': 'Expandir todos los archivos',
   'No files match your search': 'Ningún archivo coincide con la búsqueda',
   'No files in diff': 'No hay archivos en las diferencias',
-  'Filter files...': 'Filtrar archivos...',
+  'Filter files...': 'Filtrar archivos…',
   'Collapse {path}': 'Contraer {path}',
   'Expand {path}': 'Expandir {path}',
   'Copied!': '¡Copiado!',
@@ -233,7 +233,7 @@ export const SPANISH_REVIEW = {
   drafts: { plural: 'count', forms: { one: '{count} borrador', other: '{count} borradores' } },
   images: { plural: 'count', forms: { one: '{count} imagen', other: '{count} imágenes' } },
   'Add your review comment... (paste or drop images here)':
-    'Añade tu comentario... (pega o arrastra imágenes aquí)',
+    'Añade tu comentario… (pega o arrastra imágenes aquí)',
   'Comment on line {line}': 'Comentar línea {line}',
   'Comment on lines {start} to {end}': 'Comentar líneas {start} a {end}',
   'Remove suggestion': 'Eliminar sugerencia',
@@ -300,7 +300,7 @@ export const SPANISH_REVIEW = {
   'Drop image to attach': 'Suelta la imagen para adjuntarla',
   Dismiss: 'Ocultar',
   'Image not found': 'Imagen no encontrada',
-  'Loading attachment...': 'Cargando adjunto...',
+  'Loading attachment...': 'Cargando adjunto…',
   'Enlarge attachment': 'Ampliar adjunto',
   Attachment: 'Adjunto',
   'Enlarged attachment preview': 'Vista previa ampliada del adjunto',
@@ -311,7 +311,7 @@ export const SPANISH_REVIEW = {
   'Edit reply': 'Editar respuesta',
   'Delete reply': 'Eliminar respuesta',
   'Reply to this comment... (paste or drop images here)':
-    'Responde a este comentario... (pega o arrastra imágenes aquí)',
+    'Responde a este comentario… (pega o arrastra imágenes aquí)',
   'Review walkthrough': 'Recorrido de revisión',
   'Open the walkthrough overview': 'Abrir resumen del recorrido',
   'Walkthrough route map': 'Mapa del recorrido',
@@ -401,11 +401,11 @@ export const SPANISH_REVIEW = {
   'Failed to render diagram. {detail}': 'No se pudo renderizar el diagrama. {detail}',
   'Mermaid error: {detail}': 'Error de Mermaid: {detail}',
   'Diagram source': 'Código del diagrama',
-  'Rendering diagram...': 'Renderizando diagrama...',
+  'Rendering diagram...': 'Renderizando diagrama…',
   'Mermaid diagram': 'Diagrama de Mermaid',
   'Highlighting is limited for this suggestion. All code remains available.':
     'El resaltado está limitado para esta sugerencia. Todo el código sigue disponible.',
-  'Loading image...': 'Cargando imagen...',
+  'Loading image...': 'Cargando imagen…',
   'Image preview unavailable': 'Vista previa de imagen no disponible',
   'Failed to load image.': 'No se pudo cargar la imagen.',
   'Image loading not supported in this context.':

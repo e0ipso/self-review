@@ -191,7 +191,7 @@ function BlockWrapper({
   }
 
   const rangeLabel =
-    startLine === endLine ? `${number(startLine)}` : `${number(startLine)}-${number(endLine)}`;
+    startLine === endLine ? `${number(startLine)}` : `${number(startLine)}–${number(endLine)}`;
 
   // Void elements (hr, img, etc.) can't have children
   const isVoid = HTML_VOID_TAGS.has(Tag as string);

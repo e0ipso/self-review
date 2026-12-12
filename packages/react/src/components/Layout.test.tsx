@@ -169,13 +169,13 @@ describe('Layout file tree collapse', () => {
 
   it('preserves the file filter typed before collapsing', () => {
     renderLayout();
-    const filter = screen.getByPlaceholderText('Filter files...');
+    const filter = screen.getByPlaceholderText('Filter files…');
     fireEvent.change(filter, { target: { value: 'foo' } });
 
     fireEvent.click(screen.getByTestId('file-tree-toggle'));
     fireEvent.click(screen.getByTestId('file-tree-toggle'));
 
-    expect(screen.getByPlaceholderText<HTMLInputElement>('Filter files...').value).toBe('foo');
+    expect(screen.getByPlaceholderText<HTMLInputElement>('Filter files…').value).toBe('foo');
   });
 
   it('exposes the control as a keyboard-operable button', () => {
@@ -370,7 +370,7 @@ it.each(['ltr', 'rtl'] as const)(
     expect(b.container.querySelector('[inert]')).toBeNull();
     expect(a.container.querySelector('[inert]')).toBeTruthy();
     fireEvent.click(second);
-    const input = within(b.container).getByPlaceholderText('Filter files...');
+    const input = within(b.container).getByPlaceholderText('Filter files…');
     act(() => input.focus());
     fireEvent.keyDown(input, { key: 'g' });
     expect(second.getAttribute('aria-expanded')).toBe('false');
