@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import WelcomeScreen from './WelcomeScreen';
 import type { ElectronAPI } from '../../shared/types';
 import { PlatformProvider } from '../../../packages/react/src/context/PlatformContext';
@@ -38,6 +38,17 @@ function submitUrl(url: string) {
   });
   fireEvent.click(screen.getByTestId('remote-url-submit'));
 }
+
+it('groups the three launch modes under one main list with named headings', () => {
+  installElectronApiStub();
+  render(<WelcomeScreen />);
+  const list = within(screen.getByRole('main')).getByRole('list');
+  expect(
+    within(list)
+      .getAllByRole('listitem')
+      .map(row => within(row).getByRole('heading', { level: 2 }).textContent)
+  ).toEqual(['Git Mode', 'Remote Mode', 'Directory Mode']);
+});
 
 describe('WelcomeScreen remote URL entry', () => {
   beforeEach(() => {

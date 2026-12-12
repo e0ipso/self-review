@@ -24,9 +24,9 @@
  *                                           glyphs and disabled text only
  *   separator                               hairlines between regions
  *   control (+control-hover, control-active, control-border,
- *     control-selected: the raised segment of a segmented control)
- *   tint (+tint-foreground)                 the one accent: default button,
- *                                           checked controls, focus
+ *     control-selected: the fill of the selected segment)
+ *   tint (+tint-active, tint-foreground)     the accent for default buttons
+ *                                           and checked controls
  *   link                                    tinted text
  *   selection (+selection-foreground), selection-unfocused
  *   danger (+danger-foreground), success, warning, info
@@ -56,9 +56,9 @@
  * Radii: rounded-sm 4 (small controls), md 6 (controls, rows), lg 8 (cards,
  *   popovers), xl 10 (sections), 2xl 12 (sheets). Nest concentrically.
  * Control heights: h-7 regular (28), h-6 small (24), h-5.5 mini (22).
- * Shadows: shadow-control (push-button bezel), shadow-popover (menus,
+ * Shadows: shadow-control (switch thumb), shadow-popover (menus,
  *   popovers, tooltips), shadow-sheet (dialogs). No shadows on in-flow content.
- * Focus: `focus-ring` (3 px tint/50 outline, 1 px offset). Do not combine it
+ * Focus: `focus-ring` (2 px opaque outline, 1 px offset). Do not combine it
  *   with `outline-none`.
  * Materials: translucent fills, one per role: `material` (sidebar),
  *   `material-toolbar` (the toolbar, over the diff) and `material-header`
@@ -73,8 +73,8 @@
  *   below it at `--sr-sheet-top`. The toolbar and the strips under it overlay
  *   the diff, and `--sr-content-inset-top` (set by the layout) is their
  *   combined height: the diff's resting offset, scroll padding and sticky
- *   header position. `--sr-titlebar-inset-start|end` keep toolbar
- *   content clear of the window controls. `window-drag` marks empty chrome
+ *   header position. `titlebar-insets` maps the physical window clearances
+ *   to inline start/end for the chrome. `window-drag` marks empty chrome
  *   that moves a desktop window; controls inside it stay clickable.
  */
 
@@ -110,6 +110,7 @@
   --color-control-selected: var(--sr-control-selected);
   --color-control-border: var(--sr-control-border);
   --color-tint: var(--sr-tint);
+  --color-tint-active: var(--sr-tint-active);
   --color-tint-foreground: var(--sr-tint-foreground);
   --color-link: var(--sr-link);
   --color-selection: var(--sr-selection);
@@ -202,9 +203,10 @@
   --sr-control-hover: #f2f2f4;
   --sr-control-active: #e5e5e8;
   --sr-control-selected: #ffffff;
-  --sr-control-border: rgb(0 0 0 / 0.16);
+  --sr-control-border: #808086;
   /* System blue darkened from #007AFF so white labels meet AA. */
   --sr-tint: #0068da;
+  --sr-tint-active: #005dc4;
   --sr-tint-foreground: #ffffff;
   --sr-focus-ring: #001b43;
   --sr-link: #0068da;
@@ -250,8 +252,8 @@
   --sr-material-toolbar-opacity: 80%;
   --sr-material-header-opacity: 85%;
   /* Window controls drawn over the toolbar row. The browser host has none. */
-  --sr-titlebar-inset-start: 0px;
-  --sr-titlebar-inset-end: 0px;
+  --sr-titlebar-inset-left: 0px;
+  --sr-titlebar-inset-right: 0px;
   /* Sheets hang just below the toolbar. */
   --sr-sheet-top: calc(var(--sr-toolbar-height) + 8px);
   --sr-sheet-max-height: calc(100vh - var(--sr-sheet-top) - 8px);
@@ -283,8 +285,9 @@
   --sr-control-hover: #303033;
   --sr-control-active: #47474a;
   --sr-control-selected: #5a5a5e;
-  --sr-control-border: rgb(255 255 255 / 0.12);
-  --sr-tint: #0b6fe6;
+  --sr-control-border: #95959a;
+  --sr-tint: #0d72e9;
+  --sr-tint-active: #0b71e7;
   --sr-tint-foreground: #ffffff;
   --sr-focus-ring: #b3dcff;
   --sr-link: #4aa3ff;
@@ -324,18 +327,28 @@
   color-scheme: dark;
 }
 
-/* macOS traffic lights sit at the leading edge of the toolbar row. */
+/* macOS positions the traffic lights from the physical left edge. */
 .self-review[data-platform='darwin'] {
-  --sr-titlebar-inset-start: 80px;
+  --sr-titlebar-inset-left: 80px;
 }
 
 /* Linux window controls are a title bar overlay. Its geometry comes from the
  * Window Controls Overlay variables; the fallbacks fit three controls. */
 .self-review[data-platform='linux'] {
-  --sr-titlebar-inset-start: env(titlebar-area-x, 0px);
-  --sr-titlebar-inset-end: calc(
+  --sr-titlebar-inset-left: env(titlebar-area-x, 0px);
+  --sr-titlebar-inset-right: calc(
     100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 132px))
   );
+}
+
+@utility titlebar-insets {
+  --sr-titlebar-inset-start: var(--sr-titlebar-inset-left);
+  --sr-titlebar-inset-end: var(--sr-titlebar-inset-right);
+
+  &:dir(rtl) {
+    --sr-titlebar-inset-start: var(--sr-titlebar-inset-right);
+    --sr-titlebar-inset-end: var(--sr-titlebar-inset-left);
+  }
 }
 
 /* Empty window chrome moves a desktop window. Controls opt out so they stay
@@ -438,8 +451,10 @@
   }
 }
 
-.self-review * {
-  border-color: var(--sr-separator);
+@layer base {
+  .self-review * {
+    border-color: var(--sr-separator);
+  }
 }
 
 /* Ultra-subtle scrollbars */

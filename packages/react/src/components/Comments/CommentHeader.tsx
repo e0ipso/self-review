@@ -108,11 +108,11 @@ export function CommentHeader({
       <div className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1'>
         <Button
           variant='ghost'
-          size={null}
+          size='icon-sm'
           onClick={onToggleCollapse}
           aria-expanded={!isCollapsed}
           aria-controls={contentId}
-          className='size-5 rounded-sm text-label-secondary'
+          className='rounded-sm text-label-secondary'
           data-testid={`comment-collapse-toggle-${comment.id}`}
         >
           <DisclosureChevron open={!isCollapsed} />

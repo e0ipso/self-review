@@ -185,7 +185,7 @@ function OwnedSuggestionApplyControl({
               'The apply outcome is unknown. Inspect the destination file before allowing another attempt. Nothing is retried automatically.'
             )}
           </p>
-          <label className='flex items-start gap-1.5'>
+          <label className='flex min-h-6 items-start gap-1.5'>
             <Checkbox
               className='mt-px'
               checked={inspected}

@@ -36,8 +36,8 @@ export default function AttachmentThumbnail({
       )}
       <Button
         variant='secondary'
-        size={null}
-        className='absolute -end-2 -top-2 size-5 rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
+        size='icon-sm'
+        className='absolute -end-2 -top-2 rounded-full pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100'
         aria-label={t('Remove attachment')}
         onClick={onRemove}
       >

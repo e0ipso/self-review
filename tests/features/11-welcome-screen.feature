@@ -10,6 +10,12 @@ Feature: Welcome Screen and Directory Mode
     And the welcome screen should show the app title "self-review"
     And the welcome screen should describe directory mode
 
+  Scenario: Enter submits the Welcome remote URL field
+    Given I am in a directory that is not a git repository
+    When I launch self-review
+    And I enter an invalid remote URL and press Enter on the welcome screen
+    Then the welcome screen should associate the validation error with the URL field
+
   Scenario: Directory mode loads all files as additions
     Given a temporary directory with the following files:
       | file          | content               |
@@ -28,6 +34,14 @@ Feature: Welcome Screen and Directory Mode
       | src/index.ts | console.log("hi");  |
     When I launch self-review with the directory path
     Then the toolbar should contain the directory path
+
+  Scenario: A narrow right-to-left review clears the Linux window controls
+    Given a temporary directory with the following files:
+      | file         | content |
+      | src/index.ts | hi      |
+    When I launch self-review with the directory path
+    And I change the Linux review window to right-to-left at 720 pixels wide
+    Then the review controls and output filename should fit with the sidebar expanded and collapsed
 
   Scenario: Finish Review produces valid XML with source-path and no git-diff-args
     Given a temporary directory with the following files:

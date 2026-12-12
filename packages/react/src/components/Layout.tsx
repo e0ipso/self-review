@@ -35,7 +35,7 @@ export interface LayoutProps {
   windowControls?: ReactNode;
 }
 
-/** Inline size of an element, kept current while it resizes. */
+/** Width of the controls with their title bar padding. */
 function useInlineSize(ref: RefObject<HTMLElement | null>): number | undefined {
   const [size, setSize] = useState<number>();
   useLayoutEffect(() => {
@@ -45,7 +45,7 @@ function useInlineSize(ref: RefObject<HTMLElement | null>): number | undefined {
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
-    observer.observe(element);
+    observer.observe(element, { box: 'border-box' });
     return () => observer.disconnect();
   }, [ref]);
   return size;
@@ -95,7 +95,8 @@ function ReviewContent() {
 /**
  * The review window: a full-height sidebar and a content pane with the toolbar row, info
  * bars, the diff and a status bar. The sidebar toggle stays at the window's leading edge,
- * after the macOS traffic lights; when the sidebar is hidden, the toolbar makes room for it.
+ * clear of any native window controls on that edge. When the sidebar is hidden, the toolbar
+ * makes room for the toggle.
  * The toolbar and the strips under it overlay the diff, which scrolls beneath the toolbar's
  * material and rests below them.
  */
@@ -162,7 +163,7 @@ function Layout({ toolbar, toolbarAccessory, notices, statusBar, windowControls 
 
   return (
     // On macOS the window is clear behind the sidebar, so its material shows the vibrancy.
-    <div className='relative flex h-full min-h-0 w-full min-w-0 flex-1 bg-window text-label mac:bg-transparent'>
+    <div className='titlebar-insets relative flex h-full min-h-0 w-full min-w-0 flex-1 bg-window text-label mac:bg-transparent'>
       <div
         ref={windowControlsRef}
         className='window-drag absolute start-0 top-0 z-30 flex h-(--sr-toolbar-height) items-center gap-1 ps-[calc(var(--sr-titlebar-inset-start)+12px)] pe-2'
