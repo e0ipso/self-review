@@ -78,6 +78,7 @@ export function createPriorReviewXml(
     oldLineEnd?: number;
     body: string;
     category?: string;
+    author?: string;
     severity?: string;
     confidence?: string;
     /**
@@ -101,6 +102,7 @@ export function createPriorReviewXml(
       .join(' ');
 
     const signalAttrs = [
+      c.author ? `author="${escapeXml(c.author)}"` : '',
       c.severity ? `severity="${c.severity}"` : '',
       c.confidence ? `confidence="${c.confidence}"` : '',
     ]

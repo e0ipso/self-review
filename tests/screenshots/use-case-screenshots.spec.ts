@@ -119,6 +119,7 @@ test.describe('Use Case Screenshots', () => {
       // Screenshot 1: diff view showing plan.md
       const planEntry = page.locator('[data-testid="file-entry-plan.md"]');
       await planEntry.click();
+      await page.getByTestId('file-header-plan.md').getByLabel('Raw view').click();
       await page.waitForTimeout(500);
       await page.screenshot({
         path: path.join(SCREENSHOTS_DIR, 'uc1-plan-diff.png'),
@@ -210,13 +211,9 @@ test.describe('Use Case Screenshots', () => {
       });
 
       // Screenshot 3: add a comment with a suggestion on a different line
-      await triggerCommentIcon(page, 'src/auth/login.ts', 11, 'new');
+      await triggerCommentIcon(page, 'src/auth/login.ts', 14, 'new');
       const suggestInput = loginSection.locator('[data-testid="comment-input"]').first();
-      await typeInCommentEditor(
-        page,
-        suggestInput,
-        'Use a structured error type instead of returning null'
-      );
+      await typeInCommentEditor(page, suggestInput, 'Keep usernames out of the logs.');
       // Click the suggestion button to open suggestion block
       const suggestBtn = suggestInput.locator('[data-testid="add-suggestion-btn"]');
       await suggestBtn.waitFor({ state: 'visible', timeout: 5000 });
@@ -226,7 +223,7 @@ test.describe('Use Case Screenshots', () => {
       // Fill in the proposed code
       const proposedEditor = suggestInput.locator('[data-testid="suggestion-proposed"] textarea');
       await proposedEditor.waitFor({ state: 'visible', timeout: 3000 });
-      await proposedEditor.fill('    return { success: false, reason: "invalid_password" };');
+      await proposedEditor.fill('      logger.warn("Login failed: invalid password");');
       await page.waitForTimeout(200);
       await submitComment(suggestInput);
       await waitForInputsClosed(page);
@@ -366,13 +363,13 @@ test.describe('Use Case Screenshots', () => {
       });
 
       // Screenshot 2: add a new user comment alongside the AI ones
-      await triggerCommentIcon(page, 'src/auth/login.ts', 6, 'new');
+      await triggerCommentIcon(page, 'src/auth/login.ts', 9, 'new');
       const loginSection = page.locator('[data-testid="file-section-src/auth/login.ts"]');
       const commentInput = loginSection.locator('[data-testid="comment-input"]').first();
       await typeInCommentEditor(
         page,
         commentInput,
-        'Good catch by the AI review. I agree this needs bcrypt.'
+        'Please remove the username from both log messages.'
       );
       await submitComment(commentInput);
       await waitForInputsClosed(page);
