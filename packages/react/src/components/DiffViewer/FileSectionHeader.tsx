@@ -117,7 +117,7 @@ export function FileSectionHeader({
         render={
           // Sticks directly below the toolbar and the strips under it.
           <div
-            className='scroll-state-container sticky top-(--sr-content-inset-top) z-10 flex h-10 select-none items-center gap-2 border-b border-separator ps-2 pe-2'
+            className='scroll-state-container sticky top-(--sr-content-inset-top) z-10 flex h-(--sr-file-header-height) select-none items-center gap-2 border-b border-separator ps-2 pe-2'
             data-testid={`file-header-${filePath}`}
             data-file-header=''
             onClick={onToggle}

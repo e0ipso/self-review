@@ -257,6 +257,8 @@
   /* One diff row height for code, gutters, markers and hunk bars: 22px at
    * the default 14px code size, growing with the configured font size. */
   --sr-row-height: max(22px, calc(var(--sr-font-size, 14px) * 1.5));
+  /* File section header row; it sticks below --sr-content-inset-top. */
+  --sr-file-header-height: 2.5rem;
 
   color-scheme: light;
   color: var(--sr-label);
@@ -537,6 +539,28 @@
 .self-review .sr-diff-code {
   font-size: var(--sr-font-size, 14px);
   line-height: var(--sr-row-height);
+}
+
+/* Focus inside a file section lands below its stuck header, which the
+ * scroller's padding alone would leave covering the target. */
+.self-review
+  [data-scroll-container='diff']
+  [data-file-path]
+  :is(button, a, input, textarea, select, [tabindex]):not([data-file-header] *) {
+  scroll-margin-top: var(--sr-file-header-height);
+}
+
+/* The diff's scroll indicator starts below the chrome over it, as on macOS.
+ * Only the -webkit- scrollbar has a track margin, and Chromium ignores it
+ * while the standard scrollbar properties are set. */
+@supports selector(::-webkit-scrollbar) {
+  .self-review [data-scroll-container='diff'] {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+  .self-review [data-scroll-container='diff']::-webkit-scrollbar-track {
+    margin-top: var(--sr-content-inset-top);
+  }
 }
 
 /* A line covered by a comment carries a mark on its leading edge. */
