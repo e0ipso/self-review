@@ -65,9 +65,12 @@ test('serve mode and the desktop application write the same document', async ({ 
       bundle,
       'SELF_REVIEW_REQUIRE_DESKTOP is set, so this comparison must run, but no ' +
         'packaged desktop bundle was found. Run `npm run package` before this suite.'
-    ).not.toBeNull();
+    ).toBeDefined();
   }
-  test.skip(bundle === null, 'No desktop bundle — run `npm run package` to compare against it.');
+  test.skip(
+    bundle === undefined,
+    'No desktop bundle — run `npm run package` to compare against it.'
+  );
   // Electron needs a window server even to render offscreen; the serve half
   // of this file does not.
   test.slow();
