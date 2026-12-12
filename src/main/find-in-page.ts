@@ -22,12 +22,13 @@ class NativeFind {
   private queue: PendingFind[] = [];
   private timer: ReturnType<typeof setTimeout> | undefined;
   private disposed = false;
+  private readonly contents: WebContents;
   constructor(private readonly window: BrowserWindow) {
-    const contents = window.webContents;
-    contents.on('found-in-page', this.found);
-    contents.on('did-start-navigation', this.navigate);
-    contents.on('render-process-gone', this.lost);
-    contents.once('destroyed', this.dispose);
+    this.contents = window.webContents;
+    this.contents.on('found-in-page', this.found);
+    this.contents.on('did-start-navigation', this.navigate);
+    this.contents.on('render-process-gone', this.lost);
+    this.contents.once('destroyed', this.dispose);
     window.once('closed', this.dispose);
   }
   submit(request: FindInPageRequest, current: () => void): void {
@@ -51,13 +52,13 @@ class NativeFind {
     this.queue = [];
     clearTimeout(this.timer);
     this.timer = undefined;
-    if (!this.window.isDestroyed() && !this.window.webContents.isDestroyed())
-      this.window.webContents.stopFindInPage(action);
+    if (!this.window.isDestroyed() && !this.contents.isDestroyed())
+      this.contents.stopFindInPage(action);
   }
   private start(pending: PendingFind): void {
     try {
       pending.current();
-      const id = this.window.webContents.findInPage(pending.request.text, {
+      const id = this.contents.findInPage(pending.request.text, {
         forward: pending.request.forward,
         findNext: pending.request.findNext,
       });
@@ -79,7 +80,7 @@ class NativeFind {
     }
     // Once another query is selected, an old query must not replace its UI status.
     if (!this.queue.length || this.queue[0].request.text === active.request.text) {
-      this.window.webContents.send(IPC.FIND_RESULT, {
+      this.contents.send(IPC.FIND_RESULT, {
         activeMatchOrdinal: result.activeMatchOrdinal,
         matches: result.matches,
         finalUpdate: result.finalUpdate,
@@ -123,7 +124,7 @@ class NativeFind {
     } catch {
       /* A lost native window still releases its listeners. */
     }
-    const contents = this.window.webContents;
+    const { contents } = this;
     contents.removeListener('found-in-page', this.found);
     contents.removeListener('did-start-navigation', this.navigate);
     contents.removeListener('render-process-gone', this.lost);
