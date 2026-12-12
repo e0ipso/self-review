@@ -161,6 +161,43 @@ describe('useDragSelection', () => {
     delete (document as unknown as { elementFromPoint?: unknown }).elementFromPoint;
   });
 
+  it.each(['unified', 'split'] as const)(
+    'does not render again when a %s drag stays on the same clamped line',
+    mode => {
+      const section = document.createElement('div');
+      const row = document.createElement('div');
+      row.dataset.lineNumber = '3';
+      row.dataset.lineSide = 'new';
+      row.dataset.rowIndex = '2';
+      section.append(row);
+      const originalHitTest = document.elementFromPoint;
+      document.elementFromPoint = () => row;
+      let renders = 0;
+      try {
+        const { result } = renderHook(() => {
+          renders++;
+          return useDragSelection({
+            sectionRef: useRef<HTMLElement>(section),
+            effectiveViewMode: mode,
+            file,
+            filePath: 'src/foo.ts',
+            onCommentRange,
+          });
+        });
+        act(() => result.current.handleDragStart(mode === 'unified' ? 0 : 1, 'new'));
+        const move = () => document.dispatchEvent(new MouseEvent('mousemove'));
+        act(move);
+        const afterFirstMove = renders;
+        act(move);
+        expect(renders).toBe(afterFirstMove);
+        act(() => document.dispatchEvent(new MouseEvent('mouseup')));
+        expect(onCommentRange).toHaveBeenCalledWith(1, 3, 'new');
+      } finally {
+        document.elementFromPoint = originalHitTest;
+      }
+    }
+  );
+
   it('trigger-line-comment event starts a range', () => {
     const section = document.createElement('div');
     renderHook(() => {

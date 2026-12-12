@@ -103,6 +103,12 @@ When('I type {string} in the find bar', async ({}, text: string) => {
   await page.waitForTimeout(500);
 });
 
+When('I disable line wrapping for Find', async () => {
+  const wrap = getPage().getByRole('button', { name: 'Wrap Lines' });
+  if ((await wrap.getAttribute('aria-pressed')) === 'true') await wrap.click();
+  await expect(wrap).toHaveAttribute('aria-pressed', 'false');
+});
+
 // ── Match counter assertions ──
 
 Then('the match counter should show {string}', async ({}, expected: string) => {
@@ -118,4 +124,25 @@ Then('the first match should be highlighted', async () => {
   const counter = page.getByTestId('find-bar').getByRole('status');
   const text = await counter.textContent();
   expect(text).toMatch(/^1 of \d+$/);
+});
+
+Then('the match in the unwrapped line should scroll into view', async () => {
+  const file = getPage().getByTestId('file-section-src/example.ts');
+  const cell = file.locator('[data-raw-scroll-cell]').filter({ hasText: 'horizon-marker' });
+  const scrollbar = file.getByRole('region', { name: 'Scroll long lines horizontally' });
+  await expect.poll(() => scrollbar.evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
+  const visible = await cell.evaluate(element => {
+    const text = [...element.querySelectorAll('code span')].find(span =>
+      span.textContent?.includes('horizon-marker')
+    )?.firstChild;
+    if (!text?.textContent) return false;
+    const start = text.textContent.indexOf('horizon-marker');
+    const match = document.createRange();
+    match.setStart(text, start);
+    match.setEnd(text, start + 'horizon-marker'.length);
+    const matchBox = match.getBoundingClientRect();
+    const pane = element.getBoundingClientRect();
+    return matchBox.left >= pane.left && matchBox.right <= pane.right;
+  });
+  expect(visible).toBe(true);
 });

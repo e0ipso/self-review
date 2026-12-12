@@ -12,6 +12,7 @@ import { InlineCommentSlot } from './InlineCommentSlot';
 import { buildSplitRows } from './split-rows';
 import EmptyLinePane from './EmptyLinePane';
 import { diffFilePath } from '../../utils/diff-path';
+import { RawDiffViewport } from './RawDiffViewport';
 
 export type SplitViewProps = RawViewProps;
 
@@ -79,14 +80,14 @@ export default function SplitView({
   };
 
   return (
-    <div className='split-view'>
+    <RawDiffViewport layout='split' hunks={file.hunks} wordWrap={config.wordWrap}>
       {highlighting.limited && (
         <p role='status' className='px-3 py-1 text-caption text-label-secondary'>
           {t('Highlighting is limited for this file. All source lines remain available.')}
         </p>
       )}
       {file.hunks.map((_, hunkIndex) => (
-        <div key={hunkIndex}>
+        <div key={hunkIndex} data-raw-hunk>
           <HunkSeparator
             hunks={file.hunks}
             hunkIndex={hunkIndex}
@@ -108,6 +109,7 @@ export default function SplitView({
               <React.Fragment key={`${hunkIndex}-${rowIndex}`}>
                 <div
                   className='flex'
+                  data-raw-row='split'
                   style={{
                     contentVisibility: 'auto',
                     containIntrinsicSize: 'auto var(--sr-row-height)',
@@ -152,6 +154,6 @@ export default function SplitView({
         expandLoading={expandLoading}
         totalLines={totalLines}
       />
-    </div>
+    </RawDiffViewport>
   );
 }

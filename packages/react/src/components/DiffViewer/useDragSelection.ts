@@ -163,6 +163,14 @@ export function useDragSelection({
   const dragging = dragState !== null;
   useLayoutEffect(() => {
     if (!dragging) return;
+
+    function moveTo(state: NonNullable<DragState>, currentLine: number) {
+      if (state.currentLine === currentLine) return;
+      const next = { ...state, currentLine };
+      dragStateRef.current = next;
+      setDragState(next);
+    }
+
     const handleMouseMove = (e: MouseEvent) => {
       const ds = dragStateRef.current;
       if (!ds) return;
@@ -209,11 +217,7 @@ export function useDragSelection({
         if (!startInfo) return;
         const hunkBounds = bounds[startInfo.hunkIndex];
         const clamped = Math.max(hunkBounds.min, Math.min(hunkBounds.max, rowIndex));
-        setDragState(prev => {
-          const next = prev ? { ...prev, currentLine: clamped } : null;
-          dragStateRef.current = next;
-          return next;
-        });
+        moveTo(ds, clamped);
       } else {
         // Split mode: use line numbers with side matching
         const lineNumber = parseInt(lineEl.getAttribute('data-line-number')!, 10);
@@ -224,11 +228,7 @@ export function useDragSelection({
           if (!hunkInfo) return;
 
           const clampedLine = Math.max(hunkInfo.minLine, Math.min(hunkInfo.maxLine, lineNumber));
-          setDragState(prev => {
-            const next = prev ? { ...prev, currentLine: clampedLine } : null;
-            dragStateRef.current = next;
-            return next;
-          });
+          moveTo(ds, clampedLine);
         }
       }
     };
