@@ -1,6 +1,7 @@
 import { useLocalization } from '../../localization/LocalizationContext';
 import React, { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { reviewElement } from '../../utils/review-root';
+import { diffViewportTop } from '../../utils/diff-viewport';
 import { useReviewExpansion } from '../../context/ReviewDisplayContext';
 import { useDiffReview } from '../../context/ReviewContext';
 import { useAppearance, usePortalContainer } from '../../context/ConfigContext';
@@ -78,11 +79,11 @@ export default function DiffViewer() {
         const sectionEl = navigation?.getFileElement(filePath);
 
         if (scrollContainer && sectionEl) {
-          const containerRect = scrollContainer.getBoundingClientRect();
           const sectionRect = sectionEl.getBoundingClientRect();
 
-          // Compensate if the section top is above the viewport top. The header stays.
-          if (sectionRect.top < containerRect.top) {
+          // Compensate if the section top is above the visible top, under the chrome over
+          // the diff: its header is stuck there and stays.
+          if (sectionRect.top < diffViewportTop(scrollContainer)) {
             const header = sectionEl.firstElementChild as HTMLElement | null;
             const delta = sectionEl.scrollHeight - (header?.offsetHeight ?? 0);
             if (delta > 0) scrollAdjustRef.current = delta;
