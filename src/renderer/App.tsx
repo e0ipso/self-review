@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useOutputPath } from '../../packages/react/src/context/ConfigContext';
 import { useReviewSource } from '../../packages/react/src/context/ReviewContext';
 import { ReviewProviders } from '../../packages/react/src/ReviewProviders';
@@ -27,6 +27,7 @@ import { useDesktopLocalization } from './useDesktopLocalization';
 import { useSaveReview, SaveReviewBoundary, DesktopSaveStatus } from './useSaveReview';
 import { useWindowChrome } from './useWindowChrome';
 import { useUndoMenu } from './useUndoMenu';
+import { useFindBar, type FindBarState } from './useFindBar';
 import {
   DesktopHostProvider,
   preloadDesktopHost,
@@ -43,43 +44,48 @@ function AppContent() {
   const { api } = useDesktopHost();
   const handleFinishReview = useSaveReview(api);
   const diffSource = useReviewSource();
-  useWindowChrome(api, handleFinishReview);
+  const find = useFindBar();
+  const welcome = diffSource.type === 'welcome';
+  useWindowChrome(api, handleFinishReview, welcome ? undefined : find.show);
   useUndoMenu(api);
   return (
     <>
-      {diffSource.type === 'welcome' ? (
+      {welcome ? (
         <ReviewShellErrorBoundary onSave={handleFinishReview}>
           <WelcomeScreen api={api} />
         </ReviewShellErrorBoundary>
       ) : (
-        <DesktopReview onFinishReview={handleFinishReview} />
+        <DesktopReview onFinishReview={handleFinishReview} find={find} />
       )}
       <CloseConfirmDialog api={api} />
     </>
   );
 }
 
-function DesktopReview({ onFinishReview }: { onFinishReview: () => void }) {
+function DesktopReview({
+  onFinishReview,
+  find,
+}: {
+  onFinishReview: () => void;
+  find: FindBarState;
+}) {
   const { api } = useDesktopHost();
   const platform = usePlatform();
   const { setOutputPathInfo } = useOutputPath();
-  const [isFindBarOpen, setIsFindBarOpen] = useState(false);
+  const showFind = find.show;
 
-  const toggleFindBar = useCallback(() => {
-    setIsFindBarOpen(prev => !prev);
-  }, []);
-
-  // ⌘F on macOS, Ctrl+F elsewhere; other modifier combinations stay with the focused control.
+  // ⌘F on macOS, Ctrl+F elsewhere, opens Find or focuses its field again; other modifier
+  // combinations stay with the focused control.
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if (hasOnlyPrimaryModifier(e, platform === 'darwin') && e.key.toLowerCase() === 'f') {
         e.preventDefault();
-        toggleFindBar();
+        showFind();
       }
     }
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [toggleFindBar, platform]);
+  }, [showFind, platform]);
 
   // Forward IPC output-path changes into the package config context
   useEffect(() => {
@@ -95,7 +101,12 @@ function DesktopReview({ onFinishReview }: { onFinishReview: () => void }) {
           onSave={onFinishReview}
           toolbar={<Toolbar onFinishReview={onFinishReview} />}
           toolbarAccessory={
-            <FindBar isOpen={isFindBarOpen} onClose={() => setIsFindBarOpen(false)} api={api} />
+            <FindBar
+              isOpen={find.isOpen}
+              focusRequest={find.focusRequest}
+              onClose={find.close}
+              api={api}
+            />
           }
           notices={<UpdateBanner api={api} />}
           saveStatus={<DesktopSaveStatus />}

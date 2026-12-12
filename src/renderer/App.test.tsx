@@ -238,7 +238,7 @@ it('keeps the review saveable when the shell fails to render', async () => {
   }
 });
 
-it('toggles Find with the platform shortcut only', async () => {
+it('opens Find with the platform shortcut only, and keeps it open on a second press', async () => {
   vi.spyOn(navigator, 'platform', 'get').mockReturnValue('Linux x86_64');
   window.electronAPI = loadedReviewApi();
   render(<App />);
@@ -247,6 +247,8 @@ it('toggles Find with the platform shortcut only', async () => {
   expect(screen.queryByText('Find bar')).toBeNull();
   fireEvent.keyDown(document, { key: 'f', metaKey: true });
   expect(screen.queryByText('Find bar')).toBeNull();
+  fireEvent.keyDown(document, { key: 'f', ctrlKey: true });
+  expect(screen.getByText('Find bar')).toBeTruthy();
   fireEvent.keyDown(document, { key: 'f', ctrlKey: true });
   expect(screen.getByText('Find bar')).toBeTruthy();
   vi.restoreAllMocks();

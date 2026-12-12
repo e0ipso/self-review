@@ -3,6 +3,7 @@
 /** Commands the native menu sends to the review window. */
 export const MENU_COMMANDS = [
   'finish-review',
+  'find',
   'toggle-sidebar',
   'view-split',
   'view-unified',

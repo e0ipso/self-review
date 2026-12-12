@@ -3,8 +3,16 @@ import type React from 'react';
 import { MAX_FIND_QUERY_LENGTH } from '../shared/find-limits';
 import type { DesktopFindAPI, FindInPageResult } from '../shared/types';
 
-/** Owns native Find, subscriptions and focus for one open bar and bridge. */
-export function useNativeFindSession(isOpen: boolean, onClose: () => void, api: DesktopFindAPI) {
+/**
+ * Owns native Find, subscriptions and focus for one open bar and bridge. A new `focusRequest`
+ * while open focuses the field and selects the query again.
+ */
+export function useNativeFindSession(
+  isOpen: boolean,
+  onClose: () => void,
+  api: DesktopFindAPI,
+  focusRequest?: number
+) {
   const [query, setQuery] = useState('');
   const [activeMatch, setActiveMatch] = useState(0);
   const [totalMatches, setTotalMatches] = useState(0);
@@ -86,6 +94,13 @@ export function useNativeFindSession(isOpen: boolean, onClose: () => void, api: 
       restoreFocusRef.current = () => {};
     };
   }, [isOpen, api]);
+
+  // Find chosen again while open: back to the field, query selected, as in macOS apps.
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  }, [isOpen, focusRequest]);
 
   // Subscribe to find results from main process
   useEffect(() => {

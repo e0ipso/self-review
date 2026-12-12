@@ -289,3 +289,18 @@ it('renders in place as a search strip, not as a floating portal', () => {
   expect(bar.className).not.toMatch(/\bfixed\b/);
   expect(bar.querySelector('[role="status"]')).toBeTruthy();
 });
+
+it('focuses the field and selects the query when Find is chosen again while open', () => {
+  const f = focusFixture();
+  const view = render(<FindBar isOpen focusRequest={1} onClose={vi.fn()} api={f.api} />);
+  const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Find in page' });
+  fireEvent.change(input, { target: { value: 'token' } });
+  // A search hands focus to the document, where native Find highlights the match.
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(document.activeElement).toBe(document.body);
+  view.rerender(<FindBar isOpen focusRequest={2} onClose={vi.fn()} api={f.api} />);
+  expect(document.activeElement).toBe(input);
+  expect([input.selectionStart, input.selectionEnd]).toEqual([0, 'token'.length]);
+  view.unmount();
+  f.prior.remove();
+});

@@ -17,9 +17,14 @@ type ChromeAPI = Pick<DesktopBridge, 'setWindowChrome' | 'onMenuCommand'>;
 
 /**
  * Keeps the native window in step with the review: title, theme, title bar colors, menu
- * check marks and the macOS proxy icon. Native menu commands come back through here.
+ * check marks and the macOS proxy icon. Native menu commands come back through here; Find
+ * does nothing without `onFind`, as on the welcome screen.
  */
-export function useWindowChrome(api: ChromeAPI, onFinishReview: () => void): void {
+export function useWindowChrome(
+  api: ChromeAPI,
+  onFinishReview: () => void,
+  onFind?: () => void
+): void {
   const { config, updateConfig } = useConfiguration();
   const dark = useResolvedTheme() === 'dark';
   const expansion = useFileTreeExpansion();
@@ -56,6 +61,9 @@ export function useWindowChrome(api: ChromeAPI, onFinishReview: () => void): voi
     switch (command) {
       case 'finish-review':
         if (canFinish) onFinishReview();
+        return;
+      case 'find':
+        onFind?.();
         return;
       case 'toggle-sidebar':
         expansion?.toggle();

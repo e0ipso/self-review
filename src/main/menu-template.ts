@@ -47,13 +47,23 @@ function undoItem(
   };
 }
 
-/** Electron's default Edit menu, with an Undo item that can restore deleted feedback. */
+/**
+ * Electron's default Edit menu, with an Undo item that can restore deleted feedback and the
+ * review's Find. Linux leaves Ctrl+F unregistered: the review window handles the key itself.
+ */
 function editMenu(
   isMac: boolean,
   { t }: DesktopLocalization,
   actions: MenuActions,
-  undo: UndoMenuItem
+  undo: UndoMenuItem,
+  find: Pick<MenuItemConstructorOptions, 'enabled' | 'click'>
 ): MenuItemConstructorOptions[] {
+  const findItem: MenuItemConstructorOptions = {
+    label: t('Find…'),
+    accelerator: 'CmdOrCtrl+F',
+    ...(!isMac && { registerAccelerator: false }),
+    ...find,
+  };
   return [
     undoItem(isMac, t, actions, undo),
     { role: 'redo' },
@@ -67,12 +77,15 @@ function editMenu(
           { role: 'delete' },
           { role: 'selectAll' },
           { type: 'separator' },
+          findItem,
           { label: t('Speech'), submenu: [{ role: 'startSpeaking' }, { role: 'stopSpeaking' }] },
         ] satisfies MenuItemConstructorOptions[])
       : ([
           { role: 'delete' },
           { type: 'separator' },
           { role: 'selectAll' },
+          { type: 'separator' },
+          findItem,
         ] satisfies MenuItemConstructorOptions[])),
   ];
 }
@@ -114,7 +127,10 @@ export function createMenuTemplate(
         isMac ? { role: 'close' } : { role: 'quit' },
       ],
     },
-    { role: 'editMenu', submenu: editMenu(isMac, messages, actions, undo) },
+    {
+      role: 'editMenu',
+      submenu: editMenu(isMac, messages, actions, undo, { enabled: ready, click: run('find') }),
+    },
     {
       label: t('View'),
       submenu: [

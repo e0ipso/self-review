@@ -164,4 +164,5 @@ export const SPANISH_SHELL = {
   'Undo Delete Comment': 'Deshacer eliminación del comentario',
   'Undo Delete Reply': 'Deshacer eliminación de la respuesta',
   Speech: 'Voz',
+  'Find…': 'Buscar…',
 } satisfies Record<string, LocalizedMessage>;

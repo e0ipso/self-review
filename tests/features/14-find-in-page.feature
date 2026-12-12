@@ -48,3 +48,13 @@ Feature: Find in Page
     And I type "token" in the find bar
     And I press "Escape"
     Then the find bar should not be visible
+
+  Scenario: Pressing Ctrl+F again focuses the find field instead of closing the bar
+    When I press "Ctrl+F"
+    And I type "token" in the find bar
+    And I press "Enter"
+    Then the match counter should show "1 of 4"
+    When I press "Ctrl+F"
+    Then the find bar should be visible
+    And the find input should be focused
+    And the find input text should be selected
