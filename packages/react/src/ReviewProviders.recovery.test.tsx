@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ReviewProviders } from './ReviewProviders';
 import { ReviewDraftRecovery } from './components/Comments/ReviewDraftRecovery';
@@ -15,6 +15,13 @@ const files = [
   { oldPath: 'a.ts', newPath: 'a.ts', changeType: 'added' as const, isBinary: false, hunks: [] },
 ];
 const source = { type: 'directory' as const, sourcePath: '/review' };
+const draftList = { name: 'Unfinished drafts' };
+
+/** Opens the drafts popover from its status item. */
+async function openDraftList() {
+  fireEvent.click(screen.getByRole('button', { name: /^\d+ drafts?$/ }));
+  return screen.findByRole('dialog', draftList);
+}
 
 it('lets custom recovery access load state and retry while preserving save readiness', async () => {
   const loadDiff = vi
@@ -52,7 +59,7 @@ it('lets custom recovery access load state and retry while preserving save readi
   saved.unlock();
 });
 
-it('keeps drafts and save guards when recovery is relocated by a custom composition', () => {
+it('keeps drafts and save guards when recovery is relocated by a custom composition', async () => {
   let capture!: ReturnType<typeof useReviewSaveTransaction>['begin'];
   let edit!: ReturnType<typeof useReviewDraft>;
   function Composer() {
@@ -79,18 +86,19 @@ it('keeps drafts and save guards when recovery is relocated by a custom composit
   const view = render(tree(true));
   act(() => edit.setBody('keep this draft'));
   view.rerender(tree(false));
-  expect(screen.getAllByRole('region', { name: 'Unfinished drafts' })).toHaveLength(1);
-  expect(screen.getByRole('button', { name: 'Continue draft' })).toBeTruthy();
+  expect(screen.getAllByRole('button', { name: '1 draft' })).toHaveLength(1);
+  const list = await openDraftList();
+  expect(within(list).getByRole('button', { name: 'Continue draft' })).toBeTruthy();
   expect(() => capture()).toThrow('Finish or cancel');
   view.rerender(tree(true));
   expect(edit.content.body).toBe('keep this draft');
-  fireEvent.click(screen.getByRole('button', { name: 'Cancel draft' }));
-  expect(screen.queryByRole('region', { name: 'Unfinished drafts' })).toBeNull();
+  fireEvent.click(within(list).getByRole('button', { name: 'Discard draft' }));
+  expect(screen.queryByRole('button', { name: '1 draft' })).toBeNull();
   expect(screen.getByRole('status').textContent).toBe('false');
   capture().unlock();
 });
 
-it('leaves a draft to its composer while the composer is shown', () => {
+it('leaves a draft to its composer while the composer is shown', async () => {
   let edit!: ReturnType<typeof useReviewDraft>;
   function Composer() {
     edit = useReviewDraft({ filePath: 'a.ts', lineRange: null }, emptyDraftContent());
@@ -107,12 +115,13 @@ it('leaves a draft to its composer while the composer is shown', () => {
   );
   const view = render(tree(true, false));
   act(() => edit.setBody('on screen'));
-  expect(screen.queryByRole('region', { name: 'Unfinished drafts' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '1 draft' })).toBeNull();
   view.rerender(tree(true, true));
-  expect(screen.getByRole('region', { name: 'Unfinished drafts' })).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Continue draft' })).toBeNull();
+  const list = await openDraftList();
+  expect(within(list).queryByRole('button', { name: 'Continue draft' })).toBeNull();
+  expect(within(list).getByRole('button', { name: 'Discard draft' })).toBeTruthy();
   view.rerender(tree(false, false));
-  expect(screen.getByRole('button', { name: 'Continue draft' })).toBeTruthy();
+  expect(within(list).getByRole('button', { name: 'Continue draft' })).toBeTruthy();
 });
 
 it('continues an unmounted draft in a sheet that stays open while its composer is shown', async () => {
@@ -131,13 +140,13 @@ it('continues an unmounted draft in a sheet that stays open while its composer i
   const view = render(tree(true));
   act(() => edit.setBody('resume me'));
   view.rerender(tree(false));
-  fireEvent.click(screen.getByRole('button', { name: 'Continue draft' }));
+  fireEvent.click(within(await openDraftList()).getByRole('button', { name: 'Continue draft' }));
   const sheet = await screen.findByRole('dialog', { name: 'Continue draft' });
   expect(screen.queryByRole('alertdialog')).toBeNull();
-  // The sheet's composer shows the draft, so the floating list goes away and the sheet stays.
-  expect(screen.queryByRole('region', { name: 'Unfinished drafts' })).toBeNull();
+  // The sheet's composer shows the draft, so the status item goes away and the sheet stays.
+  expect(screen.queryByRole('button', { name: '1 draft' })).toBeNull();
   expect((sheet.querySelector('textarea') as HTMLTextAreaElement).value).toBe('resume me');
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-  expect(screen.queryByRole('dialog')).toBeNull();
-  expect(screen.getByRole('button', { name: 'Continue draft' })).toBeTruthy();
+  expect(screen.queryByRole('dialog', { name: 'Continue draft' })).toBeNull();
+  expect(screen.getByRole('button', { name: '1 draft' })).toBeTruthy();
 });

@@ -85,6 +85,8 @@ for implementation and testing conventions.
 | `npm run test:e2e`                                            | Run webapp Playwright/Cucumber scenarios                            |
 | `npm run test:e2e:serve`                                      | Build serve and run its Playwright specs                            |
 | `npm run test:e2e:electron`                                   | Package Electron and run its Playwright/Cucumber scenarios          |
+| `npm run test:visual`                                         | Compare the UI against screenshot baselines inside Docker           |
+| `npm run test:visual:update`                                  | Rewrite the screenshot baselines after a deliberate visual change   |
 
 - Choose checks appropriate to the changed behavior. Verify fresh results before claiming success.
   Documentation-only edits need formatting and reference checks, not application test suites.
@@ -94,9 +96,17 @@ for implementation and testing conventions.
 - Colocate unit tests with source. Test observable behavior, state transitions, and real input
   fixtures. Mock external boundaries when appropriate; preserve real-git and real-listener tests
   where integration behavior is the subject. Never add production bypasses to make tests pass.
-- CI runs lint, formatting, all five type checks, unit tests, webapp e2e, and serve e2e. Electron
-  e2e runs on pushes to `main` and manual dispatch, not on PRs. See
+- CI runs lint, formatting, all five type checks, unit tests, webapp e2e, serve e2e, and the visual
+  suite. Electron e2e runs on pushes to `main` and manual dispatch, not on PRs. See
   [.github/workflows/ci.yml](.github/workflows/ci.yml) for the current gates.
+- The visual suite (`tests/visual/`) takes screenshots of the webapp harness in light and dark and
+  compares them with the PNG baselines in `tests/visual/__screenshots__/`. Fonts and rendering
+  differ between machines, so the npm scripts run it with Docker in the official Playwright image
+  that matches the installed `@playwright/test`, the image the CI job uses. Never run the `visual`
+  project directly on a host or commit baselines rendered outside that image. Run
+  `test:visual:update` only after a deliberate visual change, and look at the new images before
+  committing them. When `@playwright/test` changes version, update the image tag and the version
+  check in the CI `visual` job, then refresh the baselines.
 - The serve/desktop output comparison needs a packaged app and a display. It skips without the app
   unless `SELF_REVIEW_REQUIRE_DESKTOP=1`; use Xvfb on Linux when no usable display is available.
 - Follow `.prettierrc`. Format only the files you change. The pre-commit hook runs `lint-staged`,

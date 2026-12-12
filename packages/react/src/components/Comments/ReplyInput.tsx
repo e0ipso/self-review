@@ -8,9 +8,6 @@ import { Separator } from '../ui/separator';
 import { ComposerCore, AttachButton } from './ComposerCore';
 import { ComposerActions } from './ComposerActions';
 
-/** Replies are conversational and short, so the editor is shorter too. */
-const REPLY_EDITOR_HEIGHT = 160;
-
 export interface ReplyInputProps {
   commentId: string;
   existingReply?: Reply;
@@ -83,7 +80,6 @@ export default function ReplyInput({
       onSubmit={handleSubmit}
       testId='reply-input'
       actionsRef={actionsRef}
-      height={REPLY_EDITOR_HEIGHT}
     >
       <DraftStatus editor={editor} />
       <Separator />

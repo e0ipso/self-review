@@ -20,6 +20,7 @@ import {
   createHostileContentPayload,
   createGuideFixturePayload,
   createRemoteSession,
+  createResumedComments,
   defaultCategories,
   commentingCategories,
 } from './fixture-data';
@@ -51,6 +52,8 @@ import './styles.css';
  *                               chooseApplyDestination with that answer
  * - ?output=writable|unwritable — Show an output path in the file tree footer,
  *                               in its writable or refused state
+ * - ?comments=resumed         — Resume saved feedback on src/auth/login.ts: a
+ *                               thread with an assistant reply and a suggestion
  */
 
 function getUrlParam(name: string): string | null {
@@ -175,6 +178,9 @@ const adapter: ReviewAdapter = {
   loadDiff: async (): Promise<DiffLoadPayload> => {
     return getFixturePayload();
   },
+  ...(getUrlParam('comments') === 'resumed'
+    ? { loadResumedReview: async () => createResumedComments() }
+    : {}),
   onGuideLoad: callback => {
     if (getUrlParam('guide') === 'walkthrough') {
       callback(createGuideFixturePayload());

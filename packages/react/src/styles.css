@@ -519,7 +519,6 @@
 }
 
 .self-review .md-editor-comment .w-md-editor-text {
-  min-height: 80px;
   height: 100% !important;
 }
 

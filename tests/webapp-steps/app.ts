@@ -41,7 +41,7 @@ function freePort(): Promise<number> {
 /**
  * Start this run's Vite dev server, once per worker.
  */
-async function startViteServer(): Promise<string> {
+export async function startViteServer(): Promise<string> {
   if (viteProcess && viteUrl) return viteUrl;
 
   const port = await freePort();
@@ -96,7 +96,7 @@ async function startViteServer(): Promise<string> {
 /**
  * Stop this run's Vite dev server. Servers this run did not start are left alone.
  */
-function stopViteServer(): void {
+export function stopViteServer(): void {
   viteProcess?.kill();
   viteProcess = null;
   viteUrl = null;

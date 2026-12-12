@@ -25,6 +25,7 @@ export const ENGLISH = {
     'Unfinished draft: {path}',
     'Continue draft',
     'Cancel draft',
+    'Discard draft',
     'Front matter too complex to display: it refers to itself. The document body is shown below.',
     'Front matter too complex to display: it is nested too deeply. The document body is shown below.',
     'Front matter too complex to display: it has too many values. The document body is shown below.',
@@ -211,6 +212,13 @@ export const ENGLISH = {
   untracked: 'Untracked',
   'type-changed': 'Type-changed',
   unknown: 'Unknown',
+  drafts: {
+    plural: 'count',
+    forms: {
+      one: '{count} draft',
+      other: '{count} drafts',
+    },
+  },
   images: {
     plural: 'count',
     forms: {

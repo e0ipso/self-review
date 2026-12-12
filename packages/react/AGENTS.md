@@ -55,7 +55,7 @@ src/
 │   ├── Layout.tsx         # Full-height sidebar + content pane with toolbar row and slots
 │   ├── FileTree.tsx       # File list, search, viewed checkboxes
 │   ├── Toolbar.tsx        # Title, view controls, appearance, Finish Review
-│   ├── StatusBar.tsx      # Totals, progress, output path, save state
+│   ├── StatusBar.tsx      # Totals, progress, drafts, output path, save state
 │   ├── FileTreeEntry.tsx  # Per-file row
 │   ├── DiffViewer/        # Diff rendering components
 │   └── Comments/          # Comment input, display, suggestions
@@ -196,3 +196,16 @@ npm run test:unit:renderer   # from workspace root
 ```
 
 Tests are colocated (`*.test.ts` / `*.test.tsx` next to source files). Uses jsdom environment.
+
+Screenshot regression tests for the rendered UI live in `tests/visual/` at the repository root. They
+drive the webapp harness (`tests/webapp/main.tsx`), which renders this package's source, so a change
+to a component, token or stylesheet here can change a baseline. Run them from the repository root:
+
+```bash
+npm run test:visual          # compare with the committed baselines (needs Docker)
+npm run test:visual:update   # rewrite baselines after a deliberate visual change
+```
+
+Both commands run inside the Playwright Docker image, so the fonts match CI. A scenario that needs
+state gets a URL parameter in the harness, documented at the top of `tests/webapp/main.tsx`; for
+example `?comments=resumed` loads saved comments. Check the new images before committing them.
