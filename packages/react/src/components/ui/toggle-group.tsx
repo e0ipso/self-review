@@ -4,12 +4,12 @@ import { Toggle } from '@base-ui/react/toggle';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../../lib/utils';
 
-// A macOS segmented control: a recessed track with the selected segment
-// raised. The track adds a 1 px border and 1 px padding around 24 px (or
+// A macOS segmented control: a recessed track with an outlined selection.
+// The track adds a 1 px border and 1 px padding around 24 px (or
 // 20 px) segments, so the control is as tall as a regular (or small) push
 // button: 28 px (or 24 px). Segment corners stay concentric with the track.
 const toggleGroupItemVariants = cva(
-  'focus-ring inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-sm text-label transition-colors duration-150 ease-out not-data-[pressed]:hover:bg-control-hover disabled:pointer-events-none disabled:opacity-50 data-[pressed]:bg-control-selected data-[pressed]:shadow-control [&_svg]:pointer-events-none [&_svg]:shrink-0',
+  'focus-ring inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-sm border border-transparent text-label transition-colors duration-150 ease-out not-data-[pressed]:hover:bg-control-hover disabled:pointer-events-none disabled:opacity-50 data-[pressed]:border-control-border data-[pressed]:bg-control-selected [&_svg]:pointer-events-none [&_svg]:shrink-0',
   {
     variants: {
       size: {

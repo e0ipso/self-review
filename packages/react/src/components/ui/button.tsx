@@ -10,11 +10,11 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-tint text-tint-foreground shadow-control active:brightness-90',
+        default: 'bg-tint text-tint-foreground active:bg-tint-active',
         secondary:
-          'border border-control-border bg-control text-label shadow-control hover:bg-control-hover active:bg-control-active',
+          'border border-control-border bg-control text-label hover:bg-control-hover active:bg-control-active',
         destructive:
-          'border border-control-border bg-control text-danger shadow-control hover:bg-control-hover active:bg-control-active',
+          'border border-control-border bg-control text-danger hover:bg-control-hover active:border-danger active:bg-control-hover',
         ghost: 'text-label hover:bg-control-hover active:bg-control-active',
         link: 'cursor-pointer text-link underline-offset-4 hover:underline',
       },

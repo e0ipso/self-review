@@ -6,6 +6,15 @@ Feature: Webapp color contrast
   # axe judges only text that is on screen, so the check first makes the
   # viewport as tall as the page.
 
+  Scenario Outline: File filter and segmented controls in the <theme> theme
+    Given the webapp is loaded for a contrast check with "theme=<theme>&view=split"
+    Then the file filter and segment selection have visible control boundaries
+
+    Examples:
+      | theme |
+      | light |
+      | dark  |
+
   Scenario Outline: Review surfaces in the <theme> theme and <view> view
     Given the webapp is loaded for a contrast check with "<query>"
     And I have added a comment with a suggestion on new line 5 of "src/auth/login.ts"

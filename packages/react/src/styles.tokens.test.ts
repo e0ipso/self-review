@@ -69,6 +69,7 @@ const textTokens = [
 ];
 const filled: Array<[string, string]> = [
   ['tint-foreground', 'tint'],
+  ['tint-foreground', 'tint-active'],
   ['selection-foreground', 'selection'],
   ['danger-foreground', 'danger'],
   ['label', 'selection-unfocused'],
@@ -185,6 +186,21 @@ describe.each(Object.entries(themes))('%s theme tokens', (_theme, palette) => {
     expect(contrast(rgb('label-tertiary', palette), rgb(surface, palette))).toBeGreaterThanOrEqual(
       3
     );
+  });
+
+  it.each([...surfaces, 'control', 'control-hover', 'control-active'])(
+    'control borders reach 3:1 against %s',
+    surface => {
+      expect(
+        contrast(rgb('control-border', palette), rgb(surface, palette))
+      ).toBeGreaterThanOrEqual(3);
+    }
+  );
+
+  it.each(surfaces)('accent fills and invalid field borders reach 3:1 against %s', surface => {
+    for (const token of ['tint', 'tint-active', 'danger']) {
+      expect(contrast(rgb(token, palette), rgb(surface, palette))).toBeGreaterThanOrEqual(3);
+    }
   });
 
   it.each([...surfaces, ...diffBackdrops, 'selection'])(

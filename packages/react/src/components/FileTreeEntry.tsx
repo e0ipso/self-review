@@ -127,6 +127,7 @@ export const FileTreeEntry = React.memo(function FileTreeEntry({
           <TooltipTrigger asChild>
             <Button
               variant='ghost'
+              size='icon-sm'
               data-testid={`viewed-toggle-${filePath}`}
               type='button'
               // Space on the row toggles it; one tab stop per list.
@@ -139,7 +140,7 @@ export const FileTreeEntry = React.memo(function FileTreeEntry({
                 onToggleViewed(filePath);
               }}
               className={cn(
-                'size-5.5 shrink-0 rounded-sm p-0 hover:bg-current/15 active:bg-current/25 [&_svg]:size-3.5',
+                'shrink-0 rounded-sm hover:bg-current/15 active:bg-current/25',
                 viewed ? 'text-success' : 'text-label-tertiary',
                 ON_SELECTION
               )}

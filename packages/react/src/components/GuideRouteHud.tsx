@@ -6,6 +6,7 @@ import { ViewedReview } from '../context/ViewedReview';
 import { useDiffNavigationContext } from '../context/DiffNavigationContext';
 import { getGuideAccent } from '../utils/guide-accents';
 import GuideOverviewDialog from './DiffViewer/GuideOverviewDialog';
+import { Button } from './ui/button';
 
 /**
  * Status bar wayfinding in guided mode: the route as
@@ -41,16 +42,18 @@ function RouteHud({ viewedPaths }: { viewedPaths: ReadonlySet<string> }) {
       <div className='flex min-w-0 items-center gap-2' data-testid='guide-route-hud'>
         {hasOverview && (
           <>
-            <button
+            <Button
               type='button'
+              variant='ghost'
+              size='icon-sm'
               title={t('Open the walkthrough overview')}
               onClick={() => setOverviewOpen(true)}
-              className='focus-ring flex size-6 items-center justify-center rounded-full text-label-secondary transition-colors hover:bg-control-hover hover:text-label'
+              className='shrink-0 rounded-full text-label-secondary hover:text-label'
               data-testid='guide-hud-overview-btn'
             >
-              <MapIcon className='h-3.5 w-3.5' />
+              <MapIcon aria-hidden='true' />
               <span className='sr-only'>{t('Open the walkthrough overview')}</span>
-            </button>
+            </Button>
             <span className='h-4 w-px bg-separator' aria-hidden='true' />
           </>
         )}
@@ -63,16 +66,18 @@ function RouteHud({ viewedPaths }: { viewedPaths: ReadonlySet<string> }) {
               group.files.length > 0 && group.files.every(file => viewedPaths.has(file.path));
             const firstFilePath = group.files[0]?.path;
             return (
-              <button
+              <Button
                 key={`hud-stop-${index}-${group.name}`}
                 type='button'
+                variant='ghost'
+                size='icon-sm'
                 title={group.implicit ? t('Everything else') : group.name}
                 aria-label={t('Go to stop {index}: {name}', {
                   index: index + 1,
                   name: group.implicit ? t('Everything else') : group.name,
                 })}
                 onClick={firstFilePath ? () => scrollToFile(firstFilePath) : undefined}
-                className='focus-ring flex size-5 items-center justify-center rounded-full transition-colors hover:bg-control-hover'
+                className='shrink-0 rounded-full'
               >
                 <span
                   className={
@@ -84,7 +89,7 @@ function RouteHud({ viewedPaths }: { viewedPaths: ReadonlySet<string> }) {
                   }
                   aria-hidden='true'
                 />
-              </button>
+              </Button>
             );
           })}
         </div>
