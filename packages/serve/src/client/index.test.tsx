@@ -402,6 +402,14 @@ it('keeps an unknown save guarded until the reviewer explicitly confirms a retry
     expect(view.queryByTestId('allow-retry-confirm')).toBeNull();
     expect(view.queryByTestId('finish-review-btn')).toBeNull();
     expect(submissions).toBe(1);
+    // Escape cancels the confirmation, but the unknown-outcome sheet has no Cancel and stays.
+    fireEvent.click(view.getByRole('button', { name: 'Allow retry after checking output' }));
+    fireEvent.keyDown(view.getByTestId('allow-retry-confirm'), { key: 'Escape' });
+    expect(view.queryByTestId('allow-retry-confirm')).toBeNull();
+    fireEvent.keyDown(view.getByRole('alertdialog', { name: 'The save outcome is unknown' }), {
+      key: 'Escape',
+    });
+    expect(view.getByRole('button', { name: 'Allow retry after checking output' })).toBeTruthy();
     fireEvent.click(view.getByRole('button', { name: 'Allow retry after checking output' }));
     fireEvent.click(view.getByRole('button', { name: 'Allow Retry' }));
     expect(confirm).not.toHaveBeenCalled();

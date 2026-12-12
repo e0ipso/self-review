@@ -15,14 +15,16 @@ export interface AlertSheetProps {
   children?: ReactNode;
   /** Footer buttons: a destructive action first, with `me-auto`; the default action last. */
   actions: ReactNode;
+  /** The sheet's Cancel action, also run by Escape. Without it, Escape leaves the sheet open. */
+  onCancel?: () => void;
   /** Keeps the sheet operable while the review is locked for a save (`data-save-recovery`). */
   saveRecovery?: boolean;
   'data-testid'?: string;
 }
 
 /**
- * A blocking decision attached under the toolbar. Only its own buttons dismiss it: the
- * sheet is controlled and takes no `onOpenChange`, so Escape and outside presses leave it open.
+ * A blocking decision attached under the toolbar. It is controlled: outside presses never
+ * dismiss it, and Escape runs `onCancel` when the sheet has a Cancel action.
  */
 export function AlertSheet({
   open,
@@ -30,11 +32,17 @@ export function AlertSheet({
   description,
   children,
   actions,
+  onCancel,
   saveRecovery,
   'data-testid': testId,
 }: AlertSheetProps) {
   return (
-    <AlertDialog open={open}>
+    <AlertDialog
+      open={open}
+      onOpenChange={next => {
+        if (!next) onCancel?.();
+      }}
+    >
       <AlertDialogContent data-save-recovery={saveRecovery ? '' : undefined} data-testid={testId}>
         {open && (
           <>
