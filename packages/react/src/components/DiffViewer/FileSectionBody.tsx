@@ -64,7 +64,7 @@ export function FileSectionBody({
 }: FileSectionBodyProps) {
   const { t } = useLocalization();
   return (
-    <div className='file-diff-content overflow-hidden bg-content'>
+    <div className='file-diff-content overflow-hidden bg-content has-data-[raw-scrollbar]:overflow-clip'>
       {orphanedComments.length > 0 && (
         <section
           aria-label={t('Comments outside the current diff')}

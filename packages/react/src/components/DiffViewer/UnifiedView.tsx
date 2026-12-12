@@ -9,6 +9,7 @@ import { planHighlighting } from './highlight-budget';
 import { getLanguageFromPath } from '../../utils/file-type-utils';
 import { InlineCommentSlot } from './InlineCommentSlot';
 import { diffFilePath } from '../../utils/diff-path';
+import { RawDiffViewport } from './RawDiffViewport';
 
 export type UnifiedViewProps = RawViewProps;
 
@@ -35,14 +36,14 @@ export default function UnifiedView({
   const filePath = diffFilePath(file);
 
   return (
-    <div className='unified-view'>
+    <RawDiffViewport layout='unified' hunks={file.hunks} wordWrap={config.wordWrap}>
       {highlighting.limited && (
         <p role='status' className='px-3 py-1 text-caption text-label-secondary'>
           {t('Highlighting is limited for this file. All source lines remain available.')}
         </p>
       )}
       {file.hunks.map((hunk, hunkIndex) => (
-        <div key={hunkIndex}>
+        <div key={hunkIndex} data-raw-hunk>
           <HunkSeparator
             hunks={file.hunks}
             hunkIndex={hunkIndex}
@@ -122,6 +123,6 @@ export default function UnifiedView({
         expandLoading={expandLoading}
         totalLines={totalLines}
       />
-    </div>
+    </RawDiffViewport>
   );
 }

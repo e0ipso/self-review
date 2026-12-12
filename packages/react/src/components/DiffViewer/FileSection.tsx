@@ -23,7 +23,7 @@ export interface FileSectionProps {
   entryKey?: string;
   viewMode: 'split' | 'unified';
   expanded?: boolean;
-  onToggleExpanded?: (filePath: string) => void;
+  onToggleExpanded?: (filePath: string, origin?: HTMLElement) => void;
 }
 
 function FileSection({
@@ -117,7 +117,7 @@ function FileSection({
         isPreviewable={preview.available}
         renderViewMode={renderViewMode}
         commentCount={comments.length}
-        onToggle={() => changeExpanded(!expanded)}
+        onToggle={() => changeExpanded(!expanded, sectionRef.current ?? undefined)}
         onViewedToggle={handleViewedToggle}
         onAddFileComment={() => {
           changeExpanded(true);

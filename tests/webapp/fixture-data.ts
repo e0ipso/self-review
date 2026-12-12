@@ -445,6 +445,48 @@ export function createFixturePayload(): DiffLoadPayload {
   };
 }
 
+export function createRawNavigationPayload(): DiffLoadPayload {
+  function makeFile(path: string, count: number, findTarget = false): DiffFile {
+    const lines: DiffLine[] = Array.from({ length: count }, (_, index) => {
+      const end = findTarget && index === count - 1;
+      return {
+        type: end ? 'addition' : 'context',
+        oldLineNumber: end ? null : index + 1,
+        newLineNumber: index + 1,
+        content:
+          (index < 2 || end ? '0123456789 '.repeat(24) : '') +
+          (end ? 'horizontal find target' : `Source line ${index + 1}`),
+      };
+    });
+    const oldLines = findTarget ? count - 1 : count;
+    return {
+      oldPath: path,
+      newPath: path,
+      changeType: 'modified',
+      isBinary: false,
+      hunks: [
+        {
+          header: `@@ -1,${oldLines} +1,${count} @@`,
+          oldStart: 1,
+          newStart: 1,
+          oldLines,
+          newLines: count,
+          lines,
+        },
+      ],
+    };
+  }
+  return {
+    source: { type: 'directory', sourcePath: '/mock-test-repo' },
+    files: [
+      makeFile('lead.txt', 75),
+      makeFile('shared.txt', 36, true),
+      makeFile('shared.txt', 62),
+      makeFile('next.txt', 62),
+    ],
+  };
+}
+
 /**
  * A large review: the fixture's files copied into numbered directories until there are 51,
  * for checking that scrolling stays smooth with many sections and sticky headers.

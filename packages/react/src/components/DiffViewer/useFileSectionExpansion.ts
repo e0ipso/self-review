@@ -6,15 +6,15 @@ export function useFileSectionExpansion(
   filePath: string,
   isViewed: boolean,
   controlledExpanded?: boolean,
-  onToggleExpanded?: (filePath: string) => void
+  onToggleExpanded?: (filePath: string, origin?: HTMLElement) => void
 ) {
   // A per-file read, so another file's toggle never re-renders this section.
   const { expanded: stored, setExpanded } = useFileExpansion(filePath);
   const expanded = controlledExpanded ?? stored;
   const changeExpanded = useCallback(
-    (next: boolean) => {
+    (next: boolean, origin?: HTMLElement) => {
       if (expanded === next) return;
-      if (onToggleExpanded) onToggleExpanded(filePath);
+      if (onToggleExpanded) onToggleExpanded(filePath, origin);
       else setExpanded(filePath, next);
     },
     [expanded, onToggleExpanded, filePath, setExpanded]

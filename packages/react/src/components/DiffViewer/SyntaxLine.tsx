@@ -37,7 +37,8 @@ const SyntaxLine = React.memo(function SyntaxLine({
 
   return (
     <code
-      className={`font-mono sr-diff-code ${wordWrap ? 'whitespace-pre-wrap' : 'whitespace-pre'} block`}
+      dir='ltr'
+      className={`font-mono sr-diff-code block ${wordWrap ? 'whitespace-pre-wrap' : 'whitespace-pre'}${wordWrap === false ? ' w-max min-w-full px-3' : ''}`}
       dangerouslySetInnerHTML={html === null ? undefined : { __html: html }}
     >
       {html === null ? content.replace(/\t/g, '    ') : undefined}

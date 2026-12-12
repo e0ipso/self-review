@@ -7,6 +7,7 @@ import { getLineBg, getGutterBg } from '../../utils/diff-styles';
 import { writeClipboard } from '../../utils/clipboard';
 import { ContextMenuArea, ContextMenuItem } from '../ui/context-menu';
 import { CommentGutterButton } from './CommentGutterButton';
+import { rawScrollWidthProperty } from './useRawHorizontalScroll';
 import SyntaxLine from './SyntaxLine';
 
 interface RawDiffRowProps {
@@ -79,6 +80,10 @@ export const RawDiffRow = React.memo(function RawDiffRow({
           <CommentGutterButton
             className={`absolute start-0 top-1/2 h-row -translate-y-1/2 opacity-0 ${group === 'gutter-old' ? 'group-hover/gutter-old:opacity-100' : group === 'gutter-new' ? 'group-hover/gutter-new:opacity-100' : 'group-hover/gutter:opacity-100'}`}
             label={commentLabel(gutterSide, number)}
+            tabIndex={-1}
+            data-comment-side={gutterSide}
+            data-review-navigation=''
+            aria-keyshortcuts='ArrowUp ArrowDown ArrowLeft ArrowRight Home End'
             onStartDrag={() => onDragStart(coordinate, gutterSide)}
             onActivate={({ extend }) =>
               extend
@@ -124,6 +129,7 @@ export const RawDiffRow = React.memo(function RawDiffRow({
           data-line-side={side}
           data-line-type={lineType}
           data-row-index={unified ? rowIndex : undefined}
+          data-raw-row={unified ? 'unified' : undefined}
         />
       }
     >
@@ -155,8 +161,19 @@ export const RawDiffRow = React.memo(function RawDiffRow({
           ) : null}
         </svg>
       </span>
+      {/* Native Find needs scrollable cells. The shared scrollbar owns keyboard access. */}
       <div
-        className={`min-w-0 flex-1 px-3${wordWrap ? '' : ' overflow-x-auto'}`}
+        className={`min-w-0 flex-1 ${wordWrap ? 'px-3' : 'relative overflow-x-auto [scrollbar-width:none]! after:pointer-events-none after:absolute after:top-0 after:left-0 after:h-px after:w-(--sr-raw-cell-width)'}`}
+        style={
+          wordWrap
+            ? undefined
+            : ({
+                '--sr-raw-cell-width': `var(${rawScrollWidthProperty(layout)})`,
+              } as React.CSSProperties)
+        }
+        data-raw-scroll-cell={wordWrap ? undefined : layout}
+        dir={wordWrap ? undefined : 'ltr'}
+        tabIndex={wordWrap ? undefined : -1}
         onContextMenu={keepTextMenuForSelection}
       >
         <SyntaxLine content={content} language={language} wordWrap={wordWrap} />

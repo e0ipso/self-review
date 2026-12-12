@@ -245,6 +245,8 @@ export const SPANISH_REVIEW = {
   'Esc to unfocus': 'Esc para quitar el foco',
   'Loading hidden lines': 'Cargando líneas ocultas',
   'Comment on old line {line}': 'Comentar línea anterior {line}',
+  'Scroll old lines horizontally': 'Desplazar horizontalmente las líneas anteriores',
+  'Scroll new lines horizontally': 'Desplazar horizontalmente las líneas nuevas',
   'Comment on new line {line}': 'Comentar línea nueva {line}',
   'Comments on source lines': 'Comentarios en líneas de origen',
   'Line {line}': 'Línea {line}',

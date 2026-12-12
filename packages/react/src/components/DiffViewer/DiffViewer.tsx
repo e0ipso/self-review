@@ -1,12 +1,11 @@
 import { useLocalization } from '../../localization/LocalizationContext';
 import React, { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
-import { reviewElement } from '../../utils/review-root';
+import { reviewElement, reviewElements } from '../../utils/review-root';
 import { diffViewportTop } from '../../utils/diff-viewport';
 import { useReviewExpansion } from '../../context/ReviewDisplayContext';
 import { useDiffReview } from '../../context/ReviewContext';
 import { useAppearance, usePortalContainer } from '../../context/ConfigContext';
 import { useGuide } from '../../context/GuideContext';
-import { useOptionalDiffNavigation } from '../../context/DiffNavigationContext';
 import { keyDiffEntries } from '../../utils/diff-entry-keys';
 import { buildGuideDisplaySections } from '../../utils/guide-display';
 import FileSection from './FileSection';
@@ -23,7 +22,6 @@ export default function DiffViewer() {
   const config = useAppearance();
   const portalContainer = usePortalContainer();
   const { guide, mode: guideMode } = useGuide();
-  const navigation = useOptionalDiffNavigation();
 
   const displaySections = useMemo(
     () =>
@@ -44,24 +42,23 @@ export default function DiffViewer() {
     expandedRef.current = expandedState;
   }, [expandedState]);
 
-  const scrollAdjustRef = useRef<number>(0);
+  const collapseAnchor = useRef<{
+    section: HTMLElement;
+    container: HTMLElement;
+    bottom: number;
+  } | null>(null);
 
-  // Compensate before paint so the viewport does not jump when a section shrinks.
+  // Keep the content after a stuck section in place, including when earlier copies shrink.
   useLayoutEffect(() => {
-    if (scrollAdjustRef.current > 0) {
-      const scrollContainer = reviewElement<HTMLElement>(
-        portalContainer,
-        '[data-scroll-container="diff"]'
-      );
-      if (scrollContainer) {
-        scrollContainer.scrollTop -= scrollAdjustRef.current;
-      }
-      scrollAdjustRef.current = 0;
+    const anchor = collapseAnchor.current;
+    collapseAnchor.current = null;
+    if (anchor?.container.contains(anchor.section)) {
+      anchor.container.scrollTop += anchor.section.getBoundingClientRect().bottom - anchor.bottom;
     }
   }, [expandedState]);
 
   const handleToggleExpanded = useCallback(
-    (filePath: string) => {
+    (filePath: string, origin?: HTMLElement) => {
       const isCurrentlyExpanded = expandedRef.current.get(filePath) ?? false;
 
       if (isCurrentlyExpanded) {
@@ -69,23 +66,29 @@ export default function DiffViewer() {
           portalContainer,
           '[data-scroll-container="diff"]'
         );
-        const sectionEl = navigation?.getFileElement(filePath);
+        if (scrollContainer) {
+          const viewportTop = diffViewportTop(scrollContainer);
+          const candidates =
+            origin && scrollContainer.contains(origin)
+              ? [origin]
+              : reviewElements<HTMLElement>(
+                  portalContainer,
+                  '[data-entry-key][data-file-path]'
+                ).filter(section => section.dataset.filePath === filePath);
 
-        if (scrollContainer && sectionEl) {
-          const sectionRect = sectionEl.getBoundingClientRect();
-
-          // A stuck header stays in place while its body disappears.
-          if (sectionRect.top < diffViewportTop(scrollContainer)) {
-            const header = sectionEl.firstElementChild as HTMLElement | null;
-            const delta = sectionEl.scrollHeight - (header?.offsetHeight ?? 0);
-            if (delta > 0) scrollAdjustRef.current = delta;
+          for (const section of candidates) {
+            const { top, bottom } = section.getBoundingClientRect();
+            if (top < viewportTop && bottom > viewportTop) {
+              collapseAnchor.current = { section, container: scrollContainer, bottom };
+              break;
+            }
           }
         }
       }
 
       setExpanded(filePath, !isCurrentlyExpanded);
     },
-    [navigation, portalContainer, setExpanded]
+    [portalContainer, setExpanded]
   );
 
   if (diffFiles.length === 0) {

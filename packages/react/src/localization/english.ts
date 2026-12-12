@@ -233,6 +233,8 @@ export const ENGLISH = {
     'Esc to unfocus',
     'Loading hidden lines',
     'Comment on old line {line}',
+    'Scroll old lines horizontally',
+    'Scroll new lines horizontally',
     'Comment on new line {line}',
     'Comments on source lines',
     'Line {line}',
