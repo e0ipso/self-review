@@ -103,6 +103,17 @@ describe('FileTree source list', () => {
     expect(screen.getByTestId('viewed-toggle-a.ts').getAttribute('aria-pressed')).toBe('false');
   });
 
+  it('keeps the viewed toggle name fixed and reports its state with aria-pressed', () => {
+    const rows = renderList();
+    const toggle = screen.getByTestId('viewed-toggle-b.ts');
+    expect(toggle.getAttribute('aria-label')).toBe('Done reviewing: b.ts');
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    rows[1].focus();
+    fireEvent.keyDown(rows[1], { key: ' ' });
+    expect(toggle.getAttribute('aria-label')).toBe('Done reviewing: b.ts');
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('enters the list from the filter field with ArrowDown', () => {
     const rows = renderList();
     fireEvent.keyDown(screen.getByTestId('file-search'), { key: 'ArrowDown' });

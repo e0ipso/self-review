@@ -131,10 +131,8 @@ export const FileTreeEntry = React.memo(function FileTreeEntry({
               type='button'
               // Space on the row toggles it; one tab stop per list.
               tabIndex={-1}
-              aria-label={t(
-                viewed ? 'Mark as needs review: {path}' : 'Mark as done reviewing: {path}',
-                { path: filePath }
-              )}
+              // A fixed name; aria-pressed carries the state.
+              aria-label={t('Done reviewing: {path}', { path: filePath })}
               aria-pressed={viewed}
               onClick={event => {
                 event.stopPropagation();

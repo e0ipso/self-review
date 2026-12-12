@@ -117,7 +117,7 @@ describe('file navigation with filenames that are not CSS-selector safe', () => 
         fireEvent.click(byTestId(`viewed-toggle-${filePath}`));
       });
 
-      expect(byTestId(`viewed-${filePath}`).textContent).toContain('Done reviewing');
+      expect(byTestId(`viewed-${filePath}`).getAttribute('aria-pressed')).toBe('true');
       expect(isExpanded(filePath)).toBe(false);
       // The neighbours are untouched.
       for (const other of AWKWARD_PATHS.filter(p => p !== filePath)) {
@@ -131,7 +131,7 @@ describe('file navigation with filenames that are not CSS-selector safe', () => 
 
     fireEvent.click(byTestId(`viewed-${filePath}`));
 
-    expect(byTestId(`viewed-${filePath}`).textContent).toContain('Done reviewing');
+    expect(byTestId(`viewed-${filePath}`).getAttribute('aria-pressed')).toBe('true');
     expect(isExpanded(filePath)).toBe(false);
   });
 });

@@ -184,6 +184,7 @@ export const ENGLISH = {
     'Mark as done reviewing: {path}',
     'Mark as needs review',
     'Mark as done reviewing',
+    'Done reviewing: {path}',
     'Keyboard Shortcuts',
     'Find in page',
     'Comment on line',

@@ -202,6 +202,7 @@ export const SPANISH_REVIEW = {
   'Mark as done reviewing: {path}': 'Marcar como revisado: {path}',
   'Mark as needs review': 'Marcar como pendiente de revisión',
   'Mark as done reviewing': 'Marcar como revisado',
+  'Done reviewing: {path}': 'Revisado: {path}',
   'Keyboard Shortcuts': 'Atajos de teclado',
   'Find in page': 'Buscar en la página',
   'Comment on line': 'Comentar línea',

@@ -80,3 +80,26 @@ it('offers the header actions from a context menu', async () => {
   // Opening the menu never toggles the section the way a click on the header does.
   expect(onToggle).not.toHaveBeenCalled();
 });
+
+it('keeps the viewed toggle name fixed and reports its state with aria-pressed', () => {
+  const header = (isViewed: boolean) => (
+    <FileSectionHeader
+      file={{ oldPath: '', newPath: 'a.ts', changeType: 'added', hunks: [], isBinary: false }}
+      filePath='a.ts'
+      expanded
+      isViewed={isViewed}
+      isPreviewable={false}
+      renderViewMode='raw'
+      commentCount={0}
+      onToggle={vi.fn()}
+      onViewedToggle={vi.fn()}
+      onAddFileComment={vi.fn()}
+      onRenderViewModeChange={vi.fn()}
+    />
+  );
+  const { rerender } = render(header(false));
+  const toggle = screen.getByTestId('viewed-a.ts');
+  expect(screen.getByRole('button', { name: 'Done reviewing', pressed: false })).toBe(toggle);
+  rerender(header(true));
+  expect(screen.getByRole('button', { name: 'Done reviewing', pressed: true })).toBe(toggle);
+});
