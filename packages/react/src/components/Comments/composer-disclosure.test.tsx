@@ -127,7 +127,7 @@ it('keeps unique controlled regions through collapse, bulk commands and a reply 
   expect(textarea.value).toBe('Keep this draft :smile:');
 });
 
-it('lists a reply draft for recovery only while its collapsed thread hides it', () => {
+it('lists a reply draft for recovery only while its collapsed thread hides it', async () => {
   const comment = {
     id: 'root',
     filePath: 'a.txt',
@@ -144,12 +144,13 @@ it('lists a reply draft for recovery only while its collapsed thread hides it', 
   );
   fireEvent.click(screen.getByRole('button', { name: 'Reply' }));
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Unsent reply' } });
-  expect(screen.queryByRole('region', { name: 'Unfinished drafts' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '1 draft' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Collapse' }));
-  const recovery = screen.getByRole('region', { name: 'Unfinished drafts' });
-  // The composer is still mounted, so recovery offers Cancel but no second editor.
+  fireEvent.click(screen.getByRole('button', { name: '1 draft' }));
+  const recovery = await screen.findByRole('dialog', { name: 'Unfinished drafts' });
+  // The composer is still mounted, so recovery offers Discard but no second editor.
   expect(within(recovery).queryByRole('button', { name: 'Continue draft' })).toBeNull();
-  expect(within(recovery).getByRole('button', { name: 'Cancel draft' })).toBeTruthy();
+  expect(within(recovery).getByRole('button', { name: 'Discard draft' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Expand' }));
-  expect(screen.queryByRole('region', { name: 'Unfinished drafts' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '1 draft' })).toBeNull();
 });

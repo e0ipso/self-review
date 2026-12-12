@@ -21,6 +21,7 @@ export const SPANISH_REVIEW = {
   'Unfinished draft: {path}': 'Borrador pendiente: {path}',
   'Continue draft': 'Continuar borrador',
   'Cancel draft': 'Cancelar borrador',
+  'Discard draft': 'Descartar borrador',
 
   'Front matter too complex to display: it refers to itself. The document body is shown below.':
     'Los metadatos se refieren a sí mismos. El cuerpo del documento se muestra debajo.',
@@ -228,6 +229,7 @@ export const SPANISH_REVIEW = {
   untracked: 'Sin seguimiento',
   'type-changed': 'Tipo cambiado',
   unknown: 'Desconocido',
+  drafts: { plural: 'count', forms: { one: '{count} borrador', other: '{count} borradores' } },
   images: { plural: 'count', forms: { one: '{count} imagen', other: '{count} imágenes' } },
   'Add your review comment... (paste or drop images here)':
     'Añade tu comentario... (pega o arrastra imágenes aquí)',

@@ -9,6 +9,7 @@ import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from './ui/popo
 import ReviewProgress from './ReviewProgress';
 import GuideRouteHud from './GuideRouteHud';
 import OutputPathControl from './OutputPathControl';
+import { useStatusAreaRef } from '../context/ReviewNoticeContext';
 
 function DiffStats() {
   const { t, number } = useLocalization();
@@ -75,6 +76,7 @@ export interface StatusBarProps {
 
 /** Passive review status along the bottom of the content pane. */
 export default function StatusBar({ saveStatus }: StatusBarProps) {
+  const statusAreaRef = useStatusAreaRef();
   return (
     <div
       className='flex h-7 shrink-0 items-center gap-4 overflow-hidden border-t border-separator bg-window ps-3 pe-1 text-caption text-label-secondary'
@@ -83,6 +85,8 @@ export default function StatusBar({ saveStatus }: StatusBarProps) {
       <DiffStats />
       <ReviewProgress />
       <GuideRouteHud />
+      {/* Session-level items, such as unfinished drafts, render here. */}
+      <div ref={statusAreaRef} className='contents' />
       <div className='ms-auto flex min-w-0 items-center gap-3'>
         {saveStatus}
         <OutputPathControl />

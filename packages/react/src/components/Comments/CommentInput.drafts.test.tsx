@@ -62,6 +62,14 @@ function Probe() {
     </>
   );
 }
+/** Continues the one unreachable draft from the status bar's drafts popover. */
+async function continueDraft() {
+  const statusBar = screen.getByTestId('status-bar');
+  fireEvent.click(within(statusBar).getByRole('button', { name: '1 draft' }));
+  const list = await screen.findByRole('dialog', { name: 'Unfinished drafts' });
+  fireEvent.click(within(list).getByRole('button', { name: 'Continue draft' }));
+}
+
 function body() {
   return screen.getByTestId('comment-input').querySelector('textarea')!;
 }
@@ -245,7 +253,7 @@ it('offers off-diff draft recovery and never leaks a draft to a replacement adap
   fireEvent.click(screen.getByTestId('add-file-comment-note.md'));
   write('Off-diff text');
   act(() => push({ files: [], source }));
-  fireEvent.click(screen.getByRole('button', { name: 'Continue draft' }));
+  await continueDraft();
   expect(body().value).toBe('Off-diff text');
   expect(screen.queryByText('Use current location')).toBeNull();
   expect((screen.getByTestId('add-comment-btn') as HTMLButtonElement).disabled).toBe(true);
@@ -398,11 +406,11 @@ it('recovers an edited inline comment after its row unmounts during view and dis
   write('Edited but not submitted');
   fireEvent.click(screen.getByRole('button', { name: 'Rendered view' }));
   // A replaced row need not keep its editing UI, but its draft stays reachable.
-  fireEvent.click(screen.getByRole('button', { name: 'Continue draft' }));
+  await continueDraft();
   expect(body().value).toBe('Edited but not submitted');
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
   fireEvent.click(screen.getByRole('button', { name: 'Collapse note.md' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Continue draft' }));
+  await continueDraft();
   expect(body().value).toBe('Edited but not submitted');
   fireEvent.click(screen.getByTestId('add-comment-btn'));
   expect(JSON.parse(screen.getByTestId('state').textContent!)[0].comments).toMatchObject([
