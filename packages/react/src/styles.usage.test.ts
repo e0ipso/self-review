@@ -8,8 +8,9 @@ import { describe, expect, it } from 'vitest';
 // the class strings of the shared UI and the desktop renderer for the three
 // ways around them: raw palette colors (`text-red-500`, `bg-white`), hex
 // values in arbitrary classes (`bg-[#fff]`) and type sizes off the ramp
-// (`text-xs`, `text-[11px]`). Only string literals are read, so comments may
-// name the forbidden forms.
+// (`text-xs`, `text-[11px]`). It also refuses `outline-none` beside
+// `focus-ring`, which would hide the focus outline. Only string literals are
+// read, so comments may name the forbidden forms.
 
 const packageSource = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = path.resolve(packageSource, '../../..');
@@ -47,6 +48,14 @@ function tokenViolation(token: string): string | null {
   return rule ? rule[0] : null;
 }
 
+/** `focus-ring` draws an outline; `outline-none` in the same class string removes it. */
+function focusRingViolation(tokens: string[]): string | null {
+  const ring = tokens.includes('focus-ring');
+  return ring && tokens.some(token => utilityOf(token) === 'outline-none')
+    ? 'outline-none hides focus-ring'
+    : null;
+}
+
 function sourceFiles(directory: string): string[] {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     const full = path.join(directory, entry.name);
@@ -76,10 +85,13 @@ function hitsIn(file: string): Hit[] {
       ts.isTemplateTail(node)
     ) {
       const { line } = source.getLineAndCharacterOfPosition(node.getStart());
-      for (const token of node.text.split(/\s+/)) {
+      const tokens = node.text.split(/\s+/);
+      for (const token of tokens) {
         const rule = token && tokenViolation(token);
         if (rule) hits.push({ file: relative, line: line + 1, token, rule });
       }
+      const rule = focusRingViolation(tokens);
+      if (rule) hits.push({ file: relative, line: line + 1, token: 'outline-none', rule });
     }
     ts.forEachChild(node, visit);
   };
@@ -121,6 +133,15 @@ describe('design token usage', () => {
     'to-do',
   ])('accepts %s', token => {
     expect(tokenViolation(token)).toBeNull();
+  });
+
+  it.each([
+    [['focus-ring', 'outline-none'], 'outline-none hides focus-ring'],
+    [['focus-ring', 'focus-visible:outline-none'], 'outline-none hides focus-ring'],
+    [['focus-ring', 'outline-hidden'], null],
+    [['outline-none', 'focus-visible:ring-2'], null],
+  ])('checks %j for a hidden focus ring', (tokens, rule) => {
+    expect(focusRingViolation(tokens)).toBe(rule);
   });
 
   it('keeps raw colors and off-ramp sizes out of component class strings', () => {

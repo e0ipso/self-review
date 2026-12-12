@@ -78,6 +78,20 @@ Then('the find input should be focused', async () => {
   await expect(findInput).toBeFocused();
 });
 
+Then('the find input text should be selected', async () => {
+  const findInput = getPage().locator('input[placeholder="Find..."]');
+  await expect
+    .poll(() =>
+      findInput.evaluate(
+        (input: HTMLInputElement) =>
+          input.value.length > 0 &&
+          input.selectionStart === 0 &&
+          input.selectionEnd === input.value.length
+      )
+    )
+    .toBe(true);
+});
+
 // ── Find bar interactions ──
 
 When('I type {string} in the find bar', async ({}, text: string) => {

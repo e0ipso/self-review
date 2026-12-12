@@ -4,7 +4,7 @@ import { expect, it, vi } from 'vitest';
 import { AlertSheet } from './AlertSheet';
 import { Button } from './ui/button';
 
-it('stays open on Escape and closes only through its own buttons', async () => {
+it('stays open on Escape without a Cancel action and closes only through its own buttons', async () => {
   const decide = vi.fn();
   function Host() {
     const [open, setOpen] = React.useState(true);
@@ -33,5 +33,31 @@ it('stays open on Escape and closes only through its own buttons', async () => {
   expect(screen.getByTestId('sheet')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
   expect(decide).toHaveBeenCalledOnce();
+  await waitFor(() => expect(screen.queryByTestId('sheet')).toBeNull());
+});
+
+it('runs the Cancel action on Escape', async () => {
+  const cancel = vi.fn();
+  function Host() {
+    const [open, setOpen] = React.useState(true);
+    const onCancel = () => {
+      cancel();
+      setOpen(false);
+    };
+    return (
+      <AlertSheet
+        open={open}
+        title='Allow a retry?'
+        data-testid='sheet'
+        onCancel={onCancel}
+        actions={<Button onClick={onCancel}>Cancel</Button>}
+      />
+    );
+  }
+  render(<Host />);
+  fireEvent.keyDown(screen.getByRole('alertdialog', { name: 'Allow a retry?' }), {
+    key: 'Escape',
+  });
+  expect(cancel).toHaveBeenCalledOnce();
   await waitFor(() => expect(screen.queryByTestId('sheet')).toBeNull());
 });

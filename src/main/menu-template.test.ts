@@ -143,4 +143,34 @@ describe('Edit menu', () => {
     expect(edit(false, 'comment')[0].registerAccelerator).toBe(false);
     expect(edit(true, 'comment')[0].registerAccelerator).toBeUndefined();
   });
+
+  it.each([true, false])('offers Find with the Find shortcut on mac=%s', isMac => {
+    const command = vi.fn();
+    const items = submenu(
+      createMenuTemplate(
+        { isMac, isPackaged: true },
+        { documentation: vi.fn(), about: vi.fn(), command, undo: vi.fn() },
+        undefined,
+        state
+      ),
+      item => item.role === 'editMenu'
+    );
+    const find = items.find(item => item.label === 'Find…')!;
+    expect(find).toMatchObject({ accelerator: 'CmdOrCtrl+F', enabled: true });
+    // Linux: the review window owns Ctrl+F, so a key press opens Find once.
+    expect(find.registerAccelerator).toBe(isMac ? undefined : false);
+    click(find);
+    expect(command).toHaveBeenCalledWith('find');
+  });
+
+  it('disables Find until the window reports its state', () => {
+    const items = submenu(
+      createMenuTemplate(
+        { isMac: true, isPackaged: true },
+        { documentation: vi.fn(), about: vi.fn(), command: vi.fn(), undo: vi.fn() }
+      ),
+      item => item.role === 'editMenu'
+    );
+    expect(items.find(item => item.label === 'Find…')!.enabled).toBe(false);
+  });
 });

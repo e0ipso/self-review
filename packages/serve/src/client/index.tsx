@@ -194,6 +194,7 @@ function UncertainSubmissionSheet({
           'Have you checked the terminal and output file and confirmed that this review was not saved? Only allow a retry if the original server is still running.'
         )}
         data-testid='allow-retry-confirm'
+        onCancel={() => setConfirming(false)}
         actions={
           <>
             <Button variant='secondary' onClick={() => setConfirming(false)}>

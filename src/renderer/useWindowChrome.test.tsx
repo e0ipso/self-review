@@ -31,7 +31,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-function setup(source: DiffSource, output: OutputPathInfo = writable) {
+function setup(source: DiffSource, output: OutputPathInfo = writable, withFind = true) {
   let send: ((command: MenuCommand) => void) | undefined;
   const api = {
     setWindowChrome: vi.fn(),
@@ -43,10 +43,11 @@ function setup(source: DiffSource, output: OutputPathInfo = writable) {
     }),
   };
   const finish = vi.fn();
+  const find = vi.fn();
   const toggle = vi.fn();
   let config!: ReturnType<typeof useConfig>['config'];
   function Host() {
-    useWindowChrome(api, finish);
+    useWindowChrome(api, finish, withFind ? find : undefined);
     config = useConfig().config;
     const expansion = useFileTreeExpansion();
     React.useLayoutEffect(() => expansion?.register({ expand: () => true, toggle }), [expansion]);
@@ -65,6 +66,7 @@ function setup(source: DiffSource, output: OutputPathInfo = writable) {
   return {
     api,
     finish,
+    find,
     toggle,
     view,
     config: () => config,
@@ -126,4 +128,15 @@ it('stops listening to the menu on unmount', () => {
   expect(subscribed()).toBe(true);
   view.unmount();
   expect(subscribed()).toBe(false);
+});
+
+it('opens Find from the menu, and ignores it where the window has no Find', () => {
+  const source: DiffSource = { type: 'directory', sourcePath: '/work/generated' };
+  const withFind = setup(source);
+  withFind.send('find');
+  expect(withFind.find).toHaveBeenCalledOnce();
+  withFind.view.unmount();
+  const withoutFind = setup(source, writable, false);
+  expect(() => withoutFind.send('find')).not.toThrow();
+  expect(withoutFind.find).not.toHaveBeenCalled();
 });

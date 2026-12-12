@@ -9,12 +9,14 @@ import { useNativeFindSession } from '../useNativeFindSession';
 
 interface FindBarProps {
   isOpen: boolean;
+  /** Changes each time Find is chosen again while open: the field takes focus and selects. */
+  focusRequest?: number;
   onClose: () => void;
   api?: DesktopFindAPI;
 }
 
 /** The find bar: a strip attached under the toolbar while Find is open, as in macOS apps. */
-export function FindBar({ isOpen, onClose, api = window.electronAPI }: FindBarProps) {
+export function FindBar({ isOpen, focusRequest, onClose, api = window.electronAPI }: FindBarProps) {
   const { t } = useDesktopLocalization();
   const {
     query,
@@ -29,7 +31,7 @@ export function FindBar({ isOpen, onClose, api = window.electronAPI }: FindBarPr
     handleClose,
     findNext,
     findPrevious,
-  } = useNativeFindSession(isOpen, onClose, api);
+  } = useNativeFindSession(isOpen, onClose, api, focusRequest);
   const statusId = useId();
 
   if (!isOpen) return null;
