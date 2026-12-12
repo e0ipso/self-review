@@ -1,23 +1,20 @@
+import { ReviewTestProviders } from '../ReviewTestProviders';
+import { testDiffFile } from '../test-helpers';
 import React, { createRef, forwardRef, useLayoutEffect } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { DiffLoadPayload, ResumeLoadPayload, ReviewComment } from '@self-review/types';
 import type { ReviewAdapter } from '../adapter';
-import { ConfigProvider } from './ConfigContext';
 import { ReviewAdapterProvider } from './ReviewAdapterContext';
 import {
-  ReviewProvider,
   useReview,
   useReviewSaveTransaction,
   type ReviewContextValue,
   type ReviewSaveTransaction,
 } from './ReviewContext';
 import { useReviewBridge, type ReviewHandle } from '../hooks/useReviewBridge';
-import { installBrowserApiStubs } from '../test-helpers';
-installBrowserApiStubs();
-
 const payload: DiffLoadPayload = {
-  files: [{ oldPath: 'a', newPath: 'a', changeType: 'modified', isBinary: false, hunks: [] }],
+  files: [testDiffFile('a')],
   source: { type: 'directory', sourcePath: '/a' },
 };
 const comment = (id: string, body = id): ReviewComment => ({
@@ -63,15 +60,13 @@ function mount({
     return null;
   });
   const inner = (
-    <ConfigProvider>
-      <ReviewProvider
-        initialFiles={staticFiles ? payload.files : undefined}
-        initialSource={staticFiles ? payload.source : undefined}
-        initialComments={comments}
-      >
-        <Probe ref={handle} />
-      </ReviewProvider>
-    </ConfigProvider>
+    <ReviewTestProviders
+      initialFiles={staticFiles ? payload.files : undefined}
+      initialSource={staticFiles ? payload.source : undefined}
+      initialComments={comments}
+    >
+      <Probe ref={handle} />
+    </ReviewTestProviders>
   );
   const tree = adapter ? (
     <ReviewAdapterProvider adapter={adapter}>{inner}</ReviewAdapterProvider>

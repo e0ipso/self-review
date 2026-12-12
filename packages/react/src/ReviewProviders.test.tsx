@@ -11,9 +11,6 @@ import {
   type ReviewContextValue,
 } from './context/ReviewContext';
 import { useReviewBridge, type ReviewHandle } from './hooks/useReviewBridge';
-import { installBrowserApiStubs } from './test-helpers';
-installBrowserApiStubs();
-
 const files = [
   { oldPath: 'a', newPath: 'a', changeType: 'added' as const, isBinary: false, hunks: [] },
 ];

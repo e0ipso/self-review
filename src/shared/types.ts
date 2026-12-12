@@ -88,6 +88,20 @@ import type {
   SuggestionApplyOutcome,
   ApplyDestinationOutcome,
 } from '../../packages/types/src/index';
+import type {
+  MenuCommand,
+  MenuPosition,
+  UndoCommand,
+  UndoMenuState,
+  WindowChromeState,
+} from './window-chrome';
+export type {
+  MenuCommand,
+  MenuPosition,
+  UndoCommand,
+  UndoMenuState,
+  WindowChromeState,
+} from './window-chrome';
 
 /** Subscriptions have independent, idempotent disposers. Invocations are never replayed.
  * Writes keep their main-process owner until the final result, without a retryable timeout.
@@ -138,24 +152,39 @@ export interface ElectronAPI {
   openRemoteUrl: (url: string) => Promise<RemoteOpenUrlResult>;
   applySuggestion: (request: SuggestionApplyRequest) => Promise<SuggestionApplyOutcome>;
   chooseApplyDestination: () => Promise<ApplyDestinationOutcome>;
+  /** Mirror theme, view state and the reviewed path into the native window and menu. */
+  setWindowChrome: (state: WindowChromeState) => void;
+  /** Native menu commands for the review window. */
+  onMenuCommand: (callback: (command: MenuCommand) => void) => () => void;
+  /** Open the application menu at a window point; hosts without a menu bar use it. */
+  showApplicationMenu: (position: MenuPosition) => void;
+  /** Mirror what Edit › Undo can restore into the native menu. */
+  setUndoState: (state: UndoMenuState) => void;
+  /** Edit › Undo while it offers to restore deleted feedback. */
+  onUndoCommand: (callback: (command: UndoCommand) => void) => () => void;
 }
 
-// Consumer roles retain the flat public bridge and its original optional methods.
-export type DesktopContentAPI = Pick<
-  ElectronAPI,
-  | 'readContent'
-  | 'cancelContentRead'
-  | 'loadFileContent'
-  | 'loadImage'
-  | 'readAttachment'
-  | 'expandContext'
->;
+/**
+ * The bridge the first-party preload exposes. `PRELOAD_BINDINGS` binds every `ElectronAPI`
+ * member, including the ones the public type keeps optional, so the bundled renderer can rely
+ * on all of them. The optional markers stay on `ElectronAPI` for existing consumers of that type.
+ */
+export type DesktopBridge = Required<ElectronAPI>;
+
+// Renderer reads go through the correlated, cancellable read channel.
+export type DesktopContentAPI = Pick<DesktopBridge, 'readContent' | 'cancelContentRead'>;
 export type DesktopFindAPI = Pick<ElectronAPI, 'findInPage' | 'onFindResult'> & {
   stopFindInPage: (action: import('../../packages/types/src/index').FindInPageAction) => void;
 };
 
+/** Static facts about the desktop host, exposed by the preload beside `electronAPI`. */
+export interface DesktopHostInfo {
+  platform: 'darwin' | 'linux';
+}
+
 declare global {
   interface Window {
-    electronAPI: ElectronAPI;
+    electronAPI: DesktopBridge;
+    desktopHost?: DesktopHostInfo;
   }
 }

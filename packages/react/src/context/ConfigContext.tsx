@@ -11,6 +11,7 @@ import type { AppConfig, OutputPathInfo } from '@self-review/types';
 import { hasUsableCategory } from '../utils/category-utils';
 import { DEFAULT_CONFIG, DEFAULT_FONT_SIZE } from '../config-defaults';
 import { cloneConfig, createDefaultConfig } from '../../../config/src/index';
+import { usePlatform } from './PlatformContext';
 
 /** Kept under this name for the package's public API. */
 export const defaultConfig: AppConfig = DEFAULT_CONFIG;
@@ -166,6 +167,7 @@ export function ConfigProvider({
   }));
 
   const [portalContainer, setPortalContainer] = useState<HTMLDivElement | null>(null);
+  const platform = usePlatform();
 
   // Callback ref fires synchronously during React's commit phase — before effects and before
   // the browser paints. This ensures portalContainer is non-null from the first render.
@@ -224,6 +226,7 @@ export function ConfigProvider({
                 <div
                   ref={wrapperCallbackRef}
                   className={`self-review${resolvedTheme === 'dark' ? ' dark' : ''}`}
+                  data-platform={platform}
                   style={
                     {
                       display: 'contents',

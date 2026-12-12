@@ -1,26 +1,63 @@
 import { useLocalization } from '../localization/LocalizationContext';
-import React from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { Button } from './ui/button';
 import type { DiffFile } from '@self-review/types';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 import { CircleDashed, CircleCheck, MessageSquare } from 'lucide-react';
 import { getFileStats, getChangeTypeInfo } from '../utils/diff-styles';
-import TruncatedPath from './TruncatedPath';
+import { cn } from '../lib/utils';
+import TruncatedPath, { isPathTruncated } from './TruncatedPath';
+import { CountCapsule } from './CountCapsule';
 
 export interface FileTreeEntryProps {
   file: DiffFile;
+  /** Unique row identity for roving focus; a diff may list a path twice. */
+  rowKey: string;
+  /** The file shown in the diff pane. */
   isActive: boolean;
+  /** The row that takes focus when the list is entered with Tab. */
+  isTabStop: boolean;
+  /** The row whose context menu is open. */
+  isMenuTarget?: boolean;
   commentCount: number;
   viewed: boolean;
   /** Guide-authored one-liner shown as a secondary line (Guided mode only). */
   guideDescription?: string;
-  onScrollToFile: (filePath: string) => void;
+  onScrollToFile: (filePath: string, entryKey?: string) => void;
   onToggleViewed: (filePath: string) => void;
+}
+
+// Selected rows take the row's color for every part, so all text keeps AA on
+// the accent fill (list focused) and on the gray fill (list not focused).
+const ON_SELECTION = 'group-aria-selected/row:text-inherit';
+
+/** Full path on hover, only when the sidebar cuts it off. */
+function RowPath({ path }: { path: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [open, setOpen] = useState(false);
+  return (
+    <Tooltip open={open} onOpenChange={next => setOpen(next && isPathTruncated(ref.current))}>
+      <TooltipTrigger asChild>
+        <TruncatedPath
+          ref={ref}
+          path={path}
+          className='font-sans text-body'
+          directoryClassName={ON_SELECTION}
+        />
+      </TooltipTrigger>
+      <TooltipContent side='right' className='max-w-sm'>
+        <p className='break-all font-mono'>{path}</p>
+      </TooltipContent>
+    </Tooltip>
+  );
 }
 
 export const FileTreeEntry = React.memo(function FileTreeEntry({
   file,
+  rowKey,
   isActive,
+  isTabStop,
+  isMenuTarget = false,
   commentCount,
   viewed,
   guideDescription,
@@ -28,98 +65,113 @@ export const FileTreeEntry = React.memo(function FileTreeEntry({
   onToggleViewed,
 }: FileTreeEntryProps) {
   const { t, number } = useLocalization();
+  const detailsId = useId();
   const filePath = file.newPath || file.oldPath;
+  const displayPath = filePath || t('Review-level comments');
   const stats = getFileStats(file);
   const changeType = getChangeTypeInfo(file.changeType);
+  const changeLabel = changeType.label === '?' ? t('unknown') : t(file.changeType);
 
   return (
-    <Tooltip key={filePath}>
-      <TooltipTrigger asChild>
-        <div className='flex items-center rounded-md'>
-          <Button
-            variant='ghost'
-            data-testid={`file-entry-${filePath}`}
-            data-file-path={filePath}
-            aria-current={isActive ? 'true' : undefined}
-            onClick={() => onScrollToFile(filePath)}
-            className={`h-auto min-w-0 flex-1 flex-col items-stretch text-start px-2 py-1.5 rounded-md transition-colors cursor-pointer ${
-              isActive ? 'bg-accent text-accent-foreground' : 'hover:bg-accent/50 text-foreground'
-            }`}
-          >
-            <div className='flex items-center gap-1.5 min-w-0'>
-              {/* Change type indicator */}
-              <span
-                className={`change-type-badge flex-shrink-0 inline-flex items-center justify-center w-[18px] h-[18px] rounded-sm text-[10px] font-bold leading-none ${changeType.className}`}
-              >
-                {changeType.label}
-              </span>
+    <div
+      role='treeitem'
+      aria-selected={isActive}
+      aria-label={displayPath}
+      aria-describedby={
+        commentCount > 0 ? `${detailsId}-type ${detailsId}-comments` : `${detailsId}-type`
+      }
+      tabIndex={isTabStop ? 0 : -1}
+      data-testid={`file-entry-${filePath}`}
+      data-file-path={filePath}
+      data-row-key={rowKey}
+      data-menu-target={isMenuTarget || undefined}
+      onClick={() => onScrollToFile(filePath, rowKey)}
+      className={cn(
+        'group/row focus-ring mx-2 flex min-h-7 cursor-default select-none flex-col justify-center rounded-md px-1.5 py-1 text-label',
+        'aria-selected:bg-selection-unfocused',
+        'group-focus-within/tree:aria-selected:bg-selection group-focus-within/tree:aria-selected:text-selection-foreground',
+        'data-[menu-target]:outline-2 data-[menu-target]:-outline-offset-2 data-[menu-target]:outline-tint'
+      )}
+    >
+      <div className='flex min-w-0 items-center gap-1.5'>
+        <span
+          aria-hidden='true'
+          className={cn(
+            'change-type-badge inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-caption font-semibold leading-none ring-1 ring-inset ring-current/30',
+            changeType.className,
+            'bg-transparent',
+            ON_SELECTION
+          )}
+        >
+          {changeType.label}
+        </span>
 
-              {/* File path */}
-              <TruncatedPath path={filePath || t('Review-level comments')} />
+        <RowPath path={displayPath} />
 
-              {/* Indicators */}
-              <div className='flex items-center gap-1 flex-shrink-0'>
-                {stats.additions > 0 && (
-                  <span className='text-[10px] tabular-nums font-medium text-emerald-700 dark:text-emerald-400'>
-                    +{number(stats.additions)}
-                  </span>
-                )}
-                {stats.deletions > 0 && (
-                  <span className='text-[10px] tabular-nums font-medium text-red-700 dark:text-red-400'>
-                    -{number(stats.deletions)}
-                  </span>
-                )}
-                {commentCount > 0 && (
-                  <span className='inline-flex items-center gap-0.5 text-muted-foreground'>
-                    <MessageSquare className='h-3 w-3' />
-                    <span className='text-[10px] tabular-nums'>{number(commentCount)}</span>
-                  </span>
-                )}
-              </div>
-            </div>
-            {guideDescription && (
-              <div
-                className='ps-6 pe-1 mt-1 text-[11px] leading-snug text-muted-foreground line-clamp-2'
-                data-testid={`guide-file-description-${filePath}`}
-              >
-                {guideDescription}
-              </div>
-            )}
-          </Button>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant='ghost'
-                size='icon'
-                data-testid={`viewed-toggle-${filePath}`}
-                type='button'
-                aria-label={t(
-                  viewed ? 'Mark as needs review: {path}' : 'Mark as done reviewing: {path}',
-                  { path: filePath }
-                )}
-                aria-pressed={viewed}
-                onClick={e => {
-                  e.stopPropagation();
-                  onToggleViewed(filePath);
-                }}
-                className='inline-flex items-center justify-center h-5 w-5 rounded-sm hover:bg-accent/80 transition-colors cursor-pointer'
-              >
-                {viewed ? (
-                  <CircleCheck className='h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400' />
-                ) : (
-                  <CircleDashed className='h-3.5 w-3.5 text-muted-foreground/60' />
-                )}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side='right'>
-              {t(viewed ? 'Mark as needs review' : 'Mark as done reviewing')}
-            </TooltipContent>
-          </Tooltip>
+        <span className='flex shrink-0 items-center gap-1.5 text-caption tabular-nums'>
+          {stats.additions > 0 && (
+            <span className={cn('text-success', ON_SELECTION)}>+{number(stats.additions)}</span>
+          )}
+          {stats.deletions > 0 && (
+            <span className={cn('text-danger', ON_SELECTION)}>−{number(stats.deletions)}</span>
+          )}
+          {commentCount > 0 && (
+            <CountCapsule>
+              <MessageSquare className='size-3' aria-hidden='true' />
+              <span>{number(commentCount)}</span>
+            </CountCapsule>
+          )}
+        </span>
+
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant='ghost'
+              size='icon-sm'
+              data-testid={`viewed-toggle-${filePath}`}
+              type='button'
+              // Space on the row toggles it; one tab stop per list.
+              tabIndex={-1}
+              // A fixed name; aria-pressed carries the state.
+              aria-label={t('Done reviewing: {path}', { path: filePath })}
+              aria-pressed={viewed}
+              onClick={event => {
+                event.stopPropagation();
+                onToggleViewed(filePath);
+              }}
+              className={cn(
+                'shrink-0 rounded-sm hover:bg-current/15 active:bg-current/25',
+                viewed ? 'text-success' : 'text-label-tertiary',
+                ON_SELECTION
+              )}
+            >
+              {viewed ? <CircleCheck /> : <CircleDashed />}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side='right'>
+            {t(viewed ? 'Mark as needs review' : 'Mark as done reviewing')}
+          </TooltipContent>
+        </Tooltip>
+      </div>
+      {guideDescription && (
+        <div
+          className={cn(
+            'mt-0.5 line-clamp-2 ps-5.5 text-caption text-label-secondary',
+            ON_SELECTION
+          )}
+          data-testid={`guide-file-description-${filePath}`}
+        >
+          {guideDescription}
         </div>
-      </TooltipTrigger>
-      <TooltipContent side='right' className='max-w-sm'>
-        <p className='font-mono text-xs break-all'>{filePath}</p>
-      </TooltipContent>
-    </Tooltip>
+      )}
+      <span id={`${detailsId}-type`} hidden>
+        {changeLabel}
+      </span>
+      {commentCount > 0 && (
+        <span id={`${detailsId}-comments`} hidden>
+          {t('file comments', { count: commentCount })}
+        </span>
+      )}
+    </div>
   );
 });

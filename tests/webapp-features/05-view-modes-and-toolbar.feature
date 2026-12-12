@@ -62,3 +62,6 @@ Feature: Webapp View Modes and Toolbar
     When I scroll the diff pane to the bottom
     Then the toolbar should remain anchored at the top of the viewport
     And the document itself should not have scrolled
+
+  Scenario: Toolbar segmented control is as tall as its push buttons
+    Then the view mode control should be as tall as the "Finish Review" button

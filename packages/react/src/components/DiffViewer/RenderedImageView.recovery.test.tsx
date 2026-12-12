@@ -7,8 +7,6 @@ import { ReviewProviders } from '../../ReviewProviders';
 import { ReviewAdapterProvider } from '../../context/ReviewAdapterContext';
 import { LocalizationProvider } from '../../localization/LocalizationContext';
 import RenderedImageView from './RenderedImageView';
-import { installBrowserApiStubs } from '../../test-helpers';
-installBrowserApiStubs();
 afterEach(cleanup);
 const png = 'data:image/png;base64,AA==';
 const nextPng = 'data:image/png;base64,AQ==';

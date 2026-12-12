@@ -8,99 +8,463 @@
  *   import '@self-review/react/styles.css';  // points to dist/styles.css
  *
  * No Tailwind dependency is needed in the consuming application.
+ *
+ * DESIGN TOKENS
+ *
+ * The review UI follows the macOS desktop idiom. Components use only the
+ * names below for colors, type sizes, radii, shadows and focus; raw palette
+ * classes (`text-red-500`), arbitrary sizes (`text-[11px]`) and hex values do
+ * not belong in components. Each value is defined once, as an `--sr-*`
+ * property on `.self-review` (light) and `.self-review.dark`, and reaches
+ * Tailwind through `@theme inline`.
+ *
+ * Colors (`bg-*`, `text-*`, `border-*`, with `/alpha` modifiers):
+ *   window, content, sidebar (+sidebar-foreground), popover
+ *   label, label-secondary, label-tertiary  text levels; tertiary is for
+ *                                           glyphs and disabled text only
+ *   separator                               hairlines between regions
+ *   control (+control-hover, control-active, control-border,
+ *     control-selected: the fill of the selected segment)
+ *   tint (+tint-active, tint-foreground)     the accent for default buttons
+ *                                           and checked controls
+ *   link                                    tinted text
+ *   selection (+selection-foreground), selection-unfocused
+ *   danger (+danger-foreground), success, warning, info
+ *   diff-add, diff-add-strong, diff-add-gutter,
+ *   diff-del, diff-del-strong, diff-del-gutter, diff-hunk
+ *   status-added, status-modified, status-deleted, status-renamed,
+ *   status-copied
+ *   guide-1 … guide-6 (+guide-foreground)  guided-walkthrough route lines,
+ *                                           one per chapter; foreground is
+ *                                           the glyph on a filled station
+ *   code-block, scrim
+ *   Text tokens meet WCAG AA on window, content, sidebar and control in both
+ *   themes (styles.tokens.test.ts checks the pairs).
+ *
+ * shadcn names stay as aliases, so existing classes keep working:
+ *   background/card → content, foreground → label, primary/ring → tint,
+ *   secondary → control, muted → window, muted-foreground → label-secondary,
+ *   accent → control-hover, destructive → danger, border → separator,
+ *   input → control-border.
+ *
+ * Type (`text-*`, rem so browser text size scales them):
+ *   large-title 26/32, title 15/20, headline 13/18 semibold, body 13/18,
+ *   callout 12/16, caption 11/14. `font-sans` and `font-mono` are the system
+ *   stacks; `.self-review` sets font-sans, body size and `color-scheme`.
+ *   `--sr-font-size` (configured `font-size`) applies to reviewed code only.
+ *
+ * Radii: rounded-sm 4 (small controls), md 6 (controls, rows), lg 8 (cards,
+ *   popovers), xl 10 (sections), 2xl 12 (sheets). Nest concentrically.
+ * Control heights: h-7 regular (28), h-6 small (24), h-5.5 mini (22).
+ * Shadows: shadow-control (switch thumb), shadow-popover (menus,
+ *   popovers, tooltips), shadow-sheet (dialogs). No shadows on in-flow content.
+ * Focus: `focus-ring` (2 px opaque outline, 1 px offset). Do not combine it
+ *   with `outline-none`.
+ * Materials: translucent fills, one per role: `material` (sidebar),
+ *   `material-toolbar` (the toolbar, over the diff) and `material-header`
+ *   (sticky file headers). Each blurs what scrolls beneath it and turns
+ *   opaque `--sr-window` under `prefers-reduced-transparency` and where
+ *   `backdrop-filter` is unsupported. `--sr-material-*-opacity` is the share
+ *   of the window color in the fill; styles.tokens.test.ts checks text on it
+ *   over every diff surface. `bg-sidebar` is opaque.
+ * Platform: `.self-review[data-platform=darwin|linux|web]`, set by the host.
+ *   Variants `mac:`, `linux:`, `web:`, `desktop:` (darwin or linux).
+ *   `--sr-toolbar-height` is the unified toolbar height; sheets (dialogs) open
+ *   below it at `--sr-sheet-top`. The toolbar and the strips under it overlay
+ *   the diff, and `--sr-content-inset-top` (set by the layout) is their
+ *   combined height: the diff's resting offset, scroll padding and sticky
+ *   header position. `titlebar-insets` maps the physical window clearances
+ *   to inline start/end for the chrome. `window-drag` marks empty chrome
+ *   that moves a desktop window; controls inside it stay clickable.
  */
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant mac (&:is([data-platform='darwin'] *));
+@custom-variant linux (&:is([data-platform='linux'] *));
+@custom-variant web (&:is([data-platform='web'] *));
+@custom-variant desktop (&:is([data-platform='darwin'] *, [data-platform='linux'] *));
+
+/* Static values. Fonts also feed Tailwind's preflight, so a host document
+ * that imports this stylesheet renders in the same system stack. */
+@theme {
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Inter', 'Segoe UI', 'Cantarell',
+    'Ubuntu', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, 'JetBrains Mono', 'DejaVu Sans Mono', monospace;
+}
 
 @theme inline {
-  --color-background: hsl(var(--background));
-  --color-foreground: hsl(var(--foreground));
-  --color-card: hsl(var(--card));
-  --color-card-foreground: hsl(var(--card-foreground));
-  --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
-  --color-secondary: hsl(var(--secondary));
-  --color-secondary-foreground: hsl(var(--secondary-foreground));
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--muted-foreground));
-  --color-accent: hsl(var(--accent));
-  --color-accent-foreground: hsl(var(--accent-foreground));
-  --color-destructive: hsl(var(--destructive));
-  --color-destructive-foreground: hsl(var(--destructive-foreground));
-  --color-border: hsl(var(--border));
-  --color-input: hsl(var(--input));
-  --color-ring: hsl(var(--ring));
-  --color-sidebar: hsl(var(--sidebar));
-  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  /* Semantic colors */
+  --color-window: var(--sr-window);
+  --color-content: var(--sr-content);
+  --color-sidebar: var(--sr-sidebar);
+  --color-sidebar-foreground: var(--sr-label);
+  --color-popover: var(--sr-popover);
+  --color-label: var(--sr-label);
+  --color-label-secondary: var(--sr-label-secondary);
+  --color-label-tertiary: var(--sr-label-tertiary);
+  --color-separator: var(--sr-separator);
+  --color-control: var(--sr-control);
+  --color-control-hover: var(--sr-control-hover);
+  --color-control-active: var(--sr-control-active);
+  --color-control-selected: var(--sr-control-selected);
+  --color-control-border: var(--sr-control-border);
+  --color-tint: var(--sr-tint);
+  --color-tint-active: var(--sr-tint-active);
+  --color-tint-foreground: var(--sr-tint-foreground);
+  --color-link: var(--sr-link);
+  --color-selection: var(--sr-selection);
+  --color-selection-foreground: var(--sr-selection-foreground);
+  --color-selection-unfocused: var(--sr-selection-unfocused);
+  --color-danger: var(--sr-danger);
+  --color-danger-foreground: var(--sr-danger-foreground);
+  --color-success: var(--sr-success);
+  --color-warning: var(--sr-warning);
+  --color-info: var(--sr-info);
+  --color-diff-add: var(--sr-diff-add);
+  --color-diff-add-strong: var(--sr-diff-add-strong);
+  --color-diff-add-gutter: var(--sr-diff-add-gutter);
+  --color-diff-del: var(--sr-diff-del);
+  --color-diff-del-strong: var(--sr-diff-del-strong);
+  --color-diff-del-gutter: var(--sr-diff-del-gutter);
+  --color-diff-hunk: var(--sr-diff-hunk);
+  --color-status-added: var(--sr-status-added);
+  --color-status-modified: var(--sr-status-modified);
+  --color-status-deleted: var(--sr-status-deleted);
+  --color-status-renamed: var(--sr-status-renamed);
+  --color-status-copied: var(--sr-status-copied);
+  --color-guide-1: var(--sr-guide-1);
+  --color-guide-2: var(--sr-guide-2);
+  --color-guide-3: var(--sr-guide-3);
+  --color-guide-4: var(--sr-guide-4);
+  --color-guide-5: var(--sr-guide-5);
+  --color-guide-6: var(--sr-guide-6);
+  --color-guide-foreground: var(--sr-guide-foreground);
+  --color-code-block: var(--sr-code-block);
+  --color-scrim: var(--sr-scrim);
+
+  /* shadcn aliases */
+  --color-background: var(--sr-content);
+  --color-foreground: var(--sr-label);
+  --color-card: var(--sr-content);
+  --color-card-foreground: var(--sr-label);
+  --color-popover-foreground: var(--sr-label);
+  --color-primary: var(--sr-tint);
+  --color-primary-foreground: var(--sr-tint-foreground);
+  --color-secondary: var(--sr-control);
+  --color-secondary-foreground: var(--sr-label);
+  --color-muted: var(--sr-window);
+  --color-muted-foreground: var(--sr-label-secondary);
+  --color-accent: var(--sr-control-hover);
+  --color-accent-foreground: var(--sr-label);
+  --color-destructive: var(--sr-danger);
+  --color-destructive-foreground: var(--sr-danger-foreground);
+  --color-border: var(--sr-separator);
+  --color-input: var(--sr-control-border);
+  --color-ring: var(--sr-tint);
+
+  /* Type ramp */
+  --text-large-title: 1.625rem;
+  --text-large-title--line-height: 2rem;
+  --text-title: 0.9375rem;
+  --text-title--line-height: 1.25rem;
+  --text-title--font-weight: 600;
+  --text-headline: 0.8125rem;
+  --text-headline--line-height: 1.125rem;
+  --text-headline--font-weight: 600;
+  --text-body: 0.8125rem;
+  --text-body--line-height: 1.125rem;
+  --text-callout: 0.75rem;
+  --text-callout--line-height: 1rem;
+  --text-caption: 0.6875rem;
+  --text-caption--line-height: 0.875rem;
+
+  /* Shape and depth */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+  --shadow-control: var(--sr-shadow-control);
+  --shadow-popover: var(--sr-shadow-popover);
+  --shadow-sheet: var(--sr-shadow-sheet);
 }
 
 .self-review {
-  --background: 0 0% 100%;
-  --foreground: 240 10% 3.9%;
-  --card: 0 0% 100%;
-  --card-foreground: 240 10% 3.9%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 240 10% 3.9%;
-  --primary: 240 5.9% 10%;
-  --primary-foreground: 0 0% 98%;
-  --secondary: 240 4.8% 95.9%;
-  --secondary-foreground: 240 5.9% 10%;
-  --muted: 240 4.8% 95.9%;
-  --muted-foreground: 240 3.8% 40%;
-  --accent: 240 4.8% 95.9%;
-  --accent-foreground: 240 5.9% 10%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 0 0% 98%;
-  --border: 240 5.9% 90%;
-  --input: 240 5.9% 90%;
-  --ring: 240 5.9% 10%;
-  --radius: 0.5rem;
-  --sidebar: 0 0% 98%;
-  --sidebar-foreground: 240 5.9% 10%;
+  --sr-window: #f6f6f6;
+  --sr-content: #ffffff;
+  --sr-sidebar: #f0f0f2;
+  --sr-popover: #ffffff;
+  --sr-label: #1d1d1f;
+  --sr-label-secondary: #66666b;
+  --sr-label-tertiary: #8a8a8f;
+  --sr-separator: rgb(0 0 0 / 0.1);
+  --sr-control: #ffffff;
+  --sr-control-hover: #f2f2f4;
+  --sr-control-active: #e5e5e8;
+  --sr-control-selected: #ffffff;
+  --sr-control-border: #808086;
+  /* System blue darkened from #007AFF so white labels meet AA. */
+  --sr-tint: #0068da;
+  --sr-tint-active: #005dc4;
+  --sr-tint-foreground: #ffffff;
+  --sr-focus-ring: #001b43;
+  --sr-link: #0068da;
+  --sr-selection: #0068da;
+  --sr-selection-foreground: #ffffff;
+  --sr-selection-unfocused: #dcdce0;
+  --sr-danger: #d70015;
+  --sr-danger-foreground: #ffffff;
+  --sr-success: #157a32;
+  --sr-warning: #8a5d00;
+  --sr-info: #0068da;
+  --sr-diff-add: #e6ffec;
+  --sr-diff-add-strong: #acf2bd;
+  --sr-diff-add-gutter: #d1f8d9;
+  --sr-diff-del: #ffebe9;
+  --sr-diff-del-strong: #ffcecb;
+  --sr-diff-del-gutter: #ffe1dd;
+  --sr-diff-hunk: #eaf2fd;
+  /* Darker than the role colors: badges put them on a 12% wash of themselves. */
+  --sr-status-added: #116b2c;
+  --sr-status-modified: #7f5600;
+  --sr-status-deleted: #c4001a;
+  --sr-status-renamed: #0058bb;
+  --sr-status-copied: #7a3fd1;
+  /* Indigo, teal, amber, rose, sky, violet: distinct neighbors that do not
+   * read as diff semantics. Numerals use them as text on every surface. */
+  --sr-guide-1: #4f46e5;
+  --sr-guide-2: #0f766e;
+  --sr-guide-3: #a35200;
+  --sr-guide-4: #be123c;
+  --sr-guide-5: #0369a1;
+  --sr-guide-6: #7c3aed;
+  --sr-guide-foreground: #ffffff;
+  --sr-code-block: #f5f5f7;
+  --sr-scrim: rgb(0 0 0 / 0.2);
+  --sr-shadow-control: 0 0.5px 1.5px rgb(0 0 0 / 0.12);
+  --sr-shadow-popover: 0 6px 20px rgb(0 0 0 / 0.14), 0 0 0 0.5px rgb(0 0 0 / 0.06);
+  --sr-shadow-sheet: 0 18px 48px rgb(0 0 0 / 0.24), 0 0 0 0.5px rgb(0 0 0 / 0.08);
+  --sr-toolbar-height: 52px;
+  /* Measured by the layout; the toolbar alone until then. */
+  --sr-content-inset-top: var(--sr-toolbar-height);
+  --sr-material-filter: blur(20px) saturate(1.8);
+  --sr-material-toolbar-opacity: 80%;
+  --sr-material-header-opacity: 85%;
+  /* Window controls drawn over the toolbar row. The browser host has none. */
+  --sr-titlebar-inset-left: 0px;
+  --sr-titlebar-inset-right: 0px;
+  /* Sheets hang just below the toolbar. */
+  --sr-sheet-top: calc(var(--sr-toolbar-height) + 8px);
+  --sr-sheet-max-height: calc(100vh - var(--sr-sheet-top) - 8px);
+  /* One diff row height for code, gutters, markers and hunk bars: 22px at
+   * the default 14px code size, growing with the configured font size. */
+  --sr-row-height: max(22px, calc(var(--sr-font-size, 14px) * 1.5));
+  /* File section header row; it sticks below --sr-content-inset-top. */
+  --sr-file-header-height: 2.5rem;
+
+  color-scheme: light;
+  color: var(--sr-label);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  -webkit-font-smoothing: antialiased;
 }
 
 .self-review.dark {
-  --background: 240 10% 3.9%;
-  --foreground: 0 0% 98%;
-  --card: 240 10% 3.9%;
-  --card-foreground: 0 0% 98%;
-  --popover: 240 10% 3.9%;
-  --popover-foreground: 0 0% 98%;
-  --primary: 0 0% 98%;
-  --primary-foreground: 240 5.9% 10%;
-  --secondary: 240 3.7% 15.9%;
-  --secondary-foreground: 0 0% 98%;
-  --muted: 240 3.7% 15.9%;
-  --muted-foreground: 240 5% 64.9%;
-  --accent: 240 3.7% 15.9%;
-  --accent-foreground: 0 0% 98%;
-  --destructive: 0 62.8% 30.6%;
-  --destructive-foreground: 0 0% 98%;
-  --border: 240 3.7% 15.9%;
-  --input: 240 3.7% 15.9%;
-  --ring: 240 4.9% 83.9%;
-  --sidebar: 240 5.9% 10%;
-  --sidebar-foreground: 240 4.8% 95.9%;
+  --sr-window: #2b2b2d;
+  --sr-content: #1e1e1e;
+  --sr-sidebar: #262628;
+  --sr-popover: #2c2c2e;
+  --sr-label: #ececee;
+  --sr-label-secondary: #a1a1a6;
+  --sr-label-tertiary: #78787d;
+  --sr-separator: rgb(255 255 255 / 0.1);
+  --sr-control: #343436;
+  /* Darker than the control: selected rows (`bg-accent`) carry secondary and red text. */
+  --sr-control-hover: #303033;
+  --sr-control-active: #47474a;
+  --sr-control-selected: #5a5a5e;
+  --sr-control-border: #95959a;
+  --sr-tint: #0d72e9;
+  --sr-tint-active: #0b71e7;
+  --sr-tint-foreground: #ffffff;
+  --sr-focus-ring: #b3dcff;
+  --sr-link: #4aa3ff;
+  --sr-selection: #0b6fe6;
+  --sr-selection-foreground: #ffffff;
+  --sr-selection-unfocused: #3e3e42;
+  --sr-danger: #ff7a72;
+  --sr-danger-foreground: #1d1d1f;
+  --sr-success: #3fb950;
+  --sr-warning: #d29922;
+  --sr-info: #4aa3ff;
+  --sr-diff-add: #1b3125;
+  --sr-diff-add-strong: #24543a;
+  --sr-diff-add-gutter: #213d2d;
+  --sr-diff-del: #3a1f1f;
+  --sr-diff-del-strong: #6b2c2a;
+  --sr-diff-del-gutter: #482524;
+  --sr-diff-hunk: #1f2a38;
+  --sr-status-added: #3fb950;
+  --sr-status-modified: #d29922;
+  --sr-status-deleted: #ff7a72;
+  --sr-status-renamed: #5cacff;
+  --sr-status-copied: #bc8cff;
+  --sr-guide-1: #818cf8;
+  --sr-guide-2: #2dd4bf;
+  --sr-guide-3: #fbbf24;
+  --sr-guide-4: #fb7185;
+  --sr-guide-5: #38bdf8;
+  --sr-guide-6: #a78bfa;
+  --sr-guide-foreground: #1d1d1f;
+  --sr-code-block: #28282b;
+  --sr-scrim: rgb(0 0 0 / 0.4);
+  --sr-shadow-control: 0 0 0 0 transparent;
+  --sr-shadow-popover: 0 6px 20px rgb(0 0 0 / 0.45), 0 0 0 0.5px rgb(0 0 0 / 0.5);
+  --sr-shadow-sheet: 0 18px 48px rgb(0 0 0 / 0.55), 0 0 0 0.5px rgb(0 0 0 / 0.6);
+
+  color-scheme: dark;
 }
 
-.self-review * {
-  border-color: hsl(var(--border));
+/* macOS positions the traffic lights from the physical left edge. */
+.self-review[data-platform='darwin'] {
+  --sr-titlebar-inset-left: 80px;
+}
+
+/* Linux window controls are a title bar overlay. Its geometry comes from the
+ * Window Controls Overlay variables; the fallbacks fit three controls. */
+.self-review[data-platform='linux'] {
+  --sr-titlebar-inset-left: env(titlebar-area-x, 0px);
+  --sr-titlebar-inset-right: calc(
+    100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 132px))
+  );
+}
+
+@utility titlebar-insets {
+  --sr-titlebar-inset-start: var(--sr-titlebar-inset-left);
+  --sr-titlebar-inset-end: var(--sr-titlebar-inset-right);
+
+  &:dir(rtl) {
+    --sr-titlebar-inset-start: var(--sr-titlebar-inset-right);
+    --sr-titlebar-inset-end: var(--sr-titlebar-inset-left);
+  }
+}
+
+/* Empty window chrome moves a desktop window. Controls opt out so they stay
+ * clickable; the browser host has no window to move. */
+.self-review:is([data-platform='darwin'], [data-platform='linux']) .window-drag {
+  -webkit-app-region: drag;
+  user-select: none;
+}
+.self-review .window-drag :is(button, a, input, select, textarea, [role='button'], [tabindex]) {
+  -webkit-app-region: no-drag;
+}
+
+/* Keyboard focus: the macOS accent halo. */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--sr-focus-ring);
+    outline-offset: 1px;
+  }
+}
+
+/* Diff row metrics. Setting --tw-leading too keeps the row height when a
+ * type-ramp size (which reads --tw-leading) is on the same element. */
+@utility leading-row {
+  --tw-leading: var(--sr-row-height);
+  line-height: var(--sr-row-height);
+}
+
+@utility h-row {
+  height: var(--sr-row-height);
+}
+
+/* Translucent fills, one per role. Opaque when the system asks for less
+ * transparency or cannot blur: an unblurred translucent fill would leave the
+ * code beneath it legible through the text on top. */
+@utility material {
+  background-color: color-mix(in srgb, var(--sr-window) 82%, transparent);
+  backdrop-filter: var(--sr-material-filter);
+
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--sr-window);
+    backdrop-filter: none;
+  }
+  @supports not (backdrop-filter: blur(1px)) {
+    background-color: var(--sr-window);
+  }
+}
+
+/* The toolbar over the diff. Opaque on Linux: the window controls overlay is
+ * an opaque rectangle in --sr-window at the toolbar's trailing edge, and a
+ * translucent toolbar beside it would show a seam whenever code scrolls
+ * beneath. */
+@utility material-toolbar {
+  background-color: color-mix(
+    in srgb,
+    var(--sr-window) var(--sr-material-toolbar-opacity),
+    transparent
+  );
+  backdrop-filter: var(--sr-material-filter);
+
+  &:is([data-platform='linux'] *) {
+    background-color: var(--sr-window);
+    backdrop-filter: none;
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--sr-window);
+    backdrop-filter: none;
+  }
+  @supports not (backdrop-filter: blur(1px)) {
+    background-color: var(--sr-window);
+  }
+}
+
+/* A sticky file header while code scrolls beneath it. */
+@utility material-header {
+  background-color: color-mix(
+    in srgb,
+    var(--sr-window) var(--sr-material-header-opacity),
+    transparent
+  );
+  backdrop-filter: var(--sr-material-filter);
+
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--sr-window);
+    backdrop-filter: none;
+  }
+  @supports not (backdrop-filter: blur(1px)) {
+    background-color: var(--sr-window);
+  }
+}
+
+/* Only a header that is stuck has code beneath it, so only that one blurs:
+ * the others stay opaque and cost no backdrop pass. Browsers without
+ * scroll-state queries keep every header opaque. */
+@utility scroll-state-container {
+  container-type: scroll-state;
+}
+@custom-variant stuck {
+  @container scroll-state(stuck: top) {
+    @slot;
+  }
+}
+
+@layer base {
+  .self-review * {
+    border-color: var(--sr-separator);
+  }
 }
 
 /* Ultra-subtle scrollbars */
 .self-review * {
   scrollbar-width: thin;
-  scrollbar-color: hsl(var(--muted-foreground) / 0.35) transparent;
+  scrollbar-color: color-mix(in srgb, var(--sr-label-secondary) 35%, transparent) transparent;
 }
 
 .self-review *:hover {
-  scrollbar-color: hsl(var(--muted-foreground) / 0.55) transparent;
+  scrollbar-color: color-mix(in srgb, var(--sr-label-secondary) 55%, transparent) transparent;
 }
 
 .self-review *::-webkit-scrollbar {
@@ -113,16 +477,16 @@
 }
 
 .self-review *::-webkit-scrollbar-thumb {
-  background: hsl(var(--muted-foreground) / 0.35);
+  background: color-mix(in srgb, var(--sr-label-secondary) 35%, transparent);
   border-radius: 3px;
 }
 
 .self-review *:hover::-webkit-scrollbar-thumb {
-  background: hsl(var(--muted-foreground) / 0.55);
+  background: color-mix(in srgb, var(--sr-label-secondary) 55%, transparent);
 }
 
 .self-review *::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--muted-foreground) / 0.7);
+  background: color-mix(in srgb, var(--sr-label-secondary) 70%, transparent);
 }
 
 /* Prevent Tailwind .table utility from overriding Prism token spans */
@@ -130,16 +494,33 @@
   display: inline;
 }
 
+/* MDEditor ships its own global sheet (imported by its JS) with Helvetica
+ * and GitHub Primer colors. Its variables are remapped to the tokens here,
+ * above the specificity of its `[data-color-mode]` rules. The text area and
+ * the highlighted copy under it read the same font variable, so they stay
+ * aligned. */
+.self-review [data-color-mode] .w-md-editor {
+  --md-editor-font-family: var(--font-sans);
+  --md-editor-background-color: var(--sr-content);
+  --md-editor-box-shadow-color: var(--sr-separator);
+  --color-fg-default: var(--sr-label);
+  --color-canvas-default: var(--sr-content);
+  --color-border-default: var(--sr-separator);
+  --color-accent-fg: var(--sr-link);
+  --color-danger-fg: var(--sr-danger);
+  font-family: var(--font-sans);
+  color: var(--sr-label);
+}
+
 /* MDEditor overrides for CommentInput */
 .self-review .md-editor-comment.w-md-editor {
   border: none !important;
   box-shadow: none !important;
   background-color: transparent !important;
-  --color-border-default: hsl(var(--border)) !important;
 }
 
 .self-review .md-editor-comment .w-md-editor-toolbar {
-  border-bottom: 1px solid hsl(var(--border)) !important;
+  border-bottom: 1px solid var(--sr-separator) !important;
   background-color: transparent !important;
   padding: 4px !important;
   min-height: auto !important;
@@ -147,6 +528,7 @@
 
 .self-review .md-editor-comment .w-md-editor-toolbar li > button {
   height: 24px !important;
+  color: var(--sr-label-secondary);
 }
 
 .self-review .md-editor-comment .w-md-editor-content {
@@ -154,7 +536,6 @@
 }
 
 .self-review .md-editor-comment .w-md-editor-text {
-  min-height: 80px;
   height: 100% !important;
 }
 
@@ -164,16 +545,46 @@
 
 .self-review .md-editor-comment .w-md-editor-text-input,
 .self-review .md-editor-comment .w-md-editor-text-pre {
-  font-size: 0.875rem !important;
-  line-height: 1.25rem !important;
+  font-size: var(--text-body) !important;
+  line-height: var(--text-body--line-height) !important;
 }
 
 /* Diff code text follows the configured `font-size`: ConfigProvider sets
- * --sr-font-size on the .self-review root. The line height scales with it but
- * never drops below the 22px diff row the gutters are laid out against. */
+ * --sr-font-size on the .self-review root. Its line height is the row height
+ * the gutters and markers share. */
 .self-review .sr-diff-code {
   font-size: var(--sr-font-size, 14px);
-  line-height: max(22px, calc(var(--sr-font-size, 14px) * 1.5));
+  line-height: var(--sr-row-height);
+}
+
+/* Focus inside a file section lands below its stuck header, which the
+ * scroller's padding alone would leave covering the target. */
+.self-review
+  [data-scroll-container='diff']
+  [data-file-path]
+  :is(button, a, input, textarea, select, [tabindex]):not([data-file-header] *) {
+  scroll-margin-top: var(--sr-file-header-height);
+}
+
+/* The diff's scroll indicator starts below the chrome over it, as on macOS.
+ * Only the -webkit- scrollbar has a track margin, and Chromium ignores it
+ * while the standard scrollbar properties are set. */
+@supports selector(::-webkit-scrollbar) {
+  .self-review [data-scroll-container='diff'] {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+  .self-review [data-scroll-container='diff']::-webkit-scrollbar-track {
+    margin-top: var(--sr-content-inset-top);
+  }
+}
+
+/* A line covered by a comment carries a mark on its leading edge. */
+.self-review [data-commented] {
+  box-shadow: inset 3px 0 0 0 var(--sr-warning);
+}
+.self-review [data-commented]:dir(rtl) {
+  box-shadow: inset -3px 0 0 0 var(--sr-warning);
 }
 
 /* Rendered text previews are contained. Reviewed Markdown, HTML and guide
@@ -220,7 +631,7 @@
 .self-review .guide-route-dashed-v {
   background-image: repeating-linear-gradient(
     to bottom,
-    hsl(var(--muted-foreground) / 0.4) 0 3px,
+    color-mix(in srgb, var(--sr-label-secondary) 40%, transparent) 0 3px,
     transparent 3px 7px
   );
 }
@@ -228,9 +639,9 @@
 /* Guided walkthrough: overview prose rhythm — a slightly larger lead
  * paragraph, and breathing room around block elements. */
 .self-review .guide-overview-prose > p:first-of-type {
-  font-size: 0.9375rem;
+  font-size: var(--text-title);
   line-height: 1.65;
-  color: hsl(var(--foreground));
+  color: var(--sr-label);
 }
 
 .self-review .guide-overview-prose p {
@@ -242,28 +653,31 @@
   margin-bottom: 1em;
 }
 
-/* Rendered markdown code theming aligned with Prism light/dark */
+/* Inline code in rendered Markdown is a quiet chip. Typography's default
+ * wraps it in literal backticks that the source does not contain. */
+.self-review .rendered-markdown-view code::before,
+.self-review .rendered-markdown-view code::after,
+.self-review .guide-overview-prose code::before,
+.self-review .guide-overview-prose code::after {
+  content: none;
+}
+
+.self-review .rendered-markdown-view :not(pre) > code,
+.self-review .guide-overview-prose :not(pre) > code {
+  border-radius: 4px;
+  background-color: var(--sr-code-block);
+  padding: 0.1em 0.3em;
+  font-weight: 400;
+}
+
+/* Rendered markdown code blocks share the Prism code surface. */
 .self-review .rendered-markdown-view {
-  --tw-prose-pre-bg: #f5f2f0;
-  --tw-prose-pre-code: #393a34;
-  --tw-prose-code: hsl(var(--foreground));
-}
-
-.self-review.dark .rendered-markdown-view {
-  --tw-prose-pre-bg: hsl(220, 13%, 18%);
-  --tw-prose-pre-code: hsl(220, 14%, 71%);
-  --tw-prose-code: hsl(var(--foreground));
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .self-review *,
-  .self-review *::before,
-  .self-review *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+  --tw-prose-pre-bg: var(--sr-code-block);
+  --tw-prose-pre-code: var(--sr-label);
+  --tw-prose-code: var(--sr-label);
+  --tw-prose-invert-pre-bg: var(--sr-code-block);
+  --tw-prose-invert-pre-code: var(--sr-label);
+  --tw-prose-invert-code: var(--sr-label);
 }
 
 @media (prefers-reduced-motion: reduce) {

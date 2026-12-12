@@ -2,10 +2,6 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 
-import { installBrowserApiStubs } from '../../test-helpers';
-
-installBrowserApiStubs();
-
 import CategorySelector from './CategorySelector';
 import { ConfigProvider } from '../../context/ConfigContext';
 import type { CategoryDef } from '@self-review/types';
@@ -73,4 +69,17 @@ describe('CategorySelector', () => {
 
     expect(onChange).toHaveBeenCalledWith('nit');
   });
+});
+
+it('exposes the selected category to assistive technology', () => {
+  renderWithCategories(
+    [
+      { name: 'bug', description: 'Bug', color: '#ff0000' },
+      { name: 'nit', description: 'Nit', color: '#00ff00' },
+    ],
+    'nit'
+  );
+  expect(screen.getByRole('group', { name: 'Comment category' })).toBeTruthy();
+  expect(screen.getByTestId('category-option-nit').getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getByTestId('category-option-bug').getAttribute('aria-pressed')).toBe('false');
 });

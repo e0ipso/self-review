@@ -4,7 +4,7 @@ import type { DiffFile, ReviewComment } from '@self-review/types';
 import { createCommentAnchorMatcher } from '../../utils/comment-anchors';
 import { useFileReview } from '../../context/ReviewContext';
 import CommentInput from '../Comments/CommentInput';
-import CommentDisplay from '../Comments/CommentDisplay';
+import { CommentThreads } from '../Comments/CommentThreads';
 import { extractOriginalCode } from './diff-utils';
 import { parseFrontMatter } from '../../utils/front-matter';
 import { ReviewedMedia } from '../ReviewedMedia/ReviewedImage';
@@ -12,6 +12,7 @@ import FrontMatterTable from './FrontMatterTable';
 import type { RenderedTextMode } from '../../utils/file-type-utils';
 import { extractAddedFileLines, extractFileContent, getAddedLineNumber } from './rendered-source';
 import { PositionedTextContent, type RenderedBlockContextValue } from './PositionedTextContent';
+import { diffFilePath } from '../../utils/diff-path';
 
 const NO_COMMENTS: ReviewComment[] = [];
 
@@ -41,7 +42,7 @@ export default function RenderedMarkdownView({
   );
   const markdownBody = frontMatter ? frontMatter.body : content;
   const lineOffset = frontMatter ? frontMatter.lineOffset : 0;
-  const filePath = file.newPath || file.oldPath;
+  const filePath = diffFilePath(file);
   const fileComments = useFileReview(filePath)?.comments ?? NO_COMMENTS;
   const hasAnchor = useMemo(() => createCommentAnchorMatcher(file), [file]);
   const comments = useMemo(
@@ -77,38 +78,25 @@ export default function RenderedMarkdownView({
       {(comments.length > 0 || commentRange) && (
         <section
           aria-label={t('Comments on source lines')}
-          className='space-y-3 border-t border-border bg-muted/30 p-4'
+          className='border-t border-separator bg-window/60'
         >
-          {comments.map(comment => {
-            const visibleCode = comment.lineRange
-              ? extractOriginalCode(file, comment.lineRange)
-              : undefined;
-            return (
-              <div key={comment.id}>
-                <p className='mb-1 text-xs text-muted-foreground'>
-                  {comment.lineRange?.start === comment.lineRange?.end
-                    ? t('Line {line}', { line: comment.lineRange!.start })
-                    : t('Lines {start} to {end}', {
-                        start: comment.lineRange!.start,
-                        end: comment.lineRange!.end,
-                      })}
-                </p>
-                <CommentDisplay
-                  comment={comment}
-                  originalCode={visibleCode}
-                  anchorFullyVisible={visibleCode !== undefined}
-                />
-              </div>
-            );
-          })}
+          {/* Each thread header names its line range. */}
+          <CommentThreads
+            comments={comments}
+            getOriginalCode={comment =>
+              comment.lineRange ? extractOriginalCode(file, comment.lineRange) : undefined
+            }
+          />
           {commentRange && (
-            <CommentInput
-              filePath={filePath}
-              lineRange={commentRange}
-              onCancel={onCancelComment}
-              onSubmit={onCommentSaved}
-              originalCode={extractOriginalCode(file, commentRange)}
-            />
+            <div className={`px-3 py-2${comments.length ? ' border-t border-separator' : ''}`}>
+              <CommentInput
+                filePath={filePath}
+                lineRange={commentRange}
+                onCancel={onCancelComment}
+                onSubmit={onCommentSaved}
+                originalCode={extractOriginalCode(file, commentRange)}
+              />
+            </div>
           )}
         </section>
       )}

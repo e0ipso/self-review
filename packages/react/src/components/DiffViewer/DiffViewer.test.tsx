@@ -1,8 +1,10 @@
+import { testDiffFile } from '../../test-helpers';
 import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import { ReviewDisplayProvider } from '../../context/ReviewDisplayContext';
 import { render as testingRender } from '@testing-library/react';
-import DiffViewer, { COLLAPSE_THRESHOLD } from './DiffViewer';
+import DiffViewer from './DiffViewer';
+import { COLLAPSE_THRESHOLD } from '../../context/ReviewDisplayContext';
 import type { DiffFile } from '@self-review/types';
 
 // Mock context hooks
@@ -56,13 +58,7 @@ function render(ui: React.ReactElement) {
 }
 
 function makeDiffFile(path: string): DiffFile {
-  return {
-    oldPath: path,
-    newPath: path,
-    changeType: 'modified',
-    isBinary: false,
-    hunks: [],
-  };
+  return testDiffFile(path);
 }
 
 function makeDiffFiles(count: number): DiffFile[] {

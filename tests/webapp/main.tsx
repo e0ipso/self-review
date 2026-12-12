@@ -1,6 +1,6 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ReviewPanel, Toolbar } from '../../packages/react/src/index';
+import { ReviewPanel, Toolbar, useOutputPath } from '../../packages/react/src/index';
 import type { ReviewPanelHandle } from '../../packages/react/src/index';
 import type { ReviewAdapter } from '../../packages/react/src/adapter';
 import type {
@@ -13,12 +13,15 @@ import type {
 } from '../../packages/core/src/types';
 import {
   createFixturePayload,
+  createManyFilesPayload,
+  createRawNavigationPayload,
   createEmptyPayload,
   createMarkdownPayload,
   createRenderedHtmlPayload,
   createHostileContentPayload,
   createGuideFixturePayload,
   createRemoteSession,
+  createResumedComments,
   defaultCategories,
   commentingCategories,
 } from './fixture-data';
@@ -32,7 +35,7 @@ import './styles.css';
  * read the review state when ready.
  *
  * URL parameters control behavior:
- * - ?fixture=empty|markdown|rendered-html|hostile-content
+ * - ?fixture=empty|markdown|rendered-html|hostile-content|many-files|raw-navigation
  *                             — Select fixture dataset (default: full fixture)
  * - ?gitDiffArgs=...          — Pass gitDiffArgs to empty fixture
  * - ?categories=commenting    — Use commenting test categories (bug, nit, question)
@@ -48,6 +51,10 @@ import './styles.css';
  *                               default, which is why no Apply control renders)
  * - ?destination=chosen|cancelled|rejected — Give the adapter a
  *                               chooseApplyDestination with that answer
+ * - ?output=writable|unwritable — Show an output path in the file tree footer,
+ *                               in its writable or refused state
+ * - ?comments=resumed         — Resume saved feedback on src/auth/login.ts: a
+ *                               thread with an assistant reply and a suggestion
  */
 
 function getUrlParam(name: string): string | null {
@@ -88,6 +95,8 @@ function getFixturePayload(): DiffLoadPayload {
   if (fixture === 'markdown') return createMarkdownPayload();
   if (fixture === 'rendered-html') return createRenderedHtmlPayload();
   if (fixture === 'hostile-content') return createHostileContentPayload();
+  if (fixture === 'many-files') return createManyFilesPayload();
+  if (fixture === 'raw-navigation') return createRawNavigationPayload();
   const remote = getUrlParam('remote');
   if (remote === 'temporary' || remote === 'reused') {
     return { ...createFixturePayload(), remote: createRemoteSession(remote === 'temporary') };
@@ -171,6 +180,9 @@ const adapter: ReviewAdapter = {
   loadDiff: async (): Promise<DiffLoadPayload> => {
     return getFixturePayload();
   },
+  ...(getUrlParam('comments') === 'resumed'
+    ? { loadResumedReview: async () => createResumedComments() }
+    : {}),
   onGuideLoad: callback => {
     if (getUrlParam('guide') === 'walkthrough') {
       callback(createGuideFixturePayload());
@@ -179,6 +191,21 @@ const adapter: ReviewAdapter = {
   },
   ...createApplyAdapter(),
 };
+
+/** Pushes the output path the way serve does: through the config context, from inside the tree. */
+function OutputPathFixture(): null {
+  const { setOutputPathInfo } = useOutputPath();
+  const output = getUrlParam('output');
+  useEffect(() => {
+    if (output === 'writable' || output === 'unwritable') {
+      setOutputPathInfo({
+        resolvedOutputPath: '/mock-test-repo/review.xml',
+        outputPathWritable: output === 'writable',
+      });
+    }
+  }, [output, setOutputPathInfo]);
+  return null;
+}
 
 function App() {
   const reviewRef = useRef<ReviewPanelHandle>(null);
@@ -203,6 +230,7 @@ function App() {
         config={getConfig()}
         className='flex-1 flex flex-col overflow-hidden bg-background text-foreground'
       >
+        <OutputPathFixture />
         <Toolbar onFinishReview={handleFinishReview} />
       </ReviewPanel>
     </div>

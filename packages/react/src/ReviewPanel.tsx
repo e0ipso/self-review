@@ -4,9 +4,9 @@ import type { ReviewAdapter } from './adapter';
 import type { ReviewServices } from './context/ReviewServicesContext';
 import type { PreviewRenderingProviderProps } from './context/PreviewRenderingContext';
 import type { ReviewProviderProps } from './context/ReviewContext';
+import type { ReviewPlatform } from './context/PlatformContext';
 import { ReviewProviders } from './ReviewProviders';
-import Layout from './components/Layout';
-import { KeyboardNavigationManager } from './components/KeyboardNavigationManager';
+import { ReviewShell } from './components/ReviewShell';
 import { type ReviewHandle, useReviewBridge } from './hooks/useReviewBridge';
 
 /**
@@ -41,9 +41,11 @@ export interface ReviewPanelProps
   config?: Partial<AppConfig>;
   /** CSS class applied to the root container. */
   className?: string;
+  /** The host platform, rendered as `data-platform` on the review root. Defaults to `web`. */
+  platform?: ReviewPlatform;
   /**
-   * Optional children rendered inside the provider tree, above the
-   * diff viewer. Use this to slot in host-owned chrome like a Toolbar.
+   * Optional children rendered inside the provider tree, in the toolbar row
+   * above the diff viewer. Use this to slot in host-owned chrome like a Toolbar.
    *
    * Children have access to all review context hooks (useReview,
    * useConfig, useDiffNavigationContext, etc.).
@@ -54,10 +56,10 @@ export interface ReviewPanelProps
 }
 
 /**
- * Multi-file review panel with file tree sidebar and diff viewer.
+ * Multi-file review panel with file tree sidebar, diff viewer and status bar.
  *
  * Renders the diff viewer, file tree, and inline commenting experience.
- * Does **not** include any application chrome (toolbar, finish button).
+ * Toolbar content and the finish button come from the host, as children.
  * The host application owns the "finish review" flow and reads the
  * review state via the imperative ref handle.
  *
@@ -86,6 +88,7 @@ export const ReviewPanel = forwardRef<ReviewPanelHandle, ReviewPanelProps>(funct
     config,
     initialConfig,
     className,
+    platform,
     children,
     onReviewChange,
     previewRenderer,
@@ -101,6 +104,7 @@ export const ReviewPanel = forwardRef<ReviewPanelHandle, ReviewPanelProps>(funct
       adapter={adapter}
       config={config}
       initialConfig={initialConfig}
+      platform={platform}
       previewRenderer={previewRenderer}
       diagramRenderer={diagramRenderer}
       services={services}
@@ -127,9 +131,7 @@ const ReviewPanelInner = forwardRef<
 
   return (
     <div className={className}>
-      <KeyboardNavigationManager />
-      {children}
-      <Layout />
+      <ReviewShell toolbar={children} />
     </div>
   );
 });

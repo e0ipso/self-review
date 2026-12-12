@@ -1,37 +1,53 @@
 import { useLocalization } from '../localization/LocalizationContext';
-import React, { useState, useMemo } from 'react';
-import { useDiffReview, useNavigationReview, useReviewCommands } from '../context/ReviewContext';
-import { useDiffNavigationContext } from '../context/DiffNavigationContext';
+import React, { useState, useMemo, useId, useRef } from 'react';
+import {
+  useDiffReview,
+  useNavigationReview,
+  useReviewCommands,
+  useReviewSessionId,
+} from '../context/ReviewContext';
+import { useActiveFileEntryKey, useDiffNavigationContext } from '../context/DiffNavigationContext';
 import { useGuide } from '../context/GuideContext';
 import { keyDiffEntries } from '../utils/diff-entry-keys';
 import { buildGuideDisplaySections } from '../utils/guide-display';
+import { diffFilePath } from '../utils/diff-path';
+import { createPathFilter } from '../utils/path-filter';
+import { useSourceListNavigation, focusSourceList } from '../hooks/useSourceListNavigation';
 import { Input } from './ui/input';
-import { Separator } from './ui/separator';
 import { Search } from 'lucide-react';
 import { FileTreeEntry } from './FileTreeEntry';
+import { FileTreeGuideSection } from './FileTreeGuideSection';
+import { FileTreeContextMenu, type FileTreeMenuTarget } from './FileTreeContextMenu';
+import { CountCapsule } from './CountCapsule';
 import FileTreeControls from './FileTreeControls';
-import OutputPathControl from './OutputPathControl';
-import { GuideStation } from './GuideStation';
-import { getGuideAccent } from '../utils/guide-accents';
 
 export default function FileTree() {
-  const { t, number } = useLocalization();
+  return <SessionFileTree key={useReviewSessionId()} />;
+}
+
+function SessionFileTree() {
+  const { t, number, locale } = useLocalization();
   const { diffFiles } = useDiffReview();
   const summaries = useNavigationReview();
   const { toggleViewed } = useReviewCommands();
   const { activeFilePath, scrollToFile } = useDiffNavigationContext();
+  const activeEntryKey = useActiveFileEntryKey();
   const { guide, mode } = useGuide();
   const [searchQuery, setSearchQuery] = useState('');
+  const [menuTarget, setMenuTarget] = useState<FileTreeMenuTarget | null>(null);
+  const headingId = useId();
+  const listRef = useRef<HTMLDivElement>(null);
 
+  const filtering = searchQuery.trim() !== '';
   const filteredFiles = useMemo(() => {
-    if (!searchQuery.trim()) return diffFiles;
-    const query = searchQuery.toLowerCase();
+    if (!filtering) return diffFiles;
+    const matches = createPathFilter(searchQuery, locale);
     // A deleted file has an empty newPath; match on the path the tree displays.
-    return diffFiles.filter(file => (file.newPath || file.oldPath).toLowerCase().includes(query));
-  }, [diffFiles, searchQuery]);
+    return diffFiles.filter(file => matches(diffFilePath(file)));
+  }, [diffFiles, filtering, searchQuery, locale]);
 
   // Ordering/annotation layer: flat mode (or no guide) yields a single
-  // headerless section with the files untouched — today's tree by construction.
+  // headerless section with the files untouched.
   const displaySections = useMemo(
     () =>
       keyDiffEntries(
@@ -40,128 +56,129 @@ export default function FileTree() {
       ),
     [diffFiles, filteredFiles, guide, mode]
   );
+  const rows = useMemo(
+    () =>
+      displaySections.flatMap(section =>
+        section.entries.map(({ file, key }) => ({ key, path: diffFilePath(file) }))
+      ),
+    [displaySections]
+  );
+  const actions = useMemo(
+    () => ({ open: scrollToFile, toggle: toggleViewed }),
+    [scrollToFile, toggleViewed]
+  );
+  const selectedKey = activeEntryKey ?? rows.find(row => row.path === activeFilePath)?.key ?? null;
+  const navigation = useSourceListNavigation(rows, selectedKey, actions);
+  const menuActions = useMemo(
+    () => ({ isViewed: (path: string) => summaries.get(path)?.viewed ?? false, toggleViewed }),
+    [summaries, toggleViewed]
+  );
 
   return (
-    <div className='flex flex-col h-full' data-testid='file-tree'>
-      {/* Header */}
-      <div className='px-3 pt-3 pb-2'>
-        <div className='flex items-center justify-between mb-2.5'>
-          <span className='text-[11px] font-semibold uppercase tracking-wider text-muted-foreground'>
-            {t('Changed files')}
-          </span>
-          <FileTreeControls />
-        </div>
+    <div className='flex h-full flex-col' data-testid='file-tree'>
+      <div className='px-2.5 pt-2.5 pb-1'>
         <div className='relative'>
-          <Search className='absolute start-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground pointer-events-none' />
+          <Search
+            className='pointer-events-none absolute start-2 top-1/2 size-3.5 -translate-y-1/2 text-label-secondary'
+            aria-hidden='true'
+          />
           <Input
-            type='text'
+            type='search'
             placeholder={t('Filter files...')}
             aria-label={t('Filter files...')}
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            className='h-7 ps-7 text-xs bg-background'
+            onKeyDown={event => {
+              if (event.key === 'ArrowDown' && focusSourceList(listRef.current))
+                event.preventDefault();
+            }}
+            className='ps-7'
             data-testid='file-search'
           />
         </div>
       </div>
 
-      <Separator />
-
-      {/* File List */}
-      <div className='flex-1 overflow-y-auto overflow-x-hidden p-1'>
-        {displaySections.map((section, sectionIndex) => {
-          // Station number, accent, and progress key off the group's payload
-          // index and full file list, not the section's filtered position —
-          // search filtering omits emptied sections and hides files, and the
-          // station must stay in sync with the chapter dividers, route map,
-          // and HUD (which all use payload indices).
-          const stationIndex = section.header?.groupIndex ?? sectionIndex;
-          const fullGroupPaths =
-            section.header?.groupIndex !== undefined
-              ? guide?.groups[section.header.groupIndex]?.files.map(f => f.path)
-              : undefined;
-          const progressPaths =
-            fullGroupPaths ?? section.entries.map(({ file }) => file.newPath || file.oldPath);
-          const viewedCount = section.header
-            ? progressPaths.filter(path => summaries.get(path)?.viewed).length
-            : 0;
-          const entryNodes = section.entries.map(({ file, description, key }) => {
-            const filePath = file.newPath || file.oldPath;
-            return (
-              <FileTreeEntry
-                key={key}
-                file={file}
-                isActive={activeFilePath === filePath}
-                commentCount={summaries.get(filePath)?.commentCount ?? 0}
-                viewed={summaries.get(filePath)?.viewed ?? false}
-                guideDescription={description}
-                onScrollToFile={scrollToFile}
-                onToggleViewed={toggleViewed}
-              />
-            );
-          });
-          if (!section.header)
-            return (
-              <React.Fragment key={`section-${sectionIndex}-flat`}>{entryNodes}</React.Fragment>
-            );
-          const isFirst = sectionIndex === 0;
-          const isLast = sectionIndex === displaySections.length - 1;
-          return (
-            <div
-              className='relative'
-              // Keyed by position, not name alone: nothing forbids a guide
-              // from repeating a group name (or naming one "Everything else",
-              // colliding with the implicit group).
-              key={`section-${sectionIndex}-${section.header.name}`}
-            >
-              {/* Route line: one continuous segment per section; adjacent
-                  sections butt together so the line reads as a single
-                  route. The implicit group joins by a dashed segment. */}
-              <div
-                className={`pointer-events-none absolute start-[18px] w-[2px] ${
-                  isFirst ? 'top-[27px]' : 'top-0'
-                } ${isLast ? 'bottom-2' : 'bottom-0'} ${
-                  section.header.implicit
-                    ? 'guide-route-dashed-v'
-                    : getGuideAccent(stationIndex).segment
-                }`}
-                aria-hidden='true'
-              />
-              <div className='px-2 pt-4 pb-1.5' data-testid={`guide-group-${section.header.name}`}>
-                <div className='flex items-center gap-2'>
-                  <GuideStation
-                    index={stationIndex}
-                    implicit={section.header.implicit}
-                    complete={progressPaths.length > 0 && viewedCount === progressPaths.length}
-                    surfaceClassName='bg-sidebar'
-                    className='relative z-10'
-                  />
-                  <span className='min-w-0 flex-1 truncate text-xs font-semibold text-foreground'>
-                    {section.header.implicit ? t('Everything else') : section.header.name}
-                  </span>
-                  <span className='shrink-0 font-mono text-[10px] tabular-nums text-muted-foreground'>
-                    {number(viewedCount)}/{number(progressPaths.length)}
-                  </span>
-                </div>
-                {section.header.rationale && (
-                  <div className='mt-1 ps-[30px] text-[11px] leading-snug text-muted-foreground'>
-                    {section.header.rationale}
-                  </div>
-                )}
-              </div>
-              <div className='ps-6'>{entryNodes}</div>
-            </div>
-          );
-        })}
-
-        {filteredFiles.length === 0 && (
-          <div className='text-center text-muted-foreground text-xs py-8'>
-            {t(searchQuery ? 'No files match your search' : 'No files in diff')}
-          </div>
-        )}
+      <div className='flex min-h-7 items-center gap-1.5 ps-4 pe-2.5'>
+        <span id={headingId} className='text-caption font-semibold text-label-secondary'>
+          {t('Changed files')}
+        </span>
+        <CountCapsule data-testid='file-count'>
+          {filtering
+            ? t('{count} of {total}', { count: filteredFiles.length, total: diffFiles.length })
+            : number(diffFiles.length)}
+        </CountCapsule>
+        <div className='ms-auto'>
+          <FileTreeControls />
+        </div>
       </div>
 
-      <OutputPathControl />
+      <div ref={listRef} className='flex-1 overflow-y-auto overflow-x-hidden pb-2'>
+        {rows.length > 0 ? (
+          <FileTreeContextMenu
+            role='tree'
+            aria-labelledby={headingId}
+            className='group/tree'
+            onKeyDown={navigation.onKeyDown}
+            onFocus={navigation.onFocus}
+            target={menuTarget}
+            onTargetChange={setMenuTarget}
+            actions={menuActions}
+          >
+            {displaySections.map((section, sectionIndex) => {
+              const entryNodes = section.entries.map(({ file, description, key }) => {
+                const filePath = diffFilePath(file);
+                const summary = summaries.get(filePath);
+                return (
+                  <FileTreeEntry
+                    key={key}
+                    rowKey={key}
+                    file={file}
+                    isActive={selectedKey === key}
+                    isTabStop={navigation.tabStopKey === key}
+                    isMenuTarget={menuTarget?.key === key}
+                    commentCount={summary?.commentCount ?? 0}
+                    viewed={summary?.viewed ?? false}
+                    guideDescription={description}
+                    onScrollToFile={scrollToFile}
+                    onToggleViewed={toggleViewed}
+                  />
+                );
+              });
+              if (!section.header)
+                return (
+                  <React.Fragment key={`section-${sectionIndex}-flat`}>{entryNodes}</React.Fragment>
+                );
+              // Station number, accent and progress key off the group's payload
+              // index and full file list, not the filtered section, so they stay
+              // in sync with the chapter dividers, route map and HUD.
+              const groupIndex = section.header.groupIndex;
+              const progressPaths =
+                (groupIndex !== undefined
+                  ? guide?.groups[groupIndex]?.files.map(f => f.path)
+                  : undefined) ?? section.entries.map(({ file }) => diffFilePath(file));
+              return (
+                <FileTreeGuideSection
+                  // Keyed by position, not name alone: nothing forbids a guide
+                  // from repeating a group name.
+                  key={`section-${sectionIndex}-${section.header.name}`}
+                  header={section.header}
+                  stationIndex={groupIndex ?? sectionIndex}
+                  viewedCount={progressPaths.filter(path => summaries.get(path)?.viewed).length}
+                  totalCount={progressPaths.length}
+                  isFirst={sectionIndex === 0}
+                  isLast={sectionIndex === displaySections.length - 1}
+                >
+                  {entryNodes}
+                </FileTreeGuideSection>
+              );
+            })}
+          </FileTreeContextMenu>
+        ) : (
+          <p className='px-4 py-8 text-center text-callout text-label-secondary'>
+            {t(searchQuery ? 'No files match your search' : 'No files in diff')}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

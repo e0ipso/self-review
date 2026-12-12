@@ -7,8 +7,6 @@ import { useReviewSaveTransaction } from '../context/ReviewContext';
 import { useReviewDraft, useReviewDraftWork } from './useReviewDraft';
 import { useImageAttachments } from './useImageAttachments';
 import { emptyDraftContent } from '../context/review-drafts';
-import { installBrowserApiStubs } from '../test-helpers';
-installBrowserApiStubs();
 afterEach(cleanup);
 const files: DiffFile[] = [
   { oldPath: 'a.ts', newPath: 'a.ts', changeType: 'added', isBinary: false, hunks: [] },

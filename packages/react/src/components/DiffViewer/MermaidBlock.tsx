@@ -11,13 +11,6 @@ import {
   MERMAID_MAX_SOURCE_CHARS,
   MERMAID_RENDER_TIMEOUT_MS,
 } from '../../services/diagram-service';
-// Preserve existing imports from this component.
-export {
-  MERMAID_MAX_SOURCE_CHARS,
-  MERMAID_RENDER_TIMEOUT_MS,
-  MERMAID_SECURE_KEYS,
-  MERMAID_MAX_ADMITTED_RENDERS,
-} from '../../services/diagram-service';
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
 interface DiagramImage {
@@ -166,11 +159,11 @@ export default function MermaidBlock({ code }: { code: string }) {
 
   if (state.status === 'error')
     return (
-      <div data-testid='mermaid-error' className='text-sm p-2 border border-destructive/20 rounded'>
-        <p role='alert' className='text-destructive'>
+      <div data-testid='mermaid-error' className='text-body p-2 border border-danger/30 rounded-md'>
+        <p role='alert' className='text-danger'>
           {t('Mermaid error: {detail}', { detail: state.message })}
         </p>
-        <Button variant='outline' size='sm' onClick={() => setAttempt(value => value + 1)}>
+        <Button variant='secondary' size='sm' onClick={() => setAttempt(value => value + 1)}>
           {t('Retry')}
         </Button>
         <details open>
@@ -181,12 +174,12 @@ export default function MermaidBlock({ code }: { code: string }) {
     );
   if (state.status === 'pending')
     return (
-      <div role='status' className='animate-pulse bg-muted p-2 h-32 rounded'>
+      <div role='status' className='animate-pulse bg-window p-2 h-32 rounded-md'>
         {t('Rendering diagram...')}
       </div>
     );
   return (
-    <figure className='mermaid-block max-w-full rounded-lg border border-border bg-white dark:bg-muted/20 p-4'>
+    <figure className='mermaid-block max-w-full rounded-lg border border-separator bg-content p-4'>
       <div className='flex justify-center overflow-x-auto'>
         <img
           src={state.image.src}
@@ -197,7 +190,7 @@ export default function MermaidBlock({ code }: { code: string }) {
           style={{ maxWidth: '100%', height: 'auto' }}
         />
       </div>
-      <figcaption className='mt-2 text-sm'>
+      <figcaption className='mt-2 text-body'>
         {state.image.description && <p id={descriptionId}>{state.image.description}</p>}
         <details>
           <summary>{t('Diagram source')}</summary>

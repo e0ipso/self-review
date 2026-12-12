@@ -1,17 +1,14 @@
+import { ReviewTestProviders } from '../ReviewTestProviders';
+import { testDiffFile } from '../test-helpers';
 import React, { StrictMode } from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { DiffFile, ExpandContextResponse } from '@self-review/types';
 import type { ReviewAdapter } from '../adapter';
-import { ConfigProvider } from './ConfigContext';
 import { ReviewAdapterProvider } from './ReviewAdapterContext';
-import { ReviewProvider, useReview, type ReviewContextValue } from './ReviewContext';
-import { installBrowserApiStubs } from '../test-helpers';
-installBrowserApiStubs();
+import { useReview, type ReviewContextValue } from './ReviewContext';
 afterEach(cleanup);
-const files: DiffFile[] = [
-  { oldPath: 'a', newPath: 'a', changeType: 'modified', isBinary: false, hunks: [] },
-];
+const files: DiffFile[] = [testDiffFile('a')];
 const source = { type: 'git' as const, repository: '/repo', gitDiffArgs: '' };
 function fixture(adapter: ReviewAdapter) {
   let review!: ReviewContextValue;
@@ -22,11 +19,9 @@ function fixture(adapter: ReviewAdapter) {
   const content = (host: ReviewAdapter, input = files) => (
     <StrictMode>
       <ReviewAdapterProvider adapter={host}>
-        <ConfigProvider>
-          <ReviewProvider initialFiles={input} initialSource={source}>
-            <Probe />
-          </ReviewProvider>
-        </ConfigProvider>
+        <ReviewTestProviders initialFiles={input} initialSource={source}>
+          <Probe />
+        </ReviewTestProviders>
       </ReviewAdapterProvider>
     </StrictMode>
   );

@@ -4,6 +4,7 @@ import React, { useState, useLayoutEffect, useRef } from 'react';
 import type { LineRange, Suggestion, SuggestionApplyOutcome } from '@self-review/types';
 import { Check, CircleAlert, FolderOpen, Loader2 } from 'lucide-react';
 import { Button } from '../ui/button';
+import { Checkbox } from '../ui/checkbox';
 import { useAdapter } from '../../context/ReviewAdapterContext';
 import { useApplyOperation } from '../../context/apply-operation';
 import { useOptionalApplySession } from '../../context/ReviewContext';
@@ -80,10 +81,10 @@ function OwnedSuggestionApplyControl({
   if (sessionLoaded && !review.reviewedPaths.has(filePath)) {
     return (
       <div
-        className='flex items-center gap-1.5 px-3 py-1.5 border-t border-border bg-muted/40 font-sans text-[11px] text-muted-foreground'
+        className='flex items-center gap-1.5 border-t border-separator bg-window px-3 py-1.5 text-caption text-label-secondary'
         data-testid='suggestion-apply-unreviewed'
       >
-        <CircleAlert className='h-3 w-3 flex-shrink-0' />
+        <CircleAlert className='size-3 shrink-0' aria-hidden='true' />
         <span>
           {t('This file is not in the reviewed diff, so the suggestion cannot be applied.')}
         </span>
@@ -169,26 +170,31 @@ function OwnedSuggestionApplyControl({
 
   return (
     <div
-      className='flex items-center justify-between gap-3 px-3 py-1.5 border-t border-border bg-muted/40 font-sans text-[11px]'
+      className='flex min-h-8 items-center justify-between gap-3 border-t border-separator bg-window px-3 py-1 text-caption text-label'
       data-testid='suggestion-apply'
     >
       {unknown ? (
-        <div role='status' data-testid='suggestion-apply-outcome' data-status='unknown'>
+        <div
+          role='status'
+          data-testid='suggestion-apply-outcome'
+          data-status='unknown'
+          className='space-y-1.5 py-1'
+        >
           <p>
             {t(
               'The apply outcome is unknown. Inspect the destination file before allowing another attempt. Nothing is retried automatically.'
             )}
           </p>
-          <label>
-            <input
-              type='checkbox'
+          <label className='flex min-h-6 items-start gap-1.5'>
+            <Checkbox
+              className='mt-px'
               checked={inspected}
-              onChange={event => setInspected(event.target.checked)}
+              onCheckedChange={checked => setInspected(checked === true)}
             />
             {t('I inspected the destination file and confirmed this proposal was not applied.')}
           </label>
           <Button
-            variant='outline'
+            variant='secondary'
             size='sm'
             disabled={!inspected}
             onClick={() => {
@@ -201,20 +207,16 @@ function OwnedSuggestionApplyControl({
         </div>
       ) : outcome ? (
         <span
-          className={`flex items-start gap-1.5 ${
-            applied
-              ? 'text-emerald-700 dark:text-emerald-400'
-              : 'text-amber-700 dark:text-amber-400'
-          }`}
+          className={`flex items-start gap-1.5 ${applied ? 'text-success' : 'text-warning'}`}
           role='status'
           data-testid='suggestion-apply-outcome'
           data-status={outcome.status}
           data-reason={outcome.status === 'refused' ? outcome.reason : undefined}
         >
           {applied ? (
-            <Check className='h-3 w-3 mt-px flex-shrink-0' />
+            <Check className='mt-px size-3 shrink-0' aria-hidden='true' />
           ) : (
-            <CircleAlert className='h-3 w-3 mt-px flex-shrink-0' />
+            <CircleAlert className='mt-px size-3 shrink-0' aria-hidden='true' />
           )}
           {outcome.status === 'applied' ? (
             <span>
@@ -230,7 +232,7 @@ function OwnedSuggestionApplyControl({
           )}
         </span>
       ) : (
-        <span className='text-muted-foreground'>
+        <span className='text-label-secondary'>
           {missingDestination
             ? t(
                 'This pull request was cloned into a temporary directory. Choose where to write it.'
@@ -240,15 +242,15 @@ function OwnedSuggestionApplyControl({
       )}
       {!applied && !unknown && (
         <Button
-          variant='outline'
+          variant='secondary'
           size='sm'
-          className='h-6 shrink-0 px-2 text-[11px]'
+          className='shrink-0'
           disabled={isApplying}
           onClick={askFirst ? handleChooseAndApply : handleApply}
           data-testid={askFirst ? 'suggestion-apply-choose-destination' : 'suggestion-apply-button'}
         >
-          {isApplying && <Loader2 className='h-3 w-3 animate-spin' />}
-          {!isApplying && askFirst && <FolderOpen className='h-3 w-3' />}
+          {isApplying && <Loader2 className='animate-spin' aria-hidden='true' />}
+          {!isApplying && askFirst && <FolderOpen aria-hidden='true' />}
           {t(isApplying ? 'Applying…' : askFirst ? 'Choose destination…' : 'Apply')}
         </Button>
       )}

@@ -4,9 +4,7 @@ import { afterEach, expect, it } from 'vitest';
 import type { DiffFile } from '@self-review/types';
 import { ReviewProviders } from '../../ReviewProviders';
 import { useReviewCommands } from '../../context/ReviewContext';
-import { installBrowserApiStubs } from '../../test-helpers';
 import FileSection from './FileSection';
-installBrowserApiStubs();
 afterEach(cleanup);
 const file: DiffFile = {
   oldPath: 'a.ts',

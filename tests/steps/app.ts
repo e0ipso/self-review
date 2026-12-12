@@ -8,34 +8,7 @@ import * as path from 'path';
 import { rmSync, existsSync, readFileSync } from 'fs';
 import { triggerCommentIcon as openCommentComposer } from '../fixtures/comment-actions';
 
-const ELECTRON_BIN: string = require('electron') as unknown as string;
-
-// Production build (electron-forge package) puts output in .webpack/{arch}/main/
-// Dev build (electron-forge start) puts output in .webpack/main/
-function findMainBundle(): string {
-  const root = path.resolve(__dirname, '../../.webpack');
-  const archPath = path.join(root, process.arch, 'main', 'index.js');
-  if (existsSync(archPath)) return archPath;
-  const devPath = path.join(root, 'main', 'index.js');
-  if (existsSync(devPath)) return devPath;
-  throw new Error(`Cannot find webpack main bundle in ${root}`);
-}
-
-// Lazy — resolved on first use so bddgen can load this file without .webpack present.
-let _mainBundle: string | undefined;
-function getMainBundle(): string {
-  if (!_mainBundle) _mainBundle = findMainBundle();
-  return _mainBundle;
-}
-
-// Chromium sandbox requires SUID helper which isn't available in containers
-const CHROMIUM_FLAGS = [
-  '--no-sandbox',
-  '--disable-dev-shm-usage', // Don't use /dev/shm for shared memory
-  '--disable-setuid-sandbox',
-  '--disable-gpu',
-  '--disable-namespace-sandbox', // Bypass namespace restrictions in containers
-];
+import { electronArguments, electronExecutable } from '../fixtures/electron-app';
 
 // Ensure a display server is available for Electron (headless CI).
 // In CI, xvfb-run provides the display; only start Xvfb locally if no DISPLAY is set.
@@ -110,8 +83,8 @@ async function launchAppWithRetry(
   resetState();
 
   electronApp = await electron.launch({
-    executablePath: ELECTRON_BIN,
-    args: [...CHROMIUM_FLAGS, getMainBundle(), ...cliArgs],
+    executablePath: electronExecutable,
+    args: electronArguments(cliArgs),
     cwd,
     env: { ...process.env, NODE_ENV: 'test' },
   });
@@ -175,7 +148,7 @@ export async function launchAppExpectExit(
   resetState();
 
   return new Promise<void>((resolve, reject) => {
-    const proc = spawn(ELECTRON_BIN, [...CHROMIUM_FLAGS, getMainBundle(), ...cliArgs], {
+    const proc = spawn(electronExecutable, electronArguments(cliArgs), {
       cwd,
       stdio: ['pipe', 'pipe', 'pipe'],
       env: { ...process.env, NODE_ENV: 'test' },

@@ -1,7 +1,7 @@
 import type { ElectronAPI } from '../../shared/types';
 import React, { useState, useEffect } from 'react';
 import { Button } from '../../../packages/react/src/components/ui/button';
-import { ArrowUpCircle, X } from 'lucide-react';
+import { InfoBar } from '../../../packages/react/src/components/InfoBar';
 import { useDesktopLocalization } from '../useDesktopLocalization';
 import { VersionUpdateInfo } from '../../shared/types';
 
@@ -26,32 +26,22 @@ export default function UpdateBanner({ api = window.electronAPI }: { api?: Updat
   if (!updateInfo || dismissed) return null;
 
   return (
-    <div
-      className='flex shrink-0 items-center justify-between h-8 px-3 border-b border-border bg-blue-50 dark:bg-blue-950 text-xs'
+    <InfoBar
+      tone='info'
+      role='status'
       data-testid='update-banner'
+      onDismiss={() => setDismissed(true)}
+      dismissTestId='update-banner-dismiss'
     >
-      <div className='flex items-center gap-2'>
-        <ArrowUpCircle className='h-3.5 w-3.5 text-blue-600 dark:text-blue-400' />
-        <span>
-          {t('Self Review v{version} is available.', { version: updateInfo.latestVersion })}{' '}
-          <button
-            className='underline text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 cursor-pointer'
-            onClick={() => api.openExternal(updateInfo.releaseUrl)}
-          >
-            {t('View release')}
-          </button>
-        </span>
-      </div>
+      {t('Self Review v{version} is available.', { version: updateInfo.latestVersion })}{' '}
       <Button
-        variant='ghost'
-        size='sm'
-        className='h-5 w-5 p-0 text-muted-foreground hover:text-foreground'
-        onClick={() => setDismissed(true)}
-        data-testid='update-banner-dismiss'
+        variant='link'
+        size='mini'
+        className='h-auto px-0 align-baseline'
+        onClick={() => api.openExternal(updateInfo.releaseUrl)}
       >
-        <X className='h-3 w-3' />
-        <span className='sr-only'>{t('Dismiss')}</span>
+        {t('View release')}
       </Button>
-    </div>
+    </InfoBar>
   );
 }

@@ -7,9 +7,6 @@ import { ReviewPanel } from '../ReviewPanel';
 import { useFileReview, useReviewCommands } from './ReviewContext';
 import { useReviewServices, type ReviewServices } from './ReviewServicesContext';
 import { useReviewState } from '../hooks/useReviewState';
-import { installBrowserApiStubs } from '../test-helpers';
-
-installBrowserApiStubs();
 const file: DiffFile = {
   oldPath: 'a.txt',
   newPath: 'a.txt',

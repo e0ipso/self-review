@@ -1,19 +1,9 @@
+import { testDiffFile, testHunkRows } from '../../test-helpers';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { DiffFile } from '@self-review/types';
 import type { ReviewAdapter } from '../../adapter';
-
-import { installBrowserApiStubs } from '../../test-helpers';
-
-installBrowserApiStubs();
-
-class NoopResizeObserver {
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-}
-(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = NoopResizeObserver;
 
 // The Markdown preview stands in for any preview that throws while rendering.
 vi.mock('./RenderedMarkdownView', () => ({
@@ -106,46 +96,14 @@ describe('a throwing file preview inside the review', () => {
       newPath: filePath,
       changeType: 'added',
       isBinary: false,
-      hunks: [
-        {
-          header: '@@ -0,0 +1,1 @@',
-          oldStart: 0,
-          oldLines: 0,
-          newStart: 1,
-          newLines: 1,
-          lines: [
-            {
-              type: 'addition',
-              oldLineNumber: null,
-              newLineNumber: 1,
-              content: 'raw markdown line',
-            },
-          ],
-        },
-      ],
+      hunks: [testHunkRows('@@ -0,0 +1,1 @@', ['+raw markdown line'])],
     };
   }
 
   function modified(filePath: string): DiffFile {
-    return {
-      oldPath: filePath,
-      newPath: filePath,
-      changeType: 'modified',
-      isBinary: false,
-      hunks: [
-        {
-          header: '@@ -1,1 +1,1 @@',
-          oldStart: 1,
-          oldLines: 1,
-          newStart: 1,
-          newLines: 1,
-          lines: [
-            { type: 'deletion', oldLineNumber: 1, newLineNumber: null, content: 'old body' },
-            { type: 'addition', oldLineNumber: null, newLineNumber: 1, content: 'healthy body' },
-          ],
-        },
-      ],
-    };
+    return testDiffFile(filePath, {
+      hunks: [testHunkRows('@@ -1,1 +1,1 @@', ['-old body', '+healthy body'])],
+    });
   }
 
   const adapter: ReviewAdapter = {
@@ -191,7 +149,7 @@ describe('a throwing file preview inside the review', () => {
     expect(scrollIntoView.mock.contexts[0]).toBe(healthy);
 
     fireEvent.click(screen.getByTestId(`viewed-${BROKEN}`));
-    expect(screen.getByTestId(`viewed-${BROKEN}`).textContent).toContain('Done reviewing');
+    expect(screen.getByTestId(`viewed-${BROKEN}`).getAttribute('aria-pressed')).toBe('true');
 
     fireEvent.click(screen.getByTestId('finish-review-btn'));
     expect(onFinishReview).toHaveBeenCalledTimes(1);

@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { reviewElement, reviewElements } from '../utils/review-root';
+import { coveredInDiff } from '../utils/diff-viewport';
 import { useReviewShortcutPolicy } from '../context/ReviewShortcutContext';
 import { usePortalContainer } from '../context/ConfigContext';
 import { useFileTreeExpansion } from '../context/FileTreeExpansionContext';
-import { useDiffNavigationContext } from '../context/DiffNavigationContext';
+import { useDiffNavigationCommands } from '../context/DiffNavigationContext';
 
 export type HintMode = 'normal' | 'hint-diff' | 'hint-file';
 
@@ -74,7 +75,7 @@ export function useKeyboardNavigation() {
   const [hints, setHints] = useState<HintItem[]>([]);
   const [inputBuffer, setInputBuffer] = useState('');
 
-  const { scrollToFile } = useDiffNavigationContext();
+  const { scrollToFile } = useDiffNavigationCommands();
 
   const modeRef = useRef(mode);
   const hintsRef = useRef(hints);
@@ -133,7 +134,7 @@ export function useKeyboardNavigation() {
       } else if (modeRef.current === 'hint-file') {
         const filePath = hint.element.getAttribute('data-file-path');
         if (filePath) {
-          scrollToFile(filePath);
+          scrollToFile(filePath, hint.element.dataset.rowKey);
         }
       }
 
@@ -150,13 +151,14 @@ export function useKeyboardNavigation() {
       } else {
         const ready = expansion?.expand();
         if (ready === false) return;
-        // Old custom layouts can still acknowledge synchronously through their root listener.
+        // A legacy custom layout can restore the sidebar synchronously via its root listener.
         if (ready === undefined) root?.dispatchEvent(new CustomEvent('expand-file-tree'));
         selector =
           '.file-tree [data-file-path], [data-testid="file-tree"] [data-file-path], button[data-file-path]';
       }
 
       const elements = reviewElements<HTMLElement>(root, selector);
+      const diff = reviewElement<HTMLElement>(root, '[data-scroll-container="diff"]');
       const visible: { element: HTMLElement; rect: DOMRect }[] = [];
 
       elements.forEach(el => {
@@ -164,6 +166,7 @@ export function useKeyboardNavigation() {
         const rect = el.getBoundingClientRect();
         if (
           rect.top >= 0 &&
+          !(diff && coveredInDiff(el, rect.top, diff)) &&
           rect.left >= 0 &&
           rect.bottom <= window.innerHeight &&
           rect.right <= window.innerWidth &&

@@ -59,6 +59,17 @@ export function createReviewStateCommands(
       filePath: comment.filePath,
     }));
   const deleteComment = (id: string) => changeThread(id, () => null);
+  /** Puts a deleted thread back at its old position. A thread that still exists is left alone. */
+  const restoreComment = (comment: ReviewComment, index: number) =>
+    setFiles(previous =>
+      previous.map(file => {
+        if (file.path !== comment.filePath) return file;
+        if (file.comments.some(existing => existing.id === comment.id)) return file;
+        const comments = [...file.comments];
+        comments.splice(Math.min(Math.max(index, 0), comments.length), 0, comment);
+        return { ...file, comments };
+      })
+    );
 
   /**
    * Appends a reply to a comment's thread, creating the array when absent.
@@ -97,6 +108,15 @@ export function createReviewStateCommands(
     }));
   };
 
+  /** Puts a deleted reply back in its thread's order, if the thread still exists. */
+  const restoreReply = (commentId: string, reply: Reply, index: number) =>
+    changeThread(commentId, comment => {
+      const replies = [...(comment.replies ?? [])];
+      if (replies.some(existing => existing.id === reply.id)) return comment;
+      replies.splice(Math.min(Math.max(index, 0), replies.length), 0, reply);
+      return { ...comment, replies };
+    });
+
   const toggleViewed = (filePath: string) => {
     setFiles(prevFiles =>
       prevFiles.map(file => (file.path === filePath ? { ...file, viewed: !file.viewed } : file))
@@ -107,9 +127,11 @@ export function createReviewStateCommands(
     addComment,
     updateComment,
     deleteComment,
+    restoreComment,
     addReply,
     updateReply,
     deleteReply,
+    restoreReply,
     toggleViewed,
   };
 }

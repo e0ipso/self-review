@@ -6,7 +6,20 @@ options `initialFiles`, `initialSource`, and `initialComments`. Children can ren
 welcome/loading view, or `Layout`, and can call all review, guide, configuration and navigation
 hooks. The provider adds no layout or keyboard manager. Keep adapter identity stable. Static files
 suppress diff loading and diff subscriptions; initial comments hydrate once. `ReviewPanel` retains
-its children and imperative handle contracts.
+its imperative handle contract; its children render in the toolbar row.
+
+## Review shell
+
+`ReviewShell` is the window every first-party host renders inside `ReviewProviders`: a full-height
+sidebar, a toolbar row (`toolbar`, usually `<Toolbar onFinishReview={…} />`), info bars under it
+(`notices`), the diff, and a status bar with totals, progress, the output path and the host's
+`saveStatus`. `windowControls` adds host buttons beside the sidebar toggle. It contains render
+failures with `ReviewShellErrorBoundary` and offers `onSave` from the fallback. `ReviewPanel` uses
+it too. The platform passed to the providers selects the window chrome: `darwin` leaves room for the
+traffic lights, `linux` for the title bar overlay, and only desktop platforms mark drag regions.
+
+Session notices that render outside the layout, such as load recovery, use `ReviewNotice`: inside
+`ReviewProviders` with a mounted `Layout` they appear under the toolbar, otherwise in place.
 
 ## Session updates
 
@@ -390,10 +403,14 @@ manual and belongs to the same session and snapshot as before.
 `Layout` registers a synchronous expansion operation in its enclosing review. File hints request
 that operation and collect rectangles only after it acknowledges committed panel geometry and the
 removed `inert` attribute. The operation is scoped to the provider, so an active panel cannot expand
-another review's tree. Custom compositions using the original keyboard hook still retain the scoped
-`expand-file-tree` event fallback; first-party navigation does not dispatch that event. The hook's
-call form and synchronous return remain unchanged. Browser layout, native Find and screen reader
-integration still require host verification.
+another review's tree. The hook's call form and synchronous return remain unchanged. Browser layout,
+native Find and screen reader integration still require host verification.
+
+A custom layout takes part through `useFileTreeExpansion()`: call `register({ expand, toggle })`
+from a layout effect and return the cleanup. `expand()` must commit the visible tree before it
+returns `true`. Compositions using the original keyboard hook without a registered layout still
+receive the scoped `expand-file-tree` event. The standard layout also handles that event for
+embedded controls that dispatch it on the review root.
 
 ## Recovery composition
 

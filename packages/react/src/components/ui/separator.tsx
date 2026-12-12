@@ -14,8 +14,8 @@ const Separator = React.forwardRef<
     aria-orientation={decorative ? undefined : orientation}
     {...(decorative ? { role: 'none' } : {})}
     className={cn(
-      'shrink-0 bg-border',
-      orientation === 'horizontal' ? 'h-[1px] w-full' : 'h-full w-[1px]',
+      'shrink-0 bg-separator',
+      orientation === 'horizontal' ? 'h-px w-full' : 'h-full w-px',
       className
     )}
     {...props}

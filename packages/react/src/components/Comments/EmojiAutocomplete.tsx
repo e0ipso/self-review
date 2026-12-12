@@ -61,7 +61,7 @@ export default function EmojiAutocomplete({
           id={id}
           role='listbox'
           aria-label={t('Emoji suggestions')}
-          className='absolute z-50 w-64 max-h-56 overflow-y-auto rounded-md border bg-popover text-popover-foreground shadow-md'
+          className='absolute z-50 max-h-56 w-64 overflow-y-auto rounded-lg border border-separator bg-popover p-1 text-body text-label shadow-popover'
           style={{ top: position.top, left: position.left }}
           data-testid='emoji-autocomplete'
         >
@@ -72,8 +72,8 @@ export default function EmojiAutocomplete({
               role='option'
               aria-label={t('Emoji {name}', { name: emoji.name })}
               aria-selected={index === selectedIndex}
-              className={`flex items-center gap-2 px-3 py-1.5 cursor-pointer text-sm ${
-                index === selectedIndex ? 'bg-accent text-accent-foreground' : ''
+              className={`flex h-6 items-center gap-2 rounded-sm px-2 ${
+                index === selectedIndex ? 'bg-selection text-selection-foreground' : ''
               }`}
               onMouseDown={e => {
                 // Use mousedown instead of click to fire before textarea blur
@@ -82,8 +82,8 @@ export default function EmojiAutocomplete({
               }}
               onMouseEnter={() => onHover(index)}
             >
-              <span className='text-lg leading-none'>{emoji.native}</span>
-              <span className='text-muted-foreground truncate'>:{emoji.id}:</span>
+              <span className='text-title leading-none'>{emoji.native}</span>
+              <span className='truncate'>:{emoji.id}:</span>
             </div>
           ))}
         </div>

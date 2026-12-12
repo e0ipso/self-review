@@ -11,7 +11,7 @@ import type { ExtraProps } from 'react-markdown';
 import type { ReviewSessionStore } from '../../context/review-session';
 import type { DiffFile } from '@self-review/types';
 import { useAdapter } from '../../context/ReviewAdapterContext';
-import { ReviewContext, SessionStoreContext } from '../../context/review-context';
+import { SessionStoreContext } from '../../context/review-context';
 import { useOptionalSnapshotKey } from '../../context/ReviewContext';
 import { useLocalization } from '../../localization/LocalizationContext';
 import { loadImage } from '../../read-service';
@@ -41,7 +41,24 @@ type ImageProps = React.ImgHTMLAttributes<HTMLImageElement> &
   };
 type ImageState = { request: object; url?: string; failed?: boolean };
 
-/** Only passive URLs reach an img. Reviewed paths go through the host's snapshot reader. */
+/** Exactly one reviewed entry may own the path: duplicates name different sides, never guess. */
+function isAdmittedImagePath(files: readonly DiffFile[], path: string): boolean {
+  if (!isPreviewableImage(path)) return false;
+  return files.filter(file => file.newPath === path || file.oldPath === path).length === 1;
+}
+
+const noSubscription = () => () => {};
+
+/** A boolean selection, so unrelated hunk or feedback updates never re-render or re-read. */
+function useAdmittedImagePath(store: ReviewSessionStore | null, path: string | null): boolean {
+  const read = () =>
+    !!store && !!path && isAdmittedImagePath(store.getSnapshot().allDiffFiles, path);
+  return useSyncExternalStore(store?.subscribe ?? noSubscription, read, read);
+}
+
+/** Only passive URLs reach an img. Reviewed paths go through the host's snapshot reader.
+ * Outside a review session only passive URLs render; reviewed paths have no snapshot to read.
+ */
 export function ReviewedImage({
   src,
   alt,
@@ -53,42 +70,29 @@ export function ReviewedImage({
   dir,
   'data-reviewed-image-source': reference,
 }: ImageProps) {
-  const props = {
-    src,
-    alt,
-    title,
-    width,
-    height,
-    className,
-    lang,
-    dir,
-    'data-reviewed-image-source': reference,
-  };
   const store = useContext(SessionStoreContext);
-  return store ? (
-    <ModernReviewedImage {...props} store={store} />
-  ) : (
-    <LegacyReviewedImage {...props} />
+  const documentPath = useContext(DocumentPathContext);
+  const path = reference ? resolveReviewedMediaPath(reference, documentPath) : null;
+  const admitted = useAdmittedImagePath(store, path);
+  const snapshot = useOptionalSnapshotKey();
+  return (
+    <ReviewedImageContent
+      src={src}
+      alt={alt}
+      title={title}
+      width={width}
+      height={height}
+      className={className}
+      lang={lang}
+      dir={dir}
+      path={path}
+      admitted={admitted}
+      snapshot={snapshot}
+    />
   );
 }
 
-const ModernReviewedImage = memo(function ModernReviewedImage({
-  store,
-  ...props
-}: ImageProps & { store: ReviewSessionStore }) {
-  const read = () => store.getSnapshot().allDiffFiles;
-  const files = useSyncExternalStore(store.subscribe, read, read);
-  const snapshot = useOptionalSnapshotKey();
-  return <ReviewedImageContent {...props} files={files} snapshot={snapshot} />;
-});
-
-function LegacyReviewedImage(props: ImageProps) {
-  const review = useContext(ReviewContext);
-  const snapshot = review ? `${review.sessionId}:${review.snapshotId ?? ''}` : '';
-  return <ReviewedImageContent {...props} files={review?.diffFiles} snapshot={snapshot} />;
-}
-
-function ReviewedImageContent({
+const ReviewedImageContent = memo(function ReviewedImageContent({
   src,
   alt,
   title,
@@ -97,23 +101,21 @@ function ReviewedImageContent({
   className,
   lang,
   dir,
-  'data-reviewed-image-source': reference,
-  files,
+  path,
+  admitted,
   snapshot,
-}: ImageProps & { files?: DiffFile[]; snapshot: string }) {
+}: Omit<ImageProps, 'node' | 'data-reviewed-image-source'> & {
+  path: string | null;
+  admitted: boolean;
+  snapshot: string;
+}) {
   const { t } = useLocalization();
   const adapter = useAdapter();
-  const documentPath = useContext(DocumentPathContext);
   const [attempt, setAttempt] = useState(0);
   const directUrl = typeof src === 'string' && isPassiveImageUrl(src) ? src : undefined;
-  const path = reference ? resolveReviewedMediaPath(reference, documentPath) : null;
   const supported = !!(adapter?.reads?.loadImage || adapter?.loadImage);
-  // Duplicate display paths may name different sides/entries. Never guess which was intended.
-  const admitted =
-    path &&
-    isPreviewableImage(path) &&
-    files?.filter(file => file.newPath === path || file.oldPath === path).length === 1;
-  const request = useMemo(() => ({}), [adapter, snapshot, files, path, directUrl, attempt]);
+  // `admitted` flips when the path's entry appears, disappears or becomes ambiguous.
+  const request = useMemo(() => ({}), [adapter, snapshot, admitted, path, directUrl, attempt]);
   const [state, setState] = useState<ImageState | null>(null);
   const current = state?.request === request ? state : null;
 
@@ -185,4 +187,4 @@ function ReviewedImageContent({
       )}
     </span>
   );
-}
+});

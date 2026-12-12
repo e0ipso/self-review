@@ -1,13 +1,12 @@
+import { testHunk } from '../../test-helpers';
 import React, { useState } from 'react';
 import { expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { DiffFile } from '@self-review/types';
 import { ReviewProviders } from '../../ReviewProviders';
 import { useReviewCommands } from '../../context/ReviewContext';
-import { installBrowserApiStubs } from '../../test-helpers';
 import FileSection from './FileSection';
 import type { PreviewRenderer } from '../../services/preview-renderer';
-installBrowserApiStubs();
 function file(path = 'custom.widget', content = 'original'): DiffFile {
   return {
     oldPath: '',
@@ -15,14 +14,9 @@ function file(path = 'custom.widget', content = 'original'): DiffFile {
     changeType: 'added',
     isBinary: false,
     hunks: [
-      {
-        header: '@@ -0,0 +1,1 @@',
-        oldStart: 0,
-        oldLines: 0,
-        newStart: 1,
-        newLines: 1,
-        lines: [{ type: 'addition', oldLineNumber: null, newLineNumber: 1, content }],
-      },
+      testHunk('@@ -0,0 +1,1 @@', [
+        { type: 'addition', oldLineNumber: null, newLineNumber: 1, content },
+      ]),
     ],
   };
 }
@@ -87,7 +81,7 @@ it('resets preview mode on content changes while retaining section expansion and
   fireEvent.click(screen.getByRole('button', { name: 'Raw view' }));
   fireEvent.click(screen.getByTestId('add-file-comment-notes.md'));
   const editor = screen.getByPlaceholderText(
-    'Add your review comment... (paste or drop images here)'
+    'Add your review comment… (paste or drop images here)'
   ) as HTMLTextAreaElement;
   fireEvent.change(editor, { target: { value: 'Keep file draft' } });
   fireEvent.click(screen.getByText('Refresh metadata'));
@@ -145,11 +139,11 @@ it('keeps raw and preview selections isolated across files, collapse and file co
   const gutter = screen.getByTestId('comment-icon-new-1');
   fireEvent.keyDown(gutter, { key: 'Enter' });
   expect(
-    screen.getByPlaceholderText('Add your review comment... (paste or drop images here)')
+    screen.getByPlaceholderText('Add your review comment… (paste or drop images here)')
   ).toBeTruthy();
   fireEvent.click(screen.getByTestId('cancel-comment-btn'));
   expect(
-    screen.queryByPlaceholderText('Add your review comment... (paste or drop images here)')
+    screen.queryByPlaceholderText('Add your review comment… (paste or drop images here)')
   ).toBeNull();
   fireEvent.click(screen.getByText('Save thread externally'));
   expect(screen.getByText('Saved thread')).toBeTruthy();

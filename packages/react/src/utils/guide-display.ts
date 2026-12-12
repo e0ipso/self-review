@@ -1,4 +1,5 @@
 import type { DiffFile, ResolvedGuideGroup } from '@self-review/types';
+import { diffFilePath } from './diff-path';
 
 /**
  * Presentation mode for the file tree when a walkthrough guide is loaded.
@@ -34,10 +35,6 @@ export interface GuideDisplaySection {
   entries: GuideDisplayEntry[];
 }
 
-function displayPath(file: DiffFile): string {
-  return file.newPath || file.oldPath;
-}
-
 /**
  * Derive the file tree display list from the (already search-filtered) diff
  * files, the reconciled guide groups, and the current mode.
@@ -65,7 +62,7 @@ export function buildGuideDisplaySections(
 
   const byPath = new Map<string, DiffFile[]>();
   files.forEach(file => {
-    const path = displayPath(file);
+    const path = diffFilePath(file);
     const entries = byPath.get(path) ?? [];
     entries.push(file);
     byPath.set(path, entries);
@@ -96,7 +93,7 @@ export function buildGuideDisplaySections(
 
   // Defensive: any surviving file the guide never mentioned stays reachable.
   const leftovers: GuideDisplayEntry[] = files
-    .filter(file => !consumed.has(displayPath(file)))
+    .filter(file => !consumed.has(diffFilePath(file)))
     .map(file => ({ file }));
 
   if (leftovers.length > 0) {

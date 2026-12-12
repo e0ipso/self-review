@@ -77,6 +77,6 @@ Then('the file tree should display the message {string}', async ({}, text: strin
 
 Then('the file tree file count badge should show {int}', async ({}, count: number) => {
   const page = getPage();
-  const badge = page.locator('[data-testid="file-tree"] .h-5.px-1\\.5');
+  const badge = page.locator('[data-testid="file-tree"] [data-testid="file-count"]');
   await expect(badge).toContainText(`${count}`);
 });

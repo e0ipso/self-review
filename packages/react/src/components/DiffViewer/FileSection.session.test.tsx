@@ -1,29 +1,17 @@
+import { testHunkRows } from '../../test-helpers';
 import React from 'react';
 import { it, expect, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { DiffFile, DiffLoadPayload } from '@self-review/types';
 import { ReviewPanel } from '../../ReviewPanel';
 import type { ReviewAdapter } from '../../adapter';
-import { installBrowserApiStubs } from '../../test-helpers';
-installBrowserApiStubs();
 function file(path: string, image = false): DiffFile {
   return {
     oldPath: path,
     newPath: path,
     changeType: 'added',
     isBinary: image,
-    hunks: image
-      ? []
-      : [
-          {
-            header: '@@ -0,0 +1 @@',
-            oldStart: 0,
-            oldLines: 0,
-            newStart: 1,
-            newLines: 1,
-            lines: [{ type: 'addition', oldLineNumber: null, newLineNumber: 1, content: 'hello' }],
-          },
-        ],
+    hunks: image ? [] : [testHunkRows('@@ -0,0 +1 @@', ['+hello'])],
   };
 }
 it('replaces same-path image and composer state when the review changes', async () => {

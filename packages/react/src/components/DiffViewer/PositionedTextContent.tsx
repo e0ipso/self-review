@@ -13,9 +13,11 @@ import {
   parsePassiveHtml,
 } from '../../utils/passive-content';
 import { ReviewedImage } from '../ReviewedMedia/ReviewedImage';
+import { ReviewedLink } from '../ReviewedLink';
 import { CommentGutterButton } from './CommentGutterButton';
 import { MarkdownCode } from './MarkdownCode';
 import { remarkEmoji } from '../../utils/remark-emoji';
+import { cn } from '../../lib/utils';
 import type { RenderedTextMode } from '../../utils/file-type-utils';
 
 // ===== Nesting Context =====
@@ -134,6 +136,9 @@ const HTML_BLOCK_TAGS = [
 
 const HTML_BLOCK_TAG_SET: ReadonlySet<string> = new Set(HTML_BLOCK_TAGS);
 
+/** A block inside the comment range: the same accent wash as a selected diff row. */
+const SELECTED_BLOCK_CLASS = 'bg-selection/15';
+
 const HTML_CONTAINER_TAGS: ReadonlySet<string> = new Set([
   'article',
   'aside',
@@ -158,7 +163,6 @@ interface BlockWrapperProps {
   endLine: number | undefined;
   children: React.ReactNode;
   tag: BlockTag;
-  className?: string;
   tagProps?: Record<string, unknown>;
 }
 
@@ -167,9 +171,12 @@ function BlockWrapper({
   endLine,
   children,
   tag: Tag,
-  className,
-  tagProps,
+  tagProps = {},
 }: BlockWrapperProps) {
+  // Content classes (for example a kept `language-*`) join the wrapper classes, never replace them.
+  const { className: tagClassName, style: tagStyle, ...restTagProps } = tagProps;
+  const style = tagStyle as React.CSSProperties | undefined;
+  const className = typeof tagClassName === 'string' ? tagClassName : undefined;
   const { t, number } = useLocalization();
   const { commentRange, onGutterMouseDown } = useRenderedBlockContext();
   const isNested = useContext(GutterNestingContext);
@@ -178,14 +185,14 @@ function BlockWrapper({
   // render the tag directly without a gutter row.
   if (isNested || startLine === undefined || endLine === undefined) {
     return (
-      <Tag className={className} {...tagProps}>
+      <Tag {...restTagProps} style={style} className={className}>
         {children}
       </Tag>
     );
   }
 
   const rangeLabel =
-    startLine === endLine ? `${number(startLine)}` : `${number(startLine)}-${number(endLine)}`;
+    startLine === endLine ? `${number(startLine)}` : `${number(startLine)}–${number(endLine)}`;
 
   // Void elements (hr, img, etc.) can't have children
   const isVoid = HTML_VOID_TAGS.has(Tag as string);
@@ -199,7 +206,7 @@ function BlockWrapper({
 
   const gutter = (
     <GutterEl
-      className='rendered-gutter absolute start-0 top-0 w-16 text-end pe-2 select-none cursor-pointer text-[11px] text-muted-foreground'
+      className='rendered-gutter absolute start-0 top-0 w-16 select-none pe-2 text-end font-mono text-caption tabular-nums text-label-secondary'
       style={{ lineHeight: 'inherit' }}
       onMouseDown={e => {
         e.preventDefault();
@@ -208,7 +215,7 @@ function BlockWrapper({
       }}
     >
       <CommentGutterButton
-        className='absolute start-0 top-0 h-[1lh] opacity-0 group-hover/rendered-block:opacity-100'
+        className='absolute start-0 top-0 h-lh opacity-0 group-hover/rendered-block:opacity-100'
         label={
           startLine === endLine
             ? t('Comment on line {line}', { line: startLine })
@@ -222,24 +229,22 @@ function BlockWrapper({
 
   const selected =
     commentRange?.side === 'new' && commentRange.start <= endLine && commentRange.end >= startLine;
-  const blockClassName = [
+  const blockClassName = cn(
     className,
     'rendered-block group/rendered-block relative',
-    selected ? 'bg-blue-100 dark:bg-blue-900/30' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+    selected && SELECTED_BLOCK_CLASS
+  );
 
   if (isInlineSafe) {
     // The semantic Tag is the positioned container; gutter lives inside it.
     return (
       <GutterNestingContext.Provider value={true}>
         <Tag
+          {...restTagProps}
           className={blockClassName}
           data-source-start-line={startLine}
           data-source-end-line={endLine}
-          style={{ paddingInlineStart: '4rem' }}
-          {...tagProps}
+          style={{ ...style, paddingInlineStart: '4rem' }}
         >
           {gutter}
           {children}
@@ -253,16 +258,19 @@ function BlockWrapper({
   return (
     <GutterNestingContext.Provider value={true}>
       <div
-        className='rendered-block group/rendered-block relative'
+        className={cn(
+          'rendered-block group/rendered-block relative',
+          selected && SELECTED_BLOCK_CLASS
+        )}
         data-source-start-line={startLine}
         data-source-end-line={endLine}
         style={{ paddingInlineStart: '4rem' }}
       >
         {gutter}
         {isVoid ? (
-          <Tag className={className} {...tagProps} />
+          <Tag {...restTagProps} style={style} className={className} />
         ) : (
-          <Tag className={className} {...tagProps}>
+          <Tag {...restTagProps} style={style} className={className}>
             {children}
           </Tag>
         )}
@@ -307,17 +315,36 @@ function createBlockComponents(
 
 const MARKDOWN_COMPONENTS: Components = {
   ...createBlockComponents(MARKDOWN_BLOCK_TAGS),
+  a: ReviewedLink,
   code: MarkdownCode,
   img: ReviewedImage,
 };
 
 const HTML_COMPONENTS: Components = {
   ...createBlockComponents(HTML_BLOCK_TAGS, HTML_CONTAINER_TAGS),
+  a: ReviewedLink,
   img: ReviewedImage,
 };
 
 const MARKDOWN_REMARK_PLUGINS = [remarkGfm, remarkEmoji];
 const MARKDOWN_REHYPE_PLUGINS = [rehypeRaw, rehypePassiveContent];
+
+const MarkdownRenderedContent = React.memo(function MarkdownRenderedContent({
+  content,
+}: {
+  content: string;
+}) {
+  return (
+    <ReactMarkdown
+      urlTransform={localContentUrlTransform}
+      remarkPlugins={MARKDOWN_REMARK_PLUGINS}
+      rehypePlugins={MARKDOWN_REHYPE_PLUGINS}
+      components={MARKDOWN_COMPONENTS}
+    >
+      {content}
+    </ReactMarkdown>
+  );
+});
 
 function HtmlRenderedContent({ content }: { content: string }) {
   return useMemo(
@@ -348,14 +375,7 @@ export function PositionedTextContent({
   return (
     <RenderedBlockContext.Provider value={context}>
       {contentMode === 'markdown' ? (
-        <ReactMarkdown
-          urlTransform={localContentUrlTransform}
-          remarkPlugins={MARKDOWN_REMARK_PLUGINS}
-          rehypePlugins={MARKDOWN_REHYPE_PLUGINS}
-          components={MARKDOWN_COMPONENTS}
-        >
-          {content}
-        </ReactMarkdown>
+        <MarkdownRenderedContent content={content} />
       ) : (
         <HtmlRenderedContent content={content} />
       )}

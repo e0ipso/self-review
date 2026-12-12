@@ -6,13 +6,11 @@ import { useReview } from '../../packages/react/src/context/ReviewContext';
 import Toolbar from '../../packages/react/src/components/Toolbar';
 import { KeyboardNavigationManager } from '../../packages/react/src/components/KeyboardNavigationManager';
 import { LocalizationProvider } from '../../packages/react/src/localization/LocalizationContext';
-import { installBrowserApiStubs } from '../../packages/react/src/test-helpers';
 import type { DiffLoadPayload, ReviewSaveResult } from '../shared/types';
 import { resolveDesktopCatalog } from '../shared/localization';
 import CloseConfirmDialog from './components/CloseConfirmDialog';
 import { SaveReviewBoundary, useSaveReview } from './useSaveReview';
 
-installBrowserApiStubs();
 const payload: DiffLoadPayload = {
   source: { type: 'directory', sourcePath: '/review' },
   files: [{ oldPath: '', newPath: 'a.ts', changeType: 'added', hunks: [], isBinary: false }],
@@ -32,10 +30,10 @@ it.each(['en', 'es'])(
         return () => {};
       }),
       discardAndQuit: vi.fn(),
-      submitReview: vi.fn(),
-      saveAndQuit: vi.fn(),
       saveReview: vi.fn(() => response),
       acknowledgeReviewSave: vi.fn(),
+      getSaveResult: vi.fn(async () => null),
+      onSaveFailed: () => () => {},
     };
     let finish!: () => void;
     let comment!: () => void;
@@ -85,8 +83,6 @@ it.each(['en', 'es'])(
         ],
       }),
     ]);
-    expect(api.submitReview).not.toHaveBeenCalled();
-    expect(api.saveAndQuit).not.toHaveBeenCalled();
     await act(async () =>
       resolve({ status: 'failed', message: 'Disk full', detail: 'Free space' })
     );

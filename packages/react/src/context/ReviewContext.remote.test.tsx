@@ -1,3 +1,4 @@
+import { ReviewTestProviders } from '../ReviewTestProviders';
 import React, { StrictMode } from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -9,17 +10,8 @@ import type {
 } from '@self-review/types';
 import type { ReviewAdapter } from '../adapter';
 import { ReviewAdapterProvider } from './ReviewAdapterContext';
-import { ConfigProvider } from './ConfigContext';
-import {
-  ReviewProvider,
-  useReview,
-  useReviewSaveTransaction,
-  type ReviewContextValue,
-} from './ReviewContext';
+import { useReview, useReviewSaveTransaction, type ReviewContextValue } from './ReviewContext';
 import CommentDisplay from '../components/Comments/CommentDisplay';
-import { installBrowserApiStubs } from '../test-helpers';
-installBrowserApiStubs();
-
 const base = 'a'.repeat(40);
 const firstHead = 'b'.repeat(40);
 const nextHead = 'c'.repeat(40);
@@ -114,11 +106,9 @@ function fixture(initial = payload(), options: Partial<ReviewAdapter> = {}, disp
   const content = (host = adapter) => (
     <StrictMode>
       <ReviewAdapterProvider adapter={host}>
-        <ConfigProvider>
-          <ReviewProvider>
-            <Probe />
-          </ReviewProvider>
-        </ConfigProvider>
+        <ReviewTestProviders>
+          <Probe />
+        </ReviewTestProviders>
       </ReviewAdapterProvider>
     </StrictMode>
   );

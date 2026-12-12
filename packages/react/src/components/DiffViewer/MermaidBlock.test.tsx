@@ -1,7 +1,8 @@
 import React from 'react';
 import { describe, expect, it, vi, beforeAll } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
-import MermaidBlock, { MERMAID_MAX_SOURCE_CHARS, MERMAID_SECURE_KEYS } from './MermaidBlock';
+import MermaidBlock from './MermaidBlock';
+import { MERMAID_MAX_SOURCE_CHARS, MERMAID_SECURE_KEYS } from '../../services/diagram-service';
 
 vi.mock('../../context/ConfigContext', () => ({
   useResolvedTheme: () => 'light',

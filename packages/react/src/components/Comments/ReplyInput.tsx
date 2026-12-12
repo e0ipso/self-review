@@ -4,12 +4,9 @@ import type { Reply } from '@self-review/types';
 import { useReviewCommands } from '../../context/review-session-hooks';
 import { useReviewDraft } from '../../hooks/useReviewDraft';
 import { DraftStatus } from './DraftStatus';
-import { Button } from '../ui/button';
 import { Separator } from '../ui/separator';
 import { ComposerCore, AttachButton } from './ComposerCore';
-
-/** Replies are conversational and short, so the editor is shorter too. */
-const REPLY_EDITOR_HEIGHT = 160;
+import { ComposerActions } from './ComposerActions';
 
 export interface ReplyInputProps {
   commentId: string;
@@ -83,50 +80,24 @@ export default function ReplyInput({
       onSubmit={handleSubmit}
       testId='reply-input'
       actionsRef={actionsRef}
-      height={REPLY_EDITOR_HEIGHT}
     >
       <DraftStatus editor={editor} />
       <Separator />
 
-      {/* Actions bar */}
-      <div
-        className='flex items-center justify-between px-3 py-2 bg-muted/10 outline-none'
-        data-testid='reply-actions'
-        tabIndex={-1}
-        ref={actionsRef}
+      <ComposerActions
+        testId='reply-actions'
+        actionsRef={actionsRef}
+        cancel={{ label: t('Cancel'), onClick: handleCancel, testId: 'cancel-reply-btn' }}
+        submit={{
+          label: t(existingReply ? 'Update' : 'Reply'),
+          onClick: handleSubmit,
+          testId: 'add-reply-btn',
+          disabled:
+            !hasContent || editor.draft.pending || editor.draft.stale || editor.draft.interrupted,
+        }}
       >
-        <div className='flex items-center gap-2'>
-          <AttachButton setAttachments={setAttachments} />
-        </div>
-
-        <div className='flex items-center gap-1.5'>
-          <span className='text-[10px] text-muted-foreground me-0.5'>{t('Esc to unfocus')}</span>
-          <Button
-            data-testid='cancel-reply-btn'
-            variant='ghost'
-            size='sm'
-            onClick={handleCancel}
-            className='h-7 text-xs'
-          >
-            {t('Cancel')}
-          </Button>
-          <Button
-            data-testid='add-reply-btn'
-            size='sm'
-            onClick={handleSubmit}
-            disabled={
-              !hasContent || editor.draft.pending || editor.draft.stale || editor.draft.interrupted
-            }
-            className='h-7 text-xs gap-1.5'
-          >
-            {t(existingReply ? 'Update' : 'Reply')}
-            <kbd className='pointer-events-none inline-flex items-center rounded border border-current/20 px-1 font-mono text-[10px] font-medium opacity-60'>
-              {navigator.platform?.includes('Mac') ? '\u2318' : 'Ctrl'}
-              {'\u21B5'}
-            </kbd>
-          </Button>
-        </div>
-      </div>
+        <AttachButton setAttachments={setAttachments} />
+      </ComposerActions>
     </ComposerCore>
   );
 }

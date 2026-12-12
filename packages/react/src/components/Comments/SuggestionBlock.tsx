@@ -1,23 +1,14 @@
 import React from 'react';
 import { useLocalization } from '../../localization/LocalizationContext';
-import Prism from 'prismjs';
 import { createHighlightBudget } from '../DiffViewer/highlight-budget';
 import type { LineRange, Suggestion } from '@self-review/types';
 import SuggestionApplyControl from './SuggestionApplyControl';
-import 'prismjs/components/prism-typescript';
-import 'prismjs/components/prism-javascript';
-import 'prismjs/components/prism-jsx';
-import 'prismjs/components/prism-tsx';
-import 'prismjs/components/prism-python';
-import 'prismjs/components/prism-java';
-import 'prismjs/components/prism-go';
-import 'prismjs/components/prism-rust';
-import 'prismjs/components/prism-css';
-import 'prismjs/components/prism-json';
-import 'prismjs/components/prism-markdown';
+import Prism from '../../utils/prism-languages';
+import { getLanguageFromPath } from '../../utils/file-type-utils';
 
 export interface SuggestionBlockProps {
   suggestion: Suggestion;
+  /** Prism language. Defaults to the language of `filePath`, or plain text without one. */
   language?: string;
   /**
    * Path of the file the owning comment is anchored in, relative to the
@@ -31,10 +22,11 @@ export interface SuggestionBlockProps {
 
 export default function SuggestionBlock({
   suggestion,
-  language = 'typescript',
+  language: languageOverride,
   filePath,
   lineRange = null,
 }: SuggestionBlockProps) {
+  const language = languageOverride ?? (filePath ? getLanguageFromPath(filePath) : 'plaintext');
   const { t } = useLocalization();
   const budget = createHighlightBudget();
   const highlightCode = (code: string, lang: string): string | null => {
@@ -54,52 +46,57 @@ export default function SuggestionBlock({
     .split('\n')
     .map(line => ({ line, html: highlightCode(line, language) }));
 
+  const row = (
+    kind: 'deletion' | 'addition',
+    { line, html }: { line: string; html: string | null },
+    idx: number
+  ) => (
+    <div
+      key={`${kind}-${idx}`}
+      className={`suggestion-${kind} flex ${kind === 'deletion' ? 'bg-diff-del' : 'bg-diff-add'}`}
+    >
+      <span
+        role='img'
+        aria-label={t(kind === 'deletion' ? 'Removed line' : 'Added line')}
+        className='w-6 shrink-0 select-none text-center leading-row text-label-secondary'
+      >
+        <svg
+          aria-hidden='true'
+          viewBox='0 0 16 16'
+          className='inline-block size-3'
+          fill='none'
+          stroke='currentColor'
+        >
+          <path d={kind === 'deletion' ? 'M3 8h10' : 'M8 3v10M3 8h10'} />
+        </svg>
+      </span>
+      <code
+        className='sr-diff-code flex-1 whitespace-pre pe-3 font-mono'
+        dangerouslySetInnerHTML={html === null ? undefined : { __html: html }}
+      >
+        {html === null ? line : undefined}
+      </code>
+    </div>
+  );
+
   return (
     <div
-      className='rounded-md border border-border overflow-hidden text-xs font-mono'
+      className='overflow-hidden rounded-md border border-separator'
       data-testid='suggestion-block'
     >
-      <div className='flex items-center h-7 px-3 bg-muted text-[11px] font-semibold text-muted-foreground uppercase tracking-wider'>
+      <div className='flex h-6 items-center border-b border-separator bg-window px-3 text-caption font-semibold text-label-secondary'>
         {t('Suggested change')}
       </div>
       {budget.limited && (
-        <p role='status' className='px-3 py-1 font-sans text-muted-foreground'>
+        <p role='status' className='px-3 py-1 text-caption text-label-secondary'>
           {t('Highlighting is limited for this suggestion. All code remains available.')}
         </p>
       )}
-      <div>
-        {originalLines.map(({ line, html }, idx) => (
-          <div
-            key={`old-${idx}`}
-            className='suggestion-deletion flex bg-red-50/70 dark:bg-red-900/35 leading-[20px]'
-          >
-            <span className='inline-flex items-center justify-center w-7 flex-shrink-0 select-none text-red-500 dark:text-red-400 font-bold text-[11px]'>
-              -
-            </span>
-            <span
-              className='flex-1 text-foreground/80 whitespace-pre'
-              dangerouslySetInnerHTML={html === null ? undefined : { __html: html }}
-            >
-              {html === null ? line : undefined}
-            </span>
-          </div>
-        ))}
-        {proposedLines.map(({ line, html }, idx) => (
-          <div
-            key={`new-${idx}`}
-            className='suggestion-addition flex bg-emerald-50/70 dark:bg-emerald-900/35 leading-[20px]'
-          >
-            <span className='inline-flex items-center justify-center w-7 flex-shrink-0 select-none text-emerald-500 dark:text-emerald-400 font-bold text-[11px]'>
-              +
-            </span>
-            <span
-              className='flex-1 text-foreground/80 whitespace-pre'
-              dangerouslySetInnerHTML={html === null ? undefined : { __html: html }}
-            >
-              {html === null ? line : undefined}
-            </span>
-          </div>
-        ))}
+      <div className='overflow-x-auto'>
+        <div className='min-w-max'>
+          {originalLines.map((line, idx) => row('deletion', line, idx))}
+          {proposedLines.map((line, idx) => row('addition', line, idx))}
+        </div>
       </div>
       {filePath !== undefined && (
         <SuggestionApplyControl filePath={filePath} lineRange={lineRange} suggestion={suggestion} />

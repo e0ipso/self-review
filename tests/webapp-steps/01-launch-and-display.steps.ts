@@ -93,13 +93,13 @@ Then(
 
 Then('addition lines should have a green background', async () => {
   const page = getPage();
-  const additionLines = page.locator('[class*="bg-emerald"]');
+  const additionLines = page.locator('[class*="bg-diff-add"]');
   expect(await additionLines.count()).toBeGreaterThan(0);
 });
 
 Then('deletion lines should have a red background', async () => {
   const page = getPage();
-  const deletionLines = page.locator('[class*="bg-red"]');
+  const deletionLines = page.locator('[class*="bg-diff-del"]');
   expect(await deletionLines.count()).toBeGreaterThan(0);
 });
 

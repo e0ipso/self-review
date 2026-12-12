@@ -1,3 +1,4 @@
+import { testDiffFile, testHunkRows } from '../../test-helpers';
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useRef } from 'react';
@@ -7,11 +8,7 @@ import type { DiffFile } from '@self-review/types';
 function makeFile(
   lines: { type: 'addition' | 'deletion' | 'context'; old: number | null; new: number | null }[]
 ): DiffFile {
-  return {
-    oldPath: 'src/foo.ts',
-    newPath: 'src/foo.ts',
-    changeType: 'modified',
-    isBinary: false,
+  return testDiffFile('src/foo.ts', {
     hunks: [
       {
         header: '@@ -1,3 +1,3 @@',
@@ -27,7 +24,7 @@ function makeFile(
         })),
       },
     ],
-  };
+  });
 }
 
 const file = makeFile([
@@ -161,6 +158,43 @@ describe('useDragSelection', () => {
     delete (document as unknown as { elementFromPoint?: unknown }).elementFromPoint;
   });
 
+  it.each(['unified', 'split'] as const)(
+    'does not render again when a %s drag stays on the same clamped line',
+    mode => {
+      const section = document.createElement('div');
+      const row = document.createElement('div');
+      row.dataset.lineNumber = '3';
+      row.dataset.lineSide = 'new';
+      row.dataset.rowIndex = '2';
+      section.append(row);
+      const originalHitTest = document.elementFromPoint;
+      document.elementFromPoint = () => row;
+      let renders = 0;
+      try {
+        const { result } = renderHook(() => {
+          renders++;
+          return useDragSelection({
+            sectionRef: useRef<HTMLElement>(section),
+            effectiveViewMode: mode,
+            file,
+            filePath: 'src/foo.ts',
+            onCommentRange,
+          });
+        });
+        act(() => result.current.handleDragStart(mode === 'unified' ? 0 : 1, 'new'));
+        const move = () => document.dispatchEvent(new MouseEvent('mousemove'));
+        act(move);
+        const afterFirstMove = renders;
+        act(move);
+        expect(renders).toBe(afterFirstMove);
+        act(() => document.dispatchEvent(new MouseEvent('mouseup')));
+        expect(onCommentRange).toHaveBeenCalledWith(1, 3, 'new');
+      } finally {
+        document.elementFromPoint = originalHitTest;
+      }
+    }
+  );
+
   it('trigger-line-comment event starts a range', () => {
     const section = document.createElement('div');
     renderHook(() => {
@@ -207,5 +241,61 @@ describe('useDragSelection', () => {
     });
 
     expect(onCommentRange).not.toHaveBeenCalled();
+  });
+});
+
+describe('useDragSelection keyboard ranges and listeners', () => {
+  const twoHunks: DiffFile = {
+    ...file,
+    hunks: [file.hunks[0], testHunkRows('@@ -20,2 +20,2 @@', [' x', '+x'])],
+  };
+
+  function setup(commentRange: { start: number; end: number; side: 'old' | 'new' } | null) {
+    const onCommentRange = vi.fn<CommentRangeHandler>();
+    const { result } = renderHook(() => {
+      const ref = useRef<HTMLDivElement>(null);
+      return useDragSelection({
+        sectionRef: ref,
+        effectiveViewMode: 'split',
+        file: twoHunks,
+        filePath: 'src/foo.ts',
+        commentRange,
+        onCommentRange,
+      });
+    });
+    return { result, onCommentRange };
+  }
+
+  it('extends the current range within its hunk with Shift', () => {
+    const { result, onCommentRange } = setup({ start: 1, end: 1, side: 'new' });
+    act(() => result.current.handleDragStart(3, 'new', true, true));
+    expect(onCommentRange).toHaveBeenCalledWith(1, 3, 'new');
+  });
+
+  it('starts a new range when Shift targets another hunk or side', () => {
+    const { result, onCommentRange } = setup({ start: 1, end: 2, side: 'new' });
+    act(() => result.current.handleDragStart(21, 'new', true, true));
+    expect(onCommentRange).toHaveBeenLastCalledWith(21, 21, 'new');
+    act(() => result.current.handleDragStart(3, 'old', true, true));
+    expect(onCommentRange).toHaveBeenLastCalledWith(3, 3, 'old');
+  });
+
+  it('listens on the document only while a drag is active', () => {
+    const add = vi.spyOn(document, 'addEventListener');
+    const remove = vi.spyOn(document, 'removeEventListener');
+    try {
+      const { result } = setup(null);
+      const moves = () => add.mock.calls.filter(([type]) => type === 'mousemove').length;
+      expect(moves()).toBe(0);
+      act(() => result.current.handleDragStart(2, 'new'));
+      expect(moves()).toBe(1);
+      act(() => {
+        document.dispatchEvent(new MouseEvent('mouseup'));
+      });
+      expect(remove.mock.calls.some(([type]) => type === 'mousemove')).toBe(true);
+    } finally {
+      add.mockRestore();
+      remove.mockRestore();
+    }
   });
 });

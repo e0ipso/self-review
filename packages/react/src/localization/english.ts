@@ -10,12 +10,12 @@ function sourceMessages<const Messages extends readonly string[]>(...messages: M
 
 export const ENGLISH = {
   ...sourceMessages(
+    'More review controls',
     'Added line',
     'Removed line',
     'Unchanged line',
     'Original',
     'Suggested',
-    'Enter your suggested code...',
     'Finish or cancel unfinished drafts before saving the review.',
     'The reviewed content changed. Check this draft against the current diff before continuing.',
     'Use current location',
@@ -25,6 +25,7 @@ export const ENGLISH = {
     'Unfinished draft: {path}',
     'Continue draft',
     'Cancel draft',
+    'Discard draft',
     'Front matter too complex to display: it refers to itself. The document body is shown below.',
     'Front matter too complex to display: it is nested too deeply. The document body is shown below.',
     'Front matter too complex to display: it has too many values. The document body is shown below.',
@@ -111,15 +112,14 @@ export const ENGLISH = {
     'Split view',
     'Unified view',
     'Keyboard shortcuts',
-    'Change...',
     'Copy file path',
+    'Copy line',
     'Raw',
     'Rendered',
     'Add comment',
     'Add file comment',
     'Attach',
     'Cancel',
-    'Loading file content...',
     'The content of this file could not be loaded.',
     'Nothing will be requested again until you retry. If the review host stopped, restart it and then retry.',
     'Retry',
@@ -139,7 +139,6 @@ export const ENGLISH = {
     'No Wrap',
     'Wrap long lines',
     'Scroll long lines horizontally',
-    "Output path is not writable. Click 'Change...' in the file tree to pick a save location.",
     'Output path is not writable.'
   ),
   'files changed': {
@@ -149,7 +148,7 @@ export const ENGLISH = {
       other: '{count} files changed',
     },
   },
-  ...sourceMessages('Review progress'),
+  ...sourceMessages('Review progress', 'Review summary'),
   'files viewed': {
     plural: 'total',
     forms: {
@@ -182,6 +181,7 @@ export const ENGLISH = {
     'Mark as done reviewing: {path}',
     'Mark as needs review',
     'Mark as done reviewing',
+    'Done reviewing: {path}',
     'Keyboard Shortcuts',
     'Find in page',
     'Comment on line',
@@ -193,7 +193,6 @@ export const ENGLISH = {
     'Expand all files',
     'No files match your search',
     'No files in diff',
-    'Filter files...',
     'Collapse {path}',
     'Expand {path}',
     'Copied!',
@@ -210,6 +209,13 @@ export const ENGLISH = {
   untracked: 'Untracked',
   'type-changed': 'Type-changed',
   unknown: 'Unknown',
+  drafts: {
+    plural: 'count',
+    forms: {
+      one: '{count} draft',
+      other: '{count} drafts',
+    },
+  },
   images: {
     plural: 'count',
     forms: {
@@ -218,7 +224,6 @@ export const ENGLISH = {
     },
   },
   ...sourceMessages(
-    'Add your review comment... (paste or drop images here)',
     'Comment on line {line}',
     'Comment on lines {start} to {end}',
     'Remove suggestion',
@@ -226,7 +231,10 @@ export const ENGLISH = {
     'Update',
     'Comment',
     'Esc to unfocus',
+    'Loading hidden lines',
     'Comment on old line {line}',
+    'Scroll old lines horizontally',
+    'Scroll new lines horizontally',
     'Comment on new line {line}',
     'Comments on source lines',
     'Line {line}',
@@ -277,7 +285,6 @@ export const ENGLISH = {
     'Drop image to attach',
     'Dismiss',
     'Image not found',
-    'Loading attachment...',
     'Enlarge attachment',
     'Attachment',
     'Enlarged attachment preview',
@@ -286,7 +293,6 @@ export const ENGLISH = {
     'The path could not be copied. Try again or copy it manually.',
     'Edit reply',
     'Delete reply',
-    'Reply to this comment... (paste or drop images here)',
     'Review walkthrough',
     'Open the walkthrough overview',
     'Walkthrough route map',
@@ -332,6 +338,10 @@ export const ENGLISH = {
   },
   ...sourceMessages('Close', 'Everything else'),
   files: { plural: 'count', forms: { one: '{count} file', other: '{count} files' } },
+  'file comments': {
+    plural: 'count',
+    forms: { one: '{count} comment', other: '{count} comments' },
+  },
   'Resumed comments without anchors': {
     plural: 'count',
     forms: {
@@ -352,10 +362,8 @@ export const ENGLISH = {
     'Failed to render diagram. {detail}',
     'Mermaid error: {detail}',
     'Diagram source',
-    'Rendering diagram...',
     'Mermaid diagram',
     'Highlighting is limited for this suggestion. All code remains available.',
-    'Loading image...',
     'Image preview unavailable',
     'Failed to load image.',
     'Image loading not supported in this context.',
@@ -364,4 +372,46 @@ export const ENGLISH = {
     'Failed to load SVG preview.',
     'SVG preview'
   ),
+  ...sourceMessages(
+    'The output path could not be changed.',
+    'The review could not be displayed.',
+    'Your comments are kept. Save the review now, or try to display it again.',
+    'Save review',
+    'Show file tree',
+    'Hide file tree',
+    'Keyboard shortcuts ({keys})',
+    'Comment category',
+    'Comment deleted.',
+    'Reply deleted.',
+    'Undo'
+  ),
+  ...sourceMessages(
+    'Show keyboard shortcuts',
+    'Appearance',
+    'Loading review',
+    'Saving review…',
+    'Review saved',
+    'Review not saved',
+    'Save outcome unknown',
+    'The save outcome is unknown',
+    'Allow retry after checking output',
+    'Allow a retry?',
+    'Have you checked the terminal and output file and confirmed that this review was not saved? Only allow a retry if the original server is still running.',
+    'Allow Retry',
+    '{count} of {total}'
+  ),
+  // Shown with the ellipsis character; the keys keep their original spelling.
+  'Enter your suggested code...': 'Enter your suggested code…',
+  'Change...': 'Change…',
+  'Loading file content...': 'Loading file content…',
+  "Output path is not writable. Click 'Change...' in the file tree to pick a save location.":
+    "Output path is not writable. Click 'Change…' in the file tree to pick a save location.",
+  'Filter files...': 'Filter files…',
+  'Add your review comment... (paste or drop images here)':
+    'Add your review comment… (paste or drop images here)',
+  'Loading attachment...': 'Loading attachment…',
+  'Reply to this comment... (paste or drop images here)':
+    'Reply to this comment… (paste or drop images here)',
+  'Rendering diagram...': 'Rendering diagram…',
+  'Loading image...': 'Loading image…',
 } satisfies Record<string, LocalizedMessage>;

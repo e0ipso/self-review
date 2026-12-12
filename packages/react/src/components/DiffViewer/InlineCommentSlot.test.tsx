@@ -122,3 +122,41 @@ describe('InlineCommentSlot anchor visibility', () => {
     expect(getByTestId('comment-full').getAttribute('data-anchor-fully-visible')).toBe('true');
   });
 });
+
+describe('InlineCommentSlot typography', () => {
+  it('stacks threads in the band with hairlines instead of boxing each one', () => {
+    const { getByTestId } = render(
+      <InlineCommentSlot
+        commentsToRender={[makeComment('a'), makeComment('b')]}
+        showCommentInput={false}
+        commentRange={null}
+        filePath='src/foo.ts'
+        originalCode={undefined}
+        onCancel={() => {}}
+        onSaved={() => {}}
+      />
+    );
+    for (const id of ['comment-a', 'comment-b']) {
+      expect(getByTestId(id).className).not.toMatch(/\b(border|rounded|shadow)(-|\b)/);
+    }
+    expect(getByTestId('comment-a').parentElement?.className).toContain('divide-separator');
+  });
+
+  it('sets feedback in the system font, not the monospace font of the code around it', () => {
+    const { getByTestId } = render(
+      <InlineCommentSlot
+        commentsToRender={[makeComment('a')]}
+        showCommentInput
+        commentRange={{ side: 'new', start: 1, end: 1 }}
+        filePath='src/foo.ts'
+        originalCode={undefined}
+        onCancel={() => {}}
+        onSaved={() => {}}
+      />
+    );
+    for (const id of ['comment-a', 'comment-input']) {
+      // The band around the feedback resets the font the code rows set.
+      expect(getByTestId(id).parentElement?.closest('.font-sans')).not.toBeNull();
+    }
+  });
+});

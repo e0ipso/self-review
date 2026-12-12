@@ -38,3 +38,14 @@ Feature: Webapp File Tree Navigation
     And I press "g"
     Then the file tree should be expanded
     And hint labels should be shown over the file tree
+
+  # Comment cards carry absolutely positioned screen-reader labels. They must stay
+  # clipped by the diff scroller, or focusing a file scrolls the window column and
+  # pushes the toolbar out of view.
+  Scenario: Navigating to a commented file keeps the toolbar in place
+    When I click the "+" icon on new line 5 in "src/new-feature.ts"
+    And I type "Keep the toolbar in view" in the comment input
+    And I click "Comment"
+    And I click "README.md" in the file tree
+    And I click "src/auth/login.ts" in the file tree
+    Then only the diff viewer should have scrolled

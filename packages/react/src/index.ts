@@ -76,6 +76,8 @@ export type {
   AppearanceValue,
   OutputPathValue,
 } from './context/ConfigContext';
+export { PlatformProvider, usePlatform, modKeyLabel } from './context/PlatformContext';
+export type { ReviewPlatform, PlatformProviderProps } from './context/PlatformContext';
 export { DiffNavigationProvider, useDiffNavigationContext } from './context/DiffNavigationContext';
 export { ReviewAdapterProvider, useAdapter } from './context/ReviewAdapterContext';
 export { GuideProvider, useGuide } from './context/GuideContext';
@@ -96,6 +98,26 @@ export { default as FileSection } from './components/DiffViewer/FileSection';
 export { default as FileTree } from './components/FileTree';
 export { default as Layout } from './components/Layout';
 export { default as Toolbar } from './components/Toolbar';
+export type { ToolbarProps } from './components/Toolbar';
+export type { LayoutProps } from './components/Layout';
+export { ReviewShell } from './components/ReviewShell';
+export type { ReviewShellProps } from './components/ReviewShell';
+export { default as StatusBar } from './components/StatusBar';
+export type { StatusBarProps } from './components/StatusBar';
+export { InfoBar } from './components/InfoBar';
+export type { InfoBarProps, InfoBarTone } from './components/InfoBar';
+export { EmptyState, LoadingState } from './components/EmptyState';
+export type { EmptyStateProps } from './components/EmptyState';
+export { ReviewNotice } from './context/ReviewNoticeContext';
+export { ReviewSurface } from './components/ReviewSurface';
+export { AlertSheet } from './components/AlertSheet';
+export type { AlertSheetProps } from './components/AlertSheet';
+export { SaveStatusIndicator } from './components/SaveStatusIndicator';
+export type { SaveIndicatorState } from './components/SaveStatusIndicator';
+export { useReviewTitle } from './hooks/useReviewTitle';
+export { reviewTitle, documentTitle } from './utils/review-title';
+export type { ReviewTitle } from './utils/review-title';
+export { useFileTreeExpansion, useFileTreeCollapsed } from './context/FileTreeExpansionContext';
 export { Button } from './components/ui/button';
 export { default as RemoteDriftBanner } from './components/RemoteDriftBanner';
 export { default as ImportDiagnosticsBanner } from './components/ImportDiagnosticsBanner';
@@ -158,3 +180,7 @@ export { ReviewShortcutProvider, useReviewShortcutPolicy } from './context/Revie
 export type { ReviewShortcutPolicy } from './context/ReviewShortcutContext';
 export { ReviewShortcutToggle } from './components/ReviewShortcutToggle';
 export { KeyboardNavigationManager } from './components/KeyboardNavigationManager';
+
+export { ReviewShellErrorBoundary } from './components/ReviewShellErrorBoundary';
+export type { ReviewShellErrorBoundaryProps } from './components/ReviewShellErrorBoundary';
+export { useUnsavedReviewWork } from './hooks/useUnsavedReviewWork';

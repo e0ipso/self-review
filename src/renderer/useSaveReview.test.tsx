@@ -1,16 +1,15 @@
+import { testDiffFile } from '../../packages/react/src/test-helpers';
 import React, { useEffect } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ConfigProvider } from '../../packages/react/src/context/ConfigContext';
 import { ReviewProvider, useReview } from '../../packages/react/src/context/ReviewContext';
 import { ReviewAdapterProvider } from '../../packages/react/src/context/ReviewAdapterContext';
-import { installBrowserApiStubs } from '../../packages/react/src/test-helpers';
 import type { ReviewSaveResult, ReviewState, DiffLoadPayload } from '../shared/types';
 import { SaveReviewBoundary, useSaveReview } from './useSaveReview';
 
-installBrowserApiStubs();
 const payload: DiffLoadPayload = {
-  files: [{ oldPath: 'a.ts', newPath: 'a.ts', changeType: 'modified', isBinary: false, hunks: [] }],
+  files: [testDiffFile('a.ts')],
   source: { type: 'directory', sourcePath: '/review' },
 };
 function deferred<T>() {
@@ -22,14 +21,24 @@ function deferred<T>() {
   });
   return { promise, resolve, reject };
 }
+/** A complete save bridge; tests override only the members they observe. */
+function saveApi<T extends object>(overrides: T) {
+  return {
+    saveReview: vi.fn(
+      async (_state: ReviewState): Promise<ReviewSaveResult> => new Promise(() => {})
+    ),
+    acknowledgeReviewSave: vi.fn(),
+    getSaveResult: vi.fn(async (): Promise<ReviewSaveResult | null> => null),
+    onSaveFailed: vi.fn((_callback: () => void) => () => {}),
+    ...overrides,
+  };
+}
 function fixture(strict = false) {
   let failed: (() => void) | undefined;
   const publication = deferred<ReviewSaveResult>();
   const saveReview = vi.fn((_state: ReviewState) => publication.promise);
   const acknowledgeReviewSave = vi.fn();
   const api = {
-    submitReview: vi.fn(),
-    saveAndQuit: vi.fn(),
     onSaveFailed: vi.fn((callback: () => void) => {
       failed = callback;
       return vi.fn();
@@ -148,12 +157,7 @@ it.each(['session', 'snapshot'])(
   'drops an old publication reply when the review %s is replaced',
   async mode => {
     const publication = deferred<ReviewSaveResult>();
-    const api = {
-      submitReview: vi.fn(),
-      saveAndQuit: vi.fn(),
-      saveReview: () => publication.promise,
-      acknowledgeReviewSave: vi.fn(),
-    };
+    const api = saveApi({ saveReview: vi.fn(() => publication.promise) });
     let push!: (value: DiffLoadPayload) => void;
     const adapter = {
       loadDiff: async () => payload,
@@ -194,12 +198,7 @@ it.each(['session', 'snapshot'])(
 
 it('hands one acknowledged snapshot to the host and freezes direct mutations before it answers', async () => {
   const publication = deferred<ReviewSaveResult>();
-  const api = {
-    submitReview: vi.fn(),
-    saveAndQuit: vi.fn(),
-    saveReview: vi.fn(() => publication.promise),
-    acknowledgeReviewSave: vi.fn(),
-  };
+  const api = saveApi({ saveReview: vi.fn(() => publication.promise) });
   let edit!: () => void;
   function Controls() {
     const review = useReview();
@@ -223,23 +222,20 @@ it('hands one acknowledged snapshot to the host and freezes direct mutations bef
   act(() => edit());
   expect(screen.getByText('Unviewed')).toBeTruthy();
   expect(api.saveReview).toHaveBeenCalledTimes(1);
-  expect(api.submitReview).not.toHaveBeenCalled();
   await act(async () => publication.resolve({ status: 'saved', receipt: 'done' }));
 });
 
-it('keeps a legacy save visibly unacknowledged and restores editing on an explicit failure push', async () => {
+it('restores editing when main reports a failure for a pending save', async () => {
   let failed!: () => void;
-  const api = {
-    submitReview: vi.fn(),
-    saveAndQuit: vi.fn(),
+  const api = saveApi({
     onSaveFailed: (callback: () => void) => {
       failed = callback;
       return () => {};
     },
-  };
+  });
   function Finish() {
     const save = useSaveReview(api);
-    return <button onClick={save}>Legacy finish</button>;
+    return <button onClick={save}>Pending finish</button>;
   }
   render(
     <ConfigProvider initialConfig={{}}>
@@ -250,22 +246,16 @@ it('keeps a legacy save visibly unacknowledged and restores editing on an explic
       </ReviewProvider>
     </ConfigProvider>
   );
-  fireEvent.click(screen.getByText('Legacy finish'));
-  expect(api.submitReview).toHaveBeenCalledTimes(1);
-  expect(api.saveAndQuit).toHaveBeenCalledTimes(1);
-  await screen.findByText(/The save outcome is unknown/);
+  fireEvent.click(screen.getByText('Pending finish'));
+  expect(api.saveReview).toHaveBeenCalledTimes(1);
+  expect(screen.getByTestId('desktop-review-interaction').hasAttribute('inert')).toBe(true);
   act(() => failed());
   expect(screen.getByTestId('desktop-review-interaction').hasAttribute('inert')).toBe(false);
 });
 
 it('refuses publication while the current diff is still a loading placeholder', async () => {
   const resume = deferred<import('../shared/types').ResumeLoadPayload>();
-  const api = {
-    submitReview: vi.fn(),
-    saveAndQuit: vi.fn(),
-    saveReview: vi.fn(),
-    acknowledgeReviewSave: vi.fn(),
-  };
+  const api = saveApi({});
   const adapter = { loadDiff: async () => payload, loadResumedReview: () => resume.promise };
   function Finish() {
     const save = useSaveReview(api);
@@ -291,12 +281,9 @@ it('refuses publication while the current diff is still a loading placeholder', 
 
 it('refuses desktop save after diff arrival until pending resumed feedback is hydrated', async () => {
   const resumed = deferred<import('../shared/types').ResumeLoadPayload>();
-  const api = {
-    submitReview: vi.fn(),
-    saveAndQuit: vi.fn(),
+  const api = saveApi({
     saveReview: vi.fn(async () => ({ status: 'saved', receipt: 'complete' }) as const),
-    acknowledgeReviewSave: vi.fn(),
-  };
+  });
   const adapter = { loadDiff: async () => payload, loadResumedReview: () => resumed.promise };
   function Controls() {
     const review = useReview();
@@ -352,75 +339,6 @@ it('refuses desktop save after diff arrival until pending resumed feedback is hy
     })
   );
 });
-
-it('prefers acknowledged handoff to legacy submission without claiming disk publication', async () => {
-  const handoff = deferred<void>();
-  const api = {
-    submitReview: vi.fn(),
-    handoffReview: vi.fn(() => handoff.promise),
-    saveAndQuit: vi.fn(),
-  };
-  function Finish() {
-    const save = useSaveReview(api);
-    return <button onClick={save}>Handoff finish</button>;
-  }
-  render(
-    <ConfigProvider initialConfig={{}}>
-      <ReviewProvider initialFiles={payload.files} initialSource={payload.source}>
-        <SaveReviewBoundary api={api}>
-          <Finish />
-        </SaveReviewBoundary>
-      </ReviewProvider>
-    </ConfigProvider>
-  );
-  fireEvent.click(screen.getByText('Handoff finish'));
-  await waitFor(() => expect(api.handoffReview).toHaveBeenCalledTimes(1));
-  expect(api.submitReview).not.toHaveBeenCalled();
-  expect(api.saveAndQuit).not.toHaveBeenCalled();
-  await act(async () => handoff.resolve());
-  expect(api.saveAndQuit).toHaveBeenCalledOnce();
-  expect(screen.getByText(/The save outcome is unknown/)).toBeTruthy();
-});
-
-it.each([false, true])(
-  'keeps handoff failures distinguishable from publication, uncertain=%s',
-  async uncertain => {
-    const api = {
-      submitReview: vi.fn(),
-      saveAndQuit: vi.fn(),
-      handoffReview: vi.fn(async () => {
-        throw Object.assign(new Error('handoff failed'), { uncertain });
-      }),
-    };
-    function Controls() {
-      const review = useReview();
-      const save = useSaveReview(api);
-      return (
-        <>
-          <button onClick={save}>Handoff failure</button>
-          <button onClick={() => review.toggleViewed('a.ts')}>Edit after handoff</button>
-          <output>{review.files[0].viewed ? 'Viewed' : 'Unviewed'}</output>
-        </>
-      );
-    }
-    render(
-      <ConfigProvider initialConfig={{}}>
-        <ReviewProvider initialFiles={payload.files} initialSource={payload.source}>
-          <SaveReviewBoundary api={api}>
-            <Controls />
-          </SaveReviewBoundary>
-        </ReviewProvider>
-      </ConfigProvider>
-    );
-    fireEvent.click(screen.getByText('Handoff failure'));
-    await screen.findByText(/The host could not accept the review state/);
-    expect(api.submitReview).not.toHaveBeenCalled();
-    expect(api.saveAndQuit).not.toHaveBeenCalled();
-    expect(screen.getByTestId('desktop-review-interaction').hasAttribute('inert')).toBe(uncertain);
-    fireEvent.click(screen.getByText('Edit after handoff'));
-    expect(screen.getByText(uncertain ? 'Unviewed' : 'Viewed')).toBeTruthy();
-  }
-);
 
 it('keeps a synchronously thrown save failure in the unknown-outcome flow', async () => {
   const f = fixture();
@@ -480,6 +398,8 @@ it('rejects a late successful receipt after the shell deadline until explicit in
   await act(async () => fireEvent.click(screen.getByText('Check publication status')));
   expect(f.api.acknowledgeReviewSave).toHaveBeenCalledExactlyOnceWith('disk-receipt');
   f.unmount();
+  // The recovery sheet restores focus within one animation frame; only save timers may not remain.
+  vi.advanceTimersByTime(16);
   expect(vi.getTimerCount()).toBe(0);
 });
 
@@ -636,6 +556,8 @@ it('bounds status inspection and ignores its late saved receipt without resendin
   expect(screen.getByTestId('desktop-review-interaction').hasAttribute('inert')).toBe(true);
   expect(f.api.saveReview).toHaveBeenCalledOnce();
   f.unmount();
+  // The recovery sheet restores focus on a zero-delay timer; only save timers may not remain.
+  vi.advanceTimersByTime(0);
   expect(vi.getTimerCount()).toBe(0);
 });
 

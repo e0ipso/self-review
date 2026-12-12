@@ -3,6 +3,7 @@ import type { AppConfig, OutputPathInfo } from '@self-review/types';
 import type { ReviewAdapter } from './adapter';
 import { ReviewAdapterProvider } from './context/ReviewAdapterContext';
 import { ConfigProvider } from './context/ConfigContext';
+import { PlatformProvider, type ReviewPlatform } from './context/PlatformContext';
 import { GuideProvider } from './context/GuideContext';
 import { ReviewProvider, type ReviewProviderProps } from './context/ReviewContext';
 import { DiffNavigationProvider } from './context/DiffNavigationContext';
@@ -12,6 +13,7 @@ import {
 } from './context/PreviewRenderingContext';
 import { ReviewServicesProvider, type ReviewServices } from './context/ReviewServicesContext';
 import { TooltipProvider } from './components/ui/tooltip';
+import { ReviewNoticeAreaProvider } from './context/ReviewNoticeContext';
 
 export interface ReviewProvidersProps
   extends
@@ -25,6 +27,8 @@ export interface ReviewProvidersProps
   /** @deprecated Use initialConfig. Initial-only alias, ignored when initialConfig is supplied. */
   config?: Partial<AppConfig>;
   initialOutputPath?: OutputPathInfo;
+  /** The host platform, rendered as `data-platform` on the review root. Defaults to `web`. */
+  platform?: ReviewPlatform;
   children: ReactNode;
 }
 
@@ -34,6 +38,7 @@ export function ReviewProviders({
   config,
   initialConfig,
   initialOutputPath,
+  platform = 'web',
   children,
   previewRenderer,
   diagramRenderer,
@@ -42,25 +47,29 @@ export function ReviewProviders({
 }: ReviewProvidersProps) {
   return (
     <ReviewAdapterProvider adapter={adapter}>
-      <ReviewServicesProvider services={services}>
-        <ConfigProvider
-          initialConfig={initialConfig ?? config}
-          initialOutputPath={initialOutputPath}
-        >
-          <GuideProvider>
-            <ReviewProvider {...session}>
-              <DiffNavigationProvider>
-                <PreviewRenderingProvider
-                  previewRenderer={previewRenderer}
-                  diagramRenderer={diagramRenderer}
-                >
-                  <TooltipProvider>{children}</TooltipProvider>
-                </PreviewRenderingProvider>
-              </DiffNavigationProvider>
-            </ReviewProvider>
-          </GuideProvider>
-        </ConfigProvider>
-      </ReviewServicesProvider>
+      <ReviewNoticeAreaProvider>
+        <ReviewServicesProvider services={services}>
+          <PlatformProvider platform={platform}>
+            <ConfigProvider
+              initialConfig={initialConfig ?? config}
+              initialOutputPath={initialOutputPath}
+            >
+              <GuideProvider>
+                <ReviewProvider {...session}>
+                  <DiffNavigationProvider>
+                    <PreviewRenderingProvider
+                      previewRenderer={previewRenderer}
+                      diagramRenderer={diagramRenderer}
+                    >
+                      <TooltipProvider>{children}</TooltipProvider>
+                    </PreviewRenderingProvider>
+                  </DiffNavigationProvider>
+                </ReviewProvider>
+              </GuideProvider>
+            </ConfigProvider>
+          </PlatformProvider>
+        </ReviewServicesProvider>
+      </ReviewNoticeAreaProvider>
     </ReviewAdapterProvider>
   );
 }

@@ -1,20 +1,22 @@
 import { MAX_FIND_QUERY_LENGTH } from '../../shared/find-limits';
 import type { DesktopFindAPI } from '../../shared/types';
 import React, { useId } from 'react';
-import { createPortal } from 'react-dom';
 import { Input } from '../../../packages/react/src/components/ui/input';
 import { Button } from '../../../packages/react/src/components/ui/button';
-import { ChevronUp, ChevronDown, X } from 'lucide-react';
+import { ChevronUp, ChevronDown, Search, X } from 'lucide-react';
 import { useDesktopLocalization } from '../useDesktopLocalization';
 import { useNativeFindSession } from '../useNativeFindSession';
 
 interface FindBarProps {
   isOpen: boolean;
+  /** Changes each time Find is chosen again while open: the field takes focus and selects. */
+  focusRequest?: number;
   onClose: () => void;
   api?: DesktopFindAPI;
 }
 
-export function FindBar({ isOpen, onClose, api = window.electronAPI }: FindBarProps) {
+/** The find bar: a strip attached under the toolbar while Find is open, as in macOS apps. */
+export function FindBar({ isOpen, focusRequest, onClose, api = window.electronAPI }: FindBarProps) {
   const { t } = useDesktopLocalization();
   const {
     query,
@@ -29,7 +31,7 @@ export function FindBar({ isOpen, onClose, api = window.electronAPI }: FindBarPr
     handleClose,
     findNext,
     findPrevious,
-  } = useNativeFindSession(isOpen, onClose, api);
+  } = useNativeFindSession(isOpen, onClose, api, focusRequest);
   const statusId = useId();
 
   if (!isOpen) return null;
@@ -42,65 +44,70 @@ export function FindBar({ isOpen, onClose, api = window.electronAPI }: FindBarPr
         : t('No results')
       : '';
 
-  return createPortal(
+  return (
     <div
       ref={barRef}
-      className='fixed flex items-center gap-1 rounded-md border bg-background p-1.5 shadow-lg'
-      style={{ top: 44, insetInlineEnd: 16, zIndex: 9998 }}
+      role='search'
+      aria-label={t('Find in page')}
+      data-testid='find-bar'
+      className='flex h-9 shrink-0 items-center gap-1 border-b border-separator bg-window px-3 text-label'
     >
-      <Input
-        ref={inputRef}
-        value={query}
-        onChange={e => setQuery(e.target.value)}
-        onKeyDown={handleKeyDown}
-        aria-label={t('Find in page')}
-        aria-invalid={queryRefused || undefined}
-        aria-describedby={statusId}
-        placeholder={t('Find...')}
-        className='h-7 w-52 text-sm'
-      />
-      <span
-        id={statusId}
-        role='status'
-        aria-live='polite'
-        aria-atomic='true'
-        className='min-w-[5rem] px-1.5 text-center text-xs text-muted-foreground'
-      >
-        {matchDisplay}
-      </span>
+      <div className='relative w-64 min-w-0'>
+        <Search
+          className='pointer-events-none absolute start-2 top-1/2 size-3.5 -translate-y-1/2 text-label-secondary'
+          aria-hidden='true'
+        />
+        <Input
+          ref={inputRef}
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          onKeyDown={handleKeyDown}
+          aria-label={t('Find in page')}
+          aria-invalid={queryRefused || undefined}
+          aria-describedby={statusId}
+          placeholder={t('Find...')}
+          className='h-6 ps-7'
+        />
+      </div>
       <Button
         variant='ghost'
-        size='icon'
-        className='h-7 w-7'
+        size='icon-sm'
         onClick={findPrevious}
         disabled={!query || queryRefused || adjustedTotal === 0}
         aria-label={t('Previous match')}
         title={t('Previous match (Shift+Enter)')}
       >
-        <ChevronUp className='h-4 w-4' />
+        <ChevronUp aria-hidden='true' />
       </Button>
       <Button
         variant='ghost'
-        size='icon'
-        className='h-7 w-7'
+        size='icon-sm'
         onClick={findNext}
         disabled={!query || queryRefused || adjustedTotal === 0}
         aria-label={t('Next match')}
         title={t('Next match (Enter)')}
       >
-        <ChevronDown className='h-4 w-4' />
+        <ChevronDown aria-hidden='true' />
       </Button>
+      <span
+        id={statusId}
+        role='status'
+        aria-live='polite'
+        aria-atomic='true'
+        className='min-w-0 truncate px-1.5 text-caption text-label-secondary'
+      >
+        {matchDisplay}
+      </span>
       <Button
         variant='ghost'
-        size='icon'
-        className='h-7 w-7'
+        size='icon-sm'
         onClick={handleClose}
         aria-label={t('Close find bar')}
         title={t('Close (Escape)')}
+        className='ms-auto text-label-secondary hover:text-label'
       >
-        <X className='h-4 w-4' />
+        <X aria-hidden='true' />
       </Button>
-    </div>,
-    document.body
+    </div>
   );
 }

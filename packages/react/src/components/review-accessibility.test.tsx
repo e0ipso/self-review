@@ -1,3 +1,4 @@
+import { testHunk } from '../test-helpers';
 import React from 'react';
 import { it, expect } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
@@ -5,24 +6,15 @@ import axe from 'axe-core';
 import { ReviewPanel } from '../ReviewPanel';
 import Toolbar from './Toolbar';
 import { LocalizationProvider } from '../localization/LocalizationContext';
-import { installBrowserApiStubs } from '../test-helpers';
-installBrowserApiStubs();
 const file = {
   oldPath: 'a.md',
   newPath: 'a.md',
   changeType: 'added' as const,
   isBinary: false,
   hunks: [
-    {
-      header: '@@ -0,0 +1 @@',
-      oldStart: 0,
-      newStart: 1,
-      oldLines: 0,
-      newLines: 1,
-      lines: [
-        { type: 'addition' as const, oldLineNumber: null, newLineNumber: 1, content: '# Hello' },
-      ],
-    },
+    testHunk('@@ -0,0 +1 @@', [
+      { type: 'addition' as const, oldLineNumber: null, newLineNumber: 1, content: '# Hello' },
+    ]),
   ],
 };
 it.each(['ltr', 'rtl'] as const)(

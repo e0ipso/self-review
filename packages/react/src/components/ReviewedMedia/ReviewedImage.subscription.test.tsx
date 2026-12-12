@@ -1,14 +1,12 @@
+import { testHunkRows } from '../../test-helpers';
 import React, { useLayoutEffect } from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { DiffLoadPayload, ImageLoadResult } from '@self-review/types';
 import { ReviewProviders } from '../../ReviewProviders';
 import { ReviewAdapterProvider } from '../../context/ReviewAdapterContext';
-import { ReviewContext } from '../../context/review-context';
 import { useReview, type ReviewContextValue } from '../../context/ReviewContext';
 import { ReviewedImage } from './ReviewedImage';
-import { installBrowserApiStubs } from '../../test-helpers';
-installBrowserApiStubs();
 afterEach(cleanup);
 const files = [
   {
@@ -100,34 +98,44 @@ it('invalidates snapshot and file authorization during render and aborts owned r
   view.unmount();
 });
 
-it('supports context-only and provider-free media without changing hook order', async () => {
-  let legacy!: ReviewContextValue;
-  function Capture() {
-    legacy = useReview();
-    return null;
-  }
-  const mounted = render(
-    <ReviewProviders adapter={{ loadDiff: vi.fn() }} initialFiles={files} initialSource={source}>
-      <Capture />
-    </ReviewProviders>
-  );
-  mounted.unmount();
+it('renders passive URLs outside a review session and refuses reviewed paths there', async () => {
   const loadImage = vi.fn(async () => ({ dataUri: png }));
-  const adapter = { loadDiff: vi.fn(), loadImage };
-  const tree = (value: ReviewContextValue | null) => (
-    <ReviewAdapterProvider adapter={adapter}>
-      <ReviewContext.Provider value={value}>
-        <ReviewedImage alt='legacy' data-reviewed-image-source='pic.png' />
-      </ReviewContext.Provider>
+  render(
+    <ReviewAdapterProvider adapter={{ loadDiff: vi.fn(), loadImage }}>
+      <ReviewedImage alt='passive' src={png} />
+      <ReviewedImage alt='reviewed' data-reviewed-image-source='pic.png' />
     </ReviewAdapterProvider>
   );
-  const view = render(tree(legacy));
-  expect((await screen.findByRole('img')).getAttribute('src')).toBe(png);
-  view.rerender(tree({ ...legacy, diffFiles: [] }));
-  expect(screen.queryByRole('img')).toBeNull();
-  view.rerender(tree(null));
-  expect(screen.getByRole('alert')).toBeTruthy();
-  view.rerender(tree(legacy));
-  expect((await screen.findByRole('img')).getAttribute('src')).toBe(png);
-  expect(loadImage).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole('img').getAttribute('src')).toBe(png);
+  expect(screen.getByRole('alert').textContent).toContain('reviewed');
+  expect(loadImage).not.toHaveBeenCalled();
+});
+
+it('keeps a loaded image when another file gains hunks', async () => {
+  let review!: ReviewContextValue;
+  const loadImage = vi.fn(async () => ({ dataUri: png }));
+  const other = {
+    oldPath: 'notes.md',
+    newPath: 'notes.md',
+    changeType: 'modified' as const,
+    isBinary: false,
+    hunks: [],
+  };
+  function Parent() {
+    review = useReview();
+    return <ReviewedImage alt='reviewed' data-reviewed-image-source='pic.png' />;
+  }
+  render(
+    <ReviewProviders
+      adapter={{ loadDiff: vi.fn(), loadImage }}
+      initialFiles={[...files, other]}
+      initialSource={source}
+    >
+      <Parent />
+    </ReviewProviders>
+  );
+  await screen.findByRole('img');
+  act(() => review.updateFileHunks('notes.md', [testHunkRows('@@ -1 +1 @@', [' x'])]));
+  expect(screen.getByRole('img').getAttribute('src')).toBe(png);
+  expect(loadImage).toHaveBeenCalledOnce();
 });

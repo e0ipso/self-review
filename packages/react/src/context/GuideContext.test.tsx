@@ -1,11 +1,8 @@
+import { testDiffFile } from '../test-helpers';
 import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import type { DiffFile, GuideLoadPayload } from '@self-review/types';
-
-import { installBrowserApiStubs } from '../test-helpers';
-
-installBrowserApiStubs();
 
 import FileTree from '../components/FileTree';
 import Toolbar from '../components/Toolbar';
@@ -15,13 +12,7 @@ import { DiffNavigationProvider } from './DiffNavigationContext';
 import { GuideProvider } from './GuideContext';
 
 function makeFile(path: string): DiffFile {
-  return {
-    oldPath: path,
-    newPath: path,
-    changeType: 'modified',
-    isBinary: false,
-    hunks: [],
-  };
+  return testDiffFile(path);
 }
 
 const files = [makeFile('README.md'), makeFile('src/auth/login.ts'), makeFile('src/config.ts')];
@@ -119,4 +110,23 @@ describe('Guided/Flat toggle', () => {
     expect(screen.queryByTestId('guide-group-Core change')).not.toBeNull();
     expect(screen.queryByTestId('guide-group-Everything else')).toBeNull();
   });
+});
+
+it('keeps the guide context value stable when the provider re-renders without a change', async () => {
+  const { useGuide } = await import('./GuideContext');
+  const values: unknown[] = [];
+  function Probe() {
+    values.push(useGuide());
+    return null;
+  }
+  const tree = (tick: number) => (
+    <GuideProvider>
+      <span>{tick}</span>
+      <Probe />
+    </GuideProvider>
+  );
+  const view = render(tree(1));
+  view.rerender(tree(2));
+  expect(values.length).toBeGreaterThanOrEqual(2);
+  expect(values.at(-1)).toBe(values[0]);
 });

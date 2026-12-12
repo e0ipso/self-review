@@ -117,20 +117,14 @@ export function GuideProvider({ children, initialGuide }: GuideProviderProps) {
     [groupIndexByPath]
   );
 
+  const value = useMemo(
+    () => ({ guide, mode, setMode, setGuide, getFileDescription, getFileGroupIndex }),
+    [guide, mode, setMode, setGuide, getFileDescription, getFileGroupIndex]
+  );
+
   return (
     <ReviewLifecycleContext.Provider value={onReviewIdentity}>
-      <GuideContext.Provider
-        value={{
-          guide,
-          mode,
-          setMode,
-          setGuide,
-          getFileDescription,
-          getFileGroupIndex,
-        }}
-      >
-        {children}
-      </GuideContext.Provider>
+      <GuideContext.Provider value={value}>{children}</GuideContext.Provider>
     </ReviewLifecycleContext.Provider>
   );
 }

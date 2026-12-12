@@ -78,6 +78,20 @@ Then('the find input should be focused', async () => {
   await expect(findInput).toBeFocused();
 });
 
+Then('the find input text should be selected', async () => {
+  const findInput = getPage().locator('input[placeholder="Find..."]');
+  await expect
+    .poll(() =>
+      findInput.evaluate(
+        (input: HTMLInputElement) =>
+          input.value.length > 0 &&
+          input.selectionStart === 0 &&
+          input.selectionEnd === input.value.length
+      )
+    )
+    .toBe(true);
+});
+
 // ── Find bar interactions ──
 
 When('I type {string} in the find bar', async ({}, text: string) => {
@@ -89,12 +103,17 @@ When('I type {string} in the find bar', async ({}, text: string) => {
   await page.waitForTimeout(500);
 });
 
+When('I disable line wrapping for Find', async () => {
+  const wrap = getPage().getByRole('button', { name: 'Wrap Lines' });
+  if ((await wrap.getAttribute('aria-pressed')) === 'true') await wrap.click();
+  await expect(wrap).toHaveAttribute('aria-pressed', 'false');
+});
+
 // ── Match counter assertions ──
 
 Then('the match counter should show {string}', async ({}, expected: string) => {
   const page = getPage();
-  // The match counter is a span sibling of the input inside the find bar
-  const counter = page.locator('input[placeholder="Find..."]').locator('..').locator('span');
+  const counter = page.getByTestId('find-bar').getByRole('status');
   await expect(counter).toContainText(expected, { timeout: 5000 });
 });
 
@@ -102,7 +121,28 @@ Then('the first match should be highlighted', async () => {
   // Chromium's native find-in-page highlights matches automatically.
   // We verify that the active match ordinal is 1 via the match counter.
   const page = getPage();
-  const counter = page.locator('input[placeholder="Find..."]').locator('..').locator('span');
+  const counter = page.getByTestId('find-bar').getByRole('status');
   const text = await counter.textContent();
   expect(text).toMatch(/^1 of \d+$/);
+});
+
+Then('the match in the unwrapped line should scroll into view', async () => {
+  const file = getPage().getByTestId('file-section-src/example.ts');
+  const cell = file.locator('[data-raw-scroll-cell]').filter({ hasText: 'horizon-marker' });
+  const scrollbar = file.getByRole('region', { name: 'Scroll long lines horizontally' });
+  await expect.poll(() => scrollbar.evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
+  const visible = await cell.evaluate(element => {
+    const text = [...element.querySelectorAll('code span')].find(span =>
+      span.textContent?.includes('horizon-marker')
+    )?.firstChild;
+    if (!text?.textContent) return false;
+    const start = text.textContent.indexOf('horizon-marker');
+    const match = document.createRange();
+    match.setStart(text, start);
+    match.setEnd(text, start + 'horizon-marker'.length);
+    const matchBox = match.getBoundingClientRect();
+    const pane = element.getBoundingClientRect();
+    return matchBox.left >= pane.left && matchBox.right <= pane.right;
+  });
+  expect(visible).toBe(true);
 });

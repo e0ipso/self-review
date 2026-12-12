@@ -28,7 +28,7 @@ function renderValue(
 ): React.ReactNode {
   switch (value.kind) {
     case 'null':
-      return <span className='italic text-muted-foreground'>{t('null')}</span>;
+      return <span className='italic text-label-secondary'>{t('null')}</span>;
     case 'scalar':
       return <span>{value.text}</span>;
     case 'list':
@@ -70,7 +70,7 @@ export default function FrontMatterTable({ metadata }: FrontMatterTableProps) {
           <TableBody>
             {display.entries.map(([key, value]) => (
               <TableRow key={key}>
-                <TableHead className='font-bold w-[120px]'>{key}</TableHead>
+                <TableHead className='w-30 font-bold'>{key}</TableHead>
                 <TableCell>{renderValue(value, t)}</TableCell>
               </TableRow>
             ))}
@@ -80,7 +80,7 @@ export default function FrontMatterTable({ metadata }: FrontMatterTableProps) {
         <div
           role='note'
           data-testid='front-matter-fallback'
-          className='text-sm text-muted-foreground p-2 border border-border rounded'
+          className='text-body text-label-secondary p-2 border border-separator rounded-md'
         >
           {'reason' in display && t(LIMIT_DESCRIPTIONS[display.reason])}
         </div>

@@ -1,9 +1,10 @@
+import { ReviewTestProviders } from '../../ReviewTestProviders';
 import React, { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import type { DiffFile, DiffSource } from '@self-review/types';
-import { ReviewProvider, useReview, type ReviewContextValue } from '../../context/ReviewContext';
-import { ConfigProvider, useConfig } from '../../context/ConfigContext';
+import { useReview, type ReviewContextValue } from '../../context/ReviewContext';
+import { useConfig } from '../../context/ConfigContext';
 import { ReviewAdapterProvider } from '../../context/ReviewAdapterContext';
 import type { ReviewAdapter } from '../../adapter';
 import FileSection from './FileSection';
@@ -71,12 +72,10 @@ function renderMarkdownReview(markdown: DiffFile, others: DiffFile[]) {
   const handles: Handles = { review: null, config: null };
   const view = render(
     <ReviewAdapterProvider adapter={adapter}>
-      <ConfigProvider>
-        <ReviewProvider initialFiles={[markdown, ...others]} initialSource={source}>
-          <Capture handles={handles} />
-          <FileSection file={markdown} viewMode='unified' expanded={true} />
-        </ReviewProvider>
-      </ConfigProvider>
+      <ReviewTestProviders initialFiles={[markdown, ...others]} initialSource={source}>
+        <Capture handles={handles} />
+        <FileSection file={markdown} viewMode='unified' expanded={true} />
+      </ReviewTestProviders>
     </ReviewAdapterProvider>
   );
   return { view, handles };

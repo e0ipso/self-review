@@ -1,10 +1,10 @@
-import type { ContentLoadRefusal, ElectronAPI } from '../shared/types';
+import type { ContentLoadRefusal, DesktopBridge } from '../shared/types';
 import type { ElectronRequests } from './electron-requests';
 
-/** Old hosts answer only on the content channel; modern hosts can also refuse delivery. */
+/** Main answers on the content channel, or refuses delivery on the refusal channel. */
 export function receiveDesktopContent<T>(
   requests: ElectronRequests,
-  api: Pick<ElectronAPI, 'onContentRefused'>,
+  api: Pick<DesktopBridge, 'onContentRefused'>,
   kind: ContentLoadRefusal['kind'],
   on: (callback: (value: T) => void) => () => void,
   request: () => void
@@ -15,7 +15,7 @@ export function receiveDesktopContent<T>(
 /** Cancellation releases only this waiter's listeners; main retains its admitted work. */
 export function receiveOwnedDesktopContent<T>(
   requests: ElectronRequests,
-  api: Pick<ElectronAPI, 'onContentRefused'>,
+  api: Pick<DesktopBridge, 'onContentRefused'>,
   kind: ContentLoadRefusal['kind'],
   on: (callback: (value: T) => void) => () => void,
   request: () => void,
@@ -30,7 +30,7 @@ export function receiveOwnedDesktopContent<T>(
         offError?.();
       };
       try {
-        offError = api.onContentRefused?.(failure => {
+        offError = api.onContentRefused(failure => {
           if (failure?.kind === kind)
             reject(
               new Error(

@@ -8,10 +8,6 @@ import CommentDisplay from './CommentDisplay';
 import { ReviewProviders } from '../../ReviewProviders';
 import { ConfigProvider } from '../../context/ConfigContext';
 import { LocalizationProvider, type MessageKey } from '../../localization/LocalizationContext';
-import { installBrowserApiStubs } from '../../test-helpers';
-
-installBrowserApiStubs();
-
 const labels = [
   'Add bold text (ctrl + b)',
   'Add italic text (ctrl + i)',
@@ -125,4 +121,32 @@ it('keeps unique controlled regions through collapse, bulk commands and a reply 
   fireEvent(scope, new CustomEvent('toggle-all-comments', { detail: { collapsed: false } }));
   expect(region!.hidden).toBe(false);
   expect(textarea.value).toBe('Keep this draft :smile:');
+});
+
+it('lists a reply draft for recovery only while its collapsed thread hides it', async () => {
+  const comment = {
+    id: 'root',
+    filePath: 'a.txt',
+    lineRange: null,
+    body: 'Root',
+    category: 'note',
+    suggestion: null,
+  };
+  const adapter = { loadDiff: vi.fn() };
+  render(
+    <ReviewProviders adapter={adapter} initialFiles={[]}>
+      <CommentDisplay comment={comment} />
+    </ReviewProviders>
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Reply' }));
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Unsent reply' } });
+  expect(screen.queryByRole('button', { name: '1 draft' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Collapse' }));
+  fireEvent.click(screen.getByRole('button', { name: '1 draft' }));
+  const recovery = await screen.findByRole('dialog', { name: 'Unfinished drafts' });
+  // The composer is still mounted, so recovery offers Discard but no second editor.
+  expect(within(recovery).queryByRole('button', { name: 'Continue draft' })).toBeNull();
+  expect(within(recovery).getByRole('button', { name: 'Discard draft' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Expand' }));
+  expect(screen.queryByRole('button', { name: '1 draft' })).toBeNull();
 });

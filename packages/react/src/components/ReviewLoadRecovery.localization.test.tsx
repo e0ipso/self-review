@@ -1,3 +1,4 @@
+import { ReviewTestProviders } from '../ReviewTestProviders';
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
@@ -5,11 +6,8 @@ import type { DiffLoadPayload, ResumeLoadPayload } from '@self-review/types';
 import { LocalizationProvider } from '../localization/LocalizationContext';
 import { SPANISH_REVIEW } from '../../../../src/shared/spanish-review';
 import { ReviewAdapterProvider } from '../context/ReviewAdapterContext';
-import { ConfigProvider } from '../context/ConfigContext';
-import { ReviewProvider, useReview, type ReviewContextValue } from '../context/ReviewContext';
+import { useReview, type ReviewContextValue } from '../context/ReviewContext';
 import type { ReviewAdapter } from '../adapter';
-import { installBrowserApiStubs } from '../test-helpers';
-installBrowserApiStubs();
 const payload: DiffLoadPayload = { files: [], source: { type: 'directory', sourcePath: '/a' } };
 function mount(adapter: ReviewAdapter, spanish: boolean) {
   let review!: ReviewContextValue;
@@ -20,11 +18,9 @@ function mount(adapter: ReviewAdapter, spanish: boolean) {
   const view = render(
     <LocalizationProvider locale={spanish ? 'es' : 'en'} messages={spanish ? SPANISH_REVIEW : {}}>
       <ReviewAdapterProvider adapter={adapter}>
-        <ConfigProvider>
-          <ReviewProvider>
-            <Probe />
-          </ReviewProvider>
-        </ConfigProvider>
+        <ReviewTestProviders>
+          <Probe />
+        </ReviewTestProviders>
       </ReviewAdapterProvider>
     </LocalizationProvider>
   );

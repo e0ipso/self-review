@@ -1,12 +1,9 @@
+import { testDiffFile } from './test-helpers';
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { DiffFile } from '@self-review/types';
 import type { ReviewAdapter } from './adapter';
-
-import { installBrowserApiStubs } from './test-helpers';
-
-installBrowserApiStubs();
 
 let capturedAdapter: ReviewAdapter | null = null;
 
@@ -41,13 +38,7 @@ vi.mock('./components/DiffViewer/FileSection', async () => {
 
 import { SingleFileReview } from './SingleFileReview';
 
-const file: DiffFile = {
-  oldPath: 'src/foo.ts',
-  newPath: 'src/foo.ts',
-  changeType: 'modified',
-  isBinary: false,
-  hunks: [],
-};
+const file: DiffFile = testDiffFile('src/foo.ts');
 
 describe('SingleFileReview adapter merge', () => {
   beforeEach(() => {

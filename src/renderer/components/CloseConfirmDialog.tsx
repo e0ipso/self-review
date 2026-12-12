@@ -1,4 +1,4 @@
-import type { ElectronAPI } from '../../shared/types';
+import type { DesktopBridge } from '../../shared/types';
 import React, { useState, useEffect } from 'react';
 import {
   AlertDialog,
@@ -11,19 +11,18 @@ import {
   AlertDialogTitle,
 } from '../../../packages/react/src/components/ui/alert-dialog';
 import { useReviewDraftGuard } from '../../../packages/react/src/hooks/useReviewDraft';
-import { useUnsavedReviewWork } from '../useUnsavedReviewWork';
+import { useUnsavedReviewWork } from '../../../packages/react/src/hooks/useUnsavedReviewWork';
 import { useDesktopLocalization } from '../useDesktopLocalization';
 import { useSaveReview } from '../useSaveReview';
 
 type CloseConfirmDialogAPI = Pick<
-  ElectronAPI,
+  DesktopBridge,
   | 'onCloseRequested'
   | 'discardAndQuit'
-  | 'submitReview'
-  | 'saveAndQuit'
   | 'saveReview'
   | 'acknowledgeReviewSave'
   | 'onSaveFailed'
+  | 'getSaveResult'
 >;
 
 export default function CloseConfirmDialog({
@@ -61,15 +60,17 @@ export default function CloseConfirmDialog({
             {t('You have unsaved review work. What would you like to do?')}
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {/* macOS alert order: the destructive choice leads, Cancel and the default trail. */}
         <AlertDialogFooter>
-          <AlertDialogCancel data-testid='close-confirm-cancel'>{t('Cancel')}</AlertDialogCancel>
           <AlertDialogAction
-            className='bg-destructive text-destructive-foreground hover:bg-destructive/90'
+            variant='destructive'
+            className='me-auto'
             data-testid='close-confirm-discard'
             onClick={handleDiscard}
           >
             {t('Discard')}
           </AlertDialogAction>
+          <AlertDialogCancel data-testid='close-confirm-cancel'>{t('Cancel')}</AlertDialogCancel>
           <AlertDialogAction data-testid='close-confirm-save' onClick={handleSaveAndQuit}>
             {t('Save & Quit')}
           </AlertDialogAction>

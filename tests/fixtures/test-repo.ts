@@ -1,7 +1,9 @@
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'fs';
-import { execSync } from 'child_process';
-import { join } from 'path';
+import { execFileSync } from 'child_process';
+import { dirname, join } from 'path';
 import { tmpdir } from 'os';
+import type { DiffFile } from '../../packages/types/src';
+import { codeReviewFiles } from './code-review';
 
 /**
  * Creates a temporary git repository with deterministic unstaged changes
@@ -24,170 +26,41 @@ const LOGIN_UNCHANGED_TAIL = [
 export function createTestRepo(): string {
   const repoDir = mkdtempSync(join(tmpdir(), 'self-review-test-'));
 
-  const run = (cmd: string) => execSync(cmd, { cwd: repoDir, stdio: 'pipe' }).toString();
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: repoDir, stdio: 'pipe' });
+  git('init');
+  git('config', 'user.email', 'test@test.com');
+  git('config', 'user.name', 'Test');
 
-  // Initialize repo
-  run('git init');
-  run('git config user.email "test@test.com"');
-  run('git config user.name "Test"');
+  function writeVersion(file: DiffFile, side: 'old' | 'new') {
+    const path = side === 'old' ? file.oldPath : file.newPath;
+    const lineNumber = side === 'old' ? 'oldLineNumber' : 'newLineNumber';
+    const lines = file.hunks[0].lines
+      .filter(line => line[lineNumber] !== null)
+      .map(line => line.content);
+    if (path === 'src/auth/login.ts') {
+      // The web fixture treats the moved lines as context so it can test both gutters.
+      if (side === 'new') {
+        const start = lines.indexOf('  try {') + 1;
+        const end = lines.indexOf('  } catch (err) {');
+        for (let i = start; i < end; i++) lines[i] = `  ${lines[i]}`;
+      }
+      lines.push(...LOGIN_UNCHANGED_TAIL);
+    }
+    const target = join(repoDir, path);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, lines.join('\n'));
+  }
 
-  // ── Initial commit: baseline files ──
+  for (const file of codeReviewFiles) {
+    if (file.changeType !== 'added') writeVersion(file, 'old');
+  }
+  git('add', '-A');
+  git('commit', '-m', 'Initial commit');
 
-  mkdirSync(join(repoDir, 'src', 'auth'), { recursive: true });
-
-  // src/auth/login.ts — will be "modified" (10 additions, 3 deletions)
-  writeFileSync(
-    join(repoDir, 'src', 'auth', 'login.ts'),
-    [
-      'import { db } from "../db";',
-      '',
-      'export async function login(username: string, password: string) {',
-      '  const user = await db.findUser(username);',
-      '  if (!user) {',
-      '    throw new Error("User not found");',
-      '  }',
-      '  const valid = checkPassword(password, user.hash);',
-      '  if (!valid) {',
-      '    throw new Error("Invalid password");',
-      '  }',
-      '  return { id: user.id, username: user.username };',
-      '}',
-      '',
-      'function checkPassword(input: string, hash: string): boolean {',
-      '  return input === hash; // TODO: proper hashing',
-      '}',
-      ...LOGIN_UNCHANGED_TAIL,
-    ].join('\n')
-  );
-
-  // src/config.ts — empty file in initial commit, will be filled (25 additions)
-  writeFileSync(join(repoDir, 'src', 'config.ts'), '');
-
-  // src/legacy.ts — will be "deleted"
-  writeFileSync(
-    join(repoDir, 'src', 'legacy.ts'),
-    Array.from({ length: 40 }, (_, i) => `// legacy line ${i + 1}`).join('\n')
-  );
-
-  // README.md — will be "modified" (2 additions, 1 deletion)
-  writeFileSync(join(repoDir, 'README.md'), ['# My App', '', 'A simple application.'].join('\n'));
-
-  run('git add -A');
-  run('git commit -m "Initial commit"');
-
-  // ── Unstaged working tree changes ──
-
-  // Modify src/auth/login.ts: add try-catch, add session token, remove old error style
-  writeFileSync(
-    join(repoDir, 'src', 'auth', 'login.ts'),
-    [
-      'import { db } from "../db";',
-      'import { createSession } from "../session";',
-      'import { logger } from "../logger";',
-      '',
-      'export async function login(username: string, password: string) {',
-      '  try {',
-      '    const user = await db.findUser(username);',
-      '    if (!user) {',
-      '      logger.warn("Login failed: user not found", { username });',
-      '      return null;',
-      '    }',
-      '    const valid = await verifyPassword(password, user.hash);',
-      '    if (!valid) {',
-      '      logger.warn("Login failed: invalid password", { username });',
-      '      return null;',
-      '    }',
-      '    const session = await createSession(user.id);',
-      '    return { id: user.id, username: user.username, sessionToken: session.token };',
-      '  } catch (err) {',
-      '    logger.error("Login error", { username, error: err });',
-      '    throw err;',
-      '  }',
-      '}',
-      '',
-      'async function verifyPassword(input: string, hash: string): Promise<boolean> {',
-      '  // TODO: use bcrypt',
-      '  return input === hash;',
-      '}',
-      ...LOGIN_UNCHANGED_TAIL,
-    ].join('\n')
-  );
-
-  // Fill src/config.ts (was empty, now 25 lines)
-  writeFileSync(
-    join(repoDir, 'src', 'config.ts'),
-    Array.from({ length: 25 }, (_, i) => {
-      if (i === 0) return 'export interface AppConfig {';
-      if (i === 24) return '}';
-      return `  field${i}: string;`;
-    }).join('\n')
-  );
-
-  // Delete src/legacy.ts
-  rmSync(join(repoDir, 'src', 'legacy.ts'));
-
-  // Modify README.md
-  writeFileSync(
-    join(repoDir, 'README.md'),
-    [
-      '# My App',
-      '',
-      'A modern application with authentication.',
-      '',
-      'See docs/ for more info.',
-    ].join('\n')
-  );
-
-  // Add a new untracked file (will appear as "added" via untracked file detection)
-  writeFileSync(
-    join(repoDir, 'src', 'new-feature.ts'),
-    Array.from({ length: 20 }, (_, i) => `export const feature${i + 1} = true;`).join('\n')
-  );
-
-  // Add a new untracked markdown file for rendered markdown view demo
-  mkdirSync(join(repoDir, 'docs'), { recursive: true });
-  writeFileSync(
-    join(repoDir, 'docs', 'architecture.md'),
-    [
-      '# Architecture Overview',
-      '',
-      'This document describes the high-level architecture of the application.',
-      '',
-      '## Core Modules',
-      '',
-      '- **Auth** — Handles user authentication and session management',
-      '- **Config** — Application configuration and environment setup',
-      '- **Database** — Data access layer with connection pooling',
-      '',
-      '## Request Lifecycle',
-      '',
-      'Every incoming request goes through the following stages:',
-      '',
-      '1. Route matching and middleware execution',
-      '2. Authentication and authorization checks',
-      '3. Request validation and parameter parsing',
-      '4. Business logic execution',
-      '5. Response serialization and delivery',
-      '',
-      '## Configuration',
-      '',
-      'The app reads configuration from environment variables and YAML files:',
-      '',
-      '```typescript',
-      'const config = loadConfig({',
-      '  env: process.env.NODE_ENV,',
-      '  configDir: "./config",',
-      '});',
-      '```',
-      '',
-      '## Error Handling',
-      '',
-      'All errors are caught at the middleware level and transformed',
-      'into structured JSON responses with appropriate HTTP status codes.',
-    ].join('\n')
-  );
-
-  // Do NOT stage — changes are visible via bare `git diff`
+  for (const file of codeReviewFiles) {
+    if (file.changeType === 'deleted') rmSync(join(repoDir, file.oldPath));
+    else writeVersion(file, 'new');
+  }
 
   return repoDir;
 }

@@ -1,6 +1,17 @@
-import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import type { DiffFile, FileReviewState } from '@self-review/types';
 import { usePortalContainer } from './ConfigContext';
+import { diffFilePath } from '../utils/diff-path';
 
 /** Above this file count all sections start collapsed. Large payloads always do. */
 export const COLLAPSE_THRESHOLD = 50;
@@ -16,13 +27,28 @@ type Disclosure = {
   setCollapsed: (id: string, collapsed: boolean) => void;
   setAllCollapsed: (collapsed: boolean) => void;
 };
+/** Per-file expansion reads. Stable for the provider's lifetime, unlike the full map value. */
+interface FileExpansionStore {
+  get: (path: string) => boolean;
+  setExpanded: (path: string, expanded: boolean) => void;
+  subscribe: (listener: () => void) => () => void;
+}
 const ExpansionContext = createContext<Expansion | null>(null);
+const FileExpansionContext = createContext<FileExpansionStore | null>(null);
 const DisclosureContext = createContext<Disclosure | null>(null);
 
 export function useReviewExpansion() {
   const value = useContext(ExpansionContext);
   if (!value) throw new Error('Display commands require ReviewProvider');
   return value;
+}
+/** One file's expansion and the stable setter. Re-renders only when this file's flag changes. */
+export function useFileExpansion(path: string) {
+  const store = useContext(FileExpansionContext);
+  if (!store) throw new Error('Display commands require ReviewProvider');
+  const read = () => store.get(path);
+  const expanded = useSyncExternalStore(store.subscribe, read, read);
+  return { expanded, setExpanded: store.setExpanded };
 }
 export function useCommentDisclosure() {
   const value = useContext(DisclosureContext);
@@ -62,23 +88,48 @@ export function ReviewDisplayProvider({
     const next = new Map(replacement ? [] : expanded);
     const initial = !isLargePayload && files.length <= COLLAPSE_THRESHOLD;
     for (const file of files) {
-      const path = file.newPath || file.oldPath;
+      const path = diffFilePath(file);
       if (!next.has(path)) next.set(path, initial);
     }
     setExpansion(next);
   }
+  // Stable, so memoized consumers that only toggle never re-render for another file's change.
+  const setExpanded = useCallback(
+    (path: string, value: boolean) => setExpansion(previous => new Map(previous).set(path, value)),
+    []
+  );
+  const [fileExpansion] = useState(() => {
+    let current: ReadonlyMap<string, boolean> = expanded;
+    const listeners = new Set<() => void>();
+    return {
+      store: {
+        get: (path: string) => current.get(path) ?? false,
+        setExpanded,
+        subscribe: (listener: () => void) => {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        },
+      } satisfies FileExpansionStore,
+      publish: (next: ReadonlyMap<string, boolean>) => {
+        if (next === current) return;
+        current = next;
+        listeners.forEach(listener => listener());
+      },
+    };
+  });
+  useLayoutEffect(() => fileExpansion.publish(expanded), [fileExpansion, expanded]);
   const expansion = useMemo<Expansion>(
     () => ({
       expanded,
-      setExpanded: (path, value) => setExpansion(previous => new Map(previous).set(path, value)),
-      setAllExpanded: (value, paths = files.map(file => file.newPath || file.oldPath)) =>
+      setExpanded,
+      setAllExpanded: (value, paths = files.map(file => diffFilePath(file))) =>
         setExpansion(previous => {
           const next = new Map(previous);
           for (const path of paths) next.set(path, value);
           return next;
         }),
     }),
-    [expanded, files]
+    [expanded, files, setExpanded]
   );
   const disclosure = useMemo<Disclosure>(() => {
     const isCollapsed = (id: string) => collapsed.get(id) ?? defaultCollapsed;
@@ -95,9 +146,11 @@ export function ReviewDisplayProvider({
   }, [collapsed, defaultCollapsed, reviewFiles]);
   return (
     <ExpansionContext.Provider value={expansion}>
-      <DisclosureContext.Provider value={disclosure}>
-        <LegacyDisplayBridge files={files}>{children}</LegacyDisplayBridge>
-      </DisclosureContext.Provider>
+      <FileExpansionContext.Provider value={fileExpansion.store}>
+        <DisclosureContext.Provider value={disclosure}>
+          <LegacyDisplayBridge files={files}>{children}</LegacyDisplayBridge>
+        </DisclosureContext.Provider>
+      </FileExpansionContext.Provider>
     </ExpansionContext.Provider>
   );
 }
@@ -137,7 +190,7 @@ function LegacyDisplayBridge({
       if (event.type === 'toggle-all-sections' && typeof detail?.expanded === 'boolean')
         setAllExpanded(
           detail.expanded,
-          files.map(file => file.newPath || file.oldPath)
+          files.map(file => diffFilePath(file))
         );
       if (event.type === 'toggle-all-comments' && typeof detail?.collapsed === 'boolean')
         setAllCollapsed(detail.collapsed);

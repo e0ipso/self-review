@@ -15,12 +15,54 @@ Given('the webapp is loaded with fixture data and a walkthrough guide', async ()
   await launchWebapp({ guide: 'walkthrough' });
 });
 
+Given('the webapp is loaded with a walkthrough guide and a writable output path', async () => {
+  await launchWebapp({ guide: 'walkthrough', output: 'writable' });
+});
+
 // ── When ──
 
 When('I switch the guide mode to {string}', async ({}, mode: string) => {
   const page = getPage();
   const testId = mode === 'Flat' ? 'guide-mode-flat' : 'guide-mode-guided';
   await page.locator(`[data-testid="${testId}"]`).click();
+});
+
+When('the review is {int} pixels wide', async ({}, width: number) => {
+  await getPage().setViewportSize({ width, height: 800 });
+});
+
+When('I switch to {string} using the toolbar overflow', async ({}, mode: string) => {
+  const page = getPage();
+  await page.getByRole('button', { name: 'More review controls' }).click();
+  const menu = page.getByRole('menu', { name: 'More review controls' });
+  await menu.getByRole('menuitemradio', { name: mode, exact: true }).click();
+  await expect(menu).toHaveCount(0);
+});
+
+When('I hide the sidebar from the toolbar', async () => {
+  const toggle = getPage().getByTestId('file-tree-toggle');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+});
+
+Then('Finish Review should be fully visible and clickable', async () => {
+  const finish = getPage().getByTestId('finish-review-btn');
+  await expect(finish).toBeInViewport({ ratio: 1 });
+  await finish.click({ trial: true });
+});
+
+Then('the output filename should be visible beside the review summary', async () => {
+  const page = getPage();
+  const output = page.getByTestId('output-path').getByText('review.xml', { exact: true });
+  await expect(output).toBeInViewport({ ratio: 1 });
+  const fits = await output.evaluate(element => element.scrollWidth <= element.clientWidth);
+  expect(fits).toBe(true);
+
+  await page.getByRole('button', { name: 'Review summary', exact: true }).click();
+  const summary = page.getByRole('dialog', { name: 'Review summary' });
+  await expect(summary.getByTestId('diff-stats')).toBeVisible();
+  await summary.getByTestId('guide-hud-overview-btn').click();
+  await expect(page.getByRole('dialog', { name: 'Review walkthrough' })).toBeVisible();
 });
 
 // ── Then: grouping and ordering ──

@@ -1,35 +1,16 @@
+import { ReviewTestProviders } from '../../ReviewTestProviders';
+import { testDiffFile, testHunkRows } from '../../test-helpers';
 import React from 'react';
 import { expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { DiffFile } from '@self-review/types';
 import { SPANISH_REVIEW } from '../../../../../src/shared/spanish-review';
-import { ConfigProvider } from '../../context/ConfigContext';
-import { ReviewProvider } from '../../context/ReviewContext';
 import { LocalizationProvider } from '../../localization/LocalizationContext';
 import UnifiedView from './UnifiedView';
 import SplitView from './SplitView';
-import { installBrowserApiStubs } from '../../test-helpers';
-installBrowserApiStubs();
-const file: DiffFile = {
-  oldPath: 'source.txt',
-  newPath: 'source.txt',
-  changeType: 'modified',
-  isBinary: false,
-  hunks: [
-    {
-      header: '@@ -1,2 +1,2 @@',
-      oldStart: 1,
-      newStart: 1,
-      oldLines: 2,
-      newLines: 2,
-      lines: [
-        { type: 'context', oldLineNumber: 1, newLineNumber: 1, content: 'kept source' },
-        { type: 'deletion', oldLineNumber: 2, newLineNumber: null, content: 'removed source' },
-        { type: 'addition', oldLineNumber: null, newLineNumber: 2, content: 'added source' },
-      ],
-    },
-  ],
-};
+const file: DiffFile = testDiffFile('source.txt', {
+  hunks: [testHunkRows('@@ -1,2 +1,2 @@', [' kept source', '-removed source', '+added source'])],
+});
 it.each([UnifiedView, SplitView])(
   'announces localized row types without replacing or copying source',
   View => {
@@ -40,18 +21,16 @@ it.each([UnifiedView, SplitView])(
         locale={spanish ? 'es' : 'en'}
         messages={spanish ? SPANISH_REVIEW : undefined}
       >
-        <ConfigProvider>
-          <ReviewProvider initialFiles={[file]}>
-            <View
-              file={file}
-              commentRange={null}
-              dragState={null}
-              onDragStart={drag}
-              onCancelComment={noop}
-              onCommentSaved={noop}
-            />
-          </ReviewProvider>
-        </ConfigProvider>
+        <ReviewTestProviders initialFiles={[file]}>
+          <View
+            file={file}
+            commentRange={null}
+            dragState={null}
+            onDragStart={drag}
+            onCancelComment={noop}
+            onCommentSaved={noop}
+          />
+        </ReviewTestProviders>
       </LocalizationProvider>
     );
     const { container, rerender } = render(tree());

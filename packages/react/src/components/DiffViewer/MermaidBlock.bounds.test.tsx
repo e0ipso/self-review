@@ -1,7 +1,8 @@
 import React from 'react';
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
-import MermaidBlock, { MERMAID_RENDER_TIMEOUT_MS } from './MermaidBlock';
+import MermaidBlock from './MermaidBlock';
+import { MERMAID_RENDER_TIMEOUT_MS } from '../../services/diagram-service';
 
 vi.mock('../../context/ConfigContext', () => ({
   useResolvedTheme: () => 'light',

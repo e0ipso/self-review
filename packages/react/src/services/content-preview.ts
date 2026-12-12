@@ -5,6 +5,7 @@ import {
   isPreviewableSvg,
   type RenderedTextMode,
 } from '../utils/file-type-utils';
+import { diffFilePath } from '../utils/diff-path';
 
 export type ContentPreview =
   | { kind: 'none' }
@@ -15,7 +16,7 @@ export type ContentPreview =
 /** Eligibility and default mode are shared by the header and the content dispatcher. */
 export function getContentPreview(file: DiffFile): ContentPreview {
   if (file.changeType !== 'added') return { kind: 'none' };
-  const path = file.newPath || file.oldPath;
+  const path = diffFilePath(file);
   if (file.isBinary && isPreviewableImage(path)) return { kind: 'image' };
   if (isPreviewableSvg(path)) return { kind: 'svg' };
   const mode = getRenderedTextMode(path);
@@ -33,14 +34,13 @@ export interface FilePreviewDescriptor {
   defaultMode: 'raw' | 'rendered';
 }
 
+/** Host renderers apply to added files only; built-in previews follow getContentPreview. */
 export function resolveFilePreview(
   file: DiffFile,
-  renderer: import('./preview-renderer').PreviewRenderer | null = null,
-  builtIn = getContentPreview(file)
+  renderer: import('./preview-renderer').PreviewRenderer | null = null
 ): FilePreviewDescriptor {
+  const builtIn = getContentPreview(file);
   const host = file.changeType === 'added' && renderer?.supports(file, builtIn) ? renderer : null;
-  // Default discovery enforces added-file policy. An explicit discriminator from the legacy
-  // component facade keeps its original meaning; only host renderer matching is added-only.
   return {
     builtIn,
     renderer: host,

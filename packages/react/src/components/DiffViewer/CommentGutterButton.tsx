@@ -4,7 +4,8 @@ import { Button, type ButtonProps } from '../ui/button';
 interface CommentGutterButtonProps extends Omit<ButtonProps, 'onMouseDown' | 'onClick'> {
   label: string;
   onStartDrag?: () => void;
-  onActivate: () => void;
+  /** `extend` is true with Shift held, to grow the current range instead of replacing it. */
+  onActivate: (options: { extend: boolean }) => void;
 }
 
 /** Pointer drag and keyboard activation are distinct, so a mouse click never submits twice. */
@@ -21,19 +22,20 @@ export function CommentGutterButton({
       {...props}
       type='button'
       variant='ghost'
-      size='icon'
+      size={null}
       aria-label={label}
       data-comment-gutter
-      className={`h-[22px] w-7 p-0 text-blue-600 dark:text-blue-400 focus-visible:opacity-100 ${className ?? ''}`}
+      className={`w-7 rounded-sm p-0 text-link focus-visible:opacity-100 ${className ?? ''}`}
       onMouseDown={event => {
         if (event.button !== 0) return;
         event.preventDefault();
         event.stopPropagation();
-        (onStartDrag ?? onActivate)();
+        if (onStartDrag) onStartDrag();
+        else onActivate({ extend: event.shiftKey });
       }}
       onClick={event => {
         event.stopPropagation();
-        if (event.detail === 0) onActivate();
+        if (event.detail === 0) onActivate({ extend: event.shiftKey });
       }}
       onKeyDown={event => {
         onKeyDown?.(event);
@@ -41,7 +43,7 @@ export function CommentGutterButton({
         if (event.key !== 'Enter' && event.key !== ' ') return;
         event.preventDefault();
         event.stopPropagation();
-        onActivate();
+        onActivate({ extend: event.shiftKey });
       }}
       children={null}
     />

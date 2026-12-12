@@ -1,11 +1,9 @@
+import { ReviewTestProviders } from '../ReviewTestProviders';
 import React from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { useReviewState } from '../hooks/useReviewState';
-import { ConfigProvider } from './ConfigContext';
-import { ReviewProvider, useReview } from './ReviewContext';
-import { installBrowserApiStubs } from '../test-helpers';
-installBrowserApiStubs();
+import { useReview } from './ReviewContext';
 import type { ReviewComment } from '@self-review/types';
 
 const attachments = [{ id: 'asset', fileName: 'shot.png', mediaType: 'image/png' }];
@@ -81,11 +79,9 @@ it('keeps reply identity and order through provider edits, later updates and del
     hunks: [],
   }));
   const wrapper = ({ children }: { children: React.ReactNode }) => (
-    <ConfigProvider>
-      <ReviewProvider initialFiles={files} initialComments={[comment]}>
-        {children}
-      </ReviewProvider>
-    </ConfigProvider>
+    <ReviewTestProviders initialFiles={files} initialComments={[comment]}>
+      {children}
+    </ReviewTestProviders>
   );
   const { result } = renderHook(() => useReview(), { wrapper });
   act(() => result.current.editComment('root', { id: 'other', filePath: 'b', category: 'bug' }));

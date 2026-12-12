@@ -16,7 +16,7 @@ import type { DiffFile } from '@self-review/types';
 import FileSection from './FileSection';
 import { PreviewRenderingProvider } from '../../context/PreviewRenderingContext';
 import type { FileSectionHeaderProps } from './FileSectionHeader';
-import type { PreviewRenderProps } from '../../services/preview-renderer';
+import type { FilePreviewDescriptor } from '../../services/content-preview';
 
 vi.mock('../../context/ReviewContext', () => ({
   useReviewSource: () => ({ type: 'git' }),
@@ -52,7 +52,7 @@ vi.mock('./useExpandContext', () => ({
 }));
 
 vi.mock('./FileSectionHeader', () => ({
-  FileSectionHeaderPresentation: ({ isPreviewable, renderViewMode }: FileSectionHeaderProps) => (
+  FileSectionHeader: ({ isPreviewable, renderViewMode }: FileSectionHeaderProps) => (
     <div
       data-testid='mock-file-section-header'
       data-previewable={String(isPreviewable)}
@@ -62,16 +62,20 @@ vi.mock('./FileSectionHeader', () => ({
 }));
 
 vi.mock('./FilePreview', () => ({
-  FilePreview: (contentAreaProps: PreviewRenderProps & { mode: 'raw' | 'rendered' }) => (
+  FilePreview: ({
+    mode,
+    descriptor: { builtIn },
+  }: {
+    mode: 'raw' | 'rendered';
+    descriptor: FilePreviewDescriptor;
+  }) => (
     <div
       data-testid='mock-file-section-body'
-      data-render-view-mode={contentAreaProps.mode}
-      data-rendered-text-mode={
-        contentAreaProps.preview?.kind === 'text' ? contentAreaProps.preview.mode : 'null'
-      }
-      data-eligible-rendered-text={String(contentAreaProps.preview?.kind === 'text')}
-      data-show-image-preview={String(contentAreaProps.preview?.kind === 'image')}
-      data-show-svg-preview={String(contentAreaProps.preview?.kind === 'svg')}
+      data-render-view-mode={mode}
+      data-rendered-text-mode={builtIn.kind === 'text' ? builtIn.mode : 'null'}
+      data-eligible-rendered-text={String(builtIn.kind === 'text')}
+      data-show-image-preview={String(builtIn.kind === 'image')}
+      data-show-svg-preview={String(builtIn.kind === 'svg')}
     />
   ),
 }));

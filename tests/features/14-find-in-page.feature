@@ -11,6 +11,7 @@ Feature: Find in Page
         if (!token) throw new Error("auth failed");
         return token;
       }
+      const longLine = "0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 horizon-marker";
       """
     And I launch self-review
     And the file tree should list 1 file
@@ -43,8 +44,26 @@ Feature: Find in Page
     And I press "Enter"
     Then the match counter should show "1 of 1"
 
+  Scenario: Finding a match beyond the edge of an unwrapped line
+    When I disable line wrapping for Find
+    And I press "Ctrl+F"
+    And I type "horizon-marker" in the find bar
+    And I press "Enter"
+    Then the match counter should show "1 of 1"
+    And the match in the unwrapped line should scroll into view
+
   Scenario: Closing find bar with Escape
     When I press "Ctrl+F"
     And I type "token" in the find bar
     And I press "Escape"
     Then the find bar should not be visible
+
+  Scenario: Pressing Ctrl+F again focuses the find field instead of closing the bar
+    When I press "Ctrl+F"
+    And I type "token" in the find bar
+    And I press "Enter"
+    Then the match counter should show "1 of 4"
+    When I press "Ctrl+F"
+    Then the find bar should be visible
+    And the find input should be focused
+    And the find input text should be selected

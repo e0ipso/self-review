@@ -1,14 +1,24 @@
 import { it, expect, vi } from 'vitest';
 import type { MenuItemConstructorOptions } from 'electron';
 vi.mock('electron', () => ({
-  app: { isPackaged: true, quit: vi.fn(), exit: vi.fn() },
-  Menu: { buildFromTemplate: vi.fn(value => value), setApplicationMenu: vi.fn() },
+  app: {
+    isPackaged: true,
+    quit: vi.fn(),
+    exit: vi.fn(),
+    getVersion: () => '1.0.0',
+    setAboutPanelOptions: vi.fn(),
+  },
+  Menu: {
+    buildFromTemplate: vi.fn(value => value),
+    setApplicationMenu: vi.fn(),
+    getApplicationMenu: vi.fn(),
+  },
   shell: { openExternal: vi.fn(async () => {}) },
   BrowserWindow: { getFocusedWindow: vi.fn() },
   // Any unintended shutdown would be observable from the menu failure regression.
 }));
 import { app, Menu, shell, BrowserWindow } from 'electron';
-import { setupMenu } from './menu';
+import { popupApplicationMenu, setupMenu, updateMenuState, updateUndoMenu } from './menu';
 it('preserves zoom and fullscreen without packaged reload accelerators', () => {
   for (const packaged of [true, false]) {
     Object.defineProperty(app, 'isPackaged', { value: packaged, configurable: true });
@@ -93,4 +103,58 @@ it('routes About to the focused window at click time and tolerates no window', (
   expect(send).toHaveBeenCalledExactlyOnceWith('app:show-about');
   vi.mocked(BrowserWindow.getFocusedWindow).mockReturnValueOnce(null);
   expect(click).not.toThrow();
+});
+
+it('routes menu commands to the focused window and rebuilds only for new state', () => {
+  setupMenu();
+  const builds = vi.mocked(Menu.buildFromTemplate).mock.calls.length;
+  const state = {
+    theme: 'system' as const,
+    diffView: 'split' as const,
+    wordWrap: true,
+    sidebarVisible: true,
+    canFinish: true,
+  };
+  updateMenuState(state);
+  updateMenuState({ ...state });
+  expect(vi.mocked(Menu.buildFromTemplate).mock.calls.length).toBe(builds + 1);
+  const template = vi.mocked(Menu.buildFromTemplate).mock.lastCall![0];
+  const file = template.find(item => item.role === 'fileMenu')!
+    .submenu as MenuItemConstructorOptions[];
+  const send = vi.fn();
+  vi.mocked(BrowserWindow.getFocusedWindow).mockReturnValueOnce({
+    webContents: { send },
+  } as unknown as BrowserWindow);
+  file.find(item => item.label === 'Finish Review')!.click!(undefined!, undefined!, undefined!);
+  expect(send).toHaveBeenCalledExactlyOnceWith('window:menu-command', 'finish-review');
+});
+
+it('pops the application menu inside the requesting window', () => {
+  const popup = vi.fn();
+  vi.mocked(Menu.getApplicationMenu).mockReturnValueOnce({ popup } as unknown as Menu);
+  const window = {} as BrowserWindow;
+  popupApplicationMenu(window, { x: 4, y: 52 });
+  expect(popup).toHaveBeenCalledWith({ window, x: 4, y: 52 });
+});
+
+it('relabels Undo while feedback can be restored and sends its command to the focused window', () => {
+  setupMenu();
+  const builds = vi.mocked(Menu.buildFromTemplate).mock.calls.length;
+  updateUndoMenu('reply');
+  updateUndoMenu('reply');
+  expect(vi.mocked(Menu.buildFromTemplate).mock.calls.length).toBe(builds + 1);
+  const template = vi.mocked(Menu.buildFromTemplate).mock.lastCall![0];
+  const edit = template.find(item => item.role === 'editMenu')!
+    .submenu as MenuItemConstructorOptions[];
+  const send = vi.fn();
+  vi.mocked(BrowserWindow.getFocusedWindow).mockReturnValueOnce({
+    webContents: { send },
+  } as unknown as BrowserWindow);
+  edit[0].click!(undefined!, undefined!, {} as Electron.KeyboardEvent);
+  expect(send).toHaveBeenCalledExactlyOnceWith('window:undo-command', 'restore');
+  updateUndoMenu(null);
+  const restored = vi.mocked(Menu.buildFromTemplate).mock.lastCall![0];
+  const native = restored.find(item => item.role === 'editMenu')!
+    .submenu as MenuItemConstructorOptions[];
+  expect(native[0].role).toBe('undo');
 });

@@ -1,20 +1,9 @@
+import { testDiffFile, testHunkRows } from '../test-helpers';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { DiffFile } from '@self-review/types';
 import type { ReviewAdapter } from '../adapter';
-
-import { installBrowserApiStubs } from '../test-helpers';
-
-installBrowserApiStubs();
-
-// jsdom has no ResizeObserver, which react-resizable-panels needs.
-class NoopResizeObserver {
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-}
-(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = NoopResizeObserver;
 
 import { ReviewPanel } from '../ReviewPanel';
 
@@ -28,25 +17,9 @@ const AWKWARD_PATHS = [
 ];
 
 function makeFile(filePath: string): DiffFile {
-  return {
-    oldPath: filePath,
-    newPath: filePath,
-    changeType: 'modified',
-    isBinary: false,
-    hunks: [
-      {
-        header: '@@ -1,1 +1,1 @@',
-        oldStart: 1,
-        oldLines: 1,
-        newStart: 1,
-        newLines: 1,
-        lines: [
-          { type: 'deletion', oldLineNumber: 1, newLineNumber: null, content: 'old' },
-          { type: 'addition', oldLineNumber: null, newLineNumber: 1, content: 'new' },
-        ],
-      },
-    ],
-  };
+  return testDiffFile(filePath, {
+    hunks: [testHunkRows('@@ -1,1 +1,1 @@', ['-old', '+new'])],
+  });
 }
 
 const adapter: ReviewAdapter = {
@@ -97,6 +70,17 @@ describe('file navigation with filenames that are not CSS-selector safe', () => 
     expect(scrollIntoView.mock.contexts[0]).toBe(section(filePath));
   });
 
+  it('shows the file the arrow keys select in the file tree', async () => {
+    await renderPanel();
+    const first = byTestId(`file-entry-${AWKWARD_PATHS[0]}`);
+    act(() => first.focus());
+
+    fireEvent.keyDown(first, { key: 'ArrowDown' });
+
+    expect(document.activeElement).toBe(byTestId(`file-entry-${AWKWARD_PATHS[1]}`));
+    expect(scrollIntoView.mock.contexts.at(-1)).toBe(section(AWKWARD_PATHS[1]));
+  });
+
   it.each(AWKWARD_PATHS)('collapses and re-expands the section for %j', async filePath => {
     await renderPanel();
     expect(isExpanded(filePath)).toBe(true);
@@ -117,7 +101,7 @@ describe('file navigation with filenames that are not CSS-selector safe', () => 
         fireEvent.click(byTestId(`viewed-toggle-${filePath}`));
       });
 
-      expect(byTestId(`viewed-${filePath}`).textContent).toContain('Done reviewing');
+      expect(byTestId(`viewed-${filePath}`).getAttribute('aria-pressed')).toBe('true');
       expect(isExpanded(filePath)).toBe(false);
       // The neighbours are untouched.
       for (const other of AWKWARD_PATHS.filter(p => p !== filePath)) {
@@ -131,7 +115,7 @@ describe('file navigation with filenames that are not CSS-selector safe', () => 
 
     fireEvent.click(byTestId(`viewed-${filePath}`));
 
-    expect(byTestId(`viewed-${filePath}`).textContent).toContain('Done reviewing');
+    expect(byTestId(`viewed-${filePath}`).getAttribute('aria-pressed')).toBe('true');
     expect(isExpanded(filePath)).toBe(false);
   });
 });

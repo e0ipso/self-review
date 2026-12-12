@@ -1,6 +1,6 @@
 import React from 'react';
 import type { ReviewComment } from '@self-review/types';
-import CommentDisplay from '../Comments/CommentDisplay';
+import { CommentThreads } from '../Comments/CommentThreads';
 import CommentInput from '../Comments/CommentInput';
 
 export interface InlineCommentSlotProps {
@@ -33,28 +33,14 @@ export function InlineCommentSlot({
     <>
       {commentsToRender.length > 0 && (
         <div
-          className={`border-y border-border bg-muted/50 px-4 py-3 space-y-2${indentClass ? ` ${indentClass}` : ''}`}
+          className={`border-y border-separator bg-window/60 font-sans text-body${indentClass ? ` ${indentClass}` : ''}`}
         >
-          {commentsToRender.map(comment => {
-            const visibleCode = getOriginalCodeForComment?.(comment);
-            return (
-              <CommentDisplay
-                key={comment.id}
-                comment={comment}
-                originalCode={visibleCode}
-                anchorFullyVisible={
-                  !getOriginalCodeForComment ||
-                  comment.lineRange === null ||
-                  visibleCode !== undefined
-                }
-              />
-            );
-          })}
+          <CommentThreads comments={commentsToRender} getOriginalCode={getOriginalCodeForComment} />
         </div>
       )}
       {showCommentInput && commentRange && (
         <div
-          className={`border-y border-border bg-muted/50 px-4 py-3${indentClass ? ` ${indentClass}` : ''}`}
+          className={`border-y border-separator bg-window/60 px-3 py-2 font-sans text-body${indentClass ? ` ${indentClass}` : ''}`}
         >
           <CommentInput
             filePath={filePath}

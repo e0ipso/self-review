@@ -124,6 +124,21 @@ describe('CommentDisplay threads', () => {
     expect(getByTestId('reply-r2').textContent).not.toContain('claude-opus-5');
   });
 
+  it('offers the thread actions from a context menu on the comment header', async () => {
+    const { getByText, findByRole, getByTestId } = render(
+      <CommentDisplay comment={makeComment()} />
+    );
+    fireEvent.contextMenu(getByText('You'));
+    const menu = await findByRole('menu');
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map(item => item.textContent)
+    ).toEqual(['Edit', 'Reply', 'Collapse', 'Delete']);
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Reply' }));
+    expect(getByTestId('reply-input')).toBeTruthy();
+  });
+
   it('renders no thread container when the comment has no replies', () => {
     const { queryByTestId } = render(<CommentDisplay comment={makeComment()} />);
     expect(queryByTestId('thread-c1')).toBeNull();

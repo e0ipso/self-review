@@ -16,7 +16,9 @@ it('names every control and supports find and close by keyboard', () => {
   expect(api.findInPage).toHaveBeenCalledWith({ text: 'hello', forward: true, findNext: true });
   fireEvent.keyDown(input, { key: 'Escape' });
   expect(onClose).toHaveBeenCalledOnce();
+  mounted.rerender(<FindBar isOpen={false} onClose={onClose} api={api} />);
   expect(api.stopFindInPage).toHaveBeenCalledWith('clearSelection');
+  expect(api.stopFindInPage).toHaveBeenCalledOnce();
   const off = api.onFindResult.mock.results[0].value;
   mounted.unmount();
   expect(typeof off).toBe('function');
@@ -69,9 +71,10 @@ it.each(['button', 'input-escape', 'global-escape', 'prop', 'unmount'] as const)
       expect(document.activeElement).toBe(document.body);
       fireEvent.keyDown(document.body, { key: 'Escape' });
     }
-    if (mode === 'prop') mounted.rerender(<FindBar isOpen={false} onClose={onClose} api={f.api} />);
     if (mode === 'unmount') mounted.unmount();
+    else mounted.rerender(<FindBar isOpen={false} onClose={onClose} api={f.api} />);
     expect(document.activeElement).toBe(f.prior);
+    expect(f.api.stopFindInPage).toHaveBeenCalledOnce();
     mounted.unmount();
     expect(f.callbacks.size).toBe(0);
     f.prior.remove();
@@ -275,4 +278,32 @@ it('releases the replaced bridge subscription and accepts final results only fro
   mounted.unmount();
   f.prior.remove();
   replacement.prior.remove();
+});
+
+it('renders in place as a search strip, not as a floating portal', () => {
+  const api = { findInPage: vi.fn(), stopFindInPage: vi.fn(), onFindResult: vi.fn(() => () => {}) };
+  const view = render(
+    <section data-testid='host'>
+      <FindBar isOpen onClose={vi.fn()} api={api} />
+    </section>
+  );
+  const bar = screen.getByRole('search', { name: 'Find in page' });
+  expect(view.getByTestId('host').contains(bar)).toBe(true);
+  expect(bar.className).not.toMatch(/\bfixed\b/);
+  expect(bar.querySelector('[role="status"]')).toBeTruthy();
+});
+
+it('focuses the field and selects the query when Find is chosen again while open', () => {
+  const f = focusFixture();
+  const view = render(<FindBar isOpen focusRequest={1} onClose={vi.fn()} api={f.api} />);
+  const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Find in page' });
+  fireEvent.change(input, { target: { value: 'token' } });
+  // A search hands focus to the document, where native Find highlights the match.
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(document.activeElement).toBe(document.body);
+  view.rerender(<FindBar isOpen focusRequest={2} onClose={vi.fn()} api={f.api} />);
+  expect(document.activeElement).toBe(input);
+  expect([input.selectionStart, input.selectionEnd]).toEqual([0, 'token'.length]);
+  view.unmount();
+  f.prior.remove();
 });

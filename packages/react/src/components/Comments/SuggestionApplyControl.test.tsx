@@ -1,3 +1,4 @@
+import { testDiffFile } from '../../test-helpers';
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -9,21 +10,18 @@ import type {
   SuggestionApplyOutcome,
 } from '@self-review/types';
 
-import { installBrowserApiStubs } from '../../test-helpers';
 import { ConfigProvider } from '../../context/ConfigContext';
 import { ReviewProvider } from '../../context/ReviewContext';
 import { ReviewAdapterProvider } from '../../context/ReviewAdapterContext';
 import type { ReviewAdapter } from '../../adapter';
 import SuggestionApplyControl from './SuggestionApplyControl';
 
-installBrowserApiStubs();
-
 const FILE_PATH = 'src/auth/login.ts';
 const LINE_RANGE: LineRange = { side: 'new', start: 5, end: 5 };
 const SUGGESTION: Suggestion = { originalCode: 'const a = 1;', proposedCode: 'const a = 2;' };
 
 function diffFile(path: string): DiffFile {
-  return { oldPath: path, newPath: path, changeType: 'modified', isBinary: false, hunks: [] };
+  return testDiffFile(path);
 }
 
 /** A diff payload whose remote provenance the control branches on. */

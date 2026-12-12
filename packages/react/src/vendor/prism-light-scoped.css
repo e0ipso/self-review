@@ -7,6 +7,8 @@
  *
  * Token colors are darkened from upstream to meet WCAG AA (4.5:1) on the
  * diff row tints, including the selected-line blue.
+ * Themed: the code block surface is the `code-block` token, the font is the
+ * platform monospace, and the text shadow is dropped.
  */
 
 .self-review:not(.dark) {
@@ -14,8 +16,7 @@
   pre[class*='language-'] {
     color: black;
     background: none;
-    text-shadow: 0 1px white;
-    font-family: Consolas, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace;
+    font-family: var(--font-mono);
     font-size: 1em;
     text-align: left;
     white-space: pre;
@@ -55,11 +56,12 @@
     padding: 1em;
     margin: 0.5em 0;
     overflow: auto;
+    border-radius: var(--radius-lg);
   }
 
   :not(pre) > code[class*='language-'],
   pre[class*='language-'] {
-    background: #f5f2f0;
+    background: var(--sr-code-block);
   }
 
   /* Inline code */

@@ -3,11 +3,10 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { act, fireEvent, renderHook } from '@testing-library/react';
 import { generateLabels, isTextInputFocused, useKeyboardNavigation } from './useKeyboardNavigation';
 import { ConfigProvider } from '../context/ConfigContext';
-import { DiffNavigationProvider } from '../context/DiffNavigationContext';
-import { installBrowserApiStubs } from '../test-helpers';
-
-installBrowserApiStubs();
-
+import {
+  DiffNavigationProvider,
+  useDiffNavigationCommands,
+} from '../context/DiffNavigationContext';
 describe('generateLabels', () => {
   it('returns empty array for zero count', () => {
     expect(generateLabels(0)).toEqual([]);
@@ -157,6 +156,49 @@ describe('useKeyboardNavigation f hint', () => {
 });
 
 describe('semantic keyboard hint actions', () => {
+  it('jumps to the duplicate diff entry represented by the file hint', () => {
+    const first = document.createElement('button');
+    const second = document.createElement('button');
+    const path = 'same.ts';
+    for (const [index, row] of [first, second].entries()) {
+      row.dataset.filePath = path;
+      row.dataset.rowKey = `same:${index}`;
+      row.getBoundingClientRect = () => new DOMRect(10, 10 + index * 24, 100, 24);
+    }
+
+    const hook = renderHook(
+      () => ({ keyboard: useKeyboardNavigation(), navigation: useDiffNavigationCommands() }),
+      {
+        wrapper: ({ children }) =>
+          React.createElement(
+            ConfigProvider,
+            null,
+            React.createElement(DiffNavigationProvider, null, children),
+            React.createElement('div', {
+              ref: (node: HTMLDivElement | null) => {
+                if (node) node.replaceChildren(first, second);
+              },
+            })
+          ),
+      }
+    );
+    const firstSection = document.createElement('section');
+    const secondSection = document.createElement('section');
+    firstSection.dataset.entryKey = first.dataset.rowKey;
+    secondSection.dataset.entryKey = second.dataset.rowKey;
+    firstSection.scrollIntoView = vi.fn();
+    secondSection.scrollIntoView = vi.fn();
+    hook.result.current.navigation.registerFileElement(path, firstSection);
+    hook.result.current.navigation.registerFileElement(path, secondSection);
+
+    fireEvent.keyDown(document, { key: 'g' });
+    const hint = hook.result.current.keyboard.hints.find(candidate => candidate.element === second);
+    expect(hint).toBeDefined();
+    fireEvent.keyDown(document, { key: hint!.label });
+    expect(secondSection.scrollIntoView).toHaveBeenCalledOnce();
+    expect(firstSection.scrollIntoView).not.toHaveBeenCalled();
+  });
+
   it.each([
     'custom-action',
     'toggle-viewed',

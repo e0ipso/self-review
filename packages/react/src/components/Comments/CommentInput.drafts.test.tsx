@@ -1,3 +1,4 @@
+import { testHunk } from '../../test-helpers';
 import React from 'react';
 import { act, fireEvent, render, screen, within, cleanup } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -7,13 +8,11 @@ import { ReviewProviders } from '../../ReviewProviders';
 import type { ReviewAdapter } from '../../adapter';
 import { useReview, useReviewSaveTransaction } from '../../context/ReviewContext';
 import { useReviewDraftWork } from '../../hooks/useReviewDraft';
-import { installBrowserApiStubs } from '../../test-helpers';
 import CommentInput from './CommentInput';
 import { SuggestionPanel } from './SuggestionPanel';
 import { LocalizationProvider } from '../../localization/LocalizationContext';
 import { resolveDesktopCatalog } from '../../../../../src/shared/localization';
 
-installBrowserApiStubs();
 afterEach(cleanup);
 const range = { start: 1, end: 1, side: 'new' as const };
 function file(text = '# First'): DiffFile {
@@ -23,14 +22,9 @@ function file(text = '# First'): DiffFile {
     changeType: 'added',
     isBinary: false,
     hunks: [
-      {
-        header: '@@ -0,0 +1 @@',
-        oldStart: 0,
-        oldLines: 0,
-        newStart: 1,
-        newLines: 1,
-        lines: [{ type: 'addition', content: text, oldLineNumber: null, newLineNumber: 1 }],
-      },
+      testHunk('@@ -0,0 +1 @@', [
+        { type: 'addition', content: text, oldLineNumber: null, newLineNumber: 1 },
+      ]),
     ],
   };
 }
@@ -62,6 +56,14 @@ function Probe() {
     </>
   );
 }
+/** Continues the one unreachable draft from the status bar's drafts popover. */
+async function continueDraft() {
+  const statusBar = screen.getByTestId('status-bar');
+  fireEvent.click(within(statusBar).getByRole('button', { name: '1 draft' }));
+  const list = await screen.findByRole('dialog', { name: 'Unfinished drafts' });
+  fireEvent.click(within(list).getByRole('button', { name: 'Continue draft' }));
+}
+
 function body() {
   return screen.getByTestId('comment-input').querySelector('textarea')!;
 }
@@ -245,7 +247,7 @@ it('offers off-diff draft recovery and never leaks a draft to a replacement adap
   fireEvent.click(screen.getByTestId('add-file-comment-note.md'));
   write('Off-diff text');
   act(() => push({ files: [], source }));
-  fireEvent.click(screen.getByRole('button', { name: 'Continue draft' }));
+  await continueDraft();
   expect(body().value).toBe('Off-diff text');
   expect(screen.queryByText('Use current location')).toBeNull();
   expect((screen.getByTestId('add-comment-btn') as HTMLButtonElement).disabled).toBe(true);
@@ -279,7 +281,7 @@ it('uses localized suggestion labels with distinct associated control IDs', () =
   const originals = screen.getAllByLabelText('Original');
   const proposed = screen.getAllByLabelText('Propuesto');
   expect(new Set([...originals, ...proposed].map(element => element.id)).size).toBe(4);
-  expect(screen.getAllByPlaceholderText('Escribe el código propuesto...')).toHaveLength(2);
+  expect(screen.getAllByPlaceholderText('Escribe el código propuesto…')).toHaveLength(2);
 });
 
 it('retains prepared image bytes through collapse and view changes', async () => {
@@ -398,11 +400,11 @@ it('recovers an edited inline comment after its row unmounts during view and dis
   write('Edited but not submitted');
   fireEvent.click(screen.getByRole('button', { name: 'Rendered view' }));
   // A replaced row need not keep its editing UI, but its draft stays reachable.
-  fireEvent.click(screen.getByRole('button', { name: 'Continue draft' }));
+  await continueDraft();
   expect(body().value).toBe('Edited but not submitted');
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
   fireEvent.click(screen.getByRole('button', { name: 'Collapse note.md' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Continue draft' }));
+  await continueDraft();
   expect(body().value).toBe('Edited but not submitted');
   fireEvent.click(screen.getByTestId('add-comment-btn'));
   expect(JSON.parse(screen.getByTestId('state').textContent!)[0].comments).toMatchObject([

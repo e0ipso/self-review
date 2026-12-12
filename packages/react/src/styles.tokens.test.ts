@@ -1,0 +1,212 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+// Axe checks contrast only on surfaces the webapp e2e scenario renders. This
+// test checks every documented text/background pair of the token sheet, in
+// both themes, including desktop-only surfaces such as dialog buttons.
+
+const css = readFileSync(resolve(__dirname, 'styles.css'), 'utf8');
+
+function tokenBlock(selector: string): Record<string, string> {
+  const start = css.indexOf(`\n${selector} {`);
+  if (start < 0) throw new Error(`No ${selector} block`);
+  const body = css.slice(start, css.indexOf('\n}', start));
+  const tokens: Record<string, string> = {};
+  for (const [, name, value] of body.matchAll(/--sr-([a-z0-9-]+):\s*([^;]+);/g)) {
+    tokens[name] = value.trim();
+  }
+  return tokens;
+}
+
+const light = tokenBlock('.self-review');
+const themes = { light, dark: { ...light, ...tokenBlock('.self-review.dark') } };
+
+type Rgb = [number, number, number];
+
+function rgb(token: string, palette: Record<string, string>): Rgb {
+  const value = palette[token];
+  const match = /^#([0-9a-f]{6})$/i.exec(value ?? '');
+  if (!match) throw new Error(`--sr-${token} must be an opaque #rrggbb color, got ${value}`);
+  const hex = match[1];
+  return [0, 2, 4].map(offset => parseInt(hex.slice(offset, offset + 2), 16)) as Rgb;
+}
+
+function mix(top: Rgb, bottom: Rgb, alpha: number): Rgb {
+  return top.map((channel, index) => channel * alpha + bottom[index] * (1 - alpha)) as Rgb;
+}
+
+function luminance(color: Rgb): number {
+  const [r, g, b] = color.map(channel => {
+    const value = channel / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a: Rgb, b: Rgb): number {
+  const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (high + 0.05) / (low + 0.05);
+}
+
+const surfaces = ['window', 'content', 'sidebar', 'popover'];
+// Stop numerals sit on every surface; a completed station fills with the line.
+const guideLines = ['guide-1', 'guide-2', 'guide-3', 'guide-4', 'guide-5', 'guide-6'];
+const textTokens = [
+  'label',
+  'label-secondary',
+  'link',
+  'danger',
+  'success',
+  'warning',
+  'info',
+  'status-added',
+  'status-modified',
+  'status-deleted',
+  'status-renamed',
+  'status-copied',
+  ...guideLines,
+];
+const filled: Array<[string, string]> = [
+  ['tint-foreground', 'tint'],
+  ['tint-foreground', 'tint-active'],
+  ['selection-foreground', 'selection'],
+  ['danger-foreground', 'danger'],
+  ['label', 'selection-unfocused'],
+  ['label', 'control'],
+  ['label-secondary', 'control'],
+  ['danger', 'control'],
+  ['label-secondary', 'control-hover'],
+  ['danger', 'control-hover'],
+  ['label', 'control-active'],
+  ['label', 'control-selected'],
+  ['label', 'code-block'],
+  ...guideLines.map((line): [string, string] => ['guide-foreground', line]),
+];
+const diffRows = [
+  'diff-add',
+  'diff-add-strong',
+  'diff-add-gutter',
+  'diff-del',
+  'diff-del-strong',
+  'diff-del-gutter',
+  'diff-hunk',
+];
+const statuses = textTokens.filter(token => token.startsWith('status-'));
+// Surfaces that scroll beneath the toolbar and the stuck file headers.
+const diffBackdrops = [
+  'content',
+  'window',
+  'code-block',
+  'control',
+  'control-hover',
+  'control-active',
+  'control-selected',
+  'selection-unfocused',
+  ...diffRows,
+];
+
+function percentage(value: string | undefined): number {
+  const match = /^(\d+(?:\.\d+)?)%$/.exec(value ?? '');
+  if (!match) throw new Error(`Expected a percentage, got ${value}`);
+  return Number(match[1]) / 100;
+}
+
+function saturation(filter: string | undefined): number {
+  const match = /saturate\((\d+(?:\.\d+)?)\)/.exec(filter ?? '');
+  return match ? Number(match[1]) : 1;
+}
+
+// The Filter Effects saturate matrix, applied to sRGB channels and clamped.
+function saturate([r, g, b]: Rgb, s: number): Rgb {
+  const rows = [
+    [0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s],
+    [0.213 - 0.213 * s, 0.715 + 0.285 * s, 0.072 - 0.072 * s],
+    [0.213 - 0.213 * s, 0.715 - 0.715 * s, 0.072 + 0.928 * s],
+  ];
+  return rows.map(([kr, kg, kb]) => Math.min(255, Math.max(0, kr * r + kg * g + kb * b))) as Rgb;
+}
+
+describe.each(Object.entries(themes))('%s theme tokens', (_theme, palette) => {
+  it.each(surfaces.flatMap(surface => textTokens.map(text => [text, surface])))(
+    '%s text is AA on %s',
+    (text, surface) => {
+      expect(contrast(rgb(text, palette), rgb(surface, palette))).toBeGreaterThanOrEqual(4.5);
+    }
+  );
+
+  it.each(filled)('%s is AA on %s', (text, fill) => {
+    expect(contrast(rgb(text, palette), rgb(fill, palette))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // Code sits on every row; line numbers (secondary) sit on the plain rows and gutters.
+  it.each([
+    ...diffRows.map(row => ['label', row]),
+    ...diffRows.filter(row => !row.endsWith('-strong')).map(row => ['label-secondary', row]),
+  ])('%s text is AA on %s', (text, row) => {
+    expect(contrast(rgb(text, palette), rgb(row, palette))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // Change-type badges: status text on a 12% wash of itself (`bg-status-*/12`),
+  // over the content area and over the window-tinted file headers.
+  it.each(statuses.flatMap(status => ['content', 'window'].map(surface => [status, surface])))(
+    '%s badge text is AA on its own tint over %s',
+    (status, surface) => {
+      const text = rgb(status, palette);
+      const wash = mix(text, rgb(surface, palette), 0.12);
+      expect(contrast(text, wash)).toBeGreaterThanOrEqual(4.5);
+    }
+  );
+
+  // Materials: the toolbar and stuck file headers are a translucent window fill over the blurred
+  // diff. Blur averages glyphs into their row, so the surfaces of the diff are what remains
+  // beneath; their saturation is boosted first, as `--sr-material-filter` does. Change-type
+  // badges keep an opaque window base in the header, covered by the badge pairs above.
+  describe.each([
+    ['toolbar', ['label', 'label-secondary']],
+    ['header', ['label', 'label-secondary', 'status-added', 'status-deleted', 'success']],
+  ] as const)('%s material', (role, texts) => {
+    const share = percentage(palette[`material-${role}-opacity`]);
+    const boost = saturation(palette['material-filter']);
+    const fills = diffBackdrops.map(backdrop => {
+      const beneath = saturate(rgb(backdrop, palette), boost);
+      return [backdrop, mix(rgb('window', palette), beneath, share)] as const;
+    });
+
+    const pairs = texts.flatMap(text =>
+      fills.map(([backdrop, fill]): [string, string, Rgb] => [text, backdrop, fill])
+    );
+    it.each(pairs)('%s text is AA over %s', (text, _backdrop, fill) => {
+      expect(contrast(rgb(text, palette), fill)).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+
+  // Tertiary labels are for glyphs and disabled text: the non-text minimum.
+  it.each(surfaces)('label-tertiary glyphs reach 3:1 on %s', surface => {
+    expect(contrast(rgb('label-tertiary', palette), rgb(surface, palette))).toBeGreaterThanOrEqual(
+      3
+    );
+  });
+
+  it.each([...surfaces, 'control', 'control-hover', 'control-active'])(
+    'control borders reach 3:1 against %s',
+    surface => {
+      expect(
+        contrast(rgb('control-border', palette), rgb(surface, palette))
+      ).toBeGreaterThanOrEqual(3);
+    }
+  );
+
+  it.each(surfaces)('accent fills and invalid field borders reach 3:1 against %s', surface => {
+    for (const token of ['tint', 'tint-active', 'danger']) {
+      expect(contrast(rgb(token, palette), rgb(surface, palette))).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it.each([...surfaces, ...diffBackdrops, 'selection'])(
+    'the keyboard focus outline reaches 3:1 on %s',
+    surface => {
+      expect(contrast(rgb('focus-ring', palette), rgb(surface, palette))).toBeGreaterThanOrEqual(3);
+    }
+  );
+});

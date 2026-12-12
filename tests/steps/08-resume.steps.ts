@@ -149,12 +149,18 @@ Then(
 
 Then('the file {string} should be marked as done reviewing', async ({}, filePath: string) => {
   const page = getPage();
-  await expect(page.locator(`[data-testid="viewed-${filePath}"]`)).toContainText('Done reviewing');
+  await expect(page.locator(`[data-testid="viewed-${filePath}"]`)).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
 });
 
 Then('the file {string} should not be marked as done reviewing', async ({}, filePath: string) => {
   const page = getPage();
-  await expect(page.locator(`[data-testid="viewed-${filePath}"]`)).toContainText('To review');
+  await expect(page.locator(`[data-testid="viewed-${filePath}"]`)).toHaveAttribute(
+    'aria-pressed',
+    'false'
+  );
 });
 
 Then('the output file should mark {string} as viewed', async ({}, filePath: string) => {

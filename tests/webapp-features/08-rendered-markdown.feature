@@ -22,7 +22,7 @@ Feature: Rendered Markdown View
 
   Scenario: Gutter shows collapsed line ranges for rendered blocks
     When I click the "Rendered" toggle for "docs/new-docs.md"
-    Then the gutter should show collapsed line ranges like "3-4"
+    Then the gutter should show collapsed line ranges like "3–4"
 
   Scenario: Comment on rendered block via gutter
     When I click the "Rendered" toggle for "docs/new-docs.md"

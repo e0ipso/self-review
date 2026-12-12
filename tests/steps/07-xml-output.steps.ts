@@ -55,7 +55,7 @@ async function selectLineRange(
     );
     // Wait for React to process the selection
     await page
-      .waitForFunction(() => document.querySelector('[class*="bg-blue"]') !== null, {
+      .waitForFunction(() => document.querySelector('[data-selected]') !== null, {
         timeout: 3000,
       })
       .catch(() => {});

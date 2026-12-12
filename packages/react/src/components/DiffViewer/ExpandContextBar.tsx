@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button } from '../ui/button';
 import { useLocalization } from '../../localization/LocalizationContext';
-import { ChevronUp, ChevronDown, UnfoldVertical } from 'lucide-react';
+import { ChevronUp, ChevronDown, Loader2, UnfoldVertical } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
 
 export type ExpandDirection = 'up' | 'down' | 'all';
@@ -35,8 +35,9 @@ export default function ExpandContextBar({
       <TooltipTrigger asChild>
         <Button
           variant='ghost'
+          size={null}
           type='button'
-          className='flex items-center justify-center w-5 h-5 rounded-sm text-blue-700 dark:text-blue-300 hover:text-blue-900 dark:hover:text-blue-100 hover:bg-blue-500/20 dark:hover:bg-blue-400/20 transition-colors cursor-pointer'
+          className='size-5 rounded-sm text-label-secondary hover:text-label'
           onClick={e => {
             e.stopPropagation();
             onExpand(direction, hunkIndex, position);
@@ -44,7 +45,7 @@ export default function ExpandContextBar({
           disabled={loading}
           aria-label={title}
         >
-          <Icon className='h-3.5 w-3.5' />
+          <Icon className='size-3.5' />
         </Button>
       </TooltipTrigger>
       <TooltipContent side='right'>{title}</TooltipContent>
@@ -52,11 +53,13 @@ export default function ExpandContextBar({
   );
 
   return (
-    <div className='expand-context-bar flex items-center h-[26px] bg-blue-500/10 dark:bg-blue-400/15 text-blue-700 dark:text-blue-300 select-none'>
+    <div className='expand-context-bar flex h-row select-none items-center border-y border-separator bg-diff-hunk text-label-secondary'>
       {/* Gutter area — matches line number column width */}
-      <div className='w-10 flex-shrink-0 flex items-center justify-center gap-0.5'>
+      <div className='flex w-10 shrink-0 items-center justify-center gap-0.5'>
         {loading ? (
-          <span className='text-[10px] text-muted-foreground'>...</span>
+          <span role='status' aria-label={t('Loading hidden lines')}>
+            <Loader2 className='size-3 animate-spin' aria-hidden='true' />
+          </span>
         ) : showSingleButton ? (
           iconButton('all', UnfoldVertical, t('Show hidden lines', { count: gapSize }))
         ) : (
@@ -70,27 +73,18 @@ export default function ExpandContextBar({
       </div>
       {/* Label area */}
       <div className='flex-1 px-2'>
-        {showSingleButton ? (
-          <Button
-            variant='ghost'
-            type='button'
-            className='text-[11px] text-blue-700 dark:text-blue-300 hover:text-blue-900 dark:hover:text-blue-100 transition-colors cursor-pointer'
-            onClick={() => onExpand('all', hunkIndex, position)}
-            disabled={loading}
-          >
-            {t('Show hidden lines', { count: gapSize })}
-          </Button>
-        ) : (
-          <Button
-            variant='ghost'
-            type='button'
-            className='text-[11px] text-blue-700 dark:text-blue-300 hover:text-blue-900 dark:hover:text-blue-100 transition-colors cursor-pointer'
-            onClick={() => onExpand('all', hunkIndex, position)}
-            disabled={loading}
-          >
-            {t('Show all hidden lines')}
-          </Button>
-        )}
+        <Button
+          variant='ghost'
+          size={null}
+          type='button'
+          className='h-5 rounded-sm px-1.5 text-caption text-label-secondary hover:text-label'
+          onClick={() => onExpand('all', hunkIndex, position)}
+          disabled={loading}
+        >
+          {showSingleButton
+            ? t('Show hidden lines', { count: gapSize })
+            : t('Show all hidden lines')}
+        </Button>
       </div>
     </div>
   );

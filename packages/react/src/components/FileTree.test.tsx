@@ -1,102 +1,14 @@
+import { ReviewTestProviders } from '../ReviewTestProviders';
+import { testDiffFile } from '../test-helpers';
 import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import type { DiffFile, OutputPathInfo } from '@self-review/types';
-
-import { installBrowserApiStubs } from '../test-helpers';
-
-installBrowserApiStubs();
+import type { DiffFile } from '@self-review/types';
 
 import FileTree from './FileTree';
-import { ConfigProvider, useConfig } from '../context/ConfigContext';
-import { ReviewProvider } from '../context/ReviewContext';
 import { DiffNavigationProvider } from '../context/DiffNavigationContext';
-import { ReviewAdapterProvider } from '../context/ReviewAdapterContext';
-import type { ReviewAdapter } from '../adapter';
 
-const file: DiffFile = {
-  oldPath: 'src/foo.ts',
-  newPath: 'src/foo.ts',
-  changeType: 'modified',
-  isBinary: false,
-  hunks: [],
-};
-
-function ConfigProbe() {
-  const { config } = useConfig();
-  return <div data-testid='probe-diff-view'>{config.diffView}</div>;
-}
-
-function renderStandalone(initialDiffView: 'split' | 'unified' = 'split') {
-  return render(
-    <ConfigProvider initialConfig={{ diffView: initialDiffView }}>
-      <ReviewProvider initialFiles={[file]}>
-        <DiffNavigationProvider>
-          <FileTree />
-          <ConfigProbe />
-        </DiffNavigationProvider>
-      </ReviewProvider>
-    </ConfigProvider>
-  );
-}
-
-describe('FileTree view-mode toggle', () => {
-  it('renders both view-mode toggle items in the file tree header', () => {
-    renderStandalone();
-    expect(screen.queryByTestId('view-mode-split')).not.toBeNull();
-    expect(screen.queryByTestId('view-mode-unified')).not.toBeNull();
-  });
-
-  it('marks the split item as active when config.diffView is "split"', () => {
-    renderStandalone('split');
-    expect(screen.getByTestId('view-mode-split').hasAttribute('data-pressed')).toBe(true);
-    expect(screen.getByTestId('view-mode-unified').hasAttribute('data-pressed')).toBe(false);
-  });
-
-  it('dispatches updateConfig({ diffView: "unified" }) when the unified item is clicked', () => {
-    renderStandalone('split');
-    expect(screen.getByTestId('probe-diff-view').textContent).toBe('split');
-    fireEvent.click(screen.getByTestId('view-mode-unified'));
-    expect(screen.getByTestId('probe-diff-view').textContent).toBe('unified');
-  });
-});
-
-const outputPath: OutputPathInfo = {
-  resolvedOutputPath: '/repo/review.xml',
-  outputPathWritable: true,
-};
-
-const loadDiff: ReviewAdapter['loadDiff'] = async () => ({
-  files: [file],
-  source: { type: 'directory', sourcePath: '/repo' },
-});
-
-function renderWithAdapter(adapter: ReviewAdapter) {
-  return render(
-    <ReviewAdapterProvider adapter={adapter}>
-      <ConfigProvider initialOutputPath={outputPath}>
-        <ReviewProvider initialFiles={[file]}>
-          <DiffNavigationProvider>
-            <FileTree />
-          </DiffNavigationProvider>
-        </ReviewProvider>
-      </ConfigProvider>
-    </ReviewAdapterProvider>
-  );
-}
-
-describe('FileTree output path footer', () => {
-  it('hides the change button for an adapter without changeOutputPath', () => {
-    renderWithAdapter({ loadDiff });
-    expect(screen.getByText('Output:')).not.toBeNull();
-    expect(screen.queryByText('Change...')).toBeNull();
-  });
-
-  it('shows the change button when the adapter implements changeOutputPath', () => {
-    renderWithAdapter({ loadDiff, changeOutputPath: async () => null });
-    expect(screen.queryByText('Change...')).not.toBeNull();
-  });
-});
+const file: DiffFile = testDiffFile('src/foo.ts');
 
 describe('FileTree search', () => {
   it('finds a deleted file, whose path lives only in oldPath', () => {
@@ -108,18 +20,98 @@ describe('FileTree search', () => {
       hunks: [],
     };
     render(
-      <ConfigProvider>
-        <ReviewProvider initialFiles={[file, deleted]}>
-          <DiffNavigationProvider>
-            <FileTree />
-          </DiffNavigationProvider>
-        </ReviewProvider>
-      </ConfigProvider>
+      <ReviewTestProviders initialFiles={[file, deleted]}>
+        <DiffNavigationProvider>
+          <FileTree />
+        </DiffNavigationProvider>
+      </ReviewTestProviders>
     );
 
     fireEvent.change(screen.getByTestId('file-search'), { target: { value: 'removed' } });
 
     expect(screen.queryByTestId('file-entry-src/removed.ts')).not.toBeNull();
     expect(screen.queryByTestId('file-entry-src/foo.ts')).toBeNull();
+  });
+});
+
+describe('FileTree source list', () => {
+  const files: DiffFile[] = ['a.ts', 'b.ts', 'c.ts'].map(path => testDiffFile(path));
+
+  function renderList() {
+    render(
+      <ReviewTestProviders initialFiles={files}>
+        <DiffNavigationProvider>
+          <FileTree />
+        </DiffNavigationProvider>
+      </ReviewTestProviders>
+    );
+    return files.map(f => screen.getByTestId(`file-entry-${f.newPath}`));
+  }
+
+  it('exposes one named tree with a single tab stop', () => {
+    const rows = renderList();
+    const tree = screen.getByRole('tree', { name: 'Changed files' });
+    expect(screen.getAllByRole('treeitem')).toEqual(rows);
+    expect(tree.contains(rows[0])).toBe(true);
+    expect(rows.map(row => row.tabIndex)).toEqual([0, -1, -1]);
+    expect(rows.map(row => row.getAttribute('aria-selected'))).toEqual(['false', 'false', 'false']);
+    expect(screen.getByTestId('viewed-toggle-a.ts').tabIndex).toBe(-1);
+    expect(rows[0].getAttribute('aria-label')).toBe('a.ts');
+  });
+
+  it('moves focus with the arrow, Home and End keys and keeps the tab stop on it', () => {
+    const rows = renderList();
+    rows[0].focus();
+    fireEvent.keyDown(rows[0], { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(rows[1]);
+    expect(rows.map(row => row.tabIndex)).toEqual([-1, 0, -1]);
+    fireEvent.keyDown(rows[1], { key: 'End' });
+    expect(document.activeElement).toBe(rows[2]);
+    fireEvent.keyDown(rows[2], { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(rows[2]);
+    fireEvent.keyDown(rows[2], { key: 'Home' });
+    expect(document.activeElement).toBe(rows[0]);
+    fireEvent.keyDown(rows[0], { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(rows[0]);
+  });
+
+  it('toggles the focused file with Space', () => {
+    const rows = renderList();
+    rows[1].focus();
+    fireEvent.keyDown(rows[1], { key: ' ' });
+    expect(screen.getByTestId('viewed-toggle-b.ts').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('viewed-toggle-a.ts').getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('keeps the viewed toggle name fixed and reports its state with aria-pressed', () => {
+    const rows = renderList();
+    const toggle = screen.getByTestId('viewed-toggle-b.ts');
+    expect(toggle.getAttribute('aria-label')).toBe('Done reviewing: b.ts');
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    rows[1].focus();
+    fireEvent.keyDown(rows[1], { key: ' ' });
+    expect(toggle.getAttribute('aria-label')).toBe('Done reviewing: b.ts');
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('enters the list from the filter field with ArrowDown', () => {
+    const rows = renderList();
+    fireEvent.keyDown(screen.getByTestId('file-search'), { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(rows[0]);
+  });
+
+  it('shows the number of changed files next to the section header', () => {
+    renderList();
+    const heading = screen.getByText('Changed files');
+    expect(heading.nextElementSibling?.textContent).toBe('3');
+  });
+
+  it('shows how many files the filter leaves out of the total', () => {
+    renderList();
+    const count = screen.getByTestId('file-count');
+    fireEvent.change(screen.getByTestId('file-search'), { target: { value: 'B.TS' } });
+    expect(count.textContent).toBe('1 of 3');
+    fireEvent.change(screen.getByTestId('file-search'), { target: { value: '' } });
+    expect(count.textContent).toBe('3');
   });
 });

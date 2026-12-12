@@ -1,12 +1,12 @@
 import type { ReviewAdapter } from '../../packages/react/src/adapter';
-import type { ElectronAPI, ResumeLoadPayload } from '../shared/types';
+import type { DesktopBridge, ResumeLoadPayload } from '../shared/types';
 import { ElectronRequests } from './electron-requests';
 import { createDesktopReads } from './desktop-reads';
 import { createDesktopPublicationClient } from './desktop-publication-client';
 import { receiveDesktopContent, receiveOwnedDesktopContent } from './desktop-content';
 
 type ReviewAPI = Pick<
-  ElectronAPI,
+  DesktopBridge,
   | 'onDiffLoad'
   | 'requestDiffData'
   | 'onResumeLoad'
@@ -15,11 +15,8 @@ type ReviewAPI = Pick<
   | 'handoffReview'
   | 'saveReview'
   | 'acknowledgeReviewSave'
-  | 'expandContext'
-  | 'loadFileContent'
-  | 'readAttachment'
+  | 'getSaveResult'
   | 'changeOutputPath'
-  | 'loadImage'
   | 'applySuggestion'
   | 'chooseApplyDestination'
   | 'onGuideLoad'
@@ -105,20 +102,15 @@ export function createElectronAdapter(api: ReviewAPI, requests = new ElectronReq
       };
     },
     submitReview: state => api.submitReview(state),
-    ...(api.handoffReview && {
-      handoffReview: (state: import('../shared/types').ReviewState) =>
-        requests.invoke(() => api.handoffReview!(state)),
-    }),
-    ...(publication.modern && {
-      publishReview: (state: import('../shared/types').ReviewState) =>
-        requests.run<void>((resolve, reject) => {
-          let current = true;
-          void publication.publish(state, () => current && !disposed).then(resolve, reject);
-          return () => {
-            current = false;
-          };
-        }, true),
-    }),
+    handoffReview: state => requests.invoke(() => api.handoffReview(state)),
+    publishReview: state =>
+      requests.run<void>((resolve, reject) => {
+        let current = true;
+        void publication.publish(state, () => current && !disposed).then(resolve, reject);
+        return () => {
+          current = false;
+        };
+      }, true),
     expandContext: request => reads.expandContext(request, new AbortController().signal),
     loadFileContent: path => reads.loadFileContent(path, new AbortController().signal),
     readAttachment: path => reads.readAttachment(path, new AbortController().signal),

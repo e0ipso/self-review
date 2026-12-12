@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
-import type { DiffFile } from '@self-review/types';
+import { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
+import type { DiffFile, LineRange } from '@self-review/types';
 
 export type DragState = {
   startLine: number;
@@ -13,17 +13,30 @@ export type CommentRange = {
   side: 'old' | 'new';
 };
 
+/**
+ * Starts a pointer drag, or selects from the keyboard. With `extend`, a keyboard selection grows
+ * the current range on the same side and in the same hunk instead of replacing it.
+ */
+export type DragStartHandler = (
+  lineNumber: number,
+  side: 'old' | 'new',
+  keyboard?: boolean,
+  extend?: boolean
+) => void;
+
 interface UseDragSelectionParams {
   sectionRef: React.RefObject<HTMLElement | null>;
   effectiveViewMode: 'split' | 'unified';
   file: DiffFile;
   filePath: string;
+  /** The current selection, which a keyboard `extend` grows. */
+  commentRange?: LineRange | null;
   onCommentRange: (start: number, end: number, side: 'old' | 'new') => void;
 }
 
 interface UseDragSelectionResult {
   dragState: DragState;
-  handleDragStart: (lineNumber: number, side: 'old' | 'new', keyboard?: boolean) => void;
+  handleDragStart: DragStartHandler;
 }
 
 export function useDragSelection({
@@ -31,6 +44,7 @@ export function useDragSelection({
   effectiveViewMode,
   file,
   filePath,
+  commentRange = null,
   onCommentRange,
 }: UseDragSelectionParams): UseDragSelectionResult {
   const [dragState, setDragState] = useState<DragState>(null);
@@ -114,12 +128,30 @@ export function useDragSelection({
   const onCommentRangeRef = useRef(onCommentRange);
   onCommentRangeRef.current = onCommentRange;
 
-  const handleDragStart = (lineNumber: number, side: 'old' | 'new', keyboard = false) => {
+  const handleDragStart: DragStartHandler = (
+    lineNumber,
+    side,
+    keyboard = false,
+    extend = false
+  ) => {
     if (keyboard) {
       const row =
         effectiveViewMode === 'unified' ? file.hunks.flatMap(hunk => hunk.lines)[lineNumber] : null;
       const selected = row ? (side === 'old' ? row.oldLineNumber : row.newLineNumber) : lineNumber;
-      if (selected != null) onCommentRange(selected, selected, side);
+      if (selected == null) return;
+      const hunkOf = (line: number) => hunkLineMap.get(`${side}-${line}`)?.hunkIndex;
+      const current = commentRange;
+      if (
+        extend &&
+        current &&
+        current.side === side &&
+        hunkOf(current.start) !== undefined &&
+        hunkOf(current.start) === hunkOf(selected)
+      ) {
+        onCommentRange(Math.min(current.start, selected), Math.max(current.end, selected), side);
+        return;
+      }
+      onCommentRange(selected, selected, side);
       return;
     }
     const state = { startLine: lineNumber, currentLine: lineNumber, side };
@@ -127,8 +159,18 @@ export function useDragSelection({
     setDragState(state);
   };
 
-  // Document-level listeners for drag — registered on mount, check ref inside.
-  useEffect(() => {
+  // Document listeners exist only while this section drags, not for every mounted section.
+  const dragging = dragState !== null;
+  useLayoutEffect(() => {
+    if (!dragging) return;
+
+    function moveTo(state: NonNullable<DragState>, currentLine: number) {
+      if (state.currentLine === currentLine) return;
+      const next = { ...state, currentLine };
+      dragStateRef.current = next;
+      setDragState(next);
+    }
+
     const handleMouseMove = (e: MouseEvent) => {
       const ds = dragStateRef.current;
       if (!ds) return;
@@ -175,11 +217,7 @@ export function useDragSelection({
         if (!startInfo) return;
         const hunkBounds = bounds[startInfo.hunkIndex];
         const clamped = Math.max(hunkBounds.min, Math.min(hunkBounds.max, rowIndex));
-        setDragState(prev => {
-          const next = prev ? { ...prev, currentLine: clamped } : null;
-          dragStateRef.current = next;
-          return next;
-        });
+        moveTo(ds, clamped);
       } else {
         // Split mode: use line numbers with side matching
         const lineNumber = parseInt(lineEl.getAttribute('data-line-number')!, 10);
@@ -190,11 +228,7 @@ export function useDragSelection({
           if (!hunkInfo) return;
 
           const clampedLine = Math.max(hunkInfo.minLine, Math.min(hunkInfo.maxLine, lineNumber));
-          setDragState(prev => {
-            const next = prev ? { ...prev, currentLine: clampedLine } : null;
-            dragStateRef.current = next;
-            return next;
-          });
+          moveTo(ds, clampedLine);
         }
       }
     };
@@ -241,7 +275,7 @@ export function useDragSelection({
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
     };
-  }, []);
+  }, [dragging, sectionRef]);
 
   // Listen for programmatic comment triggering from keyboard hint system
   useEffect(() => {

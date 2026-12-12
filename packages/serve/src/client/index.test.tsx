@@ -16,6 +16,16 @@ import { createReviewServer, listenLoopback } from '../server';
 import { completeReviewOnSubmit } from '../lifecycle';
 import { App, takeCapabilityFromLocation } from './index';
 
+const shell = vi.hoisted(() => ({ toolbarError: null as Error | null }));
+vi.mock('@self-review/react', async importOriginal => {
+  const actual = await importOriginal<typeof import('@self-review/react')>();
+  function Toolbar(props: React.ComponentProps<typeof actual.Toolbar>) {
+    if (shell.toolbarError) throw shell.toolbarError;
+    return <actual.Toolbar {...props} />;
+  }
+  return { ...actual, Toolbar };
+});
+
 installBrowserApiStubs();
 
 // The real Layout's resizable panels need ResizeObserver, which jsdom lacks.
@@ -116,6 +126,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  shell.toolbarError = null;
   cleanup();
   errors.mockRestore();
   vi.unstubAllGlobals();
@@ -150,6 +161,17 @@ it('keeps the adapter alive through StrictMode effect replay', async () => {
   expect(view.getByText('Needs a test.')).toBeTruthy();
   fireEvent.click(view.getByTestId('finish-review-btn'));
   expect(await view.findByText('Review saved', {}, { timeout: 2_000 })).toBeTruthy();
+});
+
+it('saves the review from the fallback when the review shell fails to render', async () => {
+  shell.toolbarError = new Error('toolbar exploded');
+  const view = render(<App capability={CAPABILITY} />);
+  const fallback = await view.findByTestId('review-shell-error', {}, { timeout: 10_000 });
+  expect(fallback.textContent).toContain('toolbar exploded');
+  await waitFor(() => expect(closeIsGuarded()).toBe(true), { timeout: 10_000 });
+  fireEvent.click(view.getByTestId('review-shell-save'));
+  expect(await view.findByText('Review saved', {}, { timeout: 10_000 })).toBeTruthy();
+  expect(fs.readFileSync(outputPath, 'utf-8')).toContain('Needs a test.');
 });
 
 describe('session capability', () => {
@@ -370,13 +392,27 @@ it('keeps an unknown save guarded until the reviewer explicitly confirms a retry
   expect(view.getByTestId('review-interaction').hasAttribute('inert')).toBe(true);
   expect(closeIsGuarded()).toBe(true);
   expect(submissions).toBe(1);
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  const confirm = vi.spyOn(window, 'confirm');
   try {
     fireEvent.click(view.getByRole('button', { name: 'Allow retry after checking output' }));
+    expect(view.getByTestId('allow-retry-confirm').textContent).toContain(
+      'confirmed that this review was not saved'
+    );
+    fireEvent.click(view.getByRole('button', { name: 'Cancel' }));
+    expect(view.queryByTestId('allow-retry-confirm')).toBeNull();
     expect(view.queryByTestId('finish-review-btn')).toBeNull();
     expect(submissions).toBe(1);
-    confirm.mockReturnValue(true);
+    // Escape cancels the confirmation, but the unknown-outcome sheet has no Cancel and stays.
     fireEvent.click(view.getByRole('button', { name: 'Allow retry after checking output' }));
+    fireEvent.keyDown(view.getByTestId('allow-retry-confirm'), { key: 'Escape' });
+    expect(view.queryByTestId('allow-retry-confirm')).toBeNull();
+    fireEvent.keyDown(view.getByRole('alertdialog', { name: 'The save outcome is unknown' }), {
+      key: 'Escape',
+    });
+    expect(view.getByRole('button', { name: 'Allow retry after checking output' })).toBeTruthy();
+    fireEvent.click(view.getByRole('button', { name: 'Allow retry after checking output' }));
+    fireEvent.click(view.getByRole('button', { name: 'Allow Retry' }));
+    expect(confirm).not.toHaveBeenCalled();
     expect(view.getByTestId('finish-review-btn')).toBeTruthy();
     expect(view.getByText('Needs a test.')).toBeTruthy();
     expect(closeIsGuarded()).toBe(true);

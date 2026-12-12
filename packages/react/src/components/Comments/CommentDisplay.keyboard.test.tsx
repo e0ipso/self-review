@@ -6,10 +6,7 @@ import { ReviewProviders } from '../../ReviewProviders';
 import { useReview, type ReviewContextValue } from '../../context/ReviewContext';
 import { useKeyboardNavigation } from '../../hooks/useKeyboardNavigation';
 import { LocalizationProvider } from '../../localization/LocalizationContext';
-import { installBrowserApiStubs } from '../../test-helpers';
 import CommentDisplay from './CommentDisplay';
-installBrowserApiStubs();
-
 it('reveals focused root and reply actions and preserves native editing, shortcuts and reply drafts', async () => {
   const file: DiffFile = {
     oldPath: 'a.txt',

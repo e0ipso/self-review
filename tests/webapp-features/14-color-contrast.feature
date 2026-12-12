@@ -6,6 +6,15 @@ Feature: Webapp color contrast
   # axe judges only text that is on screen, so the check first makes the
   # viewport as tall as the page.
 
+  Scenario Outline: File filter and segmented controls in the <theme> theme
+    Given the webapp is loaded for a contrast check with "theme=<theme>&view=split"
+    Then the file filter and segment selection have visible control boundaries
+
+    Examples:
+      | theme |
+      | light |
+      | dark  |
+
   Scenario Outline: Review surfaces in the <theme> theme and <view> view
     Given the webapp is loaded for a contrast check with "<query>"
     And I have added a comment with a suggestion on new line 5 of "src/auth/login.ts"
@@ -25,12 +34,16 @@ Feature: Webapp color contrast
     Then all text should meet WCAG AA contrast
 
     Examples:
-      | surface          | theme | query                                |
-      | Guided mode      | light | theme=light&guide=walkthrough        |
-      | Guided mode      | dark  | theme=dark&guide=walkthrough         |
-      | Markdown files   | light | theme=light&fixture=markdown         |
-      | Markdown files   | dark  | theme=dark&fixture=markdown          |
-      | Rendered HTML    | light | theme=light&fixture=rendered-html    |
-      | Rendered HTML    | dark  | theme=dark&fixture=rendered-html     |
-      | Empty diff help  | light | theme=light&fixture=empty            |
-      | Empty diff help  | dark  | theme=dark&fixture=empty             |
+      | surface           | theme | query                             |
+      | Guided mode       | light | theme=light&guide=walkthrough     |
+      | Guided mode       | dark  | theme=dark&guide=walkthrough      |
+      | Markdown files    | light | theme=light&fixture=markdown      |
+      | Markdown files    | dark  | theme=dark&fixture=markdown       |
+      | Rendered HTML     | light | theme=light&fixture=rendered-html |
+      | Rendered HTML     | dark  | theme=dark&fixture=rendered-html  |
+      | Empty diff help   | light | theme=light&fixture=empty         |
+      | Empty diff help   | dark  | theme=dark&fixture=empty          |
+      | Unwritable output | light | theme=light&output=unwritable     |
+      | Unwritable output | dark  | theme=dark&output=unwritable      |
+      | Writable output   | light | theme=light&output=writable       |
+      | Writable output   | dark  | theme=dark&output=writable        |

@@ -1,3 +1,5 @@
+import { ReviewTestProviders } from '../ReviewTestProviders';
+import { testDiffFile } from '../test-helpers';
 import React, { Profiler } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -8,21 +10,14 @@ import { ReviewProvider, useReview, type ReviewContextValue } from '../context/R
 import { ReviewAdapterProvider } from '../context/ReviewAdapterContext';
 import { DiffNavigationProvider } from '../context/DiffNavigationContext';
 import { SingleFileReview } from '../SingleFileReview';
-import { installBrowserApiStubs } from '../test-helpers';
 import FileTree from './FileTree';
 import Toolbar from './Toolbar';
+import StatusBar from './StatusBar';
 import DiffViewer from './DiffViewer/DiffViewer';
 
-installBrowserApiStubs();
 afterEach(cleanup);
 const source = { type: 'directory' as const, sourcePath: '/repo' };
-const file = (path: string): DiffFile => ({
-  oldPath: path,
-  newPath: path,
-  changeType: 'modified',
-  isBinary: false,
-  hunks: [],
-});
+const file = (path: string): DiffFile => testDiffFile(path);
 const comment = (id: string, path = 'a'): ReviewComment => ({
   id,
   filePath: path,
@@ -33,13 +28,20 @@ const comment = (id: string, path = 'a'): ReviewComment => ({
 });
 const initialFiles = [file('a'), file('b')];
 
-function Parts({ navigationRender }: { navigationRender?: () => void }) {
+function Parts({
+  navigationRender,
+  status = false,
+}: {
+  navigationRender?: () => void;
+  status?: boolean;
+}) {
   return (
     <DiffNavigationProvider>
       <Profiler id='navigation' onRender={() => navigationRender?.()}>
         <FileTree />
       </Profiler>
       <Toolbar />
+      {status && <StatusBar />}
       <DiffViewer />
     </DiffNavigationProvider>
   );
@@ -47,11 +49,9 @@ function Parts({ navigationRender }: { navigationRender?: () => void }) {
 
 it('derives the bulk file action from actual defaults and individual expansion', () => {
   render(
-    <ConfigProvider>
-      <ReviewProvider initialFiles={Array.from({ length: 51 }, (_, i) => file(String(i)))}>
-        <Parts />
-      </ReviewProvider>
-    </ConfigProvider>
+    <ReviewTestProviders initialFiles={Array.from({ length: 51 }, (_, i) => file(String(i)))}>
+      <Parts />
+    </ReviewTestProviders>
   );
   expect(screen.getByTestId('expand-all-btn').getAttribute('aria-label')).toBe('Expand all files');
   fireEvent.click(screen.getByTestId('expand-all-btn'));
@@ -113,14 +113,12 @@ it('keeps first-seen defaults on updates and admits no lazy load before expansio
 
 it('keeps individual and bulk comment disclosure in agreement and retains hidden reply drafts', () => {
   render(
-    <ConfigProvider>
-      <ReviewProvider
-        initialFiles={initialFiles}
-        initialComments={[comment('c1'), comment('c2', 'b')]}
-      >
-        <Parts />
-      </ReviewProvider>
-    </ConfigProvider>
+    <ReviewTestProviders
+      initialFiles={initialFiles}
+      initialComments={[comment('c1'), comment('c2', 'b')]}
+    >
+      <Parts />
+    </ReviewTestProviders>
   );
   fireEvent.click(screen.getByTestId('reply-btn-c1'));
   const draft = screen.getByTestId('reply-input').querySelector('textarea')!;
@@ -148,12 +146,10 @@ it('does not render navigation for body/reply edits, but updates counts and view
   }
   const navigationRender = vi.fn();
   render(
-    <ConfigProvider>
-      <ReviewProvider initialFiles={initialFiles} initialComments={[comment('c1')]}>
-        <Parts navigationRender={navigationRender} />
-        <Probe />
-      </ReviewProvider>
-    </ConfigProvider>
+    <ReviewTestProviders initialFiles={initialFiles} initialComments={[comment('c1')]}>
+      <Parts navigationRender={navigationRender} status />
+      <Probe />
+    </ReviewTestProviders>
   );
   const before = navigationRender.mock.calls.length;
   act(() => review.editComment('c1', { body: 'edited body' }));
@@ -205,11 +201,9 @@ it('scopes typed commands and legacy events when bare review providers share con
 
 it('retains unambiguous legacy container commands and ignores malformed payloads', () => {
   render(
-    <ConfigProvider>
-      <ReviewProvider initialFiles={initialFiles}>
-        <Parts />
-      </ReviewProvider>
-    </ConfigProvider>
+    <ReviewTestProviders initialFiles={initialFiles}>
+      <Parts />
+    </ReviewTestProviders>
   );
   const container = document.querySelector('.self-review')!;
   fireEvent(container, new CustomEvent('toggle-all-sections', { detail: { expanded: false } }));
@@ -252,18 +246,14 @@ it('uses visible files for the expansion threshold and leaves hidden-file choice
 
 it('isolates a nested configuration container legacy command even when it bubbles', () => {
   render(
-    <ConfigProvider>
-      <ReviewProvider initialFiles={[file('a')]}>
-        <Parts />
-        <ConfigProvider>
-          <ReviewProvider initialFiles={[file('a')]}>
-            <div data-testid='inner'>
-              <Parts />
-            </div>
-          </ReviewProvider>
-        </ConfigProvider>
-      </ReviewProvider>
-    </ConfigProvider>
+    <ReviewTestProviders initialFiles={[file('a')]}>
+      <Parts />
+      <ReviewTestProviders initialFiles={[file('a')]}>
+        <div data-testid='inner'>
+          <Parts />
+        </div>
+      </ReviewTestProviders>
+    </ReviewTestProviders>
   );
   const inner = screen.getByTestId('inner');
   fireEvent(

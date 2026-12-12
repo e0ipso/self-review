@@ -6,9 +6,10 @@ import { ViewedReview } from '../context/ViewedReview';
 import { useDiffNavigationContext } from '../context/DiffNavigationContext';
 import { getGuideAccent } from '../utils/guide-accents';
 import GuideOverviewDialog from './DiffViewer/GuideOverviewDialog';
+import { Button } from './ui/button';
 
 /**
- * Floating wayfinding pill over the diff pane in guided mode: the route as
+ * Status bar wayfinding in guided mode: the route as
  * a row of station dots in their line colors, with the stop containing the
  * file currently in view enlarged and named. Dots jump to their group's
  * first file; the map button reopens the walkthrough overview in a dialog
@@ -37,24 +38,23 @@ function RouteHud({ viewedPaths }: { viewedPaths: ReadonlySet<string> }) {
   const hasOverview = Boolean(guide.overview);
 
   return (
-    <div className='pointer-events-none absolute inset-x-0 bottom-4 z-30 flex justify-center'>
-      <div
-        className='pointer-events-auto flex items-center gap-2 rounded-full border border-border bg-background/90 py-1.5 ps-2 pe-4 shadow-lg backdrop-blur'
-        data-testid='guide-route-hud'
-      >
+    <div className='flex min-w-0 items-center'>
+      <div className='flex min-w-0 items-center gap-2' data-testid='guide-route-hud'>
         {hasOverview && (
           <>
-            <button
+            <Button
               type='button'
+              variant='ghost'
+              size='icon-sm'
               title={t('Open the walkthrough overview')}
               onClick={() => setOverviewOpen(true)}
-              className='flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
+              className='shrink-0 rounded-full text-label-secondary hover:text-label'
               data-testid='guide-hud-overview-btn'
             >
-              <MapIcon className='h-3.5 w-3.5' />
+              <MapIcon aria-hidden='true' />
               <span className='sr-only'>{t('Open the walkthrough overview')}</span>
-            </button>
-            <span className='h-4 w-px bg-border' aria-hidden='true' />
+            </Button>
+            <span className='h-4 w-px bg-separator' aria-hidden='true' />
           </>
         )}
 
@@ -66,16 +66,18 @@ function RouteHud({ viewedPaths }: { viewedPaths: ReadonlySet<string> }) {
               group.files.length > 0 && group.files.every(file => viewedPaths.has(file.path));
             const firstFilePath = group.files[0]?.path;
             return (
-              <button
+              <Button
                 key={`hud-stop-${index}-${group.name}`}
                 type='button'
+                variant='ghost'
+                size='icon-sm'
                 title={group.implicit ? t('Everything else') : group.name}
                 aria-label={t('Go to stop {index}: {name}', {
                   index: index + 1,
                   name: group.implicit ? t('Everything else') : group.name,
                 })}
                 onClick={firstFilePath ? () => scrollToFile(firstFilePath) : undefined}
-                className='flex h-5 w-5 items-center justify-center rounded-full transition-colors hover:bg-muted'
+                className='shrink-0 rounded-full'
               >
                 <span
                   className={
@@ -87,11 +89,11 @@ function RouteHud({ viewedPaths }: { viewedPaths: ReadonlySet<string> }) {
                   }
                   aria-hidden='true'
                 />
-              </button>
+              </Button>
             );
           })}
         </div>
-        <span className='max-w-48 truncate font-mono text-[10px] tabular-nums text-muted-foreground'>
+        <span className='max-w-48 truncate text-caption tabular-nums text-label-secondary'>
           {current
             ? t('{index}/{total} · {name}', {
                 index: currentIndex + 1,

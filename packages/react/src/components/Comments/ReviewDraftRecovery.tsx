@@ -1,80 +1,115 @@
-import React, { useContext, useState, useSyncExternalStore } from 'react';
-import { SessionStoreContext } from '../../context/review-context';
-import { draftHasWork } from '../../context/review-drafts';
+import React, { useState } from 'react';
+import type { ReviewDraft } from '../../context/review-drafts';
+import { useReviewDrafts } from '../../context/useReviewDrafts';
+import { ReviewStatusItem } from '../../context/ReviewNoticeContext';
 import { useLocalization } from '../../localization/LocalizationContext';
+import { FilePen } from 'lucide-react';
 import { Button } from '../ui/button';
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogCancel,
-} from '../ui/alert-dialog';
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '../ui/popover';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../ui/dialog';
 import CommentInput from './CommentInput';
 import ReplyInput from './ReplyInput';
 
-/** Unmounted and off-diff drafts always have a reachable way to recover or discard their text. */
+/**
+ * Status bar item for drafts that the reviewer cannot reach in the diff: their composer is
+ * unmounted (a collapsed or filtered file) or hidden (a collapsed thread). It reads "N drafts"
+ * and opens a popover that lists them. A draft whose composer is on the page is left to that
+ * composer, so the list never duplicates it. Continue opens the draft's composer in a sheet.
+ * Without a status bar the item renders in place.
+ */
 export function ReviewDraftRecovery() {
-  const session = useContext(SessionStoreContext)!;
-  const store = session.drafts;
-  const drafts = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
-  const [editing, setEditing] = useState<string | null>(null);
+  const drafts = useReviewDrafts();
+  const [listOpen, setListOpen] = useState(false);
+  const [editingKey, setEditingKey] = useState<string | null>(null);
   const { t } = useLocalization();
-  const unfinished = drafts.filter(draftHasWork);
-  if (!unfinished.length) return null;
+  // The sheet keeps its draft while the sheet's own composer makes the draft reachable again.
+  const editing = editingKey === null ? undefined : drafts.get(editingKey);
+  const count = drafts.unreachable.length;
   return (
-    <section
-      aria-label={t('Unfinished drafts')}
-      className='fixed bottom-2 end-2 z-40 max-h-[30vh] max-w-lg overflow-auto rounded-lg border border-border bg-background p-2 space-y-2 shadow-lg'
+    <>
+      {count > 0 && (
+        <ReviewStatusItem>
+          <Popover open={listOpen} onOpenChange={setListOpen}>
+            <PopoverTrigger>
+              <Button
+                variant='ghost'
+                size='mini'
+                className='shrink-0 text-label-secondary hover:text-label'
+                data-testid='draft-recovery-btn'
+              >
+                <FilePen aria-hidden='true' className='text-warning' />
+                <span className='tabular-nums'>{t('drafts', { count })}</span>
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent side='top' align='start' className='w-80 p-1'>
+              <PopoverTitle className='px-2 pt-1 pb-1.5 text-caption font-semibold text-label-secondary'>
+                {t('Unfinished drafts')}
+              </PopoverTitle>
+              <ul className='max-h-64 overflow-auto'>
+                {drafts.unreachable.map(draft => (
+                  <li key={draft.key} className='flex items-center gap-2 rounded-md px-2 py-1'>
+                    <span
+                      className='min-w-0 flex-1 truncate text-callout'
+                      title={draft.location.filePath || undefined}
+                    >
+                      {draft.location.filePath || t('Reply')}
+                    </span>
+                    {!drafts.isMounted(draft.key) && (
+                      <Button
+                        variant='secondary'
+                        size='mini'
+                        onClick={() => {
+                          setListOpen(false);
+                          setEditingKey(draft.key);
+                        }}
+                      >
+                        {t('Continue draft')}
+                      </Button>
+                    )}
+                    <Button variant='ghost' size='mini' onClick={() => drafts.cancel(draft)}>
+                      {t('Discard draft')}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </PopoverContent>
+          </Popover>
+        </ReviewStatusItem>
+      )}
+      {editing && <DraftSheet draft={editing} onClose={() => setEditingKey(null)} />}
+    </>
+  );
+}
+
+/** A sheet with the draft's own composer. Submitting or cancelling the draft closes it. */
+function DraftSheet({ draft, onClose }: { draft: ReviewDraft; onClose: () => void }) {
+  const { t } = useLocalization();
+  const { location } = draft;
+  return (
+    <Dialog
+      open
+      onOpenChange={open => {
+        if (!open) onClose();
+      }}
     >
-      {unfinished.map(draft => (
-        <div key={draft.key}>
-          <span>
-            {t('Unfinished draft: {path}', { path: draft.location.filePath || t('Reply') })}
-          </span>{' '}
-          {!store.isMounted(draft.key) && (
-            <Button variant='outline' size='sm' onClick={() => setEditing(draft.key)}>
-              {t('Continue draft')}
-            </Button>
-          )}{' '}
-          <Button variant='ghost' size='sm' onClick={() => store.clear(draft.key, draft.token)}>
-            {t('Cancel draft')}
-          </Button>
-          {editing === draft.key && (
-            <AlertDialog
-              open
-              onOpenChange={open => {
-                if (!open) setEditing(null);
-              }}
-            >
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>{t('Continue draft')}</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    {t('Finish or cancel unfinished drafts before saving the review.')}
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                {draft.location.commentId ? (
-                  <ReplyInput
-                    {...draft.location}
-                    commentId={draft.location.commentId}
-                    onCancel={() => setEditing(null)}
-                    onSubmit={() => setEditing(null)}
-                  />
-                ) : (
-                  <CommentInput
-                    {...draft.location}
-                    onCancel={() => setEditing(null)}
-                    onSubmit={() => setEditing(null)}
-                  />
-                )}
-                <AlertDialogCancel>{t('Close')}</AlertDialogCancel>
-              </AlertDialogContent>
-            </AlertDialog>
-          )}
+      <DialogContent className='max-w-2xl'>
+        <div className='grid gap-1 pe-6'>
+          <DialogTitle>{t('Continue draft')}</DialogTitle>
+          <DialogDescription className='truncate' title={location.filePath || undefined}>
+            {t('Unfinished draft: {path}', { path: location.filePath || t('Reply') })}
+          </DialogDescription>
         </div>
-      ))}
-    </section>
+        {location.commentId ? (
+          <ReplyInput
+            {...location}
+            commentId={location.commentId}
+            onCancel={onClose}
+            onSubmit={onClose}
+          />
+        ) : (
+          <CommentInput {...location} onCancel={onClose} onSubmit={onClose} />
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

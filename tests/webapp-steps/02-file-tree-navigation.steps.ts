@@ -32,7 +32,7 @@ Then('the diff viewer should scroll to the {string} file section', async ({}, fi
 Then('the {string} entry in the file tree should be highlighted', async ({}, filePath: string) => {
   const page = getPage();
   const entry = page.locator(`[data-testid="file-entry-${filePath}"]`);
-  await expect(entry).toHaveClass(/bg-accent/);
+  await expect(entry).toHaveAttribute('aria-selected', 'true');
 });
 
 When('I scroll the diff viewer to the {string} file section', async ({}, filePath: string) => {
@@ -44,7 +44,7 @@ When('I scroll the diff viewer to the {string} file section', async ({}, filePat
     .waitForFunction(
       (fp: string) => {
         const entry = document.querySelector(`[data-testid="file-entry-${fp}"]`);
-        return entry?.className.includes('bg-accent') ?? false;
+        return entry?.getAttribute('aria-selected') === 'true';
       },
       filePath,
       { timeout: 5000 }
@@ -110,4 +110,20 @@ Then('hint labels should be shown over the file tree', async () => {
   expect(labelBox).not.toBeNull();
   expect(labelBox!.x).toBeGreaterThanOrEqual(panelBox!.x);
   expect(labelBox!.x).toBeLessThan(panelBox!.x + panelBox!.width);
+});
+
+Then('only the diff viewer should have scrolled', async ({}) => {
+  const page = getPage();
+  // Give the navigation's smooth scroll time to settle before measuring.
+  await page.waitForTimeout(500);
+  const scrolledAncestors = await page.evaluate(() => {
+    const scroller = document.querySelector('[data-scroll-container="diff"]');
+    const moved: string[] = [];
+    for (let node = scroller?.parentElement; node; node = node.parentElement) {
+      if (node.scrollTop !== 0)
+        moved.push(`${node.tagName}#${node.id} scrollTop=${node.scrollTop}`);
+    }
+    return moved;
+  });
+  expect(scrolledAncestors).toEqual([]);
 });

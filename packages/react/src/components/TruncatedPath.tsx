@@ -1,4 +1,5 @@
 import React from 'react';
+import { cn } from '../lib/utils';
 
 function splitPath(fullPath: string) {
   const lastSlash = fullPath.lastIndexOf('/');
@@ -9,18 +10,36 @@ function splitPath(fullPath: string) {
   };
 }
 
-interface TruncatedPathProps {
+interface TruncatedPathProps extends React.HTMLAttributes<HTMLSpanElement> {
   path: string;
-  className?: string;
+  /** Classes for the directory part, which truncates before the file name. */
+  directoryClassName?: string;
 }
 
-export default function TruncatedPath({ path, className = '' }: TruncatedPathProps) {
-  const { dir, fileName } = splitPath(path);
+/** Forwards its ref and props so tooltip and popover triggers can render through it. */
+const TruncatedPath = React.forwardRef<HTMLSpanElement, TruncatedPathProps>(
+  ({ path, className, directoryClassName, ...props }, ref) => {
+    const { dir, fileName } = splitPath(path);
+    return (
+      <span
+        ref={ref}
+        {...props}
+        className={cn('flex min-w-0 flex-1 font-mono text-callout', className)}
+      >
+        {dir && (
+          <span className={cn('truncate text-label-secondary', directoryClassName)}>{dir}</span>
+        )}
+        <span className='truncate flex-shrink-0 max-w-full'>{fileName}</span>
+      </span>
+    );
+  }
+);
+TruncatedPath.displayName = 'TruncatedPath';
 
-  return (
-    <span className={`flex-1 min-w-0 flex font-mono text-xs leading-tight ${className}`}>
-      {dir && <span className='truncate text-muted-foreground'>{dir}</span>}
-      <span className='truncate flex-shrink-0 max-w-full'>{fileName}</span>
-    </span>
-  );
+/** True when any part of a rendered `TruncatedPath` is cut off by an ellipsis. */
+export function isPathTruncated(element: HTMLElement | null): boolean {
+  if (!element) return false;
+  return Array.from(element.children).some(part => part.scrollWidth > part.clientWidth);
 }
+
+export default TruncatedPath;

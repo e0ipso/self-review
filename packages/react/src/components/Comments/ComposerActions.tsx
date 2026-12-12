@@ -1,0 +1,78 @@
+import React from 'react';
+import { useLocalization } from '../../localization/LocalizationContext';
+import { modKeyLabel, usePlatform } from '../../context/PlatformContext';
+import { Button } from '../ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
+
+interface ComposerAction {
+  label: string;
+  onClick: () => void;
+  testId: string;
+  hintAction?: string;
+}
+
+export interface ComposerActionsProps {
+  /** Focus target for Esc from the editor; tests and hints address the bar by this id. */
+  testId: string;
+  actionsRef: React.Ref<HTMLDivElement>;
+  /** Controls before Cancel and submit, such as category, suggestion and attach buttons. */
+  children?: React.ReactNode;
+  cancel: ComposerAction;
+  submit: ComposerAction & { disabled: boolean };
+}
+
+/** The footer every comment and reply composer shares: tools, Cancel and the default button. */
+export function ComposerActions({
+  testId,
+  actionsRef,
+  children,
+  cancel,
+  submit,
+}: ComposerActionsProps) {
+  const { t } = useLocalization();
+  const modKey = modKeyLabel(usePlatform());
+  return (
+    <div
+      className='flex flex-wrap items-center justify-between gap-2 px-2 py-1.5 outline-none'
+      data-testid={testId}
+      tabIndex={-1}
+      ref={actionsRef}
+    >
+      <div className='flex flex-wrap items-center gap-1.5'>{children}</div>
+
+      <div className='ms-auto flex items-center gap-1.5'>
+        <Button
+          data-testid={cancel.testId}
+          data-hint-action={cancel.hintAction}
+          variant='secondary'
+          size='sm'
+          onClick={cancel.onClick}
+        >
+          {cancel.label}
+        </Button>
+        <Tooltip>
+          {/* The wrapper keeps the hint reachable while the button is disabled. */}
+          <TooltipTrigger asChild>
+            <span className='inline-flex'>
+              <Button
+                data-testid={submit.testId}
+                data-hint-action={submit.hintAction}
+                size='sm'
+                onClick={submit.onClick}
+                disabled={submit.disabled}
+                aria-keyshortcuts='Control+Enter Meta+Enter'
+              >
+                {submit.label}
+              </Button>
+            </span>
+          </TooltipTrigger>
+          <TooltipContent side='bottom'>
+            <kbd className='font-sans'>{`${modKey}↵`}</kbd>
+            {' · '}
+            {t('Esc to unfocus')}
+          </TooltipContent>
+        </Tooltip>
+      </div>
+    </div>
+  );
+}

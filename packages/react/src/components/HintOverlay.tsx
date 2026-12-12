@@ -1,5 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { usePortalContainer } from '../context/ConfigContext';
 
 interface HintItem {
   label: string;
@@ -13,44 +14,26 @@ interface HintOverlayProps {
 }
 
 export function HintOverlay({ hints, inputBuffer }: HintOverlayProps) {
+  const portalContainer = usePortalContainer();
   const visibleHints = inputBuffer ? hints.filter(h => h.label.startsWith(inputBuffer)) : hints;
 
   if (visibleHints.length === 0) return null;
 
   return createPortal(
-    <div
-      data-testid='hint-overlay'
-      style={{
-        position: 'fixed',
-        inset: 0,
-        pointerEvents: 'none',
-        zIndex: 9999,
-      }}
-    >
+    <div data-testid='hint-overlay' className='pointer-events-none fixed inset-0 z-[9999]'>
       {visibleHints.map(hint => (
         <span
           key={hint.label}
           data-testid={`hint-label-${hint.label}`}
-          style={{
-            position: 'absolute',
-            left: hint.rect.left,
-            top: hint.rect.top,
-            backgroundColor: '#facc15',
-            color: '#000',
-            fontFamily: 'monospace',
-            fontSize: '11px',
-            fontWeight: 'bold',
-            padding: '1px 3px',
-            borderRadius: '2px',
-            lineHeight: 1,
-            zIndex: 9999,
-          }}
+          // The accent fill with its own label color is AA in both themes.
+          className='absolute rounded-sm bg-tint px-1 py-px font-mono text-caption font-semibold text-tint-foreground shadow-popover'
+          style={{ left: hint.rect.left, top: hint.rect.top }}
         >
-          <span style={{ opacity: 0.4 }}>{hint.label.slice(0, inputBuffer.length)}</span>
+          <span className='opacity-40'>{hint.label.slice(0, inputBuffer.length)}</span>
           <span>{hint.label.slice(inputBuffer.length)}</span>
         </span>
       ))}
     </div>,
-    document.body
+    portalContainer ?? document.body
   );
 }

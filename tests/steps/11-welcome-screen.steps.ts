@@ -1,7 +1,7 @@
 /**
  * Step definitions for Feature 11: Welcome Screen and Directory Mode.
  */
-import { expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { createBdd, DataTable } from 'playwright-bdd';
 import { mkdtempSync, writeFileSync, mkdirSync } from 'fs';
 import { join, dirname } from 'path';
@@ -10,6 +10,7 @@ import {
   launchApp,
   cleanup,
   getPage,
+  getElectronApp,
   setTestRepoDir,
   getTestRepoDir,
   readOutputFile,
@@ -66,6 +67,26 @@ When('I launch self-review with the directory path', async () => {
   await launchApp([dir], dir);
 });
 
+When('I enter an invalid remote URL and press Enter on the welcome screen', async () => {
+  const field = getPage().getByRole('textbox', { name: 'GitHub PR or GitLab MR URL' });
+  await field.fill('not a url');
+  await field.press('Enter');
+});
+
+When('I change the Linux review window to right-to-left at 720 pixels wide', async () => {
+  test.skip(process.platform !== 'linux', 'Only Linux uses the native title bar overlay.');
+  const page = getPage();
+  await expect(page.getByTestId('toolbar')).toBeVisible();
+  await getElectronApp().evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0].setContentSize(720, 640)
+  );
+  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(720);
+  await page.locator('.self-review').evaluate(root => {
+    root.closest('[dir]')!.setAttribute('dir', 'rtl');
+    document.documentElement.dir = 'rtl';
+  });
+});
+
 // ── Then: welcome screen assertions ──
 
 Then('the welcome screen should be visible', async () => {
@@ -91,6 +112,61 @@ Then('the welcome screen should describe directory mode', async () => {
   const welcome = page.locator('[data-testid="welcome-screen"]');
   await expect(welcome).toContainText('Directory Mode');
 });
+
+Then('the welcome screen should associate the validation error with the URL field', async () => {
+  const page = getPage();
+  const alert = page.getByRole('alert');
+  const field = page.getByRole('textbox', { name: 'GitHub PR or GitLab MR URL' });
+  await expect(alert).toContainText('Not a recognized PR/MR URL');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await expect(field).toHaveAccessibleDescription((await alert.textContent())!);
+});
+
+Then(
+  'the review controls and output filename should fit with the sidebar expanded and collapsed',
+  async () => {
+    const page = getPage();
+    const toggle = page.getByTestId('file-tree-toggle');
+    const finish = page.getByTestId('finish-review-btn');
+    const output = page.getByTestId('output-path').getByText('review.xml', { exact: true });
+
+    for (const expanded of ['true', 'false']) {
+      if (expanded === 'false') await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', expanded);
+      await expect
+        .poll(() =>
+          page.getByTestId('toolbar').evaluate(toolbar => {
+            const overlay = (
+              navigator as Navigator & {
+                windowControlsOverlay?: { visible: boolean; getTitlebarAreaRect(): DOMRect };
+              }
+            ).windowControlsOverlay;
+            if (!overlay?.visible) throw new Error('Linux title bar overlay must be visible');
+            const area = overlay.getTitlebarAreaRect();
+            const toolbarBounds = toolbar.getBoundingClientRect();
+            const menu = document.querySelector('[data-testid="application-menu-btn"]')!;
+            const toggle = document.querySelector('[data-testid="file-tree-toggle"]')!;
+            return {
+              toolbarOnClearSide: toolbarBounds.left >= area.left,
+              menuClearOfToolbar: menu.getBoundingClientRect().left >= toolbarBounds.right,
+              toggleClearOfOverlay: toggle.getBoundingClientRect().right <= area.right,
+            };
+          })
+        )
+        .toEqual({
+          toolbarOnClearSide: true,
+          menuClearOfToolbar: true,
+          toggleClearOfOverlay: true,
+        });
+      await finish.click({ trial: true });
+      await expect(output).toBeInViewport({ ratio: 1 });
+      expect(await output.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(
+        true
+      );
+    }
+  }
+);
 
 // ── Then: toolbar shows directory path ──
 

@@ -790,6 +790,7 @@ This prevents the renderer from being overwhelmed by very large diffs while stil
 The app supports keyboard-driven code review via Vimium-style hint labels (`f` for line comments, `g` for file jumps) and instant scrolling (`j`/`k`). All shortcuts are suppressed when text inputs have focus.
 
 - `Ctrl/Cmd+F` (desktop app only), Open the app's find bar, backed by Electron's find-in-page, with match counter, prev/next navigation (Enter/Shift+Enter), and search highlighting
+- `Ctrl/Cmd+Z`, Restore the last deleted comment or reply while its undo notice is offered. Text fields keep the key for their own text undo. The desktop app also offers it as Edit › Undo Delete Comment (or Reply).
 
 ### 10.3 Error Handling
 

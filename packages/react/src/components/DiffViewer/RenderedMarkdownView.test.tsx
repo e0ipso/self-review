@@ -78,6 +78,33 @@ describe('RenderedMarkdownView', () => {
 
   it.each([
     {
+      mode: 'markdown' as const,
+      file: makeAddedFile('a.md', [
+        '[External](https://example.test)',
+        '[Relative](docs/setup.md)',
+        '[Section](#section)',
+      ]),
+    },
+    {
+      mode: 'html' as const,
+      file: makeAddedFile('a.html', [
+        '<p><a href="https://example.test">External</a></p>',
+        '<p><a href="docs/setup.md">Relative</a></p>',
+        '<p><a href="#section">Section</a></p>',
+      ]),
+    },
+  ])('keeps the browser review open when following $mode document links', ({ file, mode }) => {
+    renderView(file, mode);
+    for (const name of ['External', 'Relative']) {
+      const link = screen.getByRole('link', { name });
+      expect(link.getAttribute('target')).toBe('_blank');
+      expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    }
+    expect(screen.getByRole('link', { name: 'Section' }).hasAttribute('target')).toBe(false);
+  });
+
+  it.each([
+    {
       path: 'a.md',
       mode: 'markdown' as const,
       lines: ['---', 'title: Guide', '---', '', 'paragraph'],
@@ -123,6 +150,25 @@ describe('RenderedMarkdownView', () => {
       />
     );
     expect(screen.getAllByTestId('comment-input')).toHaveLength(1);
+  });
+  it('marks every block in the comment range with the selection wash, lists included', () => {
+    const { container } = render(
+      <RenderedMarkdownView
+        file={makeAddedFile('a.md', ['intro', '', '- one', '- two', '', 'outro'])}
+        contentMode='markdown'
+        commentRange={{ start: 1, end: 4, side: 'new' }}
+        onCancelComment={vi.fn()}
+        onCommentSaved={vi.fn()}
+        onGutterMouseDown={vi.fn()}
+      />
+    );
+    const selected = (line: number) =>
+      container
+        .querySelector(`[data-source-start-line="${line}"]`)
+        ?.classList.contains('bg-selection/15');
+    expect(selected(1)).toBe(true);
+    expect(selected(3)).toBe(true);
+    expect(selected(6)).toBe(false);
   });
   it('opens a rendered comment with Enter on a named gutter button', () => {
     const callback = vi.fn();
@@ -172,6 +218,18 @@ describe('RenderedMarkdownView', () => {
     fireEvent.mouseDown(gutterButton as HTMLButtonElement);
 
     expect(onGutterMouseDown).toHaveBeenCalledWith(3, 3);
+  });
+
+  it('keeps the gutter anchor classes when a block carries its own language class', () => {
+    const file = makeAddedFile('index.html', ['<pre class="language-js">const a = 1;</pre>']);
+
+    renderView(file, 'html');
+    const block = screen.getByText('const a = 1;').closest('pre') as HTMLElement;
+
+    expect(block.classList.contains('language-js')).toBe(true);
+    expect(block.classList.contains('rendered-block')).toBe(true);
+    expect(block.classList.contains('relative')).toBe(true);
+    expect(block.getAttribute('data-source-start-line')).toBe('1');
   });
 
   it('displays existing line comments on rendered HTML blocks', () => {

@@ -3,12 +3,10 @@ import { describe, it, expect } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import type { DiffLoadPayload, GuideLoadPayload } from '@self-review/types';
 import type { ReviewAdapter } from '../adapter';
-import { installBrowserApiStubs } from '../test-helpers';
 import { ReviewAdapterProvider } from './ReviewAdapterContext';
 import { ConfigProvider } from './ConfigContext';
 import { ReviewProvider } from './ReviewContext';
 import { GuideProvider, useGuide } from './GuideContext';
-installBrowserApiStubs();
 const guide: GuideLoadPayload = { overview: 'A only', groups: [] };
 function source(path: string): DiffLoadPayload {
   return { source: { type: 'directory', sourcePath: path }, files: [] };

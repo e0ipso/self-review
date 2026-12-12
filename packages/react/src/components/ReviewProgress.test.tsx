@@ -1,11 +1,10 @@
+import { ReviewTestProviders } from '../ReviewTestProviders';
 import React from 'react';
 import { it, expect } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { ConfigProvider, useConfig } from '../context/ConfigContext';
-import { ReviewProvider, useReview } from '../context/ReviewContext';
+import { useConfig } from '../context/ConfigContext';
+import { useReview } from '../context/ReviewContext';
 import ReviewProgress from './ReviewProgress';
-import { installBrowserApiStubs } from '../test-helpers';
-installBrowserApiStubs();
 it('counts viewed files and comments over the visible paths when untracked files are hidden', () => {
   const files = ['tracked', 'untracked'].map(path => ({
     oldPath: path,
@@ -31,12 +30,10 @@ it('counts viewed files and comments over the visible paths when untracked files
     );
   }
   render(
-    <ConfigProvider>
-      <ReviewProvider initialFiles={files}>
-        <Controls />
-        <ReviewProgress />
-      </ReviewProvider>
-    </ConfigProvider>
+    <ReviewTestProviders initialFiles={files}>
+      <Controls />
+      <ReviewProgress />
+    </ReviewTestProviders>
   );
   fireEvent.click(screen.getByText('Hide'));
   expect(screen.getByTestId('review-progress').textContent).toBe('1/1');

@@ -4,18 +4,29 @@
 // under `sideEffects`; without this import the UI renders unstyled.
 // The capability is taken from the launch URL once, before React mounts, then erased from the address bar.
 
-import React, { useEffect, useRef } from 'react';
+import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
+  AlertSheet,
   Button,
-  ImportDiagnosticsBanner,
-  ReviewPanel,
+  EmptyState,
+  InfoBar,
+  LoadingState,
+  ReviewNotice,
+  ReviewProviders,
+  ReviewShell,
+  ReviewSurface,
+  SaveStatusIndicator,
   Toolbar,
+  documentTitle,
   useConfig,
-  useReview,
-  useReviewDraftWork,
+  useLocalization,
   useReviewDraftGuard,
+  useReviewSaveTransaction,
+  useReviewTitle,
+  useUnsavedReviewWork,
 } from '@self-review/react';
+import type { SaveIndicatorState } from '@self-review/react';
 import type { ReviewPanelHandle } from '@self-review/react';
 import type { OutputPathInfo } from '@self-review/core';
 import '@self-review/react/styles.css';
@@ -57,7 +68,7 @@ function CapabilityNotice() {
 /**
  * Push the server's output path into the config context.
  *
- * `ReviewPanel` owns its `ConfigProvider`, so the path arrives through the
+ * `ReviewProviders` owns its `ConfigProvider`, so the path arrives through the
  * context setter from inside the tree rather than as a prop. It makes the
  * file tree footer show where the review will be written — without a
  * "Change..." button, because the adapter has no `changeOutputPath`.
@@ -70,10 +81,9 @@ function OutputPath({ info }: { info: OutputPathInfo | null }) {
   return null;
 }
 
-/** Observe persisted state without changing the library's comments-only callback. */
+/** Reports unsaved review work and warns before a tab close would drop an unfinished draft. */
 function UnsavedWork({ onChange }: { onChange: () => void }) {
-  const { files } = useReview();
-  const drafts = useReviewDraftWork();
+  const unsaved = useUnsavedReviewWork();
   const hasDraftWork = useReviewDraftGuard();
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
@@ -82,20 +92,9 @@ function UnsavedWork({ onChange }: { onChange: () => void }) {
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [hasDraftWork]);
-  const previous = useRef(files);
   useEffect(() => {
-    const before = previous.current;
-    previous.current = files;
-    if (
-      drafts ||
-      files.some(file => file.viewed || file.comments.length > 0) ||
-      before.some(file => {
-        const next = files.find(candidate => candidate.path === file.path);
-        return next && (next.viewed !== file.viewed || next.comments !== file.comments);
-      })
-    )
-      onChange();
-  }, [files, drafts, onChange]);
+    if (unsaved) onChange();
+  }, [unsaved, onChange]);
   return null;
 }
 
@@ -115,69 +114,143 @@ function Saved({ outputPath }: { outputPath: string | null }) {
   );
 }
 
+type SaveHandle = Pick<ReviewPanelHandle, 'beginSave'>;
+
+/** Exposes the session's save transaction to the submission owner outside the providers. */
+const SaveTransactionHandle = forwardRef<SaveHandle>(function SaveTransactionHandle(_, ref) {
+  const transaction = useReviewSaveTransaction();
+  useImperativeHandle(ref, () => ({ beginSave: transaction.begin }), [transaction]);
+  return null;
+});
+
 // The size message already says what to do, so only filesystem refusals get the generic advice.
-function SubmitFailureNotice({ failure }: { failure: SubmitFailure }) {
+function SubmitFailureMessage({ failure }: { failure: SubmitFailure }) {
   const fixable = !failure.uncertain && failure.code !== REVIEW_TOO_LARGE_CODE;
   return (
-    <div
-      role='alert'
-      data-testid='submit-error'
-      style={{
-        padding: '0.5rem 0.75rem',
-        background: '#7f1d1d',
-        color: '#fff',
-        fontSize: '0.8125rem',
-        lineHeight: 1.4,
-      }}
-    >
+    <>
       <div>
-        <strong>
+        <strong className='font-semibold'>
           {failure.uncertain ? 'The save outcome is unknown' : 'The review was not saved'}
           {failure.code ? ` (${failure.code})` : ''}:
         </strong>{' '}
         {failure.message}
       </div>
       {failure.details.length > 0 && (
-        <ul style={{ margin: '0.25rem 0 0', paddingLeft: '1.25rem' }}>
+        <ul className='mt-1 list-disc ps-5'>
           {failure.details.map((line, index) => (
             <li key={index}>{line}</li>
           ))}
         </ul>
       )}
       {failure.uncertain && (
-        <div>
+        <p className='mt-1'>
           Your comments are still here. Check the terminal and the output file on the server. Stop
           the original process before restarting with --resume-from if the file was saved. If it was
           not saved and the original server is still running, you can allow a retry below. Keep this
           page open to preserve unsaved comments. No submission is retried automatically.
-        </div>
+        </p>
       )}
       {fixable && (
-        <div style={{ marginTop: '0.25rem' }}>
+        <p className='mt-1'>
           Your comments are still here. Fix the problem on the machine running the server, then
           press Finish Review again.
-        </div>
+        </p>
       )}
-    </div>
+    </>
   );
 }
 
+/** A refused save is an info bar under the toolbar; the review stays editable. */
+function SubmitFailureNotice({ failure }: { failure: SubmitFailure }) {
+  return (
+    <ReviewNotice>
+      <InfoBar tone='danger' role='alert' data-testid='submit-error'>
+        <SubmitFailureMessage failure={failure} />
+      </InfoBar>
+    </ReviewNotice>
+  );
+}
+
+/**
+ * An unknown outcome blocks the review until the reviewer has checked the output. Allowing a
+ * retry asks once more in the same sheet, since a second save could duplicate the first.
+ */
+function UncertainSubmissionSheet({
+  failure,
+  onAllowRetry,
+}: {
+  failure: SubmitFailure | null;
+  onAllowRetry: () => void;
+}) {
+  const { t } = useLocalization();
+  const [confirming, setConfirming] = useState(false);
+  if (confirming)
+    return (
+      <AlertSheet
+        open
+        saveRecovery
+        title={t('Allow a retry?')}
+        description={t(
+          'Have you checked the terminal and output file and confirmed that this review was not saved? Only allow a retry if the original server is still running.'
+        )}
+        data-testid='allow-retry-confirm'
+        onCancel={() => setConfirming(false)}
+        actions={
+          <>
+            <Button variant='secondary' onClick={() => setConfirming(false)}>
+              {t('Cancel')}
+            </Button>
+            <Button onClick={onAllowRetry}>{t('Allow Retry')}</Button>
+          </>
+        }
+      />
+    );
+  return (
+    <AlertSheet
+      open
+      saveRecovery
+      title={t('The save outcome is unknown')}
+      actions={
+        <Button onClick={() => setConfirming(true)}>
+          {t('Allow retry after checking output')}
+        </Button>
+      }
+    >
+      {failure && (
+        <div role='alert' data-testid='submit-error' className='text-callout text-label'>
+          <SubmitFailureMessage failure={failure} />
+        </div>
+      )}
+    </AlertSheet>
+  );
+}
+
+/** The tab title names the review, like a desktop window title. */
+function DocumentTitle() {
+  const title = documentTitle(useReviewTitle());
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
+  return null;
+}
+
+const SAVE_INDICATOR: Record<string, SaveIndicatorState> = {
+  submitting: 'saving',
+  failed: 'failed',
+  uncertain: 'unknown',
+};
+
+/** Host screens outside a review: themed, centered, readable. */
 function Notice({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div
-      style={{
-        height: '100%',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '2rem',
-      }}
-    >
-      <div style={{ maxWidth: '34rem', lineHeight: 1.5 }}>
-        <h1 style={{ fontSize: '1.25rem', margin: '0 0 0.75rem' }}>{title}</h1>
-        {children}
+    <ReviewSurface>
+      <div className='flex h-full items-center justify-center overflow-y-auto bg-window p-8 text-label'>
+        <div className='max-w-lg space-y-3 text-body text-label-secondary [&_code]:font-mono [&_code]:text-label'>
+          <h1 className='text-title text-label'>{title}</h1>
+          {children}
+        </div>
       </div>
-    </div>
+    </ReviewSurface>
   );
 }
 
@@ -194,7 +267,7 @@ function ReviewApp({ capability }: AppProps) {
   const adapter = connection?.adapter ?? null;
   const config = connection?.config ?? null;
   const outputPathInfo = connection?.outputPathInfo ?? null;
-  const reviewRef = useRef<ReviewPanelHandle>(null);
+  const reviewRef = useRef<SaveHandle>(null);
   const { status, failure, finish, allowRetry, markUnsaved, sessionChanged } = useReviewSubmission(
     reviewRef,
     adapter
@@ -209,13 +282,23 @@ function ReviewApp({ capability }: AppProps) {
 
   if (configError) {
     return (
-      <Notice title='Could not reach the review server'>
-        <div role='alert'>
-          <p>{configError.message}</p>
-          <p>The process that served this page may have exited.</p>
+      <ReviewSurface>
+        <div className='h-full bg-window'>
+          <EmptyState
+            title='Could not reach the review server'
+            actions={
+              <Button size='sm' onClick={retry}>
+                Retry connection
+              </Button>
+            }
+          >
+            <div role='alert'>
+              <p>{configError.message}</p>
+              <p>The process that served this page may have exited.</p>
+            </div>
+          </EmptyState>
         </div>
-        <Button onClick={retry}>Retry connection</Button>
-      </Notice>
+      </ReviewSurface>
     );
   }
 
@@ -223,45 +306,47 @@ function ReviewApp({ capability }: AppProps) {
     return <Saved outputPath={outputPathInfo?.resolvedOutputPath ?? null} />;
   }
 
+  const finishReview = status === 'uncertain' ? undefined : () => void finish();
+
   if (!config || !adapter)
     return (
-      <Notice title='Connecting to the review server'>
-        <p role='status'>Waiting for the review server.</p>
-      </Notice>
+      <ReviewSurface>
+        <div className='flex h-full flex-col bg-window'>
+          <LoadingState label='Waiting for the review server.' showLabel />
+        </div>
+      </ReviewSurface>
     );
 
   return (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      {(status === 'failed' || status === 'uncertain') && failure && (
-        <SubmitFailureNotice failure={failure} />
-      )}
+    <ReviewProviders adapter={adapter} initialConfig={config} platform='web'>
+      <SaveTransactionHandle ref={reviewRef} />
+      <SubmissionSession onChange={sessionChanged} />
+      <UnsavedWork onChange={markUnsaved} />
+      <OutputPath info={outputPathInfo} />
+      <DocumentTitle />
+      {/* Outside the inert review, so a screen reader hears the save start. */}
+      <div role='status' className='sr-only'>
+        {status === 'submitting' ? 'Saving review…' : ''}
+      </div>
+      {status === 'failed' && failure && <SubmitFailureNotice failure={failure} />}
       {status === 'uncertain' && (
-        <div className='p-2' data-save-recovery>
-          <Button variant='outline' onClick={allowRetry}>
-            Allow retry after checking output
-          </Button>
-        </div>
+        <UncertainSubmissionSheet failure={failure} onAllowRetry={allowRetry} />
       )}
       <div
         inert={status === 'submitting' || status === 'uncertain'}
         aria-busy={status === 'submitting'}
         data-testid='review-interaction'
-        style={{ flex: 1, display: 'flex', minHeight: 0 }}
+        className='flex h-full min-h-0 flex-col bg-window text-label'
       >
-        <ReviewPanel
-          ref={reviewRef}
-          adapter={adapter}
-          config={config}
-          className='flex-1 flex flex-col overflow-hidden bg-background text-foreground'
-        >
-          <SubmissionSession onChange={sessionChanged} />
-          <UnsavedWork onChange={markUnsaved} />
-          <OutputPath info={outputPathInfo} />
-          <ImportDiagnosticsBanner />
-          <Toolbar onFinishReview={status === 'uncertain' ? undefined : () => void finish()} />
-        </ReviewPanel>
+        {/* The shell's boundary sits inside the providers, so a display failure keeps every
+            comment and the fallback can still finish the review. */}
+        <ReviewShell
+          onSave={finishReview}
+          toolbar={<Toolbar onFinishReview={finishReview} />}
+          saveStatus={<SaveStatusIndicator state={SAVE_INDICATOR[status] ?? 'idle'} />}
+        />
       </div>
-    </div>
+    </ReviewProviders>
   );
 }
 

@@ -23,7 +23,7 @@ microtask after `expand()` returns: a probe measured the panel's `flexGrow` stil
 and `50` only on the next tick. Anything that expands a panel and then measures rects in the next
 statement sees the collapsed geometry. The jump-to-file hint key is the live case.
 
-`Layout.expandFileTree` wraps `expand()` in `flushSync` so the width and the `inert` flag commit before it returns. It registers through `FileTreeExpansionContext`; `useKeyboardNavigation` calls `expansion.expand()` and measures the tree right after. The legacy `expand-file-tree` root event calls the same function for older custom layouts.
+`Layout.expandFileTree` wraps `expand()` in `flushSync` so the width and the `inert` flag commit before it returns. It registers through `FileTreeExpansionContext`; `useKeyboardNavigation` calls `expansion.expand()` and measures the tree right after. Compositions without a registered layout retain the scoped `expand-file-tree` event fallback.
 Deferring the measurement a frame instead also works, at the cost of one painted frame showing an
 expanded tree with no hints on it.
 

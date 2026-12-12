@@ -1,12 +1,10 @@
+import { ReviewTestProviders } from '../../ReviewTestProviders';
+import { testDiffFile } from '../../test-helpers';
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import Prism from 'prismjs';
-import { installBrowserApiStubs } from '../../test-helpers';
-installBrowserApiStubs();
 import type { DiffFile } from '@self-review/types';
-import { ConfigProvider } from '../../context/ConfigContext';
-import { ReviewProvider } from '../../context/ReviewContext';
 import SyntaxLine from './SyntaxLine';
 import UnifiedView from './UnifiedView';
 import SplitView from './SplitView';
@@ -18,7 +16,7 @@ it('keeps long lines and fences literal without passing them to Prism', () => {
   const text = '<img src=x onerror=alert(1)>' + 'x'.repeat(HIGHLIGHT_MAX_LINE_CHARS);
   const { container } = render(
     <>
-      <SyntaxLine content={text} language='typescript' lineType='context' />
+      <SyntaxLine content={text} language='typescript' />
       <MarkdownCode className='language-javascript'>{text}</MarkdownCode>
     </>
   );
@@ -33,11 +31,7 @@ it.each(['unified', 'split'] as const)(
   mode => {
     const highlight = vi.spyOn(Prism, 'highlight');
     const count = HIGHLIGHT_MAX_FILE_LINES + 5;
-    const file: DiffFile = {
-      oldPath: 'a.ts',
-      newPath: 'a.ts',
-      changeType: 'modified',
-      isBinary: false,
+    const file: DiffFile = testDiffFile('a.ts', {
       hunks: [
         {
           header: '@@ -1,1005 +1,1005 @@',
@@ -53,21 +47,19 @@ it.each(['unified', 'split'] as const)(
           })),
         },
       ],
-    };
+    });
     const View = mode === 'split' ? SplitView : UnifiedView;
     const { container } = render(
-      <ConfigProvider>
-        <ReviewProvider initialFiles={[file]}>
-          <View
-            file={file}
-            commentRange={null}
-            dragState={null}
-            onDragStart={vi.fn()}
-            onCancelComment={vi.fn()}
-            onCommentSaved={vi.fn()}
-          />
-        </ReviewProvider>
-      </ConfigProvider>
+      <ReviewTestProviders initialFiles={[file]}>
+        <View
+          file={file}
+          commentRange={null}
+          dragState={null}
+          onDragStart={vi.fn()}
+          onCancelComment={vi.fn()}
+          onCommentSaved={vi.fn()}
+        />
+      </ReviewTestProviders>
     );
     expect(highlight.mock.calls.length).toBeLessThanOrEqual(
       HIGHLIGHT_MAX_FILE_LINES * (mode === 'split' ? 2 : 1)

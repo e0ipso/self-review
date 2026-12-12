@@ -54,8 +54,20 @@ export function useNavigationReview() {
 export function useProgressReview() {
   return useStoreSelection(store => store.getProgress());
 }
+/** Per-file feedback state. Re-renders on feedback and viewed changes, never on diff loads. */
+export function useReviewFiles() {
+  return useSessionSelection(state => state.files);
+}
+/** Recorded-versus-live head of a resumed remote review, or null. */
+export function useRemoteDrift() {
+  return useSessionSelection(state => state.resumedReview?.remoteDrift ?? null);
+}
 export function useReviewSource() {
   return useSessionSelection(state => state.diffSource);
+}
+/** Remote PR/MR provenance of the session, or null for a local review. */
+export function useReviewRemote() {
+  return useSessionSelection(state => state.remote);
 }
 export function useReviewSessionId() {
   return useSessionSelection(state => state.sessionId);

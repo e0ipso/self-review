@@ -20,30 +20,13 @@
  */
 import { test } from '@playwright/test';
 import { _electron as electron, ElectronApplication, Page } from '@playwright/test';
-import { existsSync, copyFileSync, writeFileSync, rmSync } from 'fs';
+import { copyFileSync, writeFileSync, rmSync } from 'fs';
 import { mkdtempSync } from 'fs';
 import * as path from 'path';
 import { tmpdir } from 'os';
 import { createTestRepo } from '../fixtures/test-repo';
 
-const ELECTRON_BIN: string = require('electron') as unknown as string;
-
-function findMainBundle(): string {
-  const root = path.resolve(__dirname, '../../.webpack');
-  const archPath = path.join(root, process.arch, 'main', 'index.js');
-  if (existsSync(archPath)) return archPath;
-  const devPath = path.join(root, 'main', 'index.js');
-  if (existsSync(devPath)) return devPath;
-  throw new Error(`Cannot find webpack main bundle in ${root}`);
-}
-
-const CHROMIUM_FLAGS = [
-  '--no-sandbox',
-  '--disable-dev-shm-usage',
-  '--disable-setuid-sandbox',
-  '--disable-gpu',
-  '--disable-namespace-sandbox',
-];
+import { electronArguments, electronExecutable } from '../fixtures/electron-app';
 
 // ── Cursor overlay ──────────────────────────────────────────
 /** Inject a visible cursor dot that follows mouse movements. */
@@ -186,8 +169,8 @@ test('Record demo', async () => {
   const videoDir = mkdtempSync(path.join(tmpdir(), 'self-review-recording-'));
 
   const electronApp: ElectronApplication = await electron.launch({
-    executablePath: ELECTRON_BIN,
-    args: [...CHROMIUM_FLAGS, findMainBundle()],
+    executablePath: electronExecutable,
+    args: electronArguments([]),
     cwd: repoDir,
     env: { ...process.env, NODE_ENV: 'test' },
     recordVideo: {

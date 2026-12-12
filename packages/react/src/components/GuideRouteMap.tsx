@@ -72,7 +72,7 @@ export function GuideRouteMap({ groups, isGroupComplete, onJump }: GuideRouteMap
             strokeWidth={2.5}
             strokeLinecap='round'
             strokeDasharray={dashed ? '2 7' : undefined}
-            className={dashed ? 'stroke-muted-foreground/50' : getGuideAccent(i).strokeSoft}
+            className={dashed ? 'stroke-label-tertiary' : getGuideAccent(i).strokeSoft}
           />
         );
       })}
@@ -106,7 +106,7 @@ export function GuideRouteMap({ groups, isGroupComplete, onJump }: GuideRouteMap
                   }
                 : undefined
             }
-            className={onJump && firstFilePath ? 'cursor-pointer' : undefined}
+            className={onJump && firstFilePath ? 'focus-ring' : undefined}
           >
             {group.rationale && <title>{group.rationale}</title>}
             <circle
@@ -115,7 +115,7 @@ export function GuideRouteMap({ groups, isGroupComplete, onJump }: GuideRouteMap
               r={p.r}
               strokeWidth={2.5}
               strokeDasharray={group.implicit ? '3 3' : undefined}
-              className={`${accent.stroke} ${complete ? accent.fill : 'fill-background'}`}
+              className={`${accent.stroke} ${complete ? accent.fill : 'fill-content'}`}
             />
             {!group.implicit && (
               <text
@@ -124,7 +124,7 @@ export function GuideRouteMap({ groups, isGroupComplete, onJump }: GuideRouteMap
                 textAnchor='middle'
                 fontSize={11}
                 fontWeight={600}
-                className={complete ? 'fill-white' : accent.fillText}
+                className={complete ? 'fill-guide-foreground' : accent.fillText}
               >
                 {complete ? '✓' : number(i + 1)}
               </text>
@@ -135,7 +135,7 @@ export function GuideRouteMap({ groups, isGroupComplete, onJump }: GuideRouteMap
               textAnchor='middle'
               fontSize={13}
               fontWeight={600}
-              className='fill-foreground'
+              className='fill-label'
             >
               {clip(group.implicit ? t('Everything else') : group.name)}
             </text>
@@ -143,9 +143,8 @@ export function GuideRouteMap({ groups, isGroupComplete, onJump }: GuideRouteMap
               x={p.x}
               y={labelY + 15}
               textAnchor='middle'
-              fontSize={10.5}
-              fontFamily='ui-monospace, monospace'
-              className='fill-muted-foreground'
+              fontSize={11}
+              className='fill-label-secondary'
             >
               {t('files', { count: group.files.length })}
             </text>

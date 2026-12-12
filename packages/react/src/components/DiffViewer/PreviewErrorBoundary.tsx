@@ -69,17 +69,17 @@ function PreviewFailure({
     <div
       role='alert'
       data-testid='preview-error'
-      className='m-3 flex items-start gap-2 text-destructive text-sm p-3 border border-destructive/20 rounded'
+      className='flex items-start gap-2 px-4 py-3 text-body text-danger'
     >
-      <AlertTriangle className='h-4 w-4 mt-0.5 shrink-0' aria-hidden='true' />
+      <AlertTriangle className='size-4 mt-0.5 shrink-0' aria-hidden='true' />
       <div className='min-w-0 flex-1 space-y-1'>
         <p>{t('This file could not be displayed: {path}', { path: filePath })}</p>
-        <p className='text-xs text-muted-foreground break-words'>{error.message}</p>
-        <p className='text-xs text-muted-foreground'>
+        <p className='text-callout text-label-secondary break-words'>{error.message}</p>
+        <p className='text-callout text-label-secondary'>
           {t('The rest of the review is unaffected.')}
         </p>
       </div>
-      <Button variant='outline' size='sm' onClick={retry}>
+      <Button variant='secondary' size='sm' onClick={retry}>
         {t('Try again')}
       </Button>
     </div>

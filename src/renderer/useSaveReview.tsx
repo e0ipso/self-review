@@ -12,31 +12,33 @@ import {
   useReviewSessionId,
   useReviewSnapshotId,
 } from '../../packages/react/src';
-import type { ElectronAPI } from '../shared/types';
+import type { DesktopBridge } from '../shared/types';
 import { Button } from '../../packages/react/src/components/ui/button';
+import { AlertSheet } from '../../packages/react/src/components/AlertSheet';
+import { InfoBar } from '../../packages/react/src/components/InfoBar';
+import {
+  SaveStatusIndicator,
+  type SaveIndicatorState,
+} from '../../packages/react/src/components/SaveStatusIndicator';
+import { ReviewNotice } from '../../packages/react/src/context/ReviewNoticeContext';
 import { useDesktopLocalization } from './useDesktopLocalization';
 import {
   createDesktopPublicationClient,
   DesktopPublicationError,
 } from './desktop-publication-client';
-import { useInteractionLock } from './useInteractionLock';
+import { useInteractionLock } from '../../packages/react/src/hooks/useInteractionLock';
 
 type SaveAPI = Pick<
-  ElectronAPI,
-  | 'submitReview'
-  | 'saveAndQuit'
-  | 'saveReview'
-  | 'acknowledgeReviewSave'
-  | 'onSaveFailed'
-  | 'getSaveResult'
+  DesktopBridge,
+  'saveReview' | 'acknowledgeReviewSave' | 'onSaveFailed' | 'getSaveResult'
 > &
-  Partial<Pick<ElectronAPI, 'discardAndQuit' | 'handoffReview'>>;
+  Partial<Pick<DesktopBridge, 'discardAndQuit'>>;
 type SaveState = 'reviewing' | 'saving' | 'unknown' | 'closing' | 'published';
 interface SaveControl {
   save: () => void;
   status: SaveState;
   detail: string | null;
-  check: (() => void) | undefined;
+  check: () => void;
   requestClose: (() => void) | undefined;
 }
 const SaveContext = createContext<SaveControl | null>(null);
@@ -80,7 +82,7 @@ function useOwnedSave(api: SaveAPI, enabled = true): SaveControl {
   useLayoutEffect(() => {
     if (!enabled) return;
     const client = protocol.current?.client;
-    return api.onSaveFailed?.(() => {
+    return api.onSaveFailed(() => {
       const owner = active.current;
       if (protocol.current?.client !== client || !owner?.current() || closeRequested.current)
         return;
@@ -110,15 +112,10 @@ function useOwnedSave(api: SaveAPI, enabled = true): SaveControl {
       } else {
         setStatus(closeRequested.current ? 'closing' : 'unknown');
       }
-      if (error instanceof DesktopPublicationError) {
-        if (error.handoff)
-          setDetail(
-            t('The host could not accept the review state. {detail}', { detail: error.message })
-          );
-        else if (!error.uncertain) setDetail([error.message, ...error.details].join('\n\n'));
-      }
+      if (error instanceof DesktopPublicationError && !error.uncertain)
+        setDetail([error.message, ...error.details].join('\n\n'));
     },
-    [t]
+    []
   );
 
   const save = useCallback(() => {
@@ -145,7 +142,7 @@ function useOwnedSave(api: SaveAPI, enabled = true): SaveControl {
     const current = () =>
       protocol.current?.client === client && active.current === owner && owner.current();
     void client
-      .finish(owner.state, api, current)
+      .publish(owner.state, current)
       .then(() => {
         // A receipt proves publication; sending the void acknowledgement cannot
         // prove that main accepted it or that the native window will close.
@@ -153,21 +150,19 @@ function useOwnedSave(api: SaveAPI, enabled = true): SaveControl {
       })
       .catch(error => settleFailure(error, owner, client));
   }, [api, transaction, enabled, t, settleFailure]);
-  const check = api.getSaveResult
-    ? () => {
-        const owner = active.current;
-        const client = protocol.current?.client;
-        if (!owner?.current() || !client || protocol.current?.api !== api) return;
-        const current = () =>
-          protocol.current?.client === client && active.current === owner && owner.current();
-        void client
-          .inspect(current)
-          .then(() => {
-            if (current()) setStatus(closeRequested.current ? 'closing' : 'published');
-          })
-          .catch(error => settleFailure(error, owner, client));
-      }
-    : undefined;
+  const check = () => {
+    const owner = active.current;
+    const client = protocol.current?.client;
+    if (!owner?.current() || !client || protocol.current?.api !== api) return;
+    const current = () =>
+      protocol.current?.client === client && active.current === owner && owner.current();
+    void client
+      .inspect(current)
+      .then(() => {
+        if (current()) setStatus(closeRequested.current ? 'closing' : 'published');
+      })
+      .catch(error => settleFailure(error, owner, client));
+  };
   const requestClose = api.discardAndQuit
     ? () => {
         if (!active.current?.current() || protocol.current?.api !== api) return;
@@ -184,6 +179,56 @@ function useOwnedSave(api: SaveAPI, enabled = true): SaveControl {
   return { save, status, detail, check, requestClose };
 }
 
+const RECOVERY_TITLE = {
+  unknown: 'Save outcome unknown',
+  closing: 'Close requested',
+  published: 'Review saved',
+} as const;
+
+/** A save whose outcome must be checked is a sheet: the review stays inert under it. */
+function SaveRecoverySheet({ control }: { control: SaveControl }) {
+  const { t } = useDesktopLocalization();
+  const status = control.status;
+  const open = status === 'unknown' || status === 'closing' || status === 'published';
+  if (!open) return null;
+  return (
+    <AlertSheet
+      open
+      saveRecovery
+      data-testid='save-recovery-sheet'
+      title={t(RECOVERY_TITLE[status])}
+      description={t(
+        status === 'closing'
+          ? 'Close requested. Waiting for the host to finish pending work. The window has not closed yet.'
+          : status === 'published'
+            ? 'The review was saved. Waiting for the window to close. You can check publication status or request close.'
+            : 'The save outcome is unknown. Check the output file before closing. The review has not been resent.'
+      )}
+      actions={
+        <>
+          {control.requestClose && (
+            <Button variant='destructive' className='me-auto' onClick={control.requestClose}>
+              {t(status === 'closing' ? 'Request close again' : 'Discard & Quit')}
+            </Button>
+          )}
+          <Button onClick={control.check}>{t('Check publication status')}</Button>
+        </>
+      }
+    >
+      {control.detail && (
+        <div role='alert' className='whitespace-pre-wrap text-callout text-danger'>
+          {control.detail}
+        </div>
+      )}
+      {control.requestClose && (
+        <p className='text-callout text-label-secondary'>
+          {t('Discarding closes unsaved work. Anything already written stays on disk.')}
+        </p>
+      )}
+    </AlertSheet>
+  );
+}
+
 /** One owner for Finish and Save & Quit, across dialogs and toolbar. */
 export function SaveReviewBoundary({
   children,
@@ -198,36 +243,17 @@ export function SaveReviewBoundary({
     control.status === 'unknown' || control.status === 'closing' || control.status === 'published';
   return (
     <SaveContext.Provider value={control}>
-      {control.status !== 'reviewing' && (
-        <div role='status'>
-          {t(
-            control.status === 'saving'
-              ? 'Saving review…'
-              : control.status === 'closing'
-                ? 'Close requested. Waiting for the host to finish pending work. The window has not closed yet.'
-                : control.status === 'published'
-                  ? 'The review was saved. Waiting for the window to close. You can check publication status or request close.'
-                  : 'The save outcome is unknown. Check the output file before closing. The review has not been resent.'
-          )}
-        </div>
-      )}
-      {recovery && control.check && (
-        <Button data-save-recovery onClick={control.check}>
-          {t('Check publication status')}
-        </Button>
-      )}
-      {recovery && control.requestClose && (
-        <div data-save-recovery>
-          <p>{t('Discarding closes unsaved work. Anything already written stays on disk.')}</p>
-          <Button variant='destructive' onClick={control.requestClose}>
-            {t(control.status === 'closing' ? 'Request close again' : 'Discard & Quit')}
-          </Button>
-        </div>
-      )}
-      {control.detail && (
-        <div role='alert' className='whitespace-pre-wrap'>
-          {control.detail}
-        </div>
+      {/* Always mounted, so screen readers announce the change; outside the inert review. */}
+      <div role='status' className='sr-only'>
+        {control.status === 'saving' ? t('Saving review…') : ''}
+      </div>
+      <SaveRecoverySheet control={control} />
+      {control.detail && !recovery && (
+        <ReviewNotice>
+          <InfoBar tone='danger' role='alert' className='whitespace-pre-wrap'>
+            {control.detail}
+          </InfoBar>
+        </ReviewNotice>
       )}
       <div
         inert={control.status !== 'reviewing'}
@@ -239,6 +265,20 @@ export function SaveReviewBoundary({
       </div>
     </SaveContext.Provider>
   );
+}
+
+const INDICATOR: Record<SaveState, SaveIndicatorState> = {
+  reviewing: 'idle',
+  saving: 'saving',
+  unknown: 'unknown',
+  closing: 'unknown',
+  published: 'saved',
+};
+
+/** The boundary's save state for the status bar. */
+export function DesktopSaveStatus() {
+  const control = useContext(SaveContext);
+  return <SaveStatusIndicator state={control ? INDICATOR[control.status] : 'idle'} />;
 }
 
 export function useSaveReview(api: SaveAPI) {

@@ -82,9 +82,9 @@ export function AttachmentDropZone({
       onDragLeave={handleDragLeave}
     >
       {isDragging && (
-        <div className='absolute inset-0 z-50 flex items-center justify-center bg-primary/10 backdrop-blur-[1px] rounded-lg pointer-events-none'>
-          <div className='flex items-center gap-2 text-sm font-medium text-primary'>
-            <ImageIcon className='h-5 w-5' />
+        <div className='pointer-events-none absolute inset-0 z-50 flex items-center justify-center rounded-lg bg-content/90'>
+          <div className='flex items-center gap-2 font-medium text-link'>
+            <ImageIcon className='size-5' aria-hidden='true' />
             {t('Drop image to attach')}
           </div>
         </div>

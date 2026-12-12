@@ -1,12 +1,11 @@
 import { useLocalization } from '../../localization/LocalizationContext';
-import React, { useLayoutEffect, useMemo, useRef } from 'react';
-import { reviewElement } from '../../utils/review-root';
+import React, { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
+import { reviewElement, reviewElements } from '../../utils/review-root';
+import { diffViewportTop } from '../../utils/diff-viewport';
 import { useReviewExpansion } from '../../context/ReviewDisplayContext';
-export { COLLAPSE_THRESHOLD } from '../../context/ReviewDisplayContext';
 import { useDiffReview } from '../../context/ReviewContext';
 import { useAppearance, usePortalContainer } from '../../context/ConfigContext';
 import { useGuide } from '../../context/GuideContext';
-import { useOptionalDiffNavigation } from '../../context/DiffNavigationContext';
 import { keyDiffEntries } from '../../utils/diff-entry-keys';
 import { buildGuideDisplaySections } from '../../utils/guide-display';
 import FileSection from './FileSection';
@@ -15,6 +14,7 @@ import { EmptyDiffMessage } from './EmptyDiffMessage';
 import { DiffDiagnostics } from './DiffDiagnostics';
 import GuideOverviewPanel from './GuideOverviewPanel';
 import GuideChapterDivider from './GuideChapterDivider';
+import { diffFilePath } from '../../utils/diff-path';
 
 export default function DiffViewer() {
   const { t } = useLocalization();
@@ -22,12 +22,7 @@ export default function DiffViewer() {
   const config = useAppearance();
   const portalContainer = usePortalContainer();
   const { guide, mode: guideMode } = useGuide();
-  const containerRef = useRef<HTMLDivElement>(null);
-  const navigation = useOptionalDiffNavigation();
 
-  // In guided mode the diff stream follows the walkthrough: file sections
-  // render in guide order, grouped into chapters. Flat mode (or no guide)
-  // yields a single headerless section in diff order — today's stream.
   const displaySections = useMemo(
     () =>
       keyDiffEntries(
@@ -41,67 +36,76 @@ export default function DiffViewer() {
 
   const { expanded: expandedState, setExpanded } = useReviewExpansion();
   const isExpanded = (filePath: string) => expandedState.get(filePath) ?? false;
-
-  // Pending scroll adjustment to apply after React commits the DOM change
-  const scrollAdjustRef = useRef<number>(0);
-
-  // Apply scroll compensation synchronously after DOM update, before paint
+  // The toggle keeps one identity, so memoized sections skip renders for other files' changes.
+  const expandedRef = useRef(expandedState);
   useLayoutEffect(() => {
-    if (scrollAdjustRef.current > 0) {
-      const scrollContainer = reviewElement<HTMLElement>(
-        portalContainer,
-        '[data-scroll-container="diff"]'
-      );
-      if (scrollContainer) {
-        scrollContainer.scrollTop -= scrollAdjustRef.current;
-      }
-      scrollAdjustRef.current = 0;
+    expandedRef.current = expandedState;
+  }, [expandedState]);
+
+  const collapseAnchor = useRef<{
+    section: HTMLElement;
+    container: HTMLElement;
+    edge: 'top' | 'bottom';
+    position: number;
+  } | null>(null);
+
+  // Keep the clicked header or the content after a stuck section in place.
+  useLayoutEffect(() => {
+    const anchor = collapseAnchor.current;
+    collapseAnchor.current = null;
+    if (anchor?.container.contains(anchor.section)) {
+      anchor.container.scrollTop +=
+        anchor.section.getBoundingClientRect()[anchor.edge] - anchor.position;
     }
   }, [expandedState]);
 
-  const handleToggleExpanded = (filePath: string) => {
-    const isCurrentlyExpanded = isExpanded(filePath);
+  const handleToggleExpanded = useCallback(
+    (filePath: string, origin?: HTMLElement) => {
+      const isCurrentlyExpanded = expandedRef.current.get(filePath) ?? false;
 
-    // Compensate scroll position when collapsing a file above the viewport
-    if (isCurrentlyExpanded) {
-      const scrollContainer = reviewElement<HTMLElement>(
-        portalContainer,
-        '[data-scroll-container="diff"]'
-      );
-      // Filenames can hold quotes, backslashes and newlines: sections register by path.
-      const sectionEl = navigation?.getFileElement(filePath);
+      if (isCurrentlyExpanded) {
+        const scrollContainer = reviewElement<HTMLElement>(
+          portalContainer,
+          '[data-scroll-container="diff"]'
+        );
+        if (scrollContainer) {
+          const viewportTop = diffViewportTop(scrollContainer);
+          const viewportBottom = scrollContainer.getBoundingClientRect().bottom;
+          const candidates =
+            origin && scrollContainer.contains(origin)
+              ? [origin]
+              : reviewElements<HTMLElement>(
+                  portalContainer,
+                  '[data-entry-key][data-file-path]'
+                ).filter(section => section.dataset.filePath === filePath);
 
-      if (scrollContainer && sectionEl) {
-        const containerRect = scrollContainer.getBoundingClientRect();
-        const sectionRect = sectionEl.getBoundingClientRect();
-
-        // Compensate if the section top is above the viewport top
-        if (sectionRect.top < containerRect.top) {
-          const HEADER_HEIGHT = 40; // h-10 = 2.5rem = 40px
-          const delta = sectionEl.scrollHeight - HEADER_HEIGHT;
-
-          if (delta > 0) {
-            scrollAdjustRef.current = delta;
+          for (const section of candidates) {
+            const { top, bottom } = section.getBoundingClientRect();
+            if (bottom <= viewportTop || top >= viewportBottom) continue;
+            const edge = top < viewportTop ? 'bottom' : 'top';
+            if (edge === 'top' && section !== origin) continue;
+            collapseAnchor.current = {
+              section,
+              container: scrollContainer,
+              edge,
+              position: edge === 'top' ? top : bottom,
+            };
+            break;
           }
         }
       }
-    }
 
-    setExpanded(filePath, !isCurrentlyExpanded);
-  };
+      setExpanded(filePath, !isCurrentlyExpanded);
+    },
+    [portalContainer, setExpanded]
+  );
 
   if (diffFiles.length === 0) {
     return <EmptyDiffMessage diffSource={diffSource} diagnostics={diagnostics} />;
   }
 
   return (
-    <div
-      ref={containerRef}
-      // Bottom padding keeps the last file clear of the floating route HUD.
-      className={`flex-1${totalStops > 0 ? ' pb-16' : ''}`}
-      data-testid='diff-viewer'
-      data-diff-viewer
-    >
+    <div className='flex-1' data-testid='diff-viewer' data-diff-viewer>
       {diagnostics.length > 0 && (
         <div className='px-4 pt-4'>
           <DiffDiagnostics
@@ -123,8 +127,7 @@ export default function DiffViewer() {
             />
           )}
           {section.entries.map(({ file, key }) => {
-            const filePath = file.newPath || file.oldPath;
-            // Net for failures outside FileSection's own preview boundary.
+            const filePath = diffFilePath(file);
             return (
               <PreviewErrorBoundary
                 key={`${sessionId}:${key}`}
@@ -133,6 +136,7 @@ export default function DiffViewer() {
               >
                 <FileSection
                   file={file}
+                  entryKey={key}
                   viewMode={config.diffView}
                   expanded={isExpanded(filePath)}
                   onToggleExpanded={handleToggleExpanded}

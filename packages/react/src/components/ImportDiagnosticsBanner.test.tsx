@@ -1,21 +1,20 @@
+import { ReviewTestProviders } from '../ReviewTestProviders';
+import { testDiffFile } from '../test-helpers';
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { DiffFile, DiffLoadPayload, ResumeLoadPayload } from '@self-review/types';
 
-import { installBrowserApiStubs } from '../test-helpers';
 import { ConfigProvider } from '../context/ConfigContext';
 import { ReviewProvider, useReview } from '../context/ReviewContext';
 import { ReviewAdapterProvider } from '../context/ReviewAdapterContext';
 import type { ReviewAdapter } from '../adapter';
 import ImportDiagnosticsBanner from './ImportDiagnosticsBanner';
 
-import { SessionStoreContext, ReviewContext } from '../context/review-context';
-
-installBrowserApiStubs();
+import { SessionStoreContext } from '../context/review-context';
 
 function diffFile(path: string): DiffFile {
-  return { oldPath: path, newPath: path, changeType: 'modified', isBinary: false, hunks: [] };
+  return testDiffFile(path);
 }
 
 const payload: DiffLoadPayload = {
@@ -90,14 +89,12 @@ it('subscribes only to diagnostics and resets dismissal on session replacement',
   }
   const commits = vi.fn();
   render(
-    <ConfigProvider>
-      <ReviewProvider initialFiles={payload.files} initialSource={payload.source}>
-        <Capture />
-        <React.Profiler id='diagnostics' onRender={commits}>
-          <ImportDiagnosticsBanner />
-        </React.Profiler>
-      </ReviewProvider>
-    </ConfigProvider>
+    <ReviewTestProviders initialFiles={payload.files} initialSource={payload.source}>
+      <Capture />
+      <React.Profiler id='diagnostics' onRender={commits}>
+        <ImportDiagnosticsBanner />
+      </React.Profiler>
+    </ReviewTestProviders>
   );
   act(() =>
     store.dispatch({
@@ -124,31 +121,4 @@ it('subscribes only to diagnostics and resets dismissal on session replacement',
     })
   );
   expect(screen.getByText('Replacement diagnostic')).toBeTruthy();
-});
-
-it('keeps context-only legacy diagnostics and replacement behavior', () => {
-  let review!: import('../context/ReviewContext').ReviewContextValue;
-  function Capture() {
-    review = useReview();
-    return null;
-  }
-  const initial = render(
-    <ConfigProvider>
-      <ReviewProvider initialFiles={payload.files}>
-        <Capture />
-      </ReviewProvider>
-    </ConfigProvider>
-  );
-  const value = review;
-  initial.unmount();
-  const tree = (sessionId: number, diagnostic: string) => (
-    <ReviewContext.Provider value={{ ...value, sessionId, importDiagnostics: [diagnostic] }}>
-      <ImportDiagnosticsBanner />
-    </ReviewContext.Provider>
-  );
-  const view = render(tree(1, 'Legacy diagnostic'));
-  expect(screen.getByText('Legacy diagnostic')).toBeTruthy();
-  fireEvent.click(screen.getByTestId('import-diagnostics-banner-dismiss'));
-  view.rerender(tree(2, 'Next diagnostic'));
-  expect(screen.getByText('Next diagnostic')).toBeTruthy();
 });

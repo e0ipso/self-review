@@ -51,9 +51,11 @@ src/
 ├── adapter.ts             # ReviewAdapter interface
 ├── styles.css             # Tailwind styles
 ├── components/
-│   ├── Layout.tsx         # Two-panel layout (file tree + diff viewer)
+│   ├── ReviewShell.tsx    # Window shared by hosts: layout, toolbar, notices, status bar
+│   ├── Layout.tsx         # Full-height sidebar + content pane with toolbar row and slots
 │   ├── FileTree.tsx       # File list, search, viewed checkboxes
-│   ├── Toolbar.tsx        # View mode, expand/collapse, theme
+│   ├── Toolbar.tsx        # Title, view controls, appearance, Finish Review
+│   ├── StatusBar.tsx      # Totals, progress, drafts, output path, save state
 │   ├── FileTreeEntry.tsx  # Per-file row
 │   ├── DiffViewer/        # Diff rendering components
 │   └── Comments/          # Comment input, display, suggestions
@@ -109,6 +111,47 @@ apps do not need Tailwind in their project.
 2. **CSS containment**, all `*` selectors and component-specific overrides in `styles.css` are
    prefixed with `.self-review`, preventing style leakage into host applications.
 
+### Design tokens and platform
+
+The UI follows the macOS desktop idiom. The token contract is documented at the top of
+`src/styles.css`; use only those names in components:
+
+- Colors: `window`, `content`, `sidebar`, `popover`, `label`, `label-secondary`, `label-tertiary`,
+  `separator`, `control*`, `tint`, `link`, `selection*`, `danger`, `success`, `warning`, `info`,
+  `diff-*`, `status-*`, `guide-1` to `guide-6` (+`guide-foreground`), `code-block`, `scrim`. The
+  shadcn names (`primary`, `muted`, `border`, ...) remain as aliases. No raw palette classes
+  (`text-red-500`, `bg-white`), hex values or `dark:` color pairs: every token already has a dark
+  value. `utils/guide-accents.ts` maps the guide tokens to the class strings of each route line.
+- Type: `text-large-title`, `text-title`, `text-headline`, `text-body` (13 px, the default),
+  `text-callout`, `text-caption`; never `text-xs`/`text-sm` or `text-[…]`. Radii
+  `rounded-sm|md|lg|xl|2xl` are 4/6/8/10/12 px. Controls are `h-7`, `h-6` or `h-5.5`; the segmented
+  control (`ui/toggle-group.tsx`) matches them, 28 px regular and 24 px small. Shadows
+  (`shadow-control`, `shadow-popover`, `shadow-sheet`) belong to controls and floating surfaces
+  only.
+- Focus: add `focus-ring` to interactive elements, never with `outline-none`. Translucency: use the
+  material utilities, one per role: `material` (sidebar), `material-toolbar` and `material-header`
+  (stuck file headers, through the `stuck:` variant). Each has the reduced-transparency and
+  no-`backdrop-filter` fallbacks; the toolbar is opaque on Linux, beside the window controls
+  overlay. `styles.tokens.test.ts` checks text on each fill over every diff surface.
+- The toolbar and the strips under it overlay the diff scroller. `Layout` publishes their height as
+  `--sr-content-inset-top`, which sets the diff's resting offset, its `scroll-padding-top` and the
+  sticky header position. Code that measures the visible diff uses `utils/diff-viewport.ts`.
+- `cn()` knows the type ramp, so `cn('text-body', 'text-label')` keeps both classes. Add new
+  `text-*` sizes there too.
+- `styles.tokens.test.ts` checks AA contrast for the documented text/background pairs in both
+  themes. Add a pair when a token starts carrying text.
+- `styles.usage.test.ts` scans the class strings of `src` and the desktop renderer (`src/renderer`)
+  for raw palette colors, hex values in arbitrary classes and off-ramp type sizes. It has no
+  allowlist: use a token instead of adding an exception.
+- The desktop main process copies `--sr-window`, `--sr-label` and `--sr-toolbar-height` into
+  `src/main/window-chrome.ts` to paint the native title bar before the renderer loads.
+  `src/main/window-chrome.tokens.test.ts` fails when they differ, so change both together.
+- Platform: hosts pass `platform` (`darwin`, `linux` or `web`) to `ReviewPanel` or
+  `ReviewProviders`; `ConfigProvider` renders it as `data-platform` on `.self-review`. Style
+  platform differences with the `mac:`, `linux:`, `web:` and `desktop:` variants. Read it with
+  `usePlatform()`, and use `modKeyLabel(platform)` for the ⌘/Ctrl glyph. Components never read
+  `navigator.platform`.
+
 ### Prism themes are prebuilt and scoped
 
 Both syntax-highlighting themes ship inside the stylesheet: `src/vendor/prism-light-scoped.css`
@@ -122,19 +165,24 @@ package's TypeScript by relative path: no package build during development.
 
 ### Shared configuration defaults
 
-The default `AppConfig` (categories, theme, view mode, font size, ignore patterns, payload
-thresholds) lives in `@self-review/config` (`packages/config/src/index.ts`). `ConfigProvider` merges
-an embedder's `config` over `createDefaultConfig()`; the Node-only loader in
-`packages/core/src/config.ts` imports the same module by relative source path and merges the YAML
-files over it. `src/config-defaults.ts` only re-exports the compatibility snapshots
-(`DEFAULT_CONFIG`, `DEFAULT_CATEGORIES` and the other constants). Keep both files browser-safe.
+`packages/config` (`@self-review/config`) owns the default `AppConfig` (categories, theme, view
+mode, font size, ignore patterns, payload thresholds) and the clone/default factories.
+`ConfigProvider` merges an embedder's `config` over `createDefaultConfig()` and exports the result
+as `defaultConfig`. `src/config-defaults.ts` only re-exports the compatibility snapshots
+(`DEFAULT_CONFIG`, `DEFAULT_CATEGORIES` and the other constants). The Node-only loader in
+`packages/core/src/config.ts` imports the same module and merges the YAML files over it.
 
-### Radix/Base UI portal containers
+Both packages import `packages/config` by relative source path (`../../config/src/index`), not by
+package name, the same way the desktop imports workspace source: no package build is needed in
+development, and tsup bundles the module into this package's `dist`. Keep `packages/config` pure
+data and browser-safe.
 
-All shadcn/ui portal-based components (`alert-dialog`, `dialog`, `dropdown-menu`, `select`,
-`tooltip`) receive the `.self-review` wrapper div as their `container` prop via
-`usePortalContainer()`. This ensures portals render inside the scoped subtree and inherit dark-mode
-CSS variables.
+### Base UI portal containers
+
+The `components/ui` overlays and controls are built on Base UI. The portal-based ones
+(`alert-dialog`, `dialog`, `dropdown-menu`, `context-menu`, `popover`, `select`, `tooltip`) receive
+the `.self-review` wrapper div as their `container` prop via `usePortalContainer()`. This ensures
+portals render inside the scoped subtree and inherit dark-mode CSS variables.
 
 `portalContainer` is set synchronously via a callback ref during React's commit phase, before
 effects and before the browser paints. Portals always render inside the scoped subtree from the
@@ -148,3 +196,16 @@ npm run test:unit:renderer   # from workspace root
 ```
 
 Tests are colocated (`*.test.ts` / `*.test.tsx` next to source files). Uses jsdom environment.
+
+Screenshot regression tests for the rendered UI live in `tests/visual/` at the repository root. They
+drive the webapp harness (`tests/webapp/main.tsx`), which renders this package's source, so a change
+to a component, token or stylesheet here can change a baseline. Run them from the repository root:
+
+```bash
+npm run test:visual          # compare with the committed baselines (needs Docker)
+npm run test:visual:update   # rewrite baselines after a deliberate visual change
+```
+
+Both commands run inside the Playwright Docker image, so the fonts match CI. A scenario that needs
+state gets a URL parameter in the harness, documented at the top of `tests/webapp/main.tsx`; for
+example `?comments=resumed` loads saved comments. Check the new images before committing them.

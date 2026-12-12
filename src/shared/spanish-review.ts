@@ -3,12 +3,13 @@ import type { LocalizedMessage } from '../../packages/react/src/localization/for
 
 /** Built-in translations for the shared review UI used by desktop. */
 export const SPANISH_REVIEW = {
+  'More review controls': 'Más controles de revisión',
   'Added line': 'Línea añadida',
   'Removed line': 'Línea eliminada',
   'Unchanged line': 'Línea sin cambios',
   Original: 'Original',
   Suggested: 'Propuesto',
-  'Enter your suggested code...': 'Escribe el código propuesto...',
+  'Enter your suggested code...': 'Escribe el código propuesto…',
   'Finish or cancel unfinished drafts before saving the review.':
     'Termina o cancela los borradores pendientes antes de guardar la revisión.',
   'The reviewed content changed. Check this draft against the current diff before continuing.':
@@ -21,6 +22,7 @@ export const SPANISH_REVIEW = {
   'Unfinished draft: {path}': 'Borrador pendiente: {path}',
   'Continue draft': 'Continuar borrador',
   'Cancel draft': 'Cancelar borrador',
+  'Discard draft': 'Descartar borrador',
 
   'Front matter too complex to display: it refers to itself. The document body is shown below.':
     'Los metadatos se refieren a sí mismos. El cuerpo del documento se muestra debajo.',
@@ -131,15 +133,16 @@ export const SPANISH_REVIEW = {
   'Split view': 'Vista dividida',
   'Unified view': 'Vista unificada',
   'Keyboard shortcuts': 'Atajos de teclado',
-  'Change...': 'Cambiar...',
+  'Change...': 'Cambiar…',
   'Copy file path': 'Copiar ruta del archivo',
+  'Copy line': 'Copiar línea',
   Raw: 'Sin procesar',
   Rendered: 'Renderizado',
   'Add comment': 'Añadir comentario',
   'Add file comment': 'Añadir comentario al archivo',
   Attach: 'Adjuntar',
   Cancel: 'Cancelar',
-  'Loading file content...': 'Cargando contenido del archivo...',
+  'Loading file content...': 'Cargando contenido del archivo…',
   'The content of this file could not be loaded.':
     'No se pudo cargar el contenido de este archivo.',
   'Nothing will be requested again until you retry. If the review host stopped, restart it and then retry.':
@@ -162,13 +165,14 @@ export const SPANISH_REVIEW = {
   'Wrap long lines': 'Ajustar líneas largas',
   'Scroll long lines horizontally': 'Desplazar horizontalmente las líneas largas',
   "Output path is not writable. Click 'Change...' in the file tree to pick a save location.":
-    "No se puede escribir en la ruta de salida. Pulsa 'Cambiar...' en el árbol de archivos para elegir dónde guardar.",
+    "No se puede escribir en la ruta de salida. Pulsa 'Cambiar…' en el árbol de archivos para elegir dónde guardar.",
   'Output path is not writable.': 'No se puede escribir en la ruta de salida.',
   'files changed': {
     plural: 'count',
     forms: { one: '{count} archivo cambiado', other: '{count} archivos cambiados' },
   },
   'Review progress': 'Progreso de revisión',
+  'Review summary': 'Resumen de revisión',
   'files viewed': {
     plural: 'total',
     forms: {
@@ -200,6 +204,7 @@ export const SPANISH_REVIEW = {
   'Mark as done reviewing: {path}': 'Marcar como revisado: {path}',
   'Mark as needs review': 'Marcar como pendiente de revisión',
   'Mark as done reviewing': 'Marcar como revisado',
+  'Done reviewing: {path}': 'Revisado: {path}',
   'Keyboard Shortcuts': 'Atajos de teclado',
   'Find in page': 'Buscar en la página',
   'Comment on line': 'Comentar línea',
@@ -211,7 +216,7 @@ export const SPANISH_REVIEW = {
   'Expand all files': 'Expandir todos los archivos',
   'No files match your search': 'Ningún archivo coincide con la búsqueda',
   'No files in diff': 'No hay archivos en las diferencias',
-  'Filter files...': 'Filtrar archivos...',
+  'Filter files...': 'Filtrar archivos…',
   'Collapse {path}': 'Contraer {path}',
   'Expand {path}': 'Expandir {path}',
   'Copied!': '¡Copiado!',
@@ -227,9 +232,10 @@ export const SPANISH_REVIEW = {
   untracked: 'Sin seguimiento',
   'type-changed': 'Tipo cambiado',
   unknown: 'Desconocido',
+  drafts: { plural: 'count', forms: { one: '{count} borrador', other: '{count} borradores' } },
   images: { plural: 'count', forms: { one: '{count} imagen', other: '{count} imágenes' } },
   'Add your review comment... (paste or drop images here)':
-    'Añade tu comentario... (pega o arrastra imágenes aquí)',
+    'Añade tu comentario… (pega o arrastra imágenes aquí)',
   'Comment on line {line}': 'Comentar línea {line}',
   'Comment on lines {start} to {end}': 'Comentar líneas {start} a {end}',
   'Remove suggestion': 'Eliminar sugerencia',
@@ -237,7 +243,10 @@ export const SPANISH_REVIEW = {
   Update: 'Actualizar',
   Comment: 'Comentar',
   'Esc to unfocus': 'Esc para quitar el foco',
+  'Loading hidden lines': 'Cargando líneas ocultas',
   'Comment on old line {line}': 'Comentar línea anterior {line}',
+  'Scroll old lines horizontally': 'Desplazar horizontalmente las líneas anteriores',
+  'Scroll new lines horizontally': 'Desplazar horizontalmente las líneas nuevas',
   'Comment on new line {line}': 'Comentar línea nueva {line}',
   'Comments on source lines': 'Comentarios en líneas de origen',
   'Line {line}': 'Línea {line}',
@@ -295,7 +304,7 @@ export const SPANISH_REVIEW = {
   'Drop image to attach': 'Suelta la imagen para adjuntarla',
   Dismiss: 'Ocultar',
   'Image not found': 'Imagen no encontrada',
-  'Loading attachment...': 'Cargando adjunto...',
+  'Loading attachment...': 'Cargando adjunto…',
   'Enlarge attachment': 'Ampliar adjunto',
   Attachment: 'Adjunto',
   'Enlarged attachment preview': 'Vista previa ampliada del adjunto',
@@ -306,7 +315,7 @@ export const SPANISH_REVIEW = {
   'Edit reply': 'Editar respuesta',
   'Delete reply': 'Eliminar respuesta',
   'Reply to this comment... (paste or drop images here)':
-    'Responde a este comentario... (pega o arrastra imágenes aquí)',
+    'Responde a este comentario… (pega o arrastra imágenes aquí)',
   'Review walkthrough': 'Recorrido de revisión',
   'Open the walkthrough overview': 'Abrir resumen del recorrido',
   'Walkthrough route map': 'Mapa del recorrido',
@@ -365,6 +374,10 @@ export const SPANISH_REVIEW = {
   Close: 'Cerrar',
   'Everything else': 'Todo lo demás',
   files: { plural: 'count', forms: { one: '{count} archivo', other: '{count} archivos' } },
+  'file comments': {
+    plural: 'count',
+    forms: { one: '{count} comentario', other: '{count} comentarios' },
+  },
   'Resumed comments without anchors': {
     plural: 'count',
     forms: {
@@ -392,11 +405,11 @@ export const SPANISH_REVIEW = {
   'Failed to render diagram. {detail}': 'No se pudo renderizar el diagrama. {detail}',
   'Mermaid error: {detail}': 'Error de Mermaid: {detail}',
   'Diagram source': 'Código del diagrama',
-  'Rendering diagram...': 'Renderizando diagrama...',
+  'Rendering diagram...': 'Renderizando diagrama…',
   'Mermaid diagram': 'Diagrama de Mermaid',
   'Highlighting is limited for this suggestion. All code remains available.':
     'El resaltado está limitado para esta sugerencia. Todo el código sigue disponible.',
-  'Loading image...': 'Cargando imagen...',
+  'Loading image...': 'Cargando imagen…',
   'Image preview unavailable': 'Vista previa de imagen no disponible',
   'Failed to load image.': 'No se pudo cargar la imagen.',
   'Image loading not supported in this context.':
@@ -405,4 +418,30 @@ export const SPANISH_REVIEW = {
   'SVG content could not be extracted.': 'No se pudo extraer el contenido SVG.',
   'Failed to load SVG preview.': 'No se pudo cargar la vista previa de SVG.',
   'SVG preview': 'Vista previa de SVG',
+  'The output path could not be changed.': 'No se pudo cambiar la ruta de salida.',
+  'The review could not be displayed.': 'No se pudo mostrar la revisión.',
+  'Your comments are kept. Save the review now, or try to display it again.':
+    'Tus comentarios se conservan. Guarda la revisión ahora o intenta mostrarla de nuevo.',
+  'Save review': 'Guardar revisión',
+  'Show file tree': 'Mostrar el árbol de archivos',
+  'Hide file tree': 'Ocultar el árbol de archivos',
+  'Keyboard shortcuts ({keys})': 'Atajos de teclado ({keys})',
+  'Comment category': 'Categoría del comentario',
+  'Comment deleted.': 'Comentario eliminado.',
+  'Reply deleted.': 'Respuesta eliminada.',
+  Undo: 'Deshacer',
+  'Show keyboard shortcuts': 'Mostrar atajos de teclado',
+  Appearance: 'Apariencia',
+  'Loading review': 'Cargando revisión',
+  'Saving review…': 'Guardando revisión…',
+  'Review saved': 'Revisión guardada',
+  'Review not saved': 'Revisión sin guardar',
+  'Save outcome unknown': 'Resultado del guardado desconocido',
+  'The save outcome is unknown': 'Se desconoce el resultado del guardado',
+  'Allow retry after checking output': 'Permitir reintento tras revisar la salida',
+  'Allow a retry?': '¿Permitir un reintento?',
+  'Have you checked the terminal and output file and confirmed that this review was not saved? Only allow a retry if the original server is still running.':
+    '¿Has revisado la terminal y el archivo de salida y confirmado que esta revisión no se guardó? Permite un reintento solo si el servidor original sigue en ejecución.',
+  'Allow Retry': 'Permitir reintento',
+  '{count} of {total}': '{count} de {total}',
 } satisfies Record<keyof typeof ENGLISH, LocalizedMessage>;

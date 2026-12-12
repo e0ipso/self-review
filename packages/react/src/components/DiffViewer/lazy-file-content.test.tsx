@@ -1,19 +1,9 @@
+import { testHunk } from '../../test-helpers';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { DiffFile, DiffHunk, DiffLoadPayload, DiffSource } from '@self-review/types';
 import type { ReviewAdapter } from '../../adapter';
-
-import { installBrowserApiStubs } from '../../test-helpers';
-
-installBrowserApiStubs();
-
-class NoopResizeObserver {
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-}
-(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = NoopResizeObserver;
 
 import { ReviewPanel } from '../../ReviewPanel';
 
@@ -34,14 +24,7 @@ function unloaded(filePath: string): DiffFile {
 
 function hunksWith(content: string): DiffHunk[] {
   return [
-    {
-      header: '@@ -1,1 +1,1 @@',
-      oldStart: 1,
-      oldLines: 1,
-      newStart: 1,
-      newLines: 1,
-      lines: [{ type: 'context', oldLineNumber: 1, newLineNumber: 1, content }],
-    },
+    testHunk('@@ -1,1 +1,1 @@', [{ type: 'context', oldLineNumber: 1, newLineNumber: 1, content }]),
   ];
 }
 
@@ -102,7 +85,7 @@ it('keeps a cancellable read through loading rerenders, cancels collapse, and re
   await waitFor(() => expect(signals).toHaveLength(1));
   await settle();
   expect(signals[0].aborted).toBe(false);
-  expect(within(section('cancel.txt')).getByText('Loading file content...')).toBeTruthy();
+  expect(within(section('cancel.txt')).getByText('Loading file content…')).toBeTruthy();
   openFile('cancel.txt');
   expect(signals[0].aborted).toBe(true);
   openFile('cancel.txt');
@@ -333,7 +316,7 @@ describe('a lazy load that outlives its request', () => {
     await settle();
 
     // The new session starts from its own payload mode: collapsed, nothing asked.
-    expect(within(section('shared.txt')).queryByText('Loading file content...')).toBeNull();
+    expect(within(section('shared.txt')).queryByText('Loading file content…')).toBeNull();
     expect(loadFileContent).toHaveBeenCalledTimes(1);
 
     // Opened, it asks for itself without waiting on the old request.
