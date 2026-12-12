@@ -146,3 +146,24 @@ Then(
       .toBeLessThan(2);
   }
 );
+
+When('the second shared file starts below the stuck first occurrence', async () => {
+  await shared()
+    .nth(1)
+    .evaluate((element, selector) => {
+      const container = element.closest(selector)!;
+      const inset = parseFloat(getComputedStyle(container).scrollPaddingTop);
+      container.scrollTop +=
+        element.getBoundingClientRect().top - container.getBoundingClientRect().top - inset - 200;
+    }, scroller);
+});
+
+Then('collapsing that file should keep its disclosure in place', async () => {
+  const secondDisclosure = disclosure(shared().nth(1));
+  const before = (await secondDisclosure.boundingBox())!.y;
+  await secondDisclosure.click();
+  await expect(shared().locator('button[aria-expanded="false"]')).toHaveCount(2);
+  await expect
+    .poll(async () => Math.abs((await secondDisclosure.boundingBox())!.y - before))
+    .toBeLessThan(2);
+});

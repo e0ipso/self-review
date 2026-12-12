@@ -45,15 +45,17 @@ export default function DiffViewer() {
   const collapseAnchor = useRef<{
     section: HTMLElement;
     container: HTMLElement;
-    bottom: number;
+    edge: 'top' | 'bottom';
+    position: number;
   } | null>(null);
 
-  // Keep the content after a stuck section in place, including when earlier copies shrink.
+  // Keep the clicked header or the content after a stuck section in place.
   useLayoutEffect(() => {
     const anchor = collapseAnchor.current;
     collapseAnchor.current = null;
     if (anchor?.container.contains(anchor.section)) {
-      anchor.container.scrollTop += anchor.section.getBoundingClientRect().bottom - anchor.bottom;
+      anchor.container.scrollTop +=
+        anchor.section.getBoundingClientRect()[anchor.edge] - anchor.position;
     }
   }, [expandedState]);
 
@@ -68,6 +70,7 @@ export default function DiffViewer() {
         );
         if (scrollContainer) {
           const viewportTop = diffViewportTop(scrollContainer);
+          const viewportBottom = scrollContainer.getBoundingClientRect().bottom;
           const candidates =
             origin && scrollContainer.contains(origin)
               ? [origin]
@@ -78,10 +81,16 @@ export default function DiffViewer() {
 
           for (const section of candidates) {
             const { top, bottom } = section.getBoundingClientRect();
-            if (top < viewportTop && bottom > viewportTop) {
-              collapseAnchor.current = { section, container: scrollContainer, bottom };
-              break;
-            }
+            if (bottom <= viewportTop || top >= viewportBottom) continue;
+            const edge = top < viewportTop ? 'bottom' : 'top';
+            if (edge === 'top' && section !== origin) continue;
+            collapseAnchor.current = {
+              section,
+              container: scrollContainer,
+              edge,
+              position: edge === 'top' ? top : bottom,
+            };
+            break;
           }
         }
       }

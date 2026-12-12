@@ -19,7 +19,16 @@
 import { expect, test, _electron as electron } from '@playwright/test';
 import type { ElectronApplication, Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import { triggerCommentIcon } from '../fixtures/comment-actions';
 import { startServe, type ServeProcess } from '../serve/serve-process';
@@ -350,6 +359,16 @@ for (const theme of THEMES) {
     const page = await launchElectron([], repoDir, false);
     await page.waitForLoadState('load');
     await capture(page, shotPath('electron', theme, '08-empty'));
+  });
+
+  test(`electron Welcome (${theme})`, async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'self-review-welcome-'));
+    removeLater(dir);
+    setTheme(dir, theme);
+    const page = await launchElectron([], dir, false);
+    await expect(page.getByTestId('welcome-screen')).toBeVisible();
+    await capture(page, shotPath('electron', theme, '13-welcome'));
+    captureWindow(page, shotPath('electron', theme, '13-welcome-window'));
   });
 
   test(`serve review (${theme})`, async ({ page }) => {

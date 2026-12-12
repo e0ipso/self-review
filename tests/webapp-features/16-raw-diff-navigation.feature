@@ -29,3 +29,8 @@ Feature: Raw diff navigation
     Given the raw navigation fixture in "split" mode
     When I scroll until the second shared file header is stuck
     Then collapsing that file should collapse both occurrences and keep the following file in place
+
+  Scenario: Collapsing a visible duplicate keeps its disclosure in place
+    Given the raw navigation fixture in "split" mode
+    When the second shared file starts below the stuck first occurrence
+    Then collapsing that file should keep its disclosure in place
