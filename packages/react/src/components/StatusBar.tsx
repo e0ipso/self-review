@@ -10,6 +10,7 @@ import ReviewProgress from './ReviewProgress';
 import GuideRouteHud from './GuideRouteHud';
 import OutputPathControl from './OutputPathControl';
 import { useStatusAreaRef } from '../context/ReviewNoticeContext';
+import { DeletionUndoNotice } from './DeletionUndoNotice';
 
 function DiffStats() {
   const { t, number } = useLocalization();
@@ -82,6 +83,7 @@ export default function StatusBar({ saveStatus }: StatusBarProps) {
       className='flex h-7 shrink-0 items-center gap-4 overflow-hidden border-t border-separator bg-window ps-3 pe-1 text-caption text-label-secondary'
       data-testid='status-bar'
     >
+      <DeletionUndoNotice inStatusBar />
       <DiffStats />
       <ReviewProgress />
       <GuideRouteHud />

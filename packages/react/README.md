@@ -408,9 +408,9 @@ native Find and screen reader integration still require host verification.
 
 A custom layout takes part through `useFileTreeExpansion()`: call `register({ expand, toggle })`
 from a layout effect and return the cleanup. `expand()` must commit the visible tree before it
-returns `true`. Without a registered layout, file hints collect the tree as it is. The
-`expand-file-tree` DOM event on the review root is no longer dispatched or handled; a custom layout
-that listened for it, or a control that dispatched it, uses the operation above.
+returns `true`. Compositions using the original keyboard hook without a registered layout still
+receive the scoped `expand-file-tree` event. The standard layout also handles that event for
+embedded controls that dispatch it on the review root.
 
 ## Recovery composition
 

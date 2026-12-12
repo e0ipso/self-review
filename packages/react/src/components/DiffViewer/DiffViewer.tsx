@@ -23,12 +23,8 @@ export default function DiffViewer() {
   const config = useAppearance();
   const portalContainer = usePortalContainer();
   const { guide, mode: guideMode } = useGuide();
-  const containerRef = useRef<HTMLDivElement>(null);
   const navigation = useOptionalDiffNavigation();
 
-  // In guided mode the diff stream follows the walkthrough: file sections
-  // render in guide order, grouped into chapters. Flat mode (or no guide)
-  // yields a single headerless section in diff order — today's stream.
   const displaySections = useMemo(
     () =>
       keyDiffEntries(
@@ -48,10 +44,9 @@ export default function DiffViewer() {
     expandedRef.current = expandedState;
   }, [expandedState]);
 
-  // Pending scroll adjustment to apply after React commits the DOM change
   const scrollAdjustRef = useRef<number>(0);
 
-  // Apply scroll compensation synchronously after DOM update, before paint
+  // Compensate before paint so the viewport does not jump when a section shrinks.
   useLayoutEffect(() => {
     if (scrollAdjustRef.current > 0) {
       const scrollContainer = reviewElement<HTMLElement>(
@@ -69,20 +64,17 @@ export default function DiffViewer() {
     (filePath: string) => {
       const isCurrentlyExpanded = expandedRef.current.get(filePath) ?? false;
 
-      // Compensate scroll position when collapsing a file above the viewport
       if (isCurrentlyExpanded) {
         const scrollContainer = reviewElement<HTMLElement>(
           portalContainer,
           '[data-scroll-container="diff"]'
         );
-        // Filenames can hold quotes, backslashes and newlines: sections register by path.
         const sectionEl = navigation?.getFileElement(filePath);
 
         if (scrollContainer && sectionEl) {
           const sectionRect = sectionEl.getBoundingClientRect();
 
-          // Compensate if the section top is above the visible top, under the chrome over
-          // the diff: its header is stuck there and stays.
+          // A stuck header stays in place while its body disappears.
           if (sectionRect.top < diffViewportTop(scrollContainer)) {
             const header = sectionEl.firstElementChild as HTMLElement | null;
             const delta = sectionEl.scrollHeight - (header?.offsetHeight ?? 0);
@@ -101,7 +93,7 @@ export default function DiffViewer() {
   }
 
   return (
-    <div ref={containerRef} className='flex-1' data-testid='diff-viewer' data-diff-viewer>
+    <div className='flex-1' data-testid='diff-viewer' data-diff-viewer>
       {diagnostics.length > 0 && (
         <div className='px-4 pt-4'>
           <DiffDiagnostics
@@ -124,7 +116,6 @@ export default function DiffViewer() {
           )}
           {section.entries.map(({ file, key }) => {
             const filePath = diffFilePath(file);
-            // Net for failures outside FileSection's own preview boundary.
             return (
               <PreviewErrorBoundary
                 key={`${sessionId}:${key}`}

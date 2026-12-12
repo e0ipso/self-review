@@ -46,27 +46,35 @@ export function useDeletionUndoShortcut(offer: DeletionUndoOffer | null): void {
  * The undo hint after a delete, with the keyboard shortcut. The live region stays mounted, so
  * screen readers announce each delete when its text appears.
  */
-export function DeletionUndoNotice() {
+export function DeletionUndoNotice({ inStatusBar = false }: { inStatusBar?: boolean } = {}) {
   const offer = useDeletionUndoOffer();
   const { t } = useLocalization();
   const portalContainer = usePortalContainer();
   const mod = modKeyLabel(usePlatform());
   useDeletionUndoShortcut(offer);
-  if (!portalContainer || !offer) return null;
+  if (!offer) return null;
   const { deleted, undo, dismiss } = offer;
   const shortcut = mod === '⌘' ? '⌘Z' : `${mod}+Z`;
-  return createPortal(
+  const notice = (
     <div
       aria-live='polite'
-      className='pointer-events-none fixed bottom-10 start-4 z-50'
+      className={
+        inStatusBar ? 'shrink-0 empty:absolute' : 'pointer-events-none fixed bottom-10 start-4 z-50'
+      }
       data-testid='deletion-undo'
     >
       {deleted && (
-        <div className='pointer-events-auto flex items-center gap-2 rounded-lg border border-separator bg-popover py-1.5 ps-3 pe-1.5 text-callout text-label shadow-popover'>
+        <div
+          className={
+            inStatusBar
+              ? 'flex items-center gap-1 text-label'
+              : 'pointer-events-auto flex items-center gap-2 rounded-lg border border-separator bg-popover py-1.5 ps-3 pe-1.5 text-callout text-label shadow-popover'
+          }
+        >
           <span>{t(deleted === 'comment' ? 'Comment deleted.' : 'Reply deleted.')}</span>
           <Button
             size='mini'
-            variant='secondary'
+            variant={inStatusBar ? 'ghost' : 'secondary'}
             onClick={undo}
             aria-keyshortcuts={mod === '⌘' ? 'Meta+Z' : 'Control+Z'}
             data-testid='deletion-undo-btn'
@@ -87,7 +95,8 @@ export function DeletionUndoNotice() {
           </Button>
         </div>
       )}
-    </div>,
-    portalContainer
+    </div>
   );
+  if (inStatusBar) return notice;
+  return portalContainer ? createPortal(notice, portalContainer) : null;
 }

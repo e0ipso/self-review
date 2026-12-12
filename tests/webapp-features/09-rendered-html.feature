@@ -10,7 +10,7 @@ Feature: Rendered HTML View
     Then I should see a "Rendered" toggle in the file header for "docs/page.html"
     When I click the "Rendered" toggle for "docs/page.html"
     Then I should see the HTML rendered as formatted content
-    And the gutter should show collapsed line ranges like "7-10"
+    And the gutter should show collapsed line ranges like "7–10"
 
   Scenario: Rendered HTML comments save expected new-line ranges
     When I click the "Rendered" toggle for "docs/page.html"

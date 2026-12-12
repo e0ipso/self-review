@@ -10,6 +10,7 @@ function sourceMessages<const Messages extends readonly string[]>(...messages: M
 
 export const ENGLISH = {
   ...sourceMessages(
+    'More review controls',
     'Added line',
     'Removed line',
     'Unchanged line',

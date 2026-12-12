@@ -72,6 +72,16 @@ Feature: Guided Walkthrough Mode
       | src/legacy.ts        |
       | docs/architecture.md |
 
+  Scenario: Finish Review stays available at the minimum desktop width
+    Given the webapp is loaded with fixture data and a walkthrough guide
+    When the review is 720 pixels wide
+    Then Finish Review should be fully visible and clickable
+    When I switch to "Flat" using the toolbar overflow
+    Then the guide overview panel should not be visible
+    When I switch to "Guided" using the toolbar overflow
+    And I hide the sidebar from the toolbar
+    Then Finish Review should be fully visible and clickable
+
   Scenario: Without a guide there is no toggle, no overview, and the tree is unchanged
     Given the webapp is loaded with fixture data
     Then the guide mode toggle should not be present

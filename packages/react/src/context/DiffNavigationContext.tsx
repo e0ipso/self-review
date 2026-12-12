@@ -90,6 +90,7 @@ export function DiffNavigationProvider({ children }: { children: ReactNode }) {
   const [activeFile] = useState(createActiveFileStore);
   const portalContainer = usePortalContainer();
   const files = useRef(new Map<string, Set<HTMLElement>>());
+  // Membership also lets the observer ignore queued entries for detached sections.
   const intersections = useRef(new Map<Element, number>());
   const observer = useRef<IntersectionObserver | null>(null);
   const chooseActive = useCallback(() => {
@@ -113,6 +114,7 @@ export function DiffNavigationProvider({ children }: { children: ReactNode }) {
       files.current.set(path, elements);
     }
     elements.add(element);
+    if (!intersections.current.has(element)) intersections.current.set(element, 0);
     observer.current?.observe(element);
   }, []);
   const unregisterFileElement = useCallback(
@@ -146,11 +148,8 @@ export function DiffNavigationProvider({ children }: { children: ReactNode }) {
     const tracked = new IntersectionObserver(
       entries => {
         if (observer.current !== tracked) return;
-        const registered = new Set(
-          Array.from(files.current.values()).flatMap(elements => Array.from(elements))
-        );
         entries.forEach(entry => {
-          if (registered.has(entry.target as HTMLElement))
+          if (intersections.current.has(entry.target))
             intersections.current.set(
               entry.target,
               entry.isIntersecting ? entry.intersectionRatio : 0
@@ -166,7 +165,12 @@ export function DiffNavigationProvider({ children }: { children: ReactNode }) {
     );
     observer.current = tracked;
     intersections.current.clear();
-    files.current.forEach(elements => elements.forEach(element => tracked.observe(element)));
+    files.current.forEach(elements => {
+      elements.forEach(element => {
+        intersections.current.set(element, 0);
+        tracked.observe(element);
+      });
+    });
     return () => {
       tracked.disconnect();
       if (observer.current === tracked) observer.current = null;

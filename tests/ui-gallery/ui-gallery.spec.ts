@@ -16,7 +16,7 @@
  * Usage:
  *   npm run ui:gallery
  */
-import { test, _electron as electron } from '@playwright/test';
+import { expect, test, _electron as electron } from '@playwright/test';
 import type { ElectronApplication, Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -32,6 +32,7 @@ import {
 type Theme = 'light' | 'dark';
 const THEMES: Theme[] = ['light', 'dark'];
 const VIEWPORT = { width: 1280, height: 800 };
+const NARROW_VIEWPORT = { width: 720, height: VIEWPORT.height };
 const OUT_DIR = path.resolve(process.env.UI_GALLERY_DIR ?? 'test-results/ui-gallery');
 const ELECTRON_BIN = require('electron') as unknown as string;
 const CHROMIUM_FLAGS = ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'];
@@ -125,24 +126,28 @@ async function launchElectron(args: string[], cwd: string, waitFiles = true): Pr
   });
   const page = await app.firstWindow();
   await page.waitForLoadState('domcontentloaded');
-  const pid = app.process().pid ?? -1;
-  // A tiling compositor would stretch the window, so the gallery floats it at the
-  // gallery size; the page then lays out against the real window, title bar and
-  // window controls included. Without sway, the viewport is emulated instead.
-  if (process.env.UI_GALLERY_WINDOW === '1' && (await floatWindow(pid))) {
-    windowPids.set(page, pid);
-    await page.waitForFunction(
-      size => window.innerWidth === size.width && window.innerHeight === size.height,
-      VIEWPORT
-    );
-  } else {
-    await page.setViewportSize(VIEWPORT);
-  }
+  await sizeWindow(page, app.process().pid ?? -1, VIEWPORT);
   if (waitFiles) await waitForFiles(page);
   return page;
 }
 
 const windowPids = new WeakMap<Page, number>();
+
+async function sizeWindow(page: Page, pid: number, viewport: typeof VIEWPORT): Promise<void> {
+  // A tiling compositor would stretch the window, so the gallery floats it at the
+  // gallery size; the page then lays out against the real window, title bar and
+  // window controls included. Without sway, the viewport is emulated instead.
+  if (process.env.UI_GALLERY_WINDOW === '1' && (await floatWindow(pid, viewport))) {
+    windowPids.set(page, pid);
+    await page.waitForFunction(
+      size => window.innerWidth === size.width && window.innerHeight === size.height,
+      viewport
+    );
+  } else {
+    windowPids.delete(page);
+    await page.setViewportSize(viewport);
+  }
+}
 
 /** The sway IPC socket: the session's, or the only one in the runtime directory. */
 function swaySocket(): string | undefined {
@@ -189,7 +194,7 @@ function findSwayWindow(socket: string, pid: number): SwayNode | undefined {
  * Electron reports it, so this polls for it. False when sway or the window is
  * missing.
  */
-async function floatWindow(pid: number): Promise<boolean> {
+async function floatWindow(pid: number, { width, height }: typeof VIEWPORT): Promise<boolean> {
   const socket = swaySocket();
   if (socket === undefined) return false;
   try {
@@ -202,7 +207,6 @@ async function floatWindow(pid: number): Promise<boolean> {
       console.error(`ui-gallery: no sway window for pid ${pid}; emulating the viewport`);
       return false;
     }
-    const { width, height } = VIEWPORT;
     swaymsg(socket, [
       `[con_id=${node.id}]`,
       `floating enable, resize set ${width} ${height}, move position center, focus`,
@@ -311,6 +315,14 @@ for (const theme of THEMES) {
     await capture(page, shotPath('electron', theme, '05-guide-overview'));
     await page.locator('[data-testid="file-entry-src/auth/login.ts"]').click();
     await capture(page, shotPath('electron', theme, '06-unified'));
+
+    await sizeWindow(page, windowPids.get(page) ?? -1, NARROW_VIEWPORT);
+    const finish = page.getByTestId('finish-review-btn');
+    await expect(finish).toBeInViewport({ ratio: 1 });
+    await finish.click({ trial: true });
+    await page.getByRole('button', { name: 'More review controls' }).click();
+    await capture(page, shotPath('electron', theme, '12-narrow-toolbar'));
+    captureWindow(page, shotPath('electron', theme, '12-narrow-toolbar-window'));
   });
 
   test(`electron rendered markdown (${theme})`, async () => {

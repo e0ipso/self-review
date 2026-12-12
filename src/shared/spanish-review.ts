@@ -3,6 +3,7 @@ import type { LocalizedMessage } from '../../packages/react/src/localization/for
 
 /** Built-in translations for the shared review UI used by desktop. */
 export const SPANISH_REVIEW = {
+  'More review controls': 'Más controles de revisión',
   'Added line': 'Línea añadida',
   'Removed line': 'Línea eliminada',
   'Unchanged line': 'Línea sin cambios',

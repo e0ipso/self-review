@@ -23,6 +23,30 @@ When('I switch the guide mode to {string}', async ({}, mode: string) => {
   await page.locator(`[data-testid="${testId}"]`).click();
 });
 
+When('the review is {int} pixels wide', async ({}, width: number) => {
+  await getPage().setViewportSize({ width, height: 800 });
+});
+
+When('I switch to {string} using the toolbar overflow', async ({}, mode: string) => {
+  const page = getPage();
+  await page.getByRole('button', { name: 'More review controls' }).click();
+  const menu = page.getByRole('menu', { name: 'More review controls' });
+  await menu.getByRole('menuitemradio', { name: mode, exact: true }).click();
+  await expect(menu).toHaveCount(0);
+});
+
+When('I hide the sidebar from the toolbar', async () => {
+  const toggle = getPage().getByTestId('file-tree-toggle');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+});
+
+Then('Finish Review should be fully visible and clickable', async () => {
+  const finish = getPage().getByTestId('finish-review-btn');
+  await expect(finish).toBeInViewport({ ratio: 1 });
+  await finish.click({ trial: true });
+});
+
 // ── Then: grouping and ordering ──
 
 Then('the file tree should show guide groups in this order:', async ({}, table: DataTable) => {

@@ -49,7 +49,7 @@ export default defineConfig({
       },
     },
     {
-      // Screenshot regression tests over the webapp harness. Baselines are
+      // Screenshot regression tests over the webapp harness and serve. Baselines are
       // rendered in the Playwright Docker image; run through
       // `npm run test:visual` so fonts match CI.
       name: 'visual',

@@ -1,5 +1,6 @@
 import React, {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -14,6 +15,7 @@ import DiffViewer from './DiffViewer/DiffViewer';
 import FileTreeToggle from './FileTreeToggle';
 import { LoadingState } from './EmptyState';
 import { useFileTreeExpansion } from '../context/FileTreeExpansionContext';
+import { usePortalContainer } from '../context/ConfigContext';
 import { useNoticeAreaRef } from '../context/ReviewNoticeContext';
 import { useReviewSource } from '../context/ReviewContext';
 import { useReviewLoadState } from '../context/ReviewLoadContext';
@@ -99,6 +101,7 @@ function ReviewContent() {
  */
 function Layout({ toolbar, toolbarAccessory, notices, statusBar, windowControls }: LayoutProps) {
   const expansion = useFileTreeExpansion();
+  const portalContainer = usePortalContainer();
   const noticeAreaRef = useNoticeAreaRef();
   const panelId = useId();
   const fileTreePanelId = `${panelId}-file-tree`;
@@ -151,6 +154,11 @@ function Layout({ toolbar, toolbarAccessory, notices, statusBar, windowControls 
   useLayoutEffect(() => {
     expansion?.setCollapsed(fileTreeCollapsed);
   }, [expansion, fileTreeCollapsed]);
+  // Embedded controls can still request expansion through this review's root.
+  useEffect(() => {
+    portalContainer?.addEventListener('expand-file-tree', expandFileTree);
+    return () => portalContainer?.removeEventListener('expand-file-tree', expandFileTree);
+  }, [expandFileTree, portalContainer]);
 
   return (
     // On macOS the window is clear behind the sidebar, so its material shows the vibrancy.

@@ -37,6 +37,41 @@ export interface FileSectionHeaderProps {
   onRenderViewModeChange: (mode: 'raw' | 'rendered') => void;
 }
 
+function useCopyPath(path: string) {
+  const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState(false);
+  const adapter = useAdapter();
+  const snapshot = useOptionalSnapshotKey();
+  const copyOwner = useRef(0);
+  useEffect(() => {
+    copyOwner.current++;
+    setCopied(false);
+    setCopyError(false);
+    return () => {
+      copyOwner.current++;
+    };
+  }, [path, adapter, snapshot]);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  const copyPath = async () => {
+    const owner = ++copyOwner.current;
+    setCopyError(false);
+    try {
+      await writeClipboard(path, adapter);
+      if (copyOwner.current !== owner) return;
+      setCopied(true);
+    } catch {
+      if (copyOwner.current === owner) setCopyError(true);
+    }
+  };
+
+  return { copied, copyError, copyPath };
+}
+
 export function FileSectionHeader({
   bodyId,
   file,
@@ -61,37 +96,7 @@ export function FileSectionHeader({
   const changeLabel =
     getChangeTypeInfo(file.changeType).label === '?' ? t('unknown') : t(file.changeType);
 
-  const [copied, setCopied] = useState(false);
-  const [copyError, setCopyError] = useState(false);
-  const adapter = useAdapter();
-  const snapshot = useOptionalSnapshotKey();
-  const copyOwner = useRef(0);
-  useEffect(() => {
-    copyOwner.current++;
-    setCopied(false);
-    setCopyError(false);
-    return () => {
-      copyOwner.current++;
-    };
-  }, [filePath, adapter, snapshot]);
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 1500);
-    return () => clearTimeout(timer);
-  }, [copied]);
-
-  const copyPath = async () => {
-    const pathToCopy = hasSourcePath ? file.newPath : filePath;
-    const owner = ++copyOwner.current;
-    setCopyError(false);
-    try {
-      await writeClipboard(pathToCopy, adapter);
-      if (copyOwner.current !== owner) return;
-      setCopied(true);
-    } catch {
-      if (copyOwner.current === owner) setCopyError(true);
-    }
-  };
+  const { copied, copyError, copyPath } = useCopyPath(hasSourcePath ? file.newPath : filePath);
 
   return (
     <>

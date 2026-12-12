@@ -21,7 +21,6 @@ const THEMES = [
 /** Light, Dark or System, from a toolbar pop-up; desktop hosts also offer it in the View menu. */
 export function AppearanceMenu() {
   const { t } = useLocalization();
-  const { theme, updateConfig } = useAppearance();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -38,23 +37,31 @@ export function AppearanceMenu() {
         <SunMoon aria-hidden='true' />
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end' className='min-w-36'>
-        <DropdownMenuRadioGroup
-          value={theme}
-          onValueChange={value => updateConfig({ theme: value as Theme })}
-        >
-          {THEMES.map(({ value, label, icon: Icon }) => (
-            <DropdownMenuRadioItem
-              key={value}
-              value={value}
-              data-testid={`theme-option-${value}`}
-              className='gap-2'
-            >
-              <Icon aria-hidden='true' className='size-3.5' />
-              {t(label)}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
+        <AppearanceMenuItems />
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+export function AppearanceMenuItems() {
+  const { t } = useLocalization();
+  const { theme, updateConfig } = useAppearance();
+  return (
+    <DropdownMenuRadioGroup
+      value={theme}
+      onValueChange={value => updateConfig({ theme: value as Theme })}
+    >
+      {THEMES.map(({ value, label, icon: Icon }) => (
+        <DropdownMenuRadioItem
+          key={value}
+          value={value}
+          data-testid={`theme-option-${value}`}
+          className='gap-2'
+        >
+          <Icon aria-hidden='true' className='size-3.5' />
+          {t(label)}
+        </DropdownMenuRadioItem>
+      ))}
+    </DropdownMenuRadioGroup>
   );
 }

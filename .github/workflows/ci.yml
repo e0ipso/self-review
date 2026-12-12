@@ -90,6 +90,7 @@ jobs:
       - run: npm ci
       - name: Check the image matches @playwright/test
         run: test "$(node -p "require('@playwright/test/package.json').version")" = 1.61.1
+      - run: npm run build --workspace @self-review/serve
       - run: npx playwright test --project visual
       - uses: actions/upload-artifact@v7
         if: failure()

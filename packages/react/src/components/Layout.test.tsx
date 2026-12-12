@@ -285,13 +285,13 @@ describe('file tree expansion request', () => {
     unmount();
   });
 
-  it('no longer answers the removed root event', () => {
+  it('restores the sidebar for an embedded control using the root event', () => {
     renderLayout();
     fireEvent.click(screen.getByTestId('file-tree-toggle'));
     act(() => {
       document.querySelector('.self-review')!.dispatchEvent(new CustomEvent('expand-file-tree'));
     });
-    expect(fileTreePanel().style.flexGrow).toBe('0');
+    expect(fileTreePanel().style.flexGrow).not.toBe('0');
   });
 
   it('restores the panel when the g shortcut runs for real', () => {

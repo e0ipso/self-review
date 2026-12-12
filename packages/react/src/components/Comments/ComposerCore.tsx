@@ -155,6 +155,7 @@ export function ComposerCore({
               onChange={val => onBodyChange(val || '')}
               preview='edit'
               highlightEnable={false}
+              visibleDragbar={false}
               commands={editorCommands}
               extraCommands={
                 headerLabel
