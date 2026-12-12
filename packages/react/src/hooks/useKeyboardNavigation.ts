@@ -134,7 +134,7 @@ export function useKeyboardNavigation() {
       } else if (modeRef.current === 'hint-file') {
         const filePath = hint.element.getAttribute('data-file-path');
         if (filePath) {
-          scrollToFile(filePath);
+          scrollToFile(filePath, hint.element.dataset.rowKey);
         }
       }
 

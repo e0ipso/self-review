@@ -2,14 +2,20 @@ import React, { type ComponentPropsWithoutRef } from 'react';
 import type { ExtraProps } from 'react-markdown';
 import { usePlatform } from '../context/PlatformContext';
 
-/** Leave the live browser review open when following an external document. */
+/** Keep the live browser review open when a link leaves the current document. */
 export function ReviewedLink({
   href,
   node: _node,
   ...props
 }: ComponentPropsWithoutRef<'a'> & ExtraProps) {
   const platform = usePlatform();
-  const separateTab = platform === 'web' && /^(?:https?:)?\/\//i.test(href ?? '');
+  const url = href?.trim() ?? '';
+  const scheme = /^[a-z][a-z\d+.-]*:/i.exec(url)?.[0].toLowerCase();
+  const separateTab =
+    platform === 'web' &&
+    url !== '' &&
+    !url.startsWith('#') &&
+    (scheme === undefined || scheme === 'http:' || scheme === 'https:');
   return (
     <a
       {...props}

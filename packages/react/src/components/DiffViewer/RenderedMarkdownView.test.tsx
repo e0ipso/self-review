@@ -79,20 +79,27 @@ describe('RenderedMarkdownView', () => {
   it.each([
     {
       mode: 'markdown' as const,
-      file: makeAddedFile('a.md', ['[External](https://example.test)', '[Section](#section)']),
+      file: makeAddedFile('a.md', [
+        '[External](https://example.test)',
+        '[Relative](docs/setup.md)',
+        '[Section](#section)',
+      ]),
     },
     {
       mode: 'html' as const,
       file: makeAddedFile('a.html', [
         '<p><a href="https://example.test">External</a></p>',
+        '<p><a href="docs/setup.md">Relative</a></p>',
         '<p><a href="#section">Section</a></p>',
       ]),
     },
-  ])('keeps the browser review open when following an external $mode link', ({ file, mode }) => {
+  ])('keeps the browser review open when following $mode document links', ({ file, mode }) => {
     renderView(file, mode);
-    const external = screen.getByRole('link', { name: 'External' });
-    expect(external.getAttribute('target')).toBe('_blank');
-    expect(external.getAttribute('rel')).toBe('noopener noreferrer');
+    for (const name of ['External', 'Relative']) {
+      const link = screen.getByRole('link', { name });
+      expect(link.getAttribute('target')).toBe('_blank');
+      expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    }
     expect(screen.getByRole('link', { name: 'Section' }).hasAttribute('target')).toBe(false);
   });
 
