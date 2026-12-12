@@ -21,7 +21,7 @@ function DiffStats() {
       <span>{t('files changed', { count: stats.files })}</span>
       {!stats.complete && <span>{t('Line totals unavailable')}</span>}
       {stats.additions > 0 && <span className='text-success'>+{number(stats.additions)}</span>}
-      {stats.deletions > 0 && <span className='text-danger'>-{number(stats.deletions)}</span>}
+      {stats.deletions > 0 && <span className='text-danger'>−{number(stats.deletions)}</span>}
     </div>
   );
 }

@@ -15,7 +15,6 @@ export const ENGLISH = {
     'Unchanged line',
     'Original',
     'Suggested',
-    'Enter your suggested code...',
     'Finish or cancel unfinished drafts before saving the review.',
     'The reviewed content changed. Check this draft against the current diff before continuing.',
     'Use current location',
@@ -112,7 +111,6 @@ export const ENGLISH = {
     'Split view',
     'Unified view',
     'Keyboard shortcuts',
-    'Change...',
     'Copy file path',
     'Copy line',
     'Raw',
@@ -121,7 +119,6 @@ export const ENGLISH = {
     'Add file comment',
     'Attach',
     'Cancel',
-    'Loading file content...',
     'The content of this file could not be loaded.',
     'Nothing will be requested again until you retry. If the review host stopped, restart it and then retry.',
     'Retry',
@@ -141,7 +138,6 @@ export const ENGLISH = {
     'No Wrap',
     'Wrap long lines',
     'Scroll long lines horizontally',
-    "Output path is not writable. Click 'Change...' in the file tree to pick a save location.",
     'Output path is not writable.'
   ),
   'files changed': {
@@ -184,6 +180,7 @@ export const ENGLISH = {
     'Mark as done reviewing: {path}',
     'Mark as needs review',
     'Mark as done reviewing',
+    'Done reviewing: {path}',
     'Keyboard Shortcuts',
     'Find in page',
     'Comment on line',
@@ -195,7 +192,6 @@ export const ENGLISH = {
     'Expand all files',
     'No files match your search',
     'No files in diff',
-    'Filter files...',
     'Collapse {path}',
     'Expand {path}',
     'Copied!',
@@ -227,7 +223,6 @@ export const ENGLISH = {
     },
   },
   ...sourceMessages(
-    'Add your review comment... (paste or drop images here)',
     'Comment on line {line}',
     'Comment on lines {start} to {end}',
     'Remove suggestion',
@@ -287,7 +282,6 @@ export const ENGLISH = {
     'Drop image to attach',
     'Dismiss',
     'Image not found',
-    'Loading attachment...',
     'Enlarge attachment',
     'Attachment',
     'Enlarged attachment preview',
@@ -296,7 +290,6 @@ export const ENGLISH = {
     'The path could not be copied. Try again or copy it manually.',
     'Edit reply',
     'Delete reply',
-    'Reply to this comment... (paste or drop images here)',
     'Review walkthrough',
     'Open the walkthrough overview',
     'Walkthrough route map',
@@ -366,10 +359,8 @@ export const ENGLISH = {
     'Failed to render diagram. {detail}',
     'Mermaid error: {detail}',
     'Diagram source',
-    'Rendering diagram...',
     'Mermaid diagram',
     'Highlighting is limited for this suggestion. All code remains available.',
-    'Loading image...',
     'Image preview unavailable',
     'Failed to load image.',
     'Image loading not supported in this context.',
@@ -406,4 +397,18 @@ export const ENGLISH = {
     'Allow Retry',
     '{count} of {total}'
   ),
+  // Shown with the ellipsis character; the keys keep their original spelling.
+  'Enter your suggested code...': 'Enter your suggested code…',
+  'Change...': 'Change…',
+  'Loading file content...': 'Loading file content…',
+  "Output path is not writable. Click 'Change...' in the file tree to pick a save location.":
+    "Output path is not writable. Click 'Change…' in the file tree to pick a save location.",
+  'Filter files...': 'Filter files…',
+  'Add your review comment... (paste or drop images here)':
+    'Add your review comment… (paste or drop images here)',
+  'Loading attachment...': 'Loading attachment…',
+  'Reply to this comment... (paste or drop images here)':
+    'Reply to this comment… (paste or drop images here)',
+  'Rendering diagram...': 'Rendering diagram…',
+  'Loading image...': 'Loading image…',
 } satisfies Record<string, LocalizedMessage>;

@@ -102,7 +102,7 @@ it('keeps a cancellable read through loading rerenders, cancels collapse, and re
   await waitFor(() => expect(signals).toHaveLength(1));
   await settle();
   expect(signals[0].aborted).toBe(false);
-  expect(within(section('cancel.txt')).getByText('Loading file content...')).toBeTruthy();
+  expect(within(section('cancel.txt')).getByText('Loading file content…')).toBeTruthy();
   openFile('cancel.txt');
   expect(signals[0].aborted).toBe(true);
   openFile('cancel.txt');
@@ -333,7 +333,7 @@ describe('a lazy load that outlives its request', () => {
     await settle();
 
     // The new session starts from its own payload mode: collapsed, nothing asked.
-    expect(within(section('shared.txt')).queryByText('Loading file content...')).toBeNull();
+    expect(within(section('shared.txt')).queryByText('Loading file content…')).toBeNull();
     expect(loadFileContent).toHaveBeenCalledTimes(1);
 
     // Opened, it asks for itself without waiting on the old request.

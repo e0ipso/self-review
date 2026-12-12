@@ -97,6 +97,17 @@ describe('file navigation with filenames that are not CSS-selector safe', () => 
     expect(scrollIntoView.mock.contexts[0]).toBe(section(filePath));
   });
 
+  it('shows the file the arrow keys select in the file tree', async () => {
+    await renderPanel();
+    const first = byTestId(`file-entry-${AWKWARD_PATHS[0]}`);
+    act(() => first.focus());
+
+    fireEvent.keyDown(first, { key: 'ArrowDown' });
+
+    expect(document.activeElement).toBe(byTestId(`file-entry-${AWKWARD_PATHS[1]}`));
+    expect(scrollIntoView.mock.contexts.at(-1)).toBe(section(AWKWARD_PATHS[1]));
+  });
+
   it.each(AWKWARD_PATHS)('collapses and re-expands the section for %j', async filePath => {
     await renderPanel();
     expect(isExpanded(filePath)).toBe(true);
@@ -117,7 +128,7 @@ describe('file navigation with filenames that are not CSS-selector safe', () => 
         fireEvent.click(byTestId(`viewed-toggle-${filePath}`));
       });
 
-      expect(byTestId(`viewed-${filePath}`).textContent).toContain('Done reviewing');
+      expect(byTestId(`viewed-${filePath}`).getAttribute('aria-pressed')).toBe('true');
       expect(isExpanded(filePath)).toBe(false);
       // The neighbours are untouched.
       for (const other of AWKWARD_PATHS.filter(p => p !== filePath)) {
@@ -131,7 +142,7 @@ describe('file navigation with filenames that are not CSS-selector safe', () => 
 
     fireEvent.click(byTestId(`viewed-${filePath}`));
 
-    expect(byTestId(`viewed-${filePath}`).textContent).toContain('Done reviewing');
+    expect(byTestId(`viewed-${filePath}`).getAttribute('aria-pressed')).toBe('true');
     expect(isExpanded(filePath)).toBe(false);
   });
 });

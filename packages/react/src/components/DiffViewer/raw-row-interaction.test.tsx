@@ -175,7 +175,7 @@ it.each([UnifiedView, SplitView])(
     const codes = [...container.querySelectorAll('code')];
     const text = codes[0].firstChild;
     const draft = screen.getByPlaceholderText(
-      'Add your review comment... (paste or drop images here)'
+      'Add your review comment… (paste or drop images here)'
     ) as HTMLTextAreaElement;
     fireEvent.change(draft, { target: { value: 'Keep this draft' } });
     gutterWork.mockClear();

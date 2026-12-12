@@ -87,7 +87,7 @@ it('resets preview mode on content changes while retaining section expansion and
   fireEvent.click(screen.getByRole('button', { name: 'Raw view' }));
   fireEvent.click(screen.getByTestId('add-file-comment-notes.md'));
   const editor = screen.getByPlaceholderText(
-    'Add your review comment... (paste or drop images here)'
+    'Add your review comment… (paste or drop images here)'
   ) as HTMLTextAreaElement;
   fireEvent.change(editor, { target: { value: 'Keep file draft' } });
   fireEvent.click(screen.getByText('Refresh metadata'));
@@ -145,11 +145,11 @@ it('keeps raw and preview selections isolated across files, collapse and file co
   const gutter = screen.getByTestId('comment-icon-new-1');
   fireEvent.keyDown(gutter, { key: 'Enter' });
   expect(
-    screen.getByPlaceholderText('Add your review comment... (paste or drop images here)')
+    screen.getByPlaceholderText('Add your review comment… (paste or drop images here)')
   ).toBeTruthy();
   fireEvent.click(screen.getByTestId('cancel-comment-btn'));
   expect(
-    screen.queryByPlaceholderText('Add your review comment... (paste or drop images here)')
+    screen.queryByPlaceholderText('Add your review comment… (paste or drop images here)')
   ).toBeNull();
   fireEvent.click(screen.getByText('Save thread externally'));
   expect(screen.getByText('Saved thread')).toBeTruthy();

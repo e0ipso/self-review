@@ -191,7 +191,7 @@ describe('a throwing file preview inside the review', () => {
     expect(scrollIntoView.mock.contexts[0]).toBe(healthy);
 
     fireEvent.click(screen.getByTestId(`viewed-${BROKEN}`));
-    expect(screen.getByTestId(`viewed-${BROKEN}`).textContent).toContain('Done reviewing');
+    expect(screen.getByTestId(`viewed-${BROKEN}`).getAttribute('aria-pressed')).toBe('true');
 
     fireEvent.click(screen.getByTestId('finish-review-btn'));
     expect(onFinishReview).toHaveBeenCalledTimes(1);

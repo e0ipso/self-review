@@ -72,4 +72,15 @@ describe('localization boundary', () => {
     expect(screen.getByText('Test action').closest('[dir]')?.getAttribute('dir')).toBe('rtl');
     expect(screen.getByText('Test action').closest('[lang]')?.getAttribute('lang')).toBe('ar');
   });
+
+  it('shows an ellipsis character, never three periods, in every English message', () => {
+    const texts = (message: unknown): string[] =>
+      typeof message === 'string'
+        ? [message]
+        : Object.values((message as { forms: Record<string, unknown> }).forms).flatMap(texts);
+    const dotted = Object.values(ENGLISH)
+      .flatMap(texts)
+      .filter(text => text.includes('...'));
+    expect(dotted).toEqual([]);
+  });
 });

@@ -287,7 +287,7 @@ it('uses localized suggestion labels with distinct associated control IDs', () =
   const originals = screen.getAllByLabelText('Original');
   const proposed = screen.getAllByLabelText('Propuesto');
   expect(new Set([...originals, ...proposed].map(element => element.id)).size).toBe(4);
-  expect(screen.getAllByPlaceholderText('Escribe el código propuesto...')).toHaveLength(2);
+  expect(screen.getAllByPlaceholderText('Escribe el código propuesto…')).toHaveLength(2);
 });
 
 it('retains prepared image bytes through collapse and view changes', async () => {

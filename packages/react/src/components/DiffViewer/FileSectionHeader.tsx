@@ -238,7 +238,7 @@ export function FileSectionHeader({
               ) : (
                 <CircleDashed aria-hidden='true' />
               )}
-              <span className='sr-only'>{t(isViewed ? 'Done reviewing' : 'To review')}</span>
+              <span className='sr-only'>{t('Done reviewing')}</span>
             </Button>
           </TooltipTrigger>
           <TooltipContent>
