@@ -1,7 +1,11 @@
 import React from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { DiffNavigationProvider, useDiffNavigationContext } from './DiffNavigationContext';
+import {
+  DiffNavigationProvider,
+  useActiveFileEntryKey,
+  useDiffNavigationContext,
+} from './DiffNavigationContext';
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -21,8 +25,10 @@ it('observes duplicate sections, preserves first-match lookup and unregisters on
     }
   );
   let navigation!: ReturnType<typeof useDiffNavigationContext>;
+  let activeKey: string | null = null;
   function Probe() {
     navigation = useDiffNavigationContext();
+    activeKey = useActiveFileEntryKey();
     return null;
   }
   const view = render(
@@ -33,6 +39,8 @@ it('observes duplicate sections, preserves first-match lookup and unregisters on
   const first = document.createElement('section');
   const second = document.createElement('section');
   const other = document.createElement('section');
+  first.dataset.entryKey = 'same:0';
+  second.dataset.entryKey = 'same:1';
   first.scrollIntoView = vi.fn();
   second.scrollIntoView = vi.fn();
   const intersect = (target: Element, ratio: number) =>
@@ -46,6 +54,8 @@ it('observes duplicate sections, preserves first-match lookup and unregisters on
   expect(navigation.getFileElement('same')).toBe(first);
   navigation.scrollToFile('same');
   expect(first.scrollIntoView).toHaveBeenCalledOnce();
+  navigation.scrollToFile('same', 'same:1');
+  expect(second.scrollIntoView).toHaveBeenCalledOnce();
   act(() =>
     callback(
       [intersect(first, 0), intersect(second, 0.9), intersect(other, 0.3)],
@@ -53,13 +63,14 @@ it('observes duplicate sections, preserves first-match lookup and unregisters on
     )
   );
   expect(navigation.activeFilePath).toBe('same');
+  expect(activeKey).toBe('same:1');
   act(() => navigation.unregisterFileElement('same', first));
   expect(navigation.getFileElement('same')).toBe(second);
   expect(navigation.activeFilePath).toBe('same');
   act(() => navigation.unregisterFileElement('same', first));
   expect(navigation.getFileElement('same')).toBe(second);
   navigation.scrollToFile('same');
-  expect(second.scrollIntoView).toHaveBeenCalledOnce();
+  expect(second.scrollIntoView).toHaveBeenCalledTimes(2);
   act(() => navigation.unregisterFileElement('same', second));
   expect(navigation.getFileElement('same')).toBeNull();
   expect(navigation.activeFilePath).toBe('other');

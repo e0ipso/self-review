@@ -23,7 +23,7 @@ export interface FileTreeEntryProps {
   viewed: boolean;
   /** Guide-authored one-liner shown as a secondary line (Guided mode only). */
   guideDescription?: string;
-  onScrollToFile: (filePath: string) => void;
+  onScrollToFile: (filePath: string, entryKey?: string) => void;
   onToggleViewed: (filePath: string) => void;
 }
 
@@ -85,7 +85,7 @@ export const FileTreeEntry = React.memo(function FileTreeEntry({
       data-file-path={filePath}
       data-row-key={rowKey}
       data-menu-target={isMenuTarget || undefined}
-      onClick={() => onScrollToFile(filePath)}
+      onClick={() => onScrollToFile(filePath, rowKey)}
       className={cn(
         'group/row focus-ring mx-2 flex min-h-7 cursor-default select-none flex-col justify-center rounded-md px-1.5 py-1 text-label',
         'aria-selected:bg-selection-unfocused',

@@ -4,13 +4,14 @@ import remarkGfm from 'remark-gfm';
 import { localContentUrlTransform, rehypePassiveContent } from '../utils/passive-content';
 import { remarkEmoji } from '../utils/remark-emoji';
 import { ReviewedImage } from './ReviewedMedia/ReviewedImage';
+import { ReviewedLink } from './ReviewedLink';
 import { MarkdownCode } from './DiffViewer/MarkdownCode';
 
 // Module-level, so a re-render never hands react-markdown new plugin or component identities.
 const REMARK_PLUGINS = [remarkGfm, remarkEmoji];
 const REHYPE_PLUGINS = [rehypePassiveContent];
-const FEEDBACK_COMPONENTS: Components = { img: ReviewedImage };
-const GUIDE_COMPONENTS: Components = { code: MarkdownCode, img: ReviewedImage };
+const FEEDBACK_COMPONENTS: Components = { a: ReviewedLink, img: ReviewedImage };
+const GUIDE_COMPONENTS: Components = { ...FEEDBACK_COMPONENTS, code: MarkdownCode };
 
 /**
  * Passive Markdown for comment, reply and guide bodies. Reviewed HTML stays filtered and

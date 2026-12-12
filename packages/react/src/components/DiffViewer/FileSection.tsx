@@ -20,6 +20,7 @@ import { diffFilePath } from '../../utils/diff-path';
 
 export interface FileSectionProps {
   file: DiffFile;
+  entryKey?: string;
   viewMode: 'split' | 'unified';
   expanded?: boolean;
   onToggleExpanded?: (filePath: string) => void;
@@ -27,6 +28,7 @@ export interface FileSectionProps {
 
 function FileSection({
   file,
+  entryKey,
   viewMode,
   expanded: controlledExpanded,
   onToggleExpanded,
@@ -103,6 +105,7 @@ function FileSection({
       ref={setSectionElement}
       className={`border-b border-separator bg-content${rawSelection.dragState ? ' select-none' : ''}`}
       data-file-path={filePath}
+      data-entry-key={entryKey}
       data-testid={`file-section-${filePath}`}
     >
       <FileSectionHeader

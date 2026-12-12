@@ -59,11 +59,13 @@ function useCopyPath() {
 
 function RowMenuItems({
   path,
+  entryKey,
   actions,
   onCopy,
   onAfterClose,
 }: {
   path: string;
+  entryKey: string;
   actions: FileTreeMenuActions;
   onCopy: (path: string) => void;
   onAfterClose: (action: () => void) => void;
@@ -72,7 +74,9 @@ function RowMenuItems({
   const { scrollToFile, getFileElement } = useDiffNavigationCommands();
   const { expanded, setExpanded } = useFileExpansion(path);
   const viewed = actions.isViewed(path);
-  const addComment = getFileElement(path)?.querySelector<HTMLElement>(ADD_FILE_COMMENT_SELECTOR);
+  const addComment = getFileElement(path, entryKey)?.querySelector<HTMLElement>(
+    ADD_FILE_COMMENT_SELECTOR
+  );
   return (
     <>
       <ContextMenuItem onClick={() => onCopy(path)}>{t('Copy file path')}</ContextMenuItem>
@@ -85,7 +89,7 @@ function RowMenuItems({
         // After the menu returns focus, so the composer keeps the focus it takes.
         onClick={() =>
           onAfterClose(() => {
-            scrollToFile(path);
+            scrollToFile(path, entryKey);
             addComment?.click();
           })
         }
@@ -96,7 +100,7 @@ function RowMenuItems({
       <ContextMenuItem
         onClick={() => {
           setExpanded(path, !expanded);
-          scrollToFile(path);
+          scrollToFile(path, entryKey);
         }}
       >
         {t(expanded ? 'Collapse' : 'Expand')}
@@ -146,6 +150,7 @@ export function FileTreeContextMenu({
           <RowMenuItems
             key={target.key}
             path={target.path}
+            entryKey={target.key}
             actions={actions}
             onCopy={copyPath.copy}
             onAfterClose={action => {

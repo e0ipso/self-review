@@ -6,9 +6,9 @@ import { useDesktopLocalization } from '../useDesktopLocalization';
 
 /** Opens the native application menu below itself, for title bars without a menu bar. */
 export function ApplicationMenuButton({
-  api = window.electronAPI,
+  api,
 }: {
-  api?: Pick<DesktopBridge, 'showApplicationMenu'>;
+  api: Pick<DesktopBridge, 'showApplicationMenu'>;
 }) {
   const { t } = useDesktopLocalization();
   return (

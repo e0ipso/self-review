@@ -19,7 +19,6 @@ export function useNativeFindSession(
   const lastSearchedQueryRef = useRef('');
   const inputRef = useRef<HTMLInputElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
-  const restoreFocusRef = useRef(() => {});
   const latestApi = useRef(api);
   latestApi.current = api;
   const queryRefused = query.length > MAX_FIND_QUERY_LENGTH;
@@ -39,11 +38,7 @@ export function useNativeFindSession(
   const findNext = useCallback(() => find(true), [find]);
   const findPrevious = useCallback(() => find(false), [find]);
 
-  const handleClose = useCallback(() => {
-    api.stopFindInPage('clearSelection');
-    restoreFocusRef.current();
-    onClose();
-  }, [onClose, api]);
+  const handleClose = onClose;
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -83,15 +78,11 @@ export function useNativeFindSession(
         return;
       prior.focus({ preventScroll: true });
     };
-    restoreFocusRef.current = restore;
     document.addEventListener('focusin', remember);
-    inputRef.current?.focus();
-    inputRef.current?.select();
     return () => {
       document.removeEventListener('focusin', remember);
       owner.stopFindInPage('clearSelection');
       restore();
-      restoreFocusRef.current = () => {};
     };
   }, [isOpen, api]);
 
@@ -100,7 +91,7 @@ export function useNativeFindSession(
     if (!isOpen) return;
     inputRef.current?.focus();
     inputRef.current?.select();
-  }, [isOpen, focusRequest]);
+  }, [isOpen, api, focusRequest]);
 
   // Subscribe to find results from main process
   useEffect(() => {
@@ -158,24 +149,23 @@ export function useNativeFindSession(
 
   // Clear highlights when query is emptied
   useEffect(() => {
-    if ((!query || queryRefused) && lastSearchedQueryRef.current) {
+    if (isOpen && (!query || queryRefused) && lastSearchedQueryRef.current) {
       api.stopFindInPage('clearSelection');
       setActiveMatch(0);
       setTotalMatches(0);
       lastSearchedQueryRef.current = '';
     }
-  }, [query, queryRefused, api]);
+  }, [isOpen, query, queryRefused, api]);
 
-  // Clear highlights when closing
+  // Closing resets the next session's field and counters.
   useEffect(() => {
     if (!isOpen) {
-      api.stopFindInPage('clearSelection');
       setActiveMatch(0);
       setTotalMatches(0);
       setQuery('');
       lastSearchedQueryRef.current = '';
     }
-  }, [isOpen, api]);
+  }, [isOpen]);
 
   // Chromium's findInPage searches the entire DOM including the find bar's
   // own input, so the query text in the input always counts as one extra match.

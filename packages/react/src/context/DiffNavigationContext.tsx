@@ -14,30 +14,35 @@ import { usePortalContainer } from './ConfigContext';
 
 /** Stable commands. Their identities never change while the provider is mounted. */
 export interface DiffNavigationCommands {
-  scrollToFile: (filePath: string) => void;
+  scrollToFile: (filePath: string, entryKey?: string) => void;
   /** Lookup by path, never a CSS selector: quotes, backslashes and newlines break selectors. */
   registerFileElement: (filePath: string, element: HTMLElement) => void;
   unregisterFileElement: (filePath: string, element: HTMLElement) => void;
-  getFileElement: (filePath: string) => HTMLElement | null;
+  getFileElement: (filePath: string, entryKey?: string) => HTMLElement | null;
 }
 export interface DiffNavigationContextValue extends DiffNavigationCommands {
   activeFilePath: string | null;
 }
 
 /** The file most visible in the diff pane. Changes while scrolling, so it is a separate store. */
+interface ActiveFile {
+  path: string | null;
+  entryKey: string | null;
+}
+
 interface ActiveFileStore {
-  get: () => string | null;
-  set: (path: string | null) => void;
+  get: () => ActiveFile;
+  set: (path: string | null, entryKey: string | null) => void;
   subscribe: (listener: () => void) => () => void;
 }
 function createActiveFileStore(): ActiveFileStore {
-  let active: string | null = null;
+  let active: ActiveFile = { path: null, entryKey: null };
   const listeners = new Set<() => void>();
   return {
     get: () => active,
-    set: path => {
-      if (path === active) return;
-      active = path;
+    set: (path, entryKey) => {
+      if (path === active.path && entryKey === active.entryKey) return;
+      active = { path, entryKey };
       listeners.forEach(listener => listener());
     },
     subscribe: listener => {
@@ -58,12 +63,19 @@ function useActiveFileStore(): ActiveFileStore {
 /** Re-renders when the most visible file changes. */
 export function useActiveFilePath(): string | null {
   const store = useActiveFileStore();
-  return useSyncExternalStore(store.subscribe, store.get, store.get);
+  const read = () => store.get().path;
+  return useSyncExternalStore(store.subscribe, read, read);
+}
+/** Distinguishes visible occurrences of the same path in a diff. */
+export function useActiveFileEntryKey(): string | null {
+  const store = useActiveFileStore();
+  const read = () => store.get().entryKey;
+  return useSyncExternalStore(store.subscribe, read, read);
 }
 /** Re-renders only when this path gains or loses the active state. */
 export function useIsActiveFile(filePath: string): boolean {
   const store = useActiveFileStore();
-  const read = () => store.get() === filePath;
+  const read = () => store.get().path === filePath;
   return useSyncExternalStore(store.subscribe, read, read);
 }
 /** Commands only, so scrolling never re-renders the caller. */
@@ -95,6 +107,7 @@ export function DiffNavigationProvider({ children }: { children: ReactNode }) {
   const observer = useRef<IntersectionObserver | null>(null);
   const chooseActive = useCallback(() => {
     let path: string | null = null;
+    let activeElement: HTMLElement | undefined;
     let largest = 0;
     files.current.forEach((elements, candidate) => {
       elements.forEach(element => {
@@ -102,10 +115,11 @@ export function DiffNavigationProvider({ children }: { children: ReactNode }) {
         if (ratio > largest) {
           largest = ratio;
           path = candidate;
+          activeElement = element;
         }
       });
     });
-    activeFile.set(path);
+    activeFile.set(path, activeElement?.dataset.entryKey ?? null);
   }, [activeFile]);
   const registerFileElement = useCallback((path: string, element: HTMLElement) => {
     let elements = files.current.get(path);
@@ -128,16 +142,23 @@ export function DiffNavigationProvider({ children }: { children: ReactNode }) {
     },
     [chooseActive]
   );
-  const getFileElement = useCallback(
-    (path: string) => files.current.get(path)?.values().next().value ?? null,
-    []
-  );
+  const getFileElement = useCallback((path: string, entryKey?: string) => {
+    const elements = files.current.get(path);
+    if (!elements) return null;
+    if (entryKey === undefined) return elements.values().next().value ?? null;
+    let unkeyed: HTMLElement | null = null;
+    for (const element of elements) {
+      if (element.dataset.entryKey === entryKey) return element;
+      if (element.dataset.entryKey === undefined) unkeyed ??= element;
+    }
+    return unkeyed;
+  }, []);
   const scrollToFile = useCallback(
-    (path: string) => {
+    (path: string, entryKey?: string) => {
       const reduced =
         typeof window !== 'undefined' &&
         window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      getFileElement(path)?.scrollIntoView({
+      getFileElement(path, entryKey)?.scrollIntoView({
         behavior: reduced ? 'instant' : 'smooth',
         block: 'start',
       });

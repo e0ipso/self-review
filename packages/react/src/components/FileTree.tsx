@@ -1,7 +1,12 @@
 import { useLocalization } from '../localization/LocalizationContext';
 import React, { useState, useMemo, useId, useRef } from 'react';
-import { useDiffReview, useNavigationReview, useReviewCommands } from '../context/ReviewContext';
-import { useDiffNavigationContext } from '../context/DiffNavigationContext';
+import {
+  useDiffReview,
+  useNavigationReview,
+  useReviewCommands,
+  useReviewSessionId,
+} from '../context/ReviewContext';
+import { useActiveFileEntryKey, useDiffNavigationContext } from '../context/DiffNavigationContext';
 import { useGuide } from '../context/GuideContext';
 import { keyDiffEntries } from '../utils/diff-entry-keys';
 import { buildGuideDisplaySections } from '../utils/guide-display';
@@ -17,11 +22,16 @@ import { CountCapsule } from './CountCapsule';
 import FileTreeControls from './FileTreeControls';
 
 export default function FileTree() {
+  return <SessionFileTree key={useReviewSessionId()} />;
+}
+
+function SessionFileTree() {
   const { t, number, locale } = useLocalization();
   const { diffFiles } = useDiffReview();
   const summaries = useNavigationReview();
   const { toggleViewed } = useReviewCommands();
   const { activeFilePath, scrollToFile } = useDiffNavigationContext();
+  const activeEntryKey = useActiveFileEntryKey();
   const { guide, mode } = useGuide();
   const [searchQuery, setSearchQuery] = useState('');
   const [menuTarget, setMenuTarget] = useState<FileTreeMenuTarget | null>(null);
@@ -57,7 +67,8 @@ export default function FileTree() {
     () => ({ open: scrollToFile, toggle: toggleViewed }),
     [scrollToFile, toggleViewed]
   );
-  const navigation = useSourceListNavigation(rows, activeFilePath, actions);
+  const selectedKey = activeEntryKey ?? rows.find(row => row.path === activeFilePath)?.key ?? null;
+  const navigation = useSourceListNavigation(rows, selectedKey, actions);
   const menuActions = useMemo(
     () => ({ isViewed: (path: string) => summaries.get(path)?.viewed ?? false, toggleViewed }),
     [summaries, toggleViewed]
@@ -122,7 +133,7 @@ export default function FileTree() {
                     key={key}
                     rowKey={key}
                     file={file}
-                    isActive={activeFilePath === filePath}
+                    isActive={selectedKey === key}
                     isTabStop={navigation.tabStopKey === key}
                     isMenuTarget={menuTarget?.key === key}
                     commentCount={summary?.commentCount ?? 0}

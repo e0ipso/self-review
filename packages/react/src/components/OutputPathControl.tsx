@@ -50,7 +50,7 @@ export default function OutputPathControl() {
           <TruncatedPath
             path={outputPathInfo.resolvedOutputPath}
             tabIndex={0}
-            className='focus-ring max-w-72 cursor-default rounded-sm text-caption'
+            className='focus-ring min-w-14 max-w-72 cursor-default rounded-sm text-caption'
           />
         </TooltipTrigger>
         <TooltipContent side='top' className='max-w-sm'>

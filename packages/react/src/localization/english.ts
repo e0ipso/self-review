@@ -148,7 +148,7 @@ export const ENGLISH = {
       other: '{count} files changed',
     },
   },
-  ...sourceMessages('Review progress'),
+  ...sourceMessages('Review progress', 'Review summary'),
   'files viewed': {
     plural: 'total',
     forms: {

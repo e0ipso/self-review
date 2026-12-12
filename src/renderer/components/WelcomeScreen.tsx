@@ -58,7 +58,12 @@ function Logo({ className }: { className?: string }) {
 
 type WelcomeScreenAPI = Pick<
   ElectronAPI,
-  'pickDirectory' | 'startDirectoryReview' | 'openRemoteUrl' | 'onCloseRequested' | 'discardAndQuit'
+  | 'pickDirectory'
+  | 'startDirectoryReview'
+  | 'openRemoteUrl'
+  | 'onCloseRequested'
+  | 'discardAndQuit'
+  | 'showApplicationMenu'
 >;
 
 export default function WelcomeScreen({ api = window.electronAPI }: { api?: WelcomeScreenAPI }) {
@@ -124,7 +129,7 @@ export default function WelcomeScreen({ api = window.electronAPI }: { api?: Welc
   return (
     <div data-testid='welcome-screen' className='flex h-screen flex-col bg-window text-label'>
       <div className='window-drag flex h-(--sr-toolbar-height) shrink-0 items-center ps-[calc(var(--sr-titlebar-inset-start)+12px)]'>
-        {platform === 'linux' && <ApplicationMenuButton />}
+        {platform === 'linux' && <ApplicationMenuButton api={api} />}
       </div>
       <div className='min-h-0 flex-1 overflow-y-auto'>
         <div className='mx-auto w-full max-w-lg space-y-6 px-6 pb-10'>

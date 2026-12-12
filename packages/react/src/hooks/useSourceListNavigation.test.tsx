@@ -46,7 +46,7 @@ function List({
 
 describe('useSourceListNavigation', () => {
   it('puts the tab stop on the selected row, then on the last focused row', () => {
-    render(<List selected='b.ts' open={vi.fn()} toggle={vi.fn()} />);
+    render(<List selected='b:0' open={vi.fn()} toggle={vi.fn()} />);
     expect(screen.getByTestId('b:0').tabIndex).toBe(0);
     act(() => screen.getByTestId('a:1').focus());
     expect(screen.getByTestId('a:1').tabIndex).toBe(0);
@@ -54,8 +54,8 @@ describe('useSourceListNavigation', () => {
   });
 
   it('keeps duplicate paths as separate tab stops', () => {
-    render(<List selected='a.ts' open={vi.fn()} toggle={vi.fn()} />);
-    expect(screen.getAllByRole('treeitem').map(row => row.tabIndex)).toEqual([0, -1, -1]);
+    render(<List selected='a:1' open={vi.fn()} toggle={vi.fn()} />);
+    expect(screen.getAllByRole('treeitem').map(row => row.tabIndex)).toEqual([-1, 0, -1]);
   });
 
   it('opens with Enter and toggles with Space on the focused row', () => {
@@ -64,7 +64,7 @@ describe('useSourceListNavigation', () => {
     render(<List selected={null} open={open} toggle={toggle} />);
     fireEvent.keyDown(screen.getByTestId('b:0'), { key: 'Enter' });
     fireEvent.keyDown(screen.getByTestId('a:0'), { key: ' ' });
-    expect(open).toHaveBeenCalledWith('b.ts');
+    expect(open).toHaveBeenCalledWith('b.ts', 'b:0');
     expect(toggle).toHaveBeenCalledWith('a.ts');
   });
 
@@ -94,7 +94,7 @@ describe('useSourceListNavigation', () => {
     first.focus();
     fireEvent.keyDown(first, { key: 'End' });
     expect(document.activeElement).toBe(screen.getByTestId('b:0'));
-    expect(open).toHaveBeenCalledWith('b.ts');
+    expect(open).toHaveBeenCalledWith('b.ts', 'b:0');
   });
 
   it('does not select again at either end of the list', () => {
@@ -116,9 +116,12 @@ describe('useSourceListNavigation', () => {
       fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
       fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
       expect(document.activeElement).toBe(screen.getByTestId('b:0'));
-      expect(open.mock.calls).toEqual([['a.ts']]);
+      expect(open.mock.calls).toEqual([['a.ts', 'a:1']]);
       act(() => vi.advanceTimersByTime(SELECTION_INTERVAL_MS));
-      expect(open.mock.calls).toEqual([['a.ts'], ['b.ts']]);
+      expect(open.mock.calls).toEqual([
+        ['a.ts', 'a:1'],
+        ['b.ts', 'b:0'],
+      ]);
       act(() => vi.advanceTimersByTime(SELECTION_INTERVAL_MS * 3));
       expect(open).toHaveBeenCalledTimes(2);
     } finally {
@@ -139,7 +142,7 @@ describe('useSourceListNavigation', () => {
       fireEvent.keyDown(second, { key: 'ArrowDown' });
       act(() => last.blur());
       act(() => vi.advanceTimersByTime(SELECTION_INTERVAL_MS));
-      expect(open.mock.calls).toEqual([['a.ts']]);
+      expect(open.mock.calls).toEqual([['a.ts', 'a:1']]);
     } finally {
       vi.useRealTimers();
     }

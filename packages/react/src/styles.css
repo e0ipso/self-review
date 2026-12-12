@@ -206,6 +206,7 @@
   /* System blue darkened from #007AFF so white labels meet AA. */
   --sr-tint: #0068da;
   --sr-tint-foreground: #ffffff;
+  --sr-focus-ring: #001b43;
   --sr-link: #0068da;
   --sr-selection: #0068da;
   --sr-selection-foreground: #ffffff;
@@ -285,6 +286,7 @@
   --sr-control-border: rgb(255 255 255 / 0.12);
   --sr-tint: #0b6fe6;
   --sr-tint-foreground: #ffffff;
+  --sr-focus-ring: #b3dcff;
   --sr-link: #4aa3ff;
   --sr-selection: #0b6fe6;
   --sr-selection-foreground: #ffffff;
@@ -349,7 +351,7 @@
 /* Keyboard focus: the macOS accent halo. */
 @utility focus-ring {
   &:focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--sr-tint) 50%, transparent);
+    outline: 2px solid var(--sr-focus-ring);
     outline-offset: 1px;
   }
 }

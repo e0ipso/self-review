@@ -19,7 +19,7 @@ export interface SourceListRow {
 }
 
 export interface SourceListActions {
-  open: (path: string) => void;
+  open: (path: string, entryKey?: string) => void;
   toggle: (path: string) => void;
 }
 
@@ -38,7 +38,7 @@ function rowTarget(rows: HTMLElement[], current: number, key: string): HTMLEleme
  * Opens the first request at once, then at most one per interval: the last
  * request of a burst still opens when the interval ends.
  */
-function useThrottledOpen(open: (path: string) => void) {
+function useThrottledOpen(open: SourceListActions['open']) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pending = useRef<HTMLElement | null>(null);
   const openRef = useRef(open);
@@ -54,7 +54,7 @@ function useThrottledOpen(open: (path: string) => void) {
   return useCallback((row: HTMLElement) => {
     const show = (target: HTMLElement) => {
       const path = target.dataset.filePath;
-      if (path !== undefined) openRef.current(path);
+      if (path !== undefined) openRef.current(path, target.dataset.rowKey);
     };
     if (timer.current !== null) {
       pending.current = row;
@@ -83,13 +83,13 @@ function useThrottledOpen(open: (path: string) => void) {
  */
 export function useSourceListNavigation(
   rows: readonly SourceListRow[],
-  selectedPath: string | null,
+  selectedKey: string | null,
   { open, toggle }: SourceListActions
 ) {
   const [focusedKey, setFocusedKey] = useState<string | null>(null);
   const tabStopKey =
     (focusedKey !== null && rows.some(row => row.key === focusedKey) ? focusedKey : null) ??
-    rows.find(row => row.path === selectedPath)?.key ??
+    rows.find(row => row.key === selectedKey)?.key ??
     rows[0]?.key ??
     null;
 
@@ -119,7 +119,8 @@ export function useSourceListNavigation(
       const path = row.dataset.filePath;
       if (path === undefined) return;
       event.preventDefault();
-      (event.key === 'Enter' ? open : toggle)(path);
+      if (event.key === 'Enter') open(path, row.dataset.rowKey);
+      else toggle(path);
     },
     [open, toggle, select]
   );

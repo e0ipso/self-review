@@ -82,6 +82,11 @@ Feature: Guided Walkthrough Mode
     And I hide the sidebar from the toolbar
     Then Finish Review should be fully visible and clickable
 
+  Scenario: The compact status bar keeps the output path visible
+    Given the webapp is loaded with a walkthrough guide and a writable output path
+    When the review is 720 pixels wide
+    Then the output filename should be visible beside the review summary
+
   Scenario: Without a guide there is no toggle, no overview, and the tree is unchanged
     Given the webapp is loaded with fixture data
     Then the guide mode toggle should not be present

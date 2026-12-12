@@ -16,7 +16,9 @@ it('names every control and supports find and close by keyboard', () => {
   expect(api.findInPage).toHaveBeenCalledWith({ text: 'hello', forward: true, findNext: true });
   fireEvent.keyDown(input, { key: 'Escape' });
   expect(onClose).toHaveBeenCalledOnce();
+  mounted.rerender(<FindBar isOpen={false} onClose={onClose} api={api} />);
   expect(api.stopFindInPage).toHaveBeenCalledWith('clearSelection');
+  expect(api.stopFindInPage).toHaveBeenCalledOnce();
   const off = api.onFindResult.mock.results[0].value;
   mounted.unmount();
   expect(typeof off).toBe('function');
@@ -69,9 +71,10 @@ it.each(['button', 'input-escape', 'global-escape', 'prop', 'unmount'] as const)
       expect(document.activeElement).toBe(document.body);
       fireEvent.keyDown(document.body, { key: 'Escape' });
     }
-    if (mode === 'prop') mounted.rerender(<FindBar isOpen={false} onClose={onClose} api={f.api} />);
     if (mode === 'unmount') mounted.unmount();
+    else mounted.rerender(<FindBar isOpen={false} onClose={onClose} api={f.api} />);
     expect(document.activeElement).toBe(f.prior);
+    expect(f.api.stopFindInPage).toHaveBeenCalledOnce();
     mounted.unmount();
     expect(f.callbacks.size).toBe(0);
     f.prior.remove();

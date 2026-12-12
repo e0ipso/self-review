@@ -1,5 +1,5 @@
 import React, { useMemo, type ReactNode } from 'react';
-import { CircleHelp } from 'lucide-react';
+import { CircleHelp, ListChecks } from 'lucide-react';
 import { useLocalization } from '../localization/LocalizationContext';
 import { useDiffReview } from '../context/ReviewContext';
 import { modKeyLabel, usePlatform } from '../context/PlatformContext';
@@ -70,6 +70,40 @@ function KeyboardShortcutsHelp() {
   );
 }
 
+function ReviewSummary() {
+  const { t } = useLocalization();
+  const details = (
+    <>
+      <DiffStats />
+      <ReviewProgress />
+      <GuideRouteHud />
+    </>
+  );
+  return (
+    <>
+      <div className='hidden min-w-0 items-center gap-4 @[46rem]/review-status:flex'>{details}</div>
+      <div className='shrink-0 @[46rem]/review-status:hidden'>
+        <Popover>
+          <PopoverTrigger>
+            <Button
+              variant='ghost'
+              size='icon-sm'
+              aria-label={t('Review summary')}
+              className='text-label-secondary hover:text-label'
+            >
+              <ListChecks aria-hidden='true' />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent side='top' align='start' className='w-72'>
+            <PopoverTitle className='mb-2 text-headline'>{t('Review summary')}</PopoverTitle>
+            <div className='space-y-2 overflow-x-auto'>{details}</div>
+          </PopoverContent>
+        </Popover>
+      </div>
+    </>
+  );
+}
+
 export interface StatusBarProps {
   /** The host's save state, shown before the output path. */
   saveStatus?: ReactNode;
@@ -80,19 +114,19 @@ export default function StatusBar({ saveStatus }: StatusBarProps) {
   const statusAreaRef = useStatusAreaRef();
   return (
     <div
-      className='flex h-7 shrink-0 items-center gap-4 overflow-hidden border-t border-separator bg-window ps-3 pe-1 text-caption text-label-secondary'
+      className='@container/review-status h-7 shrink-0 border-t border-separator bg-window text-caption text-label-secondary'
       data-testid='status-bar'
     >
-      <DeletionUndoNotice inStatusBar />
-      <DiffStats />
-      <ReviewProgress />
-      <GuideRouteHud />
-      {/* Session-level items, such as unfinished drafts, render here. */}
-      <div ref={statusAreaRef} className='contents' />
-      <div className='ms-auto flex min-w-0 items-center gap-3'>
-        {saveStatus}
-        <OutputPathControl />
-        <KeyboardShortcutsHelp />
+      <div className='flex h-full items-center gap-2 overflow-hidden ps-3 pe-1 @[46rem]/review-status:gap-4'>
+        <DeletionUndoNotice inStatusBar />
+        <ReviewSummary />
+        {/* Session-level items, such as unfinished drafts, render here. */}
+        <div ref={statusAreaRef} className='contents' />
+        <div className='ms-auto flex min-w-0 items-center gap-2 @[46rem]/review-status:gap-3'>
+          {saveStatus}
+          <OutputPathControl />
+          <KeyboardShortcutsHelp />
+        </div>
       </div>
     </div>
   );

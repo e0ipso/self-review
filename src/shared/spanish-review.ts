@@ -172,6 +172,7 @@ export const SPANISH_REVIEW = {
     forms: { one: '{count} archivo cambiado', other: '{count} archivos cambiados' },
   },
   'Review progress': 'Progreso de revisión',
+  'Review summary': 'Resumen de revisión',
   'files viewed': {
     plural: 'total',
     forms: {

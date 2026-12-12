@@ -45,7 +45,9 @@ function ReviewTitle() {
   const { title, subtitle } = useReviewTitle();
   return (
     <div className='flex min-w-0 flex-1 flex-col justify-center' data-testid='review-title'>
-      <span className='truncate text-headline text-label'>{title}</span>
+      <span className='truncate text-headline text-label' title={title}>
+        {title}
+      </span>
       {subtitle && (
         <span className='truncate text-caption text-label-secondary' title={subtitle}>
           {subtitle}

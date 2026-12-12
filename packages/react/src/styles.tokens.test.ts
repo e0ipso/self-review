@@ -186,4 +186,11 @@ describe.each(Object.entries(themes))('%s theme tokens', (_theme, palette) => {
       3
     );
   });
+
+  it.each([...surfaces, ...diffBackdrops, 'selection'])(
+    'the keyboard focus outline reaches 3:1 on %s',
+    surface => {
+      expect(contrast(rgb('focus-ring', palette), rgb(surface, palette))).toBeGreaterThanOrEqual(3);
+    }
+  );
 });

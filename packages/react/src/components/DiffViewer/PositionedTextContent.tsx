@@ -13,6 +13,7 @@ import {
   parsePassiveHtml,
 } from '../../utils/passive-content';
 import { ReviewedImage } from '../ReviewedMedia/ReviewedImage';
+import { ReviewedLink } from '../ReviewedLink';
 import { CommentGutterButton } from './CommentGutterButton';
 import { MarkdownCode } from './MarkdownCode';
 import { remarkEmoji } from '../../utils/remark-emoji';
@@ -314,17 +315,36 @@ function createBlockComponents(
 
 const MARKDOWN_COMPONENTS: Components = {
   ...createBlockComponents(MARKDOWN_BLOCK_TAGS),
+  a: ReviewedLink,
   code: MarkdownCode,
   img: ReviewedImage,
 };
 
 const HTML_COMPONENTS: Components = {
   ...createBlockComponents(HTML_BLOCK_TAGS, HTML_CONTAINER_TAGS),
+  a: ReviewedLink,
   img: ReviewedImage,
 };
 
 const MARKDOWN_REMARK_PLUGINS = [remarkGfm, remarkEmoji];
 const MARKDOWN_REHYPE_PLUGINS = [rehypeRaw, rehypePassiveContent];
+
+const MarkdownRenderedContent = React.memo(function MarkdownRenderedContent({
+  content,
+}: {
+  content: string;
+}) {
+  return (
+    <ReactMarkdown
+      urlTransform={localContentUrlTransform}
+      remarkPlugins={MARKDOWN_REMARK_PLUGINS}
+      rehypePlugins={MARKDOWN_REHYPE_PLUGINS}
+      components={MARKDOWN_COMPONENTS}
+    >
+      {content}
+    </ReactMarkdown>
+  );
+});
 
 function HtmlRenderedContent({ content }: { content: string }) {
   return useMemo(
@@ -355,14 +375,7 @@ export function PositionedTextContent({
   return (
     <RenderedBlockContext.Provider value={context}>
       {contentMode === 'markdown' ? (
-        <ReactMarkdown
-          urlTransform={localContentUrlTransform}
-          remarkPlugins={MARKDOWN_REMARK_PLUGINS}
-          rehypePlugins={MARKDOWN_REHYPE_PLUGINS}
-          components={MARKDOWN_COMPONENTS}
-        >
-          {content}
-        </ReactMarkdown>
+        <MarkdownRenderedContent content={content} />
       ) : (
         <HtmlRenderedContent content={content} />
       )}

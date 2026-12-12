@@ -124,6 +124,7 @@ export default function DiffViewer() {
               >
                 <FileSection
                   file={file}
+                  entryKey={key}
                   viewMode={config.diffView}
                   expanded={isExpanded(filePath)}
                   onToggleExpanded={handleToggleExpanded}

@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import WelcomeScreen from './WelcomeScreen';
 import type { ElectronAPI } from '../../shared/types';
+import { PlatformProvider } from '../../../packages/react/src/context/PlatformContext';
 
 function installElectronApiStub(overrides: Partial<ElectronAPI> = {}) {
   const api = {
@@ -11,11 +12,25 @@ function installElectronApiStub(overrides: Partial<ElectronAPI> = {}) {
     pickDirectory: vi.fn(async () => null),
     startDirectoryReview: vi.fn(async () => {}),
     openRemoteUrl: vi.fn(async () => ({ ok: true as const })),
+    showApplicationMenu: vi.fn(),
     ...overrides,
   };
   (window as unknown as { electronAPI: unknown }).electronAPI = api;
   return api;
 }
+
+it('opens the Linux menu through the injected welcome bridge', () => {
+  const globalApi = installElectronApiStub();
+  const showApplicationMenu = vi.fn();
+  render(
+    <PlatformProvider platform='linux'>
+      <WelcomeScreen api={{ ...globalApi, showApplicationMenu }} />
+    </PlatformProvider>
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Application menu' }));
+  expect(showApplicationMenu).toHaveBeenCalledOnce();
+  expect(globalApi.showApplicationMenu).not.toHaveBeenCalled();
+});
 
 function submitUrl(url: string) {
   fireEvent.change(screen.getByTestId('remote-url-input'), {

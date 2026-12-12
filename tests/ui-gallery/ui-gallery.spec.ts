@@ -320,6 +320,9 @@ for (const theme of THEMES) {
     const finish = page.getByTestId('finish-review-btn');
     await expect(finish).toBeInViewport({ ratio: 1 });
     await finish.click({ trial: true });
+    const output = page.getByTestId('output-path').getByText('review.xml', { exact: true });
+    await expect(output).toBeInViewport({ ratio: 1 });
+    expect(await output.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
     await page.getByRole('button', { name: 'More review controls' }).click();
     await capture(page, shotPath('electron', theme, '12-narrow-toolbar'));
     captureWindow(page, shotPath('electron', theme, '12-narrow-toolbar-window'));
