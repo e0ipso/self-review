@@ -8,7 +8,9 @@ export const TOOLBAR_HEIGHT = 52;
 export const OVERLAY_HEIGHT = TOOLBAR_HEIGHT - 1;
 /**
  * macOS: a clear window lets the `sidebar` vibrancy show through the sidebar's `material`
- * fill. Every other surface paints its own opaque background.
+ * fill. Every other surface paints its own background. The toolbar's translucency is the
+ * in-window `material-toolbar`, not a second native material: it has to blur the diff that
+ * scrolls beneath it, which window vibrancy cannot see, and it matches the browser host.
  */
 const CLEAR_BACKGROUND = '#00000000';
 /** macOS: the traffic lights sit centered in the toolbar row, over the sidebar. */

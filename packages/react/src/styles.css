@@ -60,12 +60,20 @@
  *   popovers, tooltips), shadow-sheet (dialogs). No shadows on in-flow content.
  * Focus: `focus-ring` (3 px tint/50 outline, 1 px offset). Do not combine it
  *   with `outline-none`.
- * Materials: `material` is the only translucent fill; it turns opaque under
- *   `prefers-reduced-transparency`. `bg-sidebar` is opaque.
+ * Materials: translucent fills, one per role: `material` (sidebar),
+ *   `material-toolbar` (the toolbar, over the diff) and `material-header`
+ *   (sticky file headers). Each blurs what scrolls beneath it and turns
+ *   opaque `--sr-window` under `prefers-reduced-transparency` and where
+ *   `backdrop-filter` is unsupported. `--sr-material-*-opacity` is the share
+ *   of the window color in the fill; styles.tokens.test.ts checks text on it
+ *   over every diff surface. `bg-sidebar` is opaque.
  * Platform: `.self-review[data-platform=darwin|linux|web]`, set by the host.
  *   Variants `mac:`, `linux:`, `web:`, `desktop:` (darwin or linux).
  *   `--sr-toolbar-height` is the unified toolbar height; sheets (dialogs) open
- *   below it at `--sr-sheet-top`. `--sr-titlebar-inset-start|end` keep toolbar
+ *   below it at `--sr-sheet-top`. The toolbar and the strips under it overlay
+ *   the diff, and `--sr-content-inset-top` (set by the layout) is their
+ *   combined height: the diff's resting offset, scroll padding and sticky
+ *   header position. `--sr-titlebar-inset-start|end` keep toolbar
  *   content clear of the window controls. `window-drag` marks empty chrome
  *   that moves a desktop window; controls inside it stay clickable.
  */
@@ -235,6 +243,11 @@
   --sr-shadow-popover: 0 6px 20px rgb(0 0 0 / 0.14), 0 0 0 0.5px rgb(0 0 0 / 0.06);
   --sr-shadow-sheet: 0 18px 48px rgb(0 0 0 / 0.24), 0 0 0 0.5px rgb(0 0 0 / 0.08);
   --sr-toolbar-height: 52px;
+  /* Measured by the layout; the toolbar alone until then. */
+  --sr-content-inset-top: var(--sr-toolbar-height);
+  --sr-material-filter: blur(20px) saturate(1.8);
+  --sr-material-toolbar-opacity: 80%;
+  --sr-material-header-opacity: 85%;
   /* Window controls drawn over the toolbar row. The browser host has none. */
   --sr-titlebar-inset-start: 0px;
   --sr-titlebar-inset-end: 0px;
@@ -350,14 +363,74 @@
   height: var(--sr-row-height);
 }
 
-/* The one translucent fill. Opaque when the system asks for less transparency. */
+/* Translucent fills, one per role. Opaque when the system asks for less
+ * transparency or cannot blur: an unblurred translucent fill would leave the
+ * code beneath it legible through the text on top. */
 @utility material {
   background-color: color-mix(in srgb, var(--sr-window) 82%, transparent);
-  backdrop-filter: blur(20px) saturate(1.8);
+  backdrop-filter: var(--sr-material-filter);
 
   @media (prefers-reduced-transparency: reduce) {
     background-color: var(--sr-window);
     backdrop-filter: none;
+  }
+  @supports not (backdrop-filter: blur(1px)) {
+    background-color: var(--sr-window);
+  }
+}
+
+/* The toolbar over the diff. Opaque on Linux: the window controls overlay is
+ * an opaque rectangle in --sr-window at the toolbar's trailing edge, and a
+ * translucent toolbar beside it would show a seam whenever code scrolls
+ * beneath. */
+@utility material-toolbar {
+  background-color: color-mix(
+    in srgb,
+    var(--sr-window) var(--sr-material-toolbar-opacity),
+    transparent
+  );
+  backdrop-filter: var(--sr-material-filter);
+
+  &:is([data-platform='linux'] *) {
+    background-color: var(--sr-window);
+    backdrop-filter: none;
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--sr-window);
+    backdrop-filter: none;
+  }
+  @supports not (backdrop-filter: blur(1px)) {
+    background-color: var(--sr-window);
+  }
+}
+
+/* A sticky file header while code scrolls beneath it. */
+@utility material-header {
+  background-color: color-mix(
+    in srgb,
+    var(--sr-window) var(--sr-material-header-opacity),
+    transparent
+  );
+  backdrop-filter: var(--sr-material-filter);
+
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--sr-window);
+    backdrop-filter: none;
+  }
+  @supports not (backdrop-filter: blur(1px)) {
+    background-color: var(--sr-window);
+  }
+}
+
+/* Only a header that is stuck has code beneath it, so only that one blurs:
+ * the others stay opaque and cost no backdrop pass. Browsers without
+ * scroll-state queries keep every header opaque. */
+@utility scroll-state-container {
+  container-type: scroll-state;
+}
+@custom-variant stuck {
+  @container scroll-state(stuck: top) {
+    @slot;
   }
 }
 
