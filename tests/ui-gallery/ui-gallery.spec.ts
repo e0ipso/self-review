@@ -205,7 +205,7 @@ async function floatWindow(pid: number): Promise<boolean> {
     const { width, height } = VIEWPORT;
     swaymsg(socket, [
       `[con_id=${node.id}]`,
-      `floating enable, resize set ${width} ${height}, move position center`,
+      `floating enable, resize set ${width} ${height}, move position center, focus`,
     ]);
     return true;
   } catch (error) {
