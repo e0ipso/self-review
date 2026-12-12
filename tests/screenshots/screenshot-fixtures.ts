@@ -519,18 +519,21 @@ export function createAIReviewFixture(): { repoDir: string; xmlPath: string } {
 
   const xml = createPriorReviewXml(repoDir, [
     {
+      author: 'AI reviewer',
       filePath: 'src/auth/login.ts',
-      newLineStart: 11,
-      newLineEnd: 11,
+      newLineStart: 12,
+      newLineEnd: 12,
       body: 'Consider using bcrypt instead of plain comparison for password verification. The current `verifyPassword` function does a direct string equality check, which means passwords are stored and compared in plaintext. Use `bcrypt.compare()` with hashed passwords to prevent credential exposure if the database is compromised.',
       category: 'bug',
     },
     {
+      author: 'AI reviewer',
       filePath: 'src/auth/login.ts',
       body: 'This function has grown beyond a single responsibility \u2014 it now handles user lookup, password verification, session creation, and structured logging. Consider extracting the session creation into a `createUserSession(userId)` helper and the credential check into an `authenticateUser(username, password)` function. This will make each piece independently testable.',
       category: 'improvement',
     },
     {
+      author: 'AI reviewer',
       filePath: 'README.md',
       newLineStart: 3,
       newLineEnd: 3,
@@ -539,6 +542,7 @@ export function createAIReviewFixture(): { repoDir: string; xmlPath: string } {
     },
   ]);
 
+  writeFileSync(join(repoDir, '.git/info/exclude'), 'review.xml\n.self-review.yaml\n');
   const xmlPath = join(repoDir, 'review.xml');
   writeFileSync(xmlPath, xml);
 
