@@ -15,6 +15,7 @@ import {
   useAttachmentProcessing,
 } from './AttachmentProcessing';
 import { AttachmentDropZone } from './AttachmentDropZone';
+import { useComposerHeight } from './useComposerHeight';
 
 // Preserve native execute, shortcuts and selection behavior while localizing presentation.
 const EDITOR_COMMANDS: ReadonlyArray<readonly [ICommand, MessageKey?]> = [
@@ -67,7 +68,6 @@ export interface ComposerCoreProps {
    * bar. When absent (or unmounted) Escape simply blurs the editor.
    */
   actionsRef?: React.RefObject<HTMLElement | null>;
-  height?: number;
   /** Rendered inside the wrapper, below the attachment strip. */
   children?: React.ReactNode;
 }
@@ -87,7 +87,6 @@ export function ComposerCore({
   onSubmit,
   testId,
   actionsRef,
-  height = 240,
   children,
 }: ComposerCoreProps) {
   const { t } = useLocalization();
@@ -111,6 +110,7 @@ export function ComposerCore({
   const resolvedTheme = useResolvedTheme();
   const editorContainerRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const editorSize = useComposerHeight(editorContainerRef, body);
 
   const emoji = useEmojiAutocomplete(body, onBodyChange, editorContainerRef);
 
@@ -192,7 +192,8 @@ export function ComposerCore({
                 },
                 onPaste: undefined,
               }}
-              height={height}
+              height={editorSize.height}
+              minHeight={editorSize.minHeight}
               className='md-editor-comment'
             />
             <EmojiAutocomplete
