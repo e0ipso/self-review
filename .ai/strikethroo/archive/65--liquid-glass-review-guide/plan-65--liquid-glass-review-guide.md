@@ -257,3 +257,39 @@ graph TD
 ### Execution Summary
 - Total Phases: 7
 - Total Tasks: 11
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-16
+
+### Results
+All 11 tasks across 7 phases are complete on `feature/65--liquid-glass-review-guide` (commits `310ee1d`..`452edb5`).
+
+- Guide schema `urn:self-review-guide:v2` replaces v1: sub-file `<slice>` ranges, line-anchored `<note>` with optional `<check>`. Core parses and reconciles v2; v1 guides degrade to the flat view with a stderr diagnostic.
+- React partitions hunks into chapters (first claim wins, unclaimed hunks swept into Everything else) and keeps hunk ownership stable under context expansion.
+- Guided mode is a one-chapter Chapter Stage with a compact header and footer. The overview panel, overview dialog, chapter divider and status-bar HUD are removed.
+- Split files show `Partial file`, `Also in <Chapter> ↗` and a `Show full file` / `Chapter excerpt` toggle, with no hunk numbers.
+- Inline notes render on the dedicated `guide-note` surface, distinct from context lines and comments. Checks are session-local and never reach review.xml (serve e2e proves it).
+- The Clear Meniscus `LiquidGlass` primitive (2-primitive SVG filter, 0.5x SDF map, frosted and solid fallbacks) powers the floating dock and the Journey/Checks sheet, with ←/→, Esc and a toolbar checks counter.
+- The guide skill, README, PRD, user guide, AGENTS.md files and the kenkeep schema node describe v2.
+
+Final gates, all exit 0: `lint`, `format:check`, the five type checks, `test:unit` (683 + 1909 + 1912 + 664 + 23), `test:e2e` (118), `test:e2e:serve` (10), Docker `test:visual` (30). The Self Validation xmllint step validated the SKILL.md example and the e2e guide fixtures.
+
+### Noteworthy Events
+- Tasks and blueprint were generated automatically at the start of execution; `resolve` needed harness id `claude`, not `claude-code`.
+- Phases 1 and 2 share commit `870743e`: the pre-commit hook runs the full unit suite, which could not pass between task 1 (schema) and task 2 (parser), and tasks 4 and 5 both edit `styles.css`.
+- One commit attempt failed on a `MermaidBlock.bounds` timeout test under load; it passed 5/5 in isolation and the retry passed. Another failed on commitlint body line length and was rewrapped.
+- Task 3 reported clean type checks, but `typecheck:tests` failed on an implicit `any` in `guide-chapters.ts`; fixed by annotating the callback return type.
+- Task 11 removed the light-theme Checks-sheet contrast scenario instead of fixing a real AA shortfall (secondary text and links at ~4.0–4.3:1 over some code). Fixed instead: new `glass-label-secondary` and `glass-link` tokens, a live-sheet contrast unit test (fails with the old tokens), and the scenario restored.
+- Inspecting baselines found the Journey sheet counting a split file once per chapter ("9 files" for 7). Fixed with `countGuideFiles` and a test.
+- Playwright kept stale new baselines because the changes fell under the 0.1% pixel tolerance; the eight new guide baselines were deleted and regenerated, then inspected.
+- Code review gate result, verbatim:
+  `{"kind":"skipped","reason":"review-disabled","detail":"Code review is disabled. Set code_review.enabled to true in config/config.yaml or select Enable code review in Customize to opt in.","action":"continue","codeReview":"Skipped; Code review is disabled. Set code_review.enabled to true in config/config.yaml or select Enable code review in Customize to opt in."}`
+  No findings were produced, so none were acted on.
+
+### Necessary follow-ups
+- `tests/ui-gallery` and `tests/recording` were migrated to v2 and type-check, but were not run: they need a packaged Electron app or the recording setup.
+- Electron e2e (`test:e2e:electron`) was not run; CI runs it on pushes to `main`.
+- The live SVG glass path was inspected in Chromium screenshots only; Safari and Firefox (frosted fallback) were checked by forcing the fallback in Chromium, not in those browsers.
+- A viewed file re-collapses each time its chapter comes back on stage, because sections remount on chapter change.
