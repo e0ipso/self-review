@@ -4,12 +4,14 @@ import type { GuideDisplayHeader } from '../utils/guide-display';
 import { getGuideAccent } from '../utils/guide-accents';
 import { cn } from '../lib/utils';
 import { GuideStation } from './GuideStation';
-import { CountCapsule } from './CountCapsule';
+import { GuideStopProgress } from './GuideStopProgress';
 
 export interface FileTreeGuideSectionProps {
   header: GuideDisplayHeader;
-  /** Group position in the guide payload; numbering and accent key off it. */
-  stationIndex: number;
+  /** Zero-based position among the visible stops. */
+  position: number;
+  /** Payload index that selects the stop's color. */
+  accentIndex: number;
   viewedCount: number;
   totalCount: number;
   isFirst: boolean;
@@ -17,55 +19,74 @@ export interface FileTreeGuideSectionProps {
   children: ReactNode;
 }
 
-/** One guide group as a source-list section: header, rationale, then its rows. */
+/** One guide group as a source-list section: name, reason, progress, then its rows. */
 export function FileTreeGuideSection({
   header,
-  stationIndex,
+  position,
+  accentIndex,
   viewedCount,
   totalCount,
   isFirst,
   isLast,
   children,
 }: FileTreeGuideSectionProps) {
-  const { t, number } = useLocalization();
-  const headingId = useId();
+  const { t } = useLocalization();
+  const id = useId();
+  const rationale = header.implicit
+    ? (header.rationale ?? t('The guide did not group these files.'))
+    : header.rationale;
   return (
-    <div role='group' aria-labelledby={headingId} className='relative'>
-      {/* Route line: one segment per section; adjacent sections butt together
-          so the line reads as one route. The implicit group joins dashed. */}
-      <div
-        className={cn(
-          'pointer-events-none absolute start-5.5 w-0.5 opacity-60',
-          isFirst ? 'top-5.75' : 'top-0',
-          isLast ? 'bottom-2' : 'bottom-0',
-          header.implicit ? 'guide-route-dashed-v' : getGuideAccent(stationIndex).segment
-        )}
-        aria-hidden='true'
-      />
+    <div
+      role='group'
+      aria-labelledby={`${id}-name`}
+      aria-describedby={rationale ? `${id}-rationale ${id}-progress` : `${id}-progress`}
+      className='relative'
+    >
+      {/* Route line: adjacent sections butt together so the line reads as one route.
+          It ends at the last stop's marker. The ungrouped files join dashed. */}
+      {!(isFirst && isLast) && (
+        <div
+          className={cn(
+            'pointer-events-none absolute start-5.5 w-0.5',
+            isFirst ? 'top-5.75' : 'top-0',
+            isLast ? 'h-5.75' : 'bottom-0',
+            header.implicit ? 'guide-route-dashed-v' : getGuideAccent(accentIndex).segment
+          )}
+          aria-hidden='true'
+        />
+      )}
       <div className='ps-3 pe-4 pt-3 pb-1' data-testid={`guide-group-${header.name}`}>
-        <div className='flex items-center gap-2'>
+        <div className='flex items-start gap-2'>
           <GuideStation
-            index={stationIndex}
+            position={position}
+            accentIndex={accentIndex}
             implicit={header.implicit}
             complete={totalCount > 0 && viewedCount === totalCount}
             surfaceClassName='bg-sidebar'
             className='relative z-10'
           />
           <span
-            id={headingId}
-            className='min-w-0 flex-1 truncate text-caption font-semibold text-label-secondary'
+            id={`${id}-name`}
+            className='min-w-0 flex-1 break-words pt-0.5 text-headline text-label'
           >
             {header.implicit ? t('Everything else') : header.name}
           </span>
-          <CountCapsule>
-            {number(viewedCount)}/{number(totalCount)}
-          </CountCapsule>
         </div>
-        {header.rationale && (
-          <div className='mt-1 ps-7.5 text-caption text-label-secondary'>{header.rationale}</div>
-        )}
+        <div className='ps-7.5 text-caption text-label-secondary'>
+          {rationale && (
+            <div id={`${id}-rationale`} className='mt-0.5'>
+              {rationale}
+            </div>
+          )}
+          <GuideStopProgress
+            id={`${id}-progress`}
+            viewed={viewedCount}
+            total={totalCount}
+            className='mt-0.5'
+          />
+        </div>
       </div>
-      <div className='ps-6'>{children}</div>
+      <div className='ps-4'>{children}</div>
     </div>
   );
 }

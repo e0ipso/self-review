@@ -45,7 +45,7 @@ function mount(files: DiffFile[], spanish = false) {
             <StatusBar />
           </DiffNavigationProvider>
           <div data-testid='overview'>
-            <GuideOverviewContent />
+            <GuideOverviewContent variant='panel' />
           </div>
         </GuideProvider>
       </ReviewTestProviders>

@@ -8,6 +8,7 @@ import { useAppearance, usePortalContainer } from '../../context/ConfigContext';
 import { useGuide } from '../../context/GuideContext';
 import { keyDiffEntries } from '../../utils/diff-entry-keys';
 import { buildGuideDisplaySections } from '../../utils/guide-display';
+import { toGuideStops } from '../../utils/guide-stops';
 import FileSection from './FileSection';
 import PreviewErrorBoundary from './PreviewErrorBoundary';
 import { EmptyDiffMessage } from './EmptyDiffMessage';
@@ -31,8 +32,8 @@ export default function DiffViewer() {
       ),
     [diffFiles, guide, guideMode]
   );
-  const totalStops = displaySections.filter(section => section.header).length;
-  const implicitLast = Boolean(displaySections[displaySections.length - 1]?.header?.implicit);
+  // In Guided mode every section has a header, so stops and sections share an index.
+  const stops = useMemo(() => toGuideStops(displaySections), [displaySections]);
 
   const { expanded: expandedState, setExpanded } = useReviewExpansion();
   const isExpanded = (filePath: string) => expandedState.get(filePath) ?? false;
@@ -117,14 +118,8 @@ export default function DiffViewer() {
       <GuideOverviewPanel />
       {displaySections.map((section, sectionIndex) => (
         <React.Fragment key={`chapter-${sectionIndex}-${section.header?.name ?? 'flat'}`}>
-          {section.header && (
-            <GuideChapterDivider
-              header={section.header}
-              index={sectionIndex}
-              totalStops={totalStops}
-              implicitLast={implicitLast}
-              entries={section.entries}
-            />
+          {section.header && stops[sectionIndex] && (
+            <GuideChapterDivider stop={stops[sectionIndex]} totalStops={stops.length} />
           )}
           {section.entries.map(({ file, key }) => {
             const filePath = diffFilePath(file);

@@ -11,7 +11,7 @@ import type { ReviewSessionStore } from '../context/review-session';
 import { ConfigProvider } from '../context/ConfigContext';
 import { DiffNavigationProvider, useDiffNavigationContext } from '../context/DiffNavigationContext';
 import { GuideProvider, useGuide } from '../context/GuideContext';
-import { getGuideAccent } from '../utils/guide-accents';
+import { buildGuideStops } from '../utils/guide-stops';
 afterEach(cleanup);
 
 const diff: DiffFile[] = [
@@ -25,13 +25,8 @@ const guide: GuideLoadPayload = {
     { name: 'Empty', implicit: false, files: [] },
   ],
 };
-const chapterProps = {
-  header: { name: 'Chapter', implicit: false },
-  index: 0,
-  totalStops: 2,
-  implicitLast: false,
-  entries: diff.map(file => ({ file })),
-};
+// The empty group has no visible file, so it is not a stop.
+const chapterProps = { stop: buildGuideStops(diff, guide.groups)[0], totalStops: 1 };
 
 function fixture() {
   let review!: ReviewContextValue;
@@ -61,7 +56,7 @@ function fixture() {
               <GuideChapterDivider {...chapterProps} />
             </Profiler>
             <Profiler id='overview' onRender={overviewRenders}>
-              <GuideOverviewContent />
+              <GuideOverviewContent variant='panel' />
             </Profiler>
             <Profiler id='hud' onRender={hudRenders}>
               <GuideRouteHud />
@@ -101,12 +96,12 @@ it('does not render guide progress on comment or reply changes and updates on vi
     f.overviewRenders.mock.calls.length,
   ]).toEqual(before);
   act(() => f.review().toggleViewed('shared'));
-  expect(screen.getByText('2/2 reviewed', { exact: false })).toBeTruthy();
+  expect(screen.getAllByText('2 of 2 viewed')).toHaveLength(2);
   expect(f.chapterRenders.mock.calls.length).toBeGreaterThan(before[0]);
-  expect(f.hudRenders.mock.calls.length).toBeGreaterThan(before[1]);
+  expect(f.overviewRenders.mock.calls.length).toBeGreaterThan(before[2]);
 });
 
-it('uses the first duplicate for chapter counts and any viewed duplicate for HUD completion', () => {
+it('counts duplicate paths by their first entry on every guide surface', () => {
   const f = fixture();
   act(() =>
     f.store().dispatch({
@@ -114,19 +109,12 @@ it('uses the first duplicate for chapter counts and any viewed duplicate for HUD
       update: files => [files[0], { ...files[1], viewed: true }],
     })
   );
-  expect(screen.getByText('0/2 reviewed', { exact: false })).toBeTruthy();
-  expect(screen.getByRole('group', { name: 'Walkthrough route map' }).textContent).toContain('✓');
-  const stop = screen
-    .getByTestId('guide-route-hud')
-    .querySelector('[aria-label="Go to stop 1: Chapter"]')!;
-  expect(stop.firstElementChild?.className).toContain(getGuideAccent(0).dotSoft);
-  const empty = screen
-    .getByTestId('guide-route-hud')
-    .querySelector('[aria-label="Go to stop 2: Empty"]')!;
-  expect(empty.firstElementChild?.className).toContain(getGuideAccent(1).dotFaint);
+  // The chapter opener and the overview stop agree.
+  expect(screen.getAllByText('0 of 2 viewed')).toHaveLength(2);
   const hudCount = f.hudRenders.mock.calls.length;
   act(() => f.store().dispatch({ type: 'files', update: files => [...files].reverse() }));
-  expect(screen.getByText('2/2 reviewed', { exact: false })).toBeTruthy();
+  expect(screen.getAllByText('2 of 2 viewed')).toHaveLength(2);
+  // The status bar control shows no progress, so viewed changes do not render it.
   expect(f.hudRenders).toHaveBeenCalledTimes(hudCount);
   act(() =>
     f.store().dispatch({
@@ -134,27 +122,25 @@ it('uses the first duplicate for chapter counts and any viewed duplicate for HUD
       payload: { files: [], source: { type: 'directory', sourcePath: '/b' } },
     })
   );
-  expect(screen.getByText('0/2 reviewed', { exact: false })).toBeTruthy();
+  expect(screen.getByText('0 of 2 viewed')).toBeTruthy();
   // A logical source replacement drops the old walkthrough as well as its viewed flags.
   expect(screen.queryByTestId('guide-route-hud')).toBeNull();
 });
 
-it('keeps ordered stops, empty-stop controls, routing and the flat toggle', () => {
+it('steps between visible stops, lands on the chapter opener and hides in Flat mode', () => {
   const f = fixture();
-  const target = document.createElement('section');
-  target.scrollIntoView = vi.fn();
-  act(() => f.navigation().registerFileElement('shared', target));
-  const stops = Array.from(
-    screen.getByTestId('guide-route-hud').querySelectorAll('button[aria-label]')
+  const chapter = document.createElement('section');
+  chapter.scrollIntoView = vi.fn();
+  act(() => f.navigation().registerChapterElement('group-0', chapter));
+  const hud = screen.getByTestId('guide-route-hud');
+  // Nothing is in view yet: Previous is disabled and Next leads to the first stop.
+  expect(hud.querySelector<HTMLButtonElement>('[data-testid="guide-hud-previous"]')!.disabled).toBe(
+    true
   );
-  expect(stops.map(stop => stop.getAttribute('aria-label'))).toEqual([
-    'Go to stop 1: Chapter',
-    'Go to stop 2: Empty',
-  ]);
-  fireEvent.click(stops[0]);
-  expect(target.scrollIntoView).toHaveBeenCalledOnce();
-  fireEvent.click(stops[1]);
-  expect(target.scrollIntoView).toHaveBeenCalledOnce();
+  const next = hud.querySelector<HTMLButtonElement>('[data-testid="guide-hud-next"]')!;
+  expect(next.getAttribute('aria-label')).toBe('Next stop: Chapter');
+  fireEvent.click(next);
+  expect(chapter.scrollIntoView).toHaveBeenCalledOnce();
   act(() => f.guide().setMode('flat'));
   expect(screen.queryByTestId('guide-route-hud')).toBeNull();
   act(() => f.guide().setMode('guided'));
@@ -172,20 +158,15 @@ it('supports context-only legacy guide compositions with the same duplicate rule
         <DiffNavigationProvider>
           <ReviewContext.Provider value={value}>
             <GuideChapterDivider {...chapterProps} />
-            <GuideRouteHud />
           </ReviewContext.Provider>
         </DiffNavigationProvider>
       </GuideProvider>
     </ConfigProvider>
   );
   const view = render(tree({ ...review, files }));
-  expect(screen.getByText('0/2 reviewed', { exact: false })).toBeTruthy();
-  expect(
-    screen.getByTestId('guide-route-hud').querySelector('[aria-label="Go to stop 1: Chapter"]')!
-      .firstElementChild?.className
-  ).toContain(getGuideAccent(0).dotSoft);
+  expect(screen.getByText('0 of 2 viewed')).toBeTruthy();
   view.rerender(tree({ ...review, files: [...files].reverse() }));
-  expect(screen.getByText('2/2 reviewed', { exact: false })).toBeTruthy();
+  expect(screen.getByText('2 of 2 viewed')).toBeTruthy();
 });
 
 it('recomputes overview totals for a new diff but keeps them on comment and viewed changes', () => {
