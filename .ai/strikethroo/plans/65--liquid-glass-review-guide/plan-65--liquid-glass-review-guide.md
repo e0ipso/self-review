@@ -239,10 +239,10 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 006: Render Guided mode as a one-chapter Chapter Stage (depends on: 003)
 
-### Phase 5: Split files and inline notes
+### ✅ Phase 5: Split files and inline notes
 **Parallel Tasks:**
-- Task 007: Split-file header and full-file peek (depends on: 006)
-- Task 008: Inline guide notes and local checks in the diff (depends on: 004, 006)
+- ✔️ Task 007: Split-file header and full-file peek (depends on: 006)
+- ✔️ Task 008: Inline guide notes and local checks in the diff (depends on: 004, 006)
 
 ### Phase 6: Dock and sheet
 **Parallel Tasks:**

@@ -1,4 +1,12 @@
-import React, { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type ReactNode,
+} from 'react';
 import { ArrowRight, BookOpen } from 'lucide-react';
 import { useLocalization } from '../../localization/LocalizationContext';
 import { useGuide } from '../../context/GuideContext';
@@ -8,8 +16,14 @@ import { reviewElement } from '../../utils/review-root';
 import { diffFilePath } from '../../utils/diff-path';
 import type { keyDiffEntries } from '../../utils/diff-entry-keys';
 import type { GuideChapter } from '../../utils/guide-chapters';
+import {
+  fullFileParts,
+  type GuideSplitEntry,
+  type GuideSplitLink,
+} from '../../utils/guide-split-file';
 import { useChapterText } from '../../hooks/useChapterText';
 import { Button } from '../ui/button';
+import { GuideNotesContext, NO_GUIDE_NOTES } from './guide-notes-context';
 
 type KeyedSection = ReturnType<typeof keyDiffEntries>[number];
 export type GuideStageEntry = KeyedSection['entries'][number];
@@ -18,7 +32,7 @@ export interface GuideChapterStageProps {
   chapters: GuideChapter[];
   /** Keyed display sections of every chapter (`buildGuideDisplaySections`). */
   sections: KeyedSection[];
-  renderEntry: (entry: GuideStageEntry) => ReactNode;
+  renderEntry: (entry: GuideStageEntry, split?: GuideSplitEntry) => ReactNode;
 }
 
 /** The chapter and entry key that show an entry; the first match when no key is given. */
@@ -31,6 +45,54 @@ function findEntry(sections: KeyedSection[], path: string, entryKey?: string) {
     }
   }
   return null;
+}
+
+/** Entry key of a file's section in a chapter, when the chapter shows it. */
+function entryKeyIn(sections: KeyedSection[], chapterIndex: number, file: GuideStageEntry['file']) {
+  const section = sections.find(candidate => candidate.header?.chapterIndex === chapterIndex);
+  return section?.entries.find(entry => entry.file === file)?.key;
+}
+
+/**
+ * The split-file state of each entry of the chapter on stage, by entry key.
+ * Only entries whose file other chapters also show have one.
+ */
+function useSplitEntries(chapters: GuideChapter[], sections: KeyedSection[], active: number) {
+  const { t } = useLocalization();
+  const { isPeekExpanded, togglePeek, setActiveChapterIndex } = useGuide();
+  const navigation = useDiffNavigationCommands();
+  const jump = useCallback(
+    (path: string, link: GuideSplitLink) => {
+      if (link.entryKey) navigation.scrollToFile(path, link.entryKey);
+      else setActiveChapterIndex(link.chapterIndex);
+    },
+    [navigation, setActiveChapterIndex]
+  );
+  return useMemo(() => {
+    const nameOf = (chapter: GuideChapter) =>
+      chapter.implicit ? t('Everything else') : chapter.name;
+    const splits = new Map<string, GuideSplitEntry>();
+    const section = sections.find(candidate => candidate.header?.chapterIndex === active);
+    for (const { key, file, slice } of section?.entries ?? []) {
+      if (!slice || slice.alsoIn.length === 0) continue;
+      const path = diffFilePath(file);
+      splits.set(key, {
+        chapterIndex: active,
+        name: nameOf(chapters[active]),
+        links: slice.alsoIn.map(chapterIndex => ({
+          chapterIndex,
+          name: nameOf(chapters[chapterIndex]),
+          entryKey: entryKeyIn(sections, chapterIndex, file),
+        })),
+        // Without parts of its own (no hunks yet), the file is shown whole already.
+        fullParts: slice.parts.length > 0 ? fullFileParts(chapters, active, slice) : [],
+        peeked: isPeekExpanded(active, path),
+        onTogglePeek: () => togglePeek(active, path),
+        onJump: link => jump(path, link),
+      });
+    }
+    return splits;
+  }, [chapters, sections, active, t, isPeekExpanded, togglePeek, jump]);
 }
 
 /**
@@ -84,6 +146,7 @@ export default function GuideChapterStage({
     headingRef.current?.focus({ preventScroll: true });
   }, [activeChapterIndex, navigation, portalContainer]);
 
+  const splits = useSplitEntries(chapters, sections, active);
   const section = sections.find(candidate => candidate.header?.chapterIndex === active);
   return (
     <section aria-labelledby={headingId} data-testid='guide-chapter-stage'>
@@ -94,7 +157,11 @@ export default function GuideChapterStage({
         headingId={headingId}
         headingRef={headingRef}
       />
-      {section?.entries.map(renderEntry)}
+      {section?.entries.map(entry => (
+        <GuideNotesContext.Provider key={entry.key} value={entry.slice?.notes ?? NO_GUIDE_NOTES}>
+          {renderEntry(entry, splits.get(entry.key))}
+        </GuideNotesContext.Provider>
+      ))}
       <ChapterFooter chapters={chapters} index={active} />
     </section>
   );

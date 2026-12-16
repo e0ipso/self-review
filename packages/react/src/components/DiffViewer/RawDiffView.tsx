@@ -4,8 +4,11 @@ import { useAppearance } from '../../context/ConfigContext';
 import { useLocalization } from '../../localization/LocalizationContext';
 import { diffFilePath } from '../../utils/diff-path';
 import { getLanguageFromPath } from '../../utils/file-type-utils';
-import type { GuideHunkPart } from '../../utils/guide-chapters';
+import type { GuideChapterNote, GuideHunkPart } from '../../utils/guide-chapters';
 import EmptyLinePane from './EmptyLinePane';
+import { placeGuideNotes, splitRowNotes } from './guide-note-placement';
+import { useGuideNotes } from './guide-notes-context';
+import { GuideNoteRow } from './GuideNoteRow';
 import HunkHeader from './HunkHeader';
 import { HunkSeparator } from './HunkSeparator';
 import { hunkPartHeader } from './diff-utils';
@@ -45,6 +48,7 @@ export function RawDiffView({
   layout,
   file,
   hunkParts,
+  renderPartLead,
   commentRange,
   dragState,
   onDragStart,
@@ -57,6 +61,8 @@ export function RawDiffView({
   const { commentIndex, originalCode, rowOffsets, feedbackAt, getOriginalCodeForComment } =
     useRawDiffAnnotations(file, commentRange);
   const highlighting = useMemo(() => planHighlighting(file), [file]);
+  const guideNotes = useGuideNotes();
+  const notePlacement = useMemo(() => placeGuideNotes(file, guideNotes), [file, guideNotes]);
   const parts = useMemo(() => hunkParts ?? wholeHunks(file.hunks), [hunkParts, file.hunks]);
   const splitParts = useMemo(
     () =>
@@ -138,6 +144,10 @@ export function RawDiffView({
     return renderCell(line, 'unified', selected, hasComment, rowIndex);
   }
 
+  function renderNotes(notes: readonly GuideChapterNote[] | undefined) {
+    return notes?.map(note => <GuideNoteRow key={note.id} note={note} layout={layout} />);
+  }
+
   function renderFeedback(oldLine?: number | null, newLine?: number | null) {
     const unified = layout === 'unified';
     const { comments, showInput } = feedbackAt(oldLine, newLine, unified ? 'new' : 'old');
@@ -164,11 +174,13 @@ export function RawDiffView({
           {t('Highlighting is limited for this file. All source lines remain available.')}
         </p>
       )}
+      {renderNotes(notePlacement.top)}
       {parts.map((part, partIndex) => {
         const { hunkIndex, start, end } = part;
         const hunk = file.hunks[hunkIndex];
         return (
           <div key={`${hunkIndex}:${start}`} data-raw-hunk>
+            {renderPartLead?.(partIndex)}
             {start === 0 ? (
               <HunkSeparator
                 hunks={file.hunks}
@@ -185,6 +197,7 @@ export function RawDiffView({
               ? hunk.lines.slice(start, end).map((line, offset) => (
                   <React.Fragment key={start + offset}>
                     {renderUnifiedCell(line, rowOffsets[hunkIndex] + start + offset)}
+                    {renderNotes(notePlacement.after.get(line))}
                     {renderFeedback(line.oldLineNumber, line.newLineNumber)}
                   </React.Fragment>
                 ))
@@ -194,6 +207,7 @@ export function RawDiffView({
                       {renderSplitCell(oldLine, 'old')}
                       {renderSplitCell(newLine, 'new')}
                     </div>
+                    {renderNotes(splitRowNotes(notePlacement, oldLine, newLine))}
                     {renderFeedback(oldLine?.oldLineNumber, newLine?.newLineNumber)}
                   </React.Fragment>
                 ))}

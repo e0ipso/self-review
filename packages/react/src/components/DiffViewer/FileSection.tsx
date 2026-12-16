@@ -11,6 +11,8 @@ import { useOptionalDiffNavigation } from '../../context/DiffNavigationContext';
 import { usePreviewRenderer } from '../../context/PreviewRenderingContext';
 import { resolveFilePreview } from '../../services/content-preview';
 import type { GuideHunkPart } from '../../utils/guide-chapters';
+import { chapterRunStarts, type GuideSplitEntry } from '../../utils/guide-split-file';
+import { GuideChapterMarker } from './GuideChapterMarker';
 import { useFileSectionExpansion } from './useFileSectionExpansion';
 import { FileSectionHeader } from './FileSectionHeader';
 import { FileSectionBody } from './FileSectionBody';
@@ -27,6 +29,30 @@ export interface FileSectionProps {
   guideDescription?: string;
   /** The lines of a guide chapter's slice. Unset shows every hunk. */
   hunkParts?: GuideHunkPart[];
+  /** Guided mode: the file is split across chapters. */
+  split?: GuideSplitEntry;
+}
+
+/** The parts a split file shows in full, each chapter's run under its marker. */
+function useFullFile(split: GuideSplitEntry | undefined) {
+  const parts = split?.peeked && split.fullParts.length > 0 ? split.fullParts : null;
+  return useMemo(() => {
+    if (!split || !parts) return null;
+    const starts = chapterRunStarts(parts);
+    const renderPartLead = (partIndex: number) => {
+      if (!starts.has(partIndex)) return null;
+      const { chapterIndex } = parts[partIndex];
+      const link = split.links.find(candidate => candidate.chapterIndex === chapterIndex);
+      return (
+        <GuideChapterMarker
+          name={link?.name ?? split.name}
+          current={!link}
+          onJump={() => link && split.onJump(link)}
+        />
+      );
+    };
+    return { parts, renderPartLead };
+  }, [split, parts]);
 }
 
 function FileSection({
@@ -37,6 +63,7 @@ function FileSection({
   onToggleExpanded,
   guideDescription,
   hunkParts,
+  split,
 }: FileSectionProps) {
   const { t } = useLocalization();
   const { toggleViewed } = useReviewCommands();
@@ -102,6 +129,7 @@ function FileSection({
   );
 
   const handleViewedToggle = () => toggleViewed(filePath);
+  const fullFile = useFullFile(split);
 
   return (
     <div
@@ -127,6 +155,7 @@ function FileSection({
           fileComment.openFileComment();
         }}
         onRenderViewModeChange={setRenderViewMode}
+        split={split}
       />
 
       {guideDescription && (
@@ -150,7 +179,8 @@ function FileSection({
           <FileSectionBody
             file={file}
             filePath={filePath}
-            hunkParts={hunkParts}
+            hunkParts={fullFile?.parts ?? hunkParts}
+            renderPartLead={fullFile?.renderPartLead}
             preview={preview}
             renderViewMode={renderViewMode}
             viewMode={effectiveViewMode}

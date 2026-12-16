@@ -17,6 +17,8 @@ export interface FileSectionBodyProps {
   filePath: string;
   /** The lines of a guide chapter's slice. Unset shows every hunk. */
   hunkParts?: GuideHunkPart[];
+  /** Content above the part at an index of `hunkParts`. */
+  renderPartLead?: (partIndex: number) => React.ReactNode;
   preview: FilePreviewDescriptor;
   renderViewMode: 'raw' | 'rendered';
   /** The layout after the file's change type is applied. */
@@ -52,6 +54,7 @@ export function FileSectionBody({
   file,
   filePath,
   hunkParts,
+  renderPartLead,
   preview,
   renderViewMode,
   viewMode,
@@ -121,6 +124,7 @@ export function FileSectionBody({
             <RawDiffContent
               file={file}
               hunkParts={hunkParts}
+              renderPartLead={renderPartLead}
               viewMode={viewMode}
               {...lineComments}
               {...rawSelection}

@@ -2,7 +2,7 @@
 id: 7
 group: "chapter-stage"
 dependencies: [6]
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - react
@@ -18,11 +18,11 @@ For a file whose hunks span several chapters, show `Partial file · Also in <Cha
 React components.
 
 ## Acceptance Criteria
-- [ ] `FileSectionHeader` shows "Partial file" and one "Also in <Chapter> ↗" button per other owning chapter; clicking switches to that chapter and scrolls to the file.
-- [ ] Toggle reveals the file's other hunks inline, each group preceded by a quiet marker naming the owning chapter with a jump link; toggling back hides them. State is per (chapter, file) in context.
-- [ ] Comments and viewed state work on revealed hunks.
-- [ ] No rendered text contains hunk indexes or "@@" headers beyond the normal diff hunk separator.
-- [ ] Renderer tests cover the links and the toggle; renderer vitest run and `npm run typecheck:packages` exit 0.
+- [x] `FileSectionHeader` shows "Partial file" and one "Also in <Chapter> ↗" button per other owning chapter; clicking switches to that chapter and scrolls to the file.
+- [x] Toggle reveals the file's other hunks inline, each group preceded by a quiet marker naming the owning chapter with a jump link; toggling back hides them. State is per (chapter, file) in context.
+- [x] Comments and viewed state work on revealed hunks.
+- [x] No rendered text contains hunk indexes or "@@" headers beyond the normal diff hunk separator.
+- [x] Renderer tests cover the links and the toggle; renderer vitest run and `npm run typecheck:packages` exit 0.
 
 ## Technical Requirements
 `alsoIn` metadata and peek state come from task 3.

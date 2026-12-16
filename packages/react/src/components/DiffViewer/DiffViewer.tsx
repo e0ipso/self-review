@@ -14,6 +14,7 @@ import PreviewErrorBoundary from './PreviewErrorBoundary';
 import { EmptyDiffMessage } from './EmptyDiffMessage';
 import { DiffDiagnostics } from './DiffDiagnostics';
 import GuideChapterStage, { type GuideStageEntry } from './GuideChapterStage';
+import type { GuideSplitEntry } from '../../utils/guide-split-file';
 import { diffFilePath } from '../../utils/diff-path';
 
 export default function DiffViewer() {
@@ -100,7 +101,10 @@ export default function DiffViewer() {
     return <EmptyDiffMessage diffSource={diffSource} diagnostics={diagnostics} />;
   }
 
-  const renderEntry = ({ file, key, description, slice }: GuideStageEntry) => {
+  const renderEntry = (
+    { file, key, description, slice }: GuideStageEntry,
+    split?: GuideSplitEntry
+  ) => {
     const filePath = diffFilePath(file);
     return (
       <PreviewErrorBoundary key={`${sessionId}:${key}`} filePath={filePath} resetKeys={[file]}>
@@ -113,6 +117,7 @@ export default function DiffViewer() {
           guideDescription={description}
           // A file without hunks has no parts and shows whole.
           hunkParts={slice?.parts.length ? slice.parts : undefined}
+          split={split}
         />
       </PreviewErrorBoundary>
     );
@@ -135,7 +140,7 @@ export default function DiffViewer() {
           renderEntry={renderEntry}
         />
       ) : (
-        displaySections.flatMap(section => section.entries.map(renderEntry))
+        displaySections.flatMap(section => section.entries.map(entry => renderEntry(entry)))
       )}
     </div>
   );
