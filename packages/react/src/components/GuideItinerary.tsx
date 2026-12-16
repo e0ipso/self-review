@@ -2,13 +2,14 @@ import React, { useId } from 'react';
 import { useLocalization } from '../localization/LocalizationContext';
 import { countViewed, type GuideStop } from '../utils/guide-stops';
 import { cn } from '../lib/utils';
+import { useChapterText } from '../hooks/useChapterText';
 import { GuideStation } from './GuideStation';
 import { GuideStopProgress } from './GuideStopProgress';
 
 export interface GuideItineraryProps {
   stops: GuideStop[];
   viewed: ReadonlySet<string>;
-  /** The stop that holds the file in view; marked as the current step. */
+  /** The chapter on stage; marked as the current step. */
   currentStopId?: string | null;
   onSelect?: (stop: GuideStop) => void;
 }
@@ -51,9 +52,7 @@ function ItineraryStop({
   const id = useId();
   const { header, entries } = stop;
   const total = entries.length;
-  const rationale = header.implicit
-    ? (header.rationale ?? t('The guide did not group these files.'))
-    : header.rationale;
+  const { name, rationale } = useChapterText(header);
   const content = (
     <>
       <GuideStation
@@ -66,7 +65,7 @@ function ItineraryStop({
       />
       <span className='min-w-0 flex-1'>
         <span id={`${id}-name`} className='block break-words text-headline text-label'>
-          {header.implicit ? t('Everything else') : header.name}
+          {name}
         </span>
         {rationale && (
           <span id={`${id}-rationale`} className='mt-0.5 block text-callout text-label-secondary'>

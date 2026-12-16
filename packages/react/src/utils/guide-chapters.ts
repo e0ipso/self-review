@@ -1,6 +1,7 @@
 import type {
   DiffFile,
   DiffHunk,
+  DiffLine,
   GuideLineRange,
   GuideNote,
   ResolvedGuideGroup,
@@ -28,14 +29,29 @@ export type GuideChapterNote = GuideNote & { id: string } & (
     | { anchor: null; fallbackToTop: true }
   );
 
+/** Lines `start` (inclusive) to `end` (exclusive) of `file.hunks[hunkIndex]`. */
+export interface GuideHunkPart {
+  hunkIndex: number;
+  start: number;
+  end: number;
+}
+
 /** One file of a chapter, limited to the hunks the chapter owns. */
 export interface GuideChapterSlice {
   file: DiffFile;
   /**
-   * Ascending indexes into `file.hunks`. Empty only for a file without
-   * hunks (binary, empty, or not loaded yet), which the slice shows whole.
+   * Ascending indexes into `file.hunks` of the hunks the slice shows, whole
+   * or in part. Empty only for a file without hunks (binary, empty, or not
+   * loaded yet), which the slice shows whole.
    */
   hunkIndexes: number[];
+  /**
+   * The lines the slice shows, in diff order. Whole hunks, unless context
+   * expansion merged hunks of different slices into one: then each slice
+   * shows its part of it (`projectGuideChapters`). Empty exactly when
+   * `hunkIndexes` is.
+   */
+  parts: GuideHunkPart[];
   /** Guide-authored one-liner; absent in the implicit chapter. */
   description?: string;
   /** In guide order; empty in the implicit chapter. */
@@ -121,36 +137,54 @@ function createClaims(files: DiffFile[]) {
   };
 }
 
+function wholeHunks(file: DiffFile, hunkIndexes: number[]): GuideHunkPart[] {
+  return hunkIndexes.map(hunkIndex => ({
+    hunkIndex,
+    start: 0,
+    end: file.hunks[hunkIndex].lines.length,
+  }));
+}
+
 function findAnchor(
   file: DiffFile,
-  hunkIndexes: number[],
+  parts: GuideHunkPart[],
   note: GuideNote
 ): GuideNoteAnchor | null {
-  for (const hunkIndex of hunkIndexes) {
-    const lineIndex = file.hunks[hunkIndex].lines.findIndex(
-      line => (note.side === 'new' ? line.newLineNumber : line.oldLineNumber) === note.line
-    );
-    if (lineIndex >= 0) return { hunkIndex, lineIndex };
+  for (const { hunkIndex, start, end } of parts) {
+    const lines = file.hunks[hunkIndex].lines;
+    for (let lineIndex = start; lineIndex < end; lineIndex++) {
+      const line = lines[lineIndex];
+      if ((note.side === 'new' ? line.newLineNumber : line.oldLineNumber) === note.line) {
+        return { hunkIndex, lineIndex };
+      }
+    }
   }
   return null;
 }
 
+function anchorNote(
+  file: DiffFile,
+  parts: GuideHunkPart[],
+  note: GuideNote & { id: string }
+): GuideChapterNote {
+  const anchor = findAnchor(file, parts, note);
+  return anchor
+    ? { ...note, anchor, fallbackToTop: false }
+    : { ...note, anchor: null, fallbackToTop: true };
+}
+
 function placeNotes(
   file: DiffFile,
-  hunkIndexes: number[],
+  parts: GuideHunkPart[],
   notes: GuideNote[],
   groupIndex: number | undefined,
   idCounts: Map<string, number>
 ): GuideChapterNote[] {
-  return notes.map((note): GuideChapterNote => {
+  return notes.map(note => {
     const key = `${groupIndex}:${diffFilePath(file)}:${note.side}:${note.line}`;
     const repeat = idCounts.get(key) ?? 0;
     idCounts.set(key, repeat + 1);
-    const id = repeat === 0 ? key : `${key}#${repeat}`;
-    const anchor = findAnchor(file, hunkIndexes, note);
-    return anchor
-      ? { ...note, id, anchor, fallbackToTop: false }
-      : { ...note, id, anchor: null, fallbackToTop: true };
+    return anchorNote(file, parts, { ...note, id: repeat === 0 ? key : `${key}#${repeat}` });
   });
 }
 
@@ -228,14 +262,134 @@ export function partitionGuideChapters(
       groupIndex: draft.groupIndex,
       slices: draft.slices.map(({ filePosition, hunkIndexes, source }) => {
         const file = files[filePosition];
+        const parts = wholeHunks(file, hunkIndexes);
         return {
           file,
           hunkIndexes,
+          parts,
           description: source?.description,
-          notes: placeNotes(file, hunkIndexes, source?.notes ?? [], draft.groupIndex, idCounts),
+          notes: placeNotes(file, parts, source?.notes ?? [], draft.groupIndex, idCounts),
           alsoIn: chaptersByFile[filePosition].filter(index => index !== chapterIndex),
         };
       }),
     };
   });
+}
+
+/** A part of a current hunk and the slice that shows it: an index into the file's slices. */
+interface OwnedPart extends GuideHunkPart {
+  owner: number | undefined;
+}
+
+function changeKey(line: DiffLine): string | null {
+  if (line.type === 'addition') return `new:${line.newLineNumber}`;
+  if (line.type === 'deletion') return `old:${line.oldLineNumber}`;
+  return null;
+}
+
+/**
+ * Splits each hunk between the slices that own its changed lines. A cut
+ * falls halfway through the unchanged lines between two owners' changes.
+ */
+function cutHunks(hunks: DiffHunk[], owners: Map<string, number>): OwnedPart[] {
+  const parts = hunks.flatMap((hunk, hunkIndex) => {
+    const pieces: OwnedPart[] = [];
+    let owner: number | undefined;
+    let start = 0;
+    let lastChange = -1;
+    hunk.lines.forEach((line, index) => {
+      const key = changeKey(line);
+      const next = key === null ? undefined : owners.get(key);
+      if (next === undefined) return;
+      if (owner !== undefined && next !== owner) {
+        const cut = lastChange + 1 + Math.ceil((index - lastChange - 1) / 2);
+        pieces.push({ hunkIndex, start, end: cut, owner });
+        start = cut;
+      }
+      owner = next;
+      lastChange = index;
+    });
+    pieces.push({ hunkIndex, start, end: hunk.lines.length, owner });
+    return pieces;
+  });
+  // A hunk without a known change joins the slice before it, else the one after
+  // it, else the first slice, so no line is left out.
+  const fill = (ordered: OwnedPart[]) => {
+    let known: number | undefined;
+    for (const part of ordered) {
+      part.owner ??= known;
+      known = part.owner;
+    }
+  };
+  fill(parts);
+  fill([...parts].reverse());
+  for (const part of parts) part.owner ??= 0;
+  return parts;
+}
+
+/**
+ * Moves chapters partitioned over the diff as loaded (`loaded`) onto the
+ * diff's current hunks (`files`, parallel to `loaded`).
+ *
+ * Context expansion widens hunks and merges neighbors, so partitioning the
+ * expanded hunks again could move a hunk into another chapter. Ownership
+ * follows the changed lines instead, which expansion never alters: each one
+ * stays with the slice that owned its loaded hunk, and expansion only adds
+ * context around it. A hunk that merged the changes of several slices is cut
+ * halfway through the unchanged lines between them, so every slice still
+ * shows exactly its own changes. Pure; returns `chapters` while no hunk
+ * changed.
+ */
+export function projectGuideChapters(
+  chapters: GuideChapter[],
+  loaded: DiffFile[],
+  files: DiffFile[]
+): GuideChapter[] {
+  if (loaded.every((file, position) => file === files[position])) return chapters;
+
+  const positions = new Map(loaded.map((file, position) => [file, position]));
+  const partsBySlice = new Map<GuideChapterSlice, GuideHunkPart[]>();
+  const slicesByPosition = new Map<number, GuideChapterSlice[]>();
+  for (const slice of chapters.flatMap(chapter => chapter.slices)) {
+    const position = positions.get(slice.file);
+    if (position === undefined) continue;
+    const { hunks } = files[position];
+    if (slice.file.hunks === hunks || slice.file.hunks.length === 0 || hunks.length === 0) continue;
+    slicesByPosition.set(position, [...(slicesByPosition.get(position) ?? []), slice]);
+  }
+  slicesByPosition.forEach((slices, position) => {
+    const owners = new Map<string, number>();
+    slices.forEach((slice, owner) => {
+      for (const hunkIndex of slice.hunkIndexes) {
+        for (const line of slice.file.hunks[hunkIndex].lines) {
+          const key = changeKey(line);
+          if (key !== null) owners.set(key, owner);
+        }
+      }
+    });
+    const parts = cutHunks(files[position].hunks, owners);
+    slices.forEach((slice, owner) =>
+      partsBySlice.set(
+        slice,
+        parts.flatMap(({ owner: partOwner, ...part }) => (partOwner === owner ? [part] : []))
+      )
+    );
+  });
+
+  return chapters.map(chapter => ({
+    ...chapter,
+    slices: chapter.slices.map(slice => {
+      const position = positions.get(slice.file);
+      const file = position === undefined ? slice.file : files[position];
+      const parts = partsBySlice.get(slice);
+      if (!parts) return file === slice.file ? slice : { ...slice, file };
+      return {
+        ...slice,
+        file,
+        parts,
+        hunkIndexes: [...new Set(parts.map(part => part.hunkIndex))],
+        notes: slice.notes.map(note => anchorNote(file, parts, note)),
+      };
+    }),
+  }));
 }

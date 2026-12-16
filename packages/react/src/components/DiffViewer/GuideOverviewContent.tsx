@@ -1,53 +1,32 @@
 import { useLocalization } from '../../localization/LocalizationContext';
 import { ReviewMarkdown } from '../ReviewMarkdown';
-import React, { useCallback, useId, useMemo, useState } from 'react';
+import React, { useId, useMemo } from 'react';
 import { ReviewedMedia } from '../ReviewedMedia/ReviewedImage';
 import { Check, Map as MapIcon } from 'lucide-react';
 import { ViewedReview } from '../../context/ViewedReview';
 import { useGuide } from '../../context/GuideContext';
 import { useDiffReview } from '../../context/ReviewContext';
 import {
-  useActiveFilePath,
   useOptionalDiffNavigation,
   type DiffNavigationCommands,
 } from '../../context/DiffNavigationContext';
 import { useGuideStops } from '../../hooks/useGuideStops';
 import { diffTotals } from '../../utils/diff-totals';
 import { diffFilePath } from '../../utils/diff-path';
-import {
-  findGuideResume,
-  findStopForPath,
-  type GuideResume,
-  type GuideStop,
-} from '../../utils/guide-stops';
+import { findGuideResume, type GuideResume, type GuideStop } from '../../utils/guide-stops';
 import { GuideItinerary } from '../GuideItinerary';
 import { Button } from '../ui/button';
-import { DialogTitle } from '../ui/dialog';
-import { DisclosureChevron } from '../ui/disclosure-chevron';
 import { GuideFileReferences, type GuideFileReferenceResolver } from './GuideMarkdownParts';
 
 export interface GuideOverviewContentProps {
-  /**
-   * `panel` opens the review: the author's explanation first, then the stops.
-   * `dialog` helps a reviewer resume: the stops first, the explanation on request.
-   */
-  variant: 'panel' | 'dialog';
   /** Id for the visible heading, so the surrounding landmark can use it as its name. */
   headingId?: string;
-  /** Panel only: the body is hidden and only the heading row shows. */
-  collapsed?: boolean;
-  onToggleCollapsed?: () => void;
-  /**
-   * Dialog only: called after a jump with the element that should take focus once the
-   * dialog has closed.
-   */
-  onNavigate?: (focusTarget: HTMLElement | null) => void;
 }
 
 /**
  * The walkthrough overview: a heading row with totals and the next action,
- * the guide-authored explanation, and the ordered stops. Shared by the panel
- * at the top of the review and the dialog opened from the status bar.
+ * the guide-authored explanation, and the chapters in reading order. Choosing
+ * a chapter brings it on stage.
  */
 export default function GuideOverviewContent(props: GuideOverviewContentProps) {
   const stops = useGuideStops();
@@ -58,54 +37,30 @@ export default function GuideOverviewContent(props: GuideOverviewContentProps) {
   );
 }
 
-type Land = (scroll: (focus: boolean) => HTMLElement | null) => void;
-
 /** The header toggle of a file section: the first control after a jump. */
 function fileFocusTarget(section: HTMLElement | null): HTMLElement | null {
   return section?.querySelector<HTMLElement>('[aria-controls]') ?? section;
 }
 
-function goToStop(navigation: DiffNavigationCommands, land: Land, stop: GuideStop) {
-  land(focus => navigation.scrollToChapter(stop.id, { focus }));
-}
-
-function goToEntry(navigation: DiffNavigationCommands, land: Land, path: string, key: string) {
-  land(focus => {
-    navigation.scrollToFile(path, key);
-    const target = fileFocusTarget(navigation.getFileElement(path, key));
-    if (focus) target?.focus({ preventScroll: true });
-    return target;
-  });
+/** Scroll to an entry, bringing its chapter on stage, and focus it once it is on screen. */
+function goToEntry(navigation: DiffNavigationCommands, path: string, key: string) {
+  navigation.scrollToFile(path, key);
+  fileFocusTarget(navigation.getFileElement(path, key))?.focus({ preventScroll: true });
 }
 
 function OverviewContent({
-  variant,
   headingId: providedHeadingId,
-  collapsed = false,
-  onToggleCollapsed,
-  onNavigate,
   stops,
   viewed,
 }: GuideOverviewContentProps & { stops: GuideStop[]; viewed: ReadonlySet<string> }) {
   const { t, number } = useLocalization();
-  const { guide } = useGuide();
+  const { guide, activeChapterIndex, setActiveChapterIndex } = useGuide();
   const { diffFiles } = useDiffReview();
   const navigation = useOptionalDiffNavigation();
   const generatedId = useId();
   const headingId = providedHeadingId ?? `${generatedId}-heading`;
-  const bodyId = `${generatedId}-body`;
-  const [proseOpen, setProseOpen] = useState(false);
 
   const { additions, deletions, complete } = useMemo(() => diffTotals(diffFiles), [diffFiles]);
-
-  // The dialog closes first and then focuses the target; the panel focuses it at once.
-  const land = useCallback<Land>(
-    scroll => {
-      if (variant === 'dialog') onNavigate?.(scroll(false));
-      else scroll(true);
-    },
-    [variant, onNavigate]
-  );
 
   const resolveReference = useMemo<GuideFileReferenceResolver | null>(() => {
     if (!navigation) return null;
@@ -119,56 +74,25 @@ function OverviewContent({
     return path => {
       const matches = byPath.get(path);
       if (matches?.length !== 1) return null;
-      return () => goToEntry(navigation, land, path, matches[0].key);
+      return () => goToEntry(navigation, path, matches[0].key);
     };
-  }, [navigation, stops, land]);
+  }, [navigation, stops]);
 
   if (!guide || (stops.length === 0 && !guide.overview)) return null;
 
   const totalFiles = stops.reduce((sum, stop) => sum + stop.entries.length, 0);
   const resume = findGuideResume(stops, viewed);
-  const onSelectStop = navigation
-    ? (stop: GuideStop) => goToStop(navigation, land, stop)
-    : undefined;
-
-  const headingContent = (
-    <>
-      <MapIcon className='size-4 shrink-0 text-label-secondary' aria-hidden='true' />
-      {t('Review walkthrough')}
-    </>
-  );
-  const prose = guide.overview ? (
-    <div className='guide-overview-prose prose prose-sm dark:prose-invert max-w-none text-body'>
-      <GuideFileReferences.Provider value={resolveReference}>
-        <ReviewedMedia>
-          <ReviewMarkdown guide>{guide.overview}</ReviewMarkdown>
-        </ReviewedMedia>
-      </GuideFileReferences.Provider>
-    </div>
-  ) : null;
-  const itinerary =
-    variant === 'dialog' ? (
-      <CurrentStopItinerary stops={stops} viewed={viewed} onSelect={onSelectStop} />
-    ) : (
-      <GuideItinerary stops={stops} viewed={viewed} onSelect={onSelectStop} />
-    );
+  const openStop = (stop: GuideStop) => setActiveChapterIndex(stop.header.chapterIndex);
+  const current = stops[Math.min(Math.max(activeChapterIndex, 0), stops.length - 1)];
 
   return (
     <div>
-      {/* The dialog's close button sits in the top corner; keep the row clear of it. */}
-      <div
-        className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${variant === 'dialog' ? 'pe-8' : ''}`}
-      >
+      <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
         <div className='min-w-0'>
-          {variant === 'dialog' ? (
-            <DialogTitle id={headingId} className='flex items-center gap-2 text-label'>
-              {headingContent}
-            </DialogTitle>
-          ) : (
-            <h2 id={headingId} className='flex items-center gap-2 text-title text-label'>
-              {headingContent}
-            </h2>
-          )}
+          <h2 id={headingId} className='flex items-center gap-2 text-title text-label'>
+            <MapIcon className='size-4 shrink-0 text-label-secondary' aria-hidden='true' />
+            {t('Review walkthrough')}
+          </h2>
           {stops.length > 0 && (
             <p className='mt-0.5 text-caption tabular-nums text-label-secondary'>
               {t('walkthrough totals', { stops: stops.length, files: totalFiles })}
@@ -178,84 +102,39 @@ function OverviewContent({
             </p>
           )}
         </div>
-        <div className='ms-auto flex flex-wrap items-center gap-2'>
-          {resume && navigation && (
+        {resume && navigation && (
+          <div className='ms-auto flex flex-wrap items-center gap-2'>
             <ResumeAction
               resume={resume}
-              onStart={stop => goToStop(navigation, land, stop)}
-              onContinue={(path, key) => goToEntry(navigation, land, path, key)}
+              onStart={openStop}
+              onContinue={(path, key) => goToEntry(navigation, path, key)}
             />
-          )}
-          {variant === 'panel' && onToggleCollapsed && (
-            <Button
-              type='button'
-              variant='ghost'
-              size='sm'
-              aria-expanded={!collapsed}
-              aria-controls={bodyId}
-              onClick={onToggleCollapsed}
-              data-testid='guide-overview-toggle'
-            >
-              <DisclosureChevron open={!collapsed} />
-              {t('Overview')}
-            </Button>
-          )}
-        </div>
-      </div>
-
-      <div id={bodyId} hidden={collapsed}>
-        {variant === 'panel' ? (
-          <>
-            {prose && <div className='mt-4'>{prose}</div>}
-            {stops.length > 0 && <StopsHeading>{itinerary}</StopsHeading>}
-          </>
-        ) : (
-          <>
-            <div className='mt-3'>{itinerary}</div>
-            {prose && (
-              <div className='mt-3 border-t border-separator pt-3'>
-                <Button
-                  type='button'
-                  variant='ghost'
-                  size='sm'
-                  aria-expanded={proseOpen}
-                  aria-controls={`${bodyId}-prose`}
-                  onClick={() => setProseOpen(open => !open)}
-                >
-                  <DisclosureChevron open={proseOpen} />
-                  {t('About this change')}
-                </Button>
-                <div id={`${bodyId}-prose`} hidden={!proseOpen} className='mt-2'>
-                  {proseOpen && prose}
-                </div>
-              </div>
-            )}
-          </>
+          </div>
         )}
       </div>
+
+      {guide.overview && (
+        <div className='guide-overview-prose prose prose-sm dark:prose-invert mt-4 max-w-none text-body'>
+          <GuideFileReferences.Provider value={resolveReference}>
+            <ReviewedMedia>
+              <ReviewMarkdown guide>{guide.overview}</ReviewMarkdown>
+            </ReviewedMedia>
+          </GuideFileReferences.Provider>
+        </div>
+      )}
+      {stops.length > 0 && (
+        <div className='mt-5'>
+          <h3 className='mb-1.5 px-2.5 text-headline text-label'>{t('Reading order')}</h3>
+          <GuideItinerary
+            stops={stops}
+            viewed={viewed}
+            currentStopId={current?.id}
+            onSelect={openStop}
+          />
+        </div>
+      )}
     </div>
   );
-}
-
-function StopsHeading({ children }: { children: React.ReactNode }) {
-  const { t } = useLocalization();
-  return (
-    <div className='mt-5'>
-      <h3 className='mb-1.5 px-2.5 text-headline text-label'>{t('Reading order')}</h3>
-      {children}
-    </div>
-  );
-}
-
-/** Subscribes to scrolling, so only the dialog pays for the current-stop marker. */
-function CurrentStopItinerary(props: {
-  stops: GuideStop[];
-  viewed: ReadonlySet<string>;
-  onSelect?: (stop: GuideStop) => void;
-}) {
-  const activePath = useActiveFilePath();
-  const current = findStopForPath(props.stops, activePath);
-  return <GuideItinerary {...props} currentStopId={current?.id ?? null} />;
 }
 
 function ResumeAction({

@@ -20,13 +20,13 @@ export interface GuideStop {
   entries: (GuideDisplayEntry & { key: string })[];
 }
 
-/** Identity of a group header, shared by the tree, the diff and the overview. */
-export function guideStopId(header: GuideDisplayHeader): string {
+/** Identity of a group header, stable across filtering. */
+function guideStopId(header: GuideDisplayHeader): string {
   return header.groupIndex === undefined ? 'implicit' : `group-${header.groupIndex}`;
 }
 
 /** Stops from keyed display sections; headerless (Flat mode) sections yield none. */
-export function toGuideStops(sections: ReturnType<typeof keyDiffEntries>): GuideStop[] {
+function toGuideStops(sections: ReturnType<typeof keyDiffEntries>): GuideStop[] {
   return sections
     .flatMap(({ header, entries }) => (header ? [{ header, entries }] : []))
     .map(({ header, entries }, position) => ({
@@ -74,10 +74,4 @@ export function findGuideResume(
     }
   }
   return { kind: 'done' };
-}
-
-/** The stop that holds the file in view, if any. */
-export function findStopForPath(stops: GuideStop[], path: string | null): GuideStop | null {
-  if (path === null) return null;
-  return stops.find(stop => stop.entries.some(({ file }) => diffFilePath(file) === path)) ?? null;
 }

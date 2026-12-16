@@ -123,12 +123,12 @@ The UI follows the macOS desktop idiom. The token contract is documented at the 
   `border`, ...) remain as aliases. No raw palette classes (`text-red-500`, `bg-white`), hex values
   or `dark:` color pairs: every token already has a dark value. `utils/guide-accents.ts` maps the
   guide tokens to the class strings of each route line.
-- Type: `text-large-title`, `text-title`, `text-headline`, `text-body` (13 px, the default),
-  `text-callout`, `text-caption`; never `text-xs`/`text-sm` or `text-[…]`. Radii
-  `rounded-sm|md|lg|xl|2xl` are 4/6/8/10/12 px. Controls are `h-7`, `h-6` or `h-5.5`; the segmented
-  control (`ui/toggle-group.tsx`) matches them, 28 px regular and 24 px small. Shadows
-  (`shadow-control`, `shadow-popover`, `shadow-sheet`) belong to controls and floating surfaces
-  only.
+- Type: `text-large-title`, `text-title-2` (18 px, the guide chapter heading), `text-title`,
+  `text-headline`, `text-body` (13 px, the default), `text-callout`, `text-caption`; never
+  `text-xs`/`text-sm` or `text-[…]`. Radii `rounded-sm|md|lg|xl|2xl` are 4/6/8/10/12 px. Controls
+  are `h-7`, `h-6` or `h-5.5`; the segmented control (`ui/toggle-group.tsx`) matches them, 28 px
+  regular and 24 px small. Shadows (`shadow-control`, `shadow-popover`, `shadow-sheet`) belong to
+  controls and floating surfaces only.
 - Focus: add `focus-ring` to interactive elements, never with `outline-none`. Translucency: use the
   material utilities, one per role: `material` (sidebar), `material-toolbar` and `material-header`
   (stuck file headers, through the `stuck:` variant). Each has the reduced-transparency and

@@ -12,21 +12,22 @@ import React, {
 import { reviewElement } from '../utils/review-root';
 import { usePortalContainer } from './ConfigContext';
 
+/**
+ * Shows an entry that is not rendered, such as a file in another guide chapter, and scrolls
+ * to it once it renders. Does nothing for an entry no view holds.
+ */
+export type EntryRevealer = (filePath: string, entryKey?: string) => void;
+
 /** Stable commands. Their identities never change while the provider is mounted. */
 export interface DiffNavigationCommands {
+  /** Scroll to a rendered entry, or ask the installed revealer to show it. */
   scrollToFile: (filePath: string, entryKey?: string) => void;
   /** Lookup by path, never a CSS selector: quotes, backslashes and newlines break selectors. */
   registerFileElement: (filePath: string, element: HTMLElement) => void;
   unregisterFileElement: (filePath: string, element: HTMLElement) => void;
   getFileElement: (filePath: string, entryKey?: string) => HTMLElement | null;
-  /** Guide chapter openers, keyed by stop identity. */
-  registerChapterElement: (stopId: string, element: HTMLElement) => void;
-  unregisterChapterElement: (stopId: string, element: HTMLElement) => void;
-  /**
-   * Scroll a chapter opener to the top of the diff. With `focus`, keyboard focus moves to it
-   * so the next Tab reaches the chapter's first file. Returns the opener, or null.
-   */
-  scrollToChapter: (stopId: string, options?: { focus?: boolean }) => HTMLElement | null;
+  /** Install the revealer `scrollToFile` uses for entries that are not rendered. Returns its removal. */
+  installEntryRevealer: (revealer: EntryRevealer) => () => void;
 }
 export interface DiffNavigationContextValue extends DiffNavigationCommands {
   activeFilePath: string | null;
@@ -168,28 +169,21 @@ export function DiffNavigationProvider({ children }: { children: ReactNode }) {
     }
     return unkeyed;
   }, []);
+  const revealer = useRef<EntryRevealer | null>(null);
+  const installEntryRevealer = useCallback((reveal: EntryRevealer) => {
+    revealer.current = reveal;
+    return () => {
+      if (revealer.current === reveal) revealer.current = null;
+    };
+  }, []);
   const scrollToFile = useCallback(
     (path: string, entryKey?: string) => {
-      getFileElement(path, entryKey)?.scrollIntoView({
-        behavior: scrollBehavior(),
-        block: 'start',
-      });
+      const element = getFileElement(path, entryKey);
+      if (element) element.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+      else revealer.current?.(path, entryKey);
     },
     [getFileElement]
   );
-  const chapters = useRef(new Map<string, HTMLElement>());
-  const registerChapterElement = useCallback((stopId: string, element: HTMLElement) => {
-    chapters.current.set(stopId, element);
-  }, []);
-  const unregisterChapterElement = useCallback((stopId: string, element: HTMLElement) => {
-    if (chapters.current.get(stopId) === element) chapters.current.delete(stopId);
-  }, []);
-  const scrollToChapter = useCallback((stopId: string, options?: { focus?: boolean }) => {
-    const element = chapters.current.get(stopId) ?? null;
-    element?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
-    if (options?.focus) element?.focus({ preventScroll: true });
-    return element;
-  }, []);
   useEffect(() => {
     const tracked = new IntersectionObserver(
       entries => {
@@ -229,19 +223,9 @@ export function DiffNavigationProvider({ children }: { children: ReactNode }) {
       registerFileElement,
       unregisterFileElement,
       getFileElement,
-      registerChapterElement,
-      unregisterChapterElement,
-      scrollToChapter,
+      installEntryRevealer,
     }),
-    [
-      scrollToFile,
-      registerFileElement,
-      unregisterFileElement,
-      getFileElement,
-      registerChapterElement,
-      unregisterChapterElement,
-      scrollToChapter,
-    ]
+    [scrollToFile, registerFileElement, unregisterFileElement, getFileElement, installEntryRevealer]
   );
   return (
     <DiffNavigationContext.Provider value={commands}>

@@ -1,5 +1,5 @@
 import { useContext, useSyncExternalStore, useMemo, useRef, useLayoutEffect } from 'react';
-import type { ReviewState } from '@self-review/types';
+import type { DiffFile, ReviewState } from '@self-review/types';
 import { ReviewContext, SessionStoreContext } from './review-context';
 import type { ReviewSessionStore } from './review-session';
 import { isPlaceholderSource } from './review-session';
@@ -91,6 +91,20 @@ export function useDiffReview() {
     isLargePayload: useSessionSelection(state => state.isLargePayload),
     sessionId: useReviewSessionId(),
   };
+}
+
+/**
+ * `useDiffReview().diffFiles` with each file as loaded, before any context expansion widened
+ * or merged its hunks. Parallel to `diffFiles`, and the same array while nothing is expanded.
+ */
+export function useLoadedDiffFiles(): DiffFile[] {
+  const { diffFiles } = useDiffReview();
+  const loadedFileOf = useSessionSelection(state => state.loadedFileOf);
+  return useMemo(
+    () =>
+      loadedFileOf.size === 0 ? diffFiles : diffFiles.map(file => loadedFileOf.get(file) ?? file),
+    [diffFiles, loadedFileOf]
+  );
 }
 
 export interface ReviewSaveSnapshot {

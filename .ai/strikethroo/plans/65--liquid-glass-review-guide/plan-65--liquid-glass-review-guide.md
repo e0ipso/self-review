@@ -235,9 +235,9 @@ graph TD
 - ✔️ Task 003: Partition hunks into chapters and hold session-local guide state (depends on: 002)
 - ✔️ Task 010: Update the guide skill and project docs for v2 (depends on: 002)
 
-### Phase 4: Chapter Stage
+### ✅ Phase 4: Chapter Stage
 **Parallel Tasks:**
-- Task 006: Render Guided mode as a one-chapter Chapter Stage (depends on: 003)
+- ✔️ Task 006: Render Guided mode as a one-chapter Chapter Stage (depends on: 003)
 
 ### Phase 5: Split files and inline notes
 **Parallel Tasks:**

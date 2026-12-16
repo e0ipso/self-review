@@ -55,8 +55,9 @@
  *   input → control-border.
  *
  * Type (`text-*`, rem so browser text size scales them):
- *   large-title 26/32, title 15/20, headline 13/18 semibold, body 13/18,
- *   callout 12/16, caption 11/14. `font-sans` and `font-mono` are the system
+ *   large-title 26/32, title-2 18/22 semibold (guide chapter heading),
+ *   title 15/20, headline 13/18 semibold, body 13/18, callout 12/16,
+ *   caption 11/14. `font-sans` and `font-mono` are the system
  *   stacks; `.self-review` sets font-sans, body size and `color-scheme`.
  *   `--sr-font-size` (configured `font-size`) applies to reviewed code only.
  *
@@ -188,6 +189,9 @@
   /* Type ramp */
   --text-large-title: 1.625rem;
   --text-large-title--line-height: 2rem;
+  --text-title-2: 1.125rem;
+  --text-title-2--line-height: 1.375rem;
+  --text-title-2--font-weight: 600;
   --text-title: 0.9375rem;
   --text-title--line-height: 1.25rem;
   --text-title--font-weight: 600;

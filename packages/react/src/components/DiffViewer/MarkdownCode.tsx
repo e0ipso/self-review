@@ -7,7 +7,7 @@ import MermaidBlock from './MermaidBlock';
 /**
  * Shared `code` renderer for ReactMarkdown: renders ```mermaid fences as
  * diagrams via MermaidBlock and highlights other fenced blocks with Prism.
- * Used by RenderedMarkdownView and GuideOverviewPanel.
+ * Used by RenderedMarkdownView and GuideOverviewContent.
  */
 export function MarkdownCode({
   className,

@@ -1,46 +1,65 @@
-import React, { useId, type ReactNode } from 'react';
-import { useLocalization } from '../localization/LocalizationContext';
+import React, { useId, type KeyboardEvent, type ReactNode } from 'react';
 import type { GuideDisplayHeader } from '../utils/guide-display';
 import { getGuideAccent } from '../utils/guide-accents';
 import { cn } from '../lib/utils';
+import { useChapterText } from '../hooks/useChapterText';
 import { GuideStation } from './GuideStation';
 import { GuideStopProgress } from './GuideStopProgress';
 
 export interface FileTreeGuideSectionProps {
   header: GuideDisplayHeader;
-  /** Zero-based position among the visible stops. */
+  /** Position of the chapter in the chapter list. */
   position: number;
-  /** Payload index that selects the stop's color. */
+  /** Payload index that selects the chapter's color. */
   accentIndex: number;
   viewedCount: number;
   totalCount: number;
+  /** The chapter on stage. */
+  active: boolean;
+  /** Bring the chapter on stage. */
+  onActivate: () => void;
   isFirst: boolean;
   isLast: boolean;
   children: ReactNode;
 }
 
-/** One guide group as a source-list section: name, reason, progress, then its rows. */
+/**
+ * One guide chapter as a parent row of the source list: its heading opens the
+ * chapter, and its file rows follow in a group. The arrow keys reach it like
+ * any row; Enter or Space opens it.
+ */
 export function FileTreeGuideSection({
   header,
   position,
   accentIndex,
   viewedCount,
   totalCount,
+  active,
+  onActivate,
   isFirst,
   isLast,
   children,
 }: FileTreeGuideSectionProps) {
-  const { t } = useLocalization();
   const id = useId();
-  const rationale = header.implicit
-    ? (header.rationale ?? t('The guide did not group these files.'))
-    : header.rationale;
+  const { name, rationale } = useChapterText(header);
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) {
+      return;
+    }
+    event.preventDefault();
+    onActivate();
+  };
   return (
     <div
-      role='group'
+      role='treeitem'
+      tabIndex={-1}
+      aria-current={active ? 'step' : undefined}
       aria-labelledby={`${id}-name`}
       aria-describedby={rationale ? `${id}-rationale ${id}-progress` : `${id}-progress`}
-      className='relative'
+      onKeyDown={onKeyDown}
+      // Inset, so the ring stays inside the sidebar.
+      className='focus-ring relative rounded-md focus-visible:-outline-offset-2'
+      data-testid={`guide-group-${header.name}`}
     >
       {/* Route line: adjacent sections butt together so the line reads as one route.
           It ends at the last stop's marker. The ungrouped files join dashed. */}
@@ -55,38 +74,52 @@ export function FileTreeGuideSection({
           aria-hidden='true'
         />
       )}
-      <div className='ps-3 pe-4 pt-3 pb-1' data-testid={`guide-group-${header.name}`}>
-        <div className='flex items-start gap-2'>
-          <GuideStation
-            position={position}
-            accentIndex={accentIndex}
-            implicit={header.implicit}
-            complete={totalCount > 0 && viewedCount === totalCount}
-            surfaceClassName='bg-sidebar'
-            className='relative z-10'
-          />
-          <span
-            id={`${id}-name`}
-            className='min-w-0 flex-1 break-words pt-0.5 text-headline text-label'
-          >
-            {header.implicit ? t('Everything else') : header.name}
-          </span>
-        </div>
-        <div className='ps-7.5 text-caption text-label-secondary'>
-          {rationale && (
-            <div id={`${id}-rationale`} className='mt-0.5'>
-              {rationale}
-            </div>
+      <div className='px-2 pt-2'>
+        <div
+          onClick={onActivate}
+          className={cn(
+            // The 8 px inset plus 4 px keeps the station on the route line.
+            'relative cursor-default rounded-md ps-1 pe-2 py-1',
+            // The chapter on stage gets an edge in the tint color, not a fill, so its text
+            // keeps its contrast.
+            active &&
+              'before:absolute before:inset-y-1.5 before:-start-1.5 before:w-0.5 before:rounded-full before:bg-tint'
           )}
-          <GuideStopProgress
-            id={`${id}-progress`}
-            viewed={viewedCount}
-            total={totalCount}
-            className='mt-0.5'
-          />
+        >
+          <div className='flex items-start gap-2'>
+            <GuideStation
+              position={position}
+              accentIndex={accentIndex}
+              implicit={header.implicit}
+              complete={totalCount > 0 && viewedCount === totalCount}
+              surfaceClassName='bg-sidebar'
+              className='relative z-10'
+            />
+            <span
+              id={`${id}-name`}
+              className='min-w-0 flex-1 break-words pt-0.5 text-headline text-label'
+            >
+              {name}
+            </span>
+          </div>
+          <div className='ps-7.5 text-caption text-label-secondary'>
+            {rationale && (
+              <div id={`${id}-rationale`} className='mt-0.5'>
+                {rationale}
+              </div>
+            )}
+            <GuideStopProgress
+              id={`${id}-progress`}
+              viewed={viewedCount}
+              total={totalCount}
+              className='mt-0.5'
+            />
+          </div>
         </div>
       </div>
-      <div className='ps-4'>{children}</div>
+      <div role='group' className='ps-4'>
+        {children}
+      </div>
     </div>
   );
 }

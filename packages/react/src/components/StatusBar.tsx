@@ -7,7 +7,6 @@ import { diffTotals } from '../utils/diff-totals';
 import { Button } from './ui/button';
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from './ui/popover';
 import ReviewProgress from './ReviewProgress';
-import GuideRouteHud from './GuideRouteHud';
 import OutputPathControl from './OutputPathControl';
 import { useStatusAreaRef } from '../context/ReviewNoticeContext';
 import { DeletionUndoNotice } from './DeletionUndoNotice';
@@ -119,8 +118,6 @@ export default function StatusBar({ saveStatus }: StatusBarProps) {
       <div className='flex h-full items-center gap-2 overflow-hidden ps-3 pe-1 @[46rem]/review-status:gap-4'>
         <DeletionUndoNotice inStatusBar />
         <ReviewSummary />
-        {/* Outside the summary, so it stays visible when the summary collapses. */}
-        <GuideRouteHud />
         {/* Session-level items, such as unfinished drafts, render here. */}
         <div ref={statusAreaRef} className='contents' />
         <div className='ms-auto flex min-w-0 items-center gap-2 @[46rem]/review-status:gap-3'>

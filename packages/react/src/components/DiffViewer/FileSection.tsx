@@ -10,7 +10,7 @@ import { useReviewCommands, useFileReview, useReviewSource } from '../../context
 import { useOptionalDiffNavigation } from '../../context/DiffNavigationContext';
 import { usePreviewRenderer } from '../../context/PreviewRenderingContext';
 import { resolveFilePreview } from '../../services/content-preview';
-import { getGuideAccent } from '../../utils/guide-accents';
+import type { GuideHunkPart } from '../../utils/guide-chapters';
 import { useFileSectionExpansion } from './useFileSectionExpansion';
 import { FileSectionHeader } from './FileSectionHeader';
 import { FileSectionBody } from './FileSectionBody';
@@ -25,8 +25,8 @@ export interface FileSectionProps {
   onToggleExpanded?: (filePath: string, origin?: HTMLElement) => void;
   /** One-liner of the guide slice this section shows; Guided mode only. */
   guideDescription?: string;
-  /** Accent of the slice's chapter, for the waypoint beside the one-liner. */
-  guideAccentIndex?: number;
+  /** The lines of a guide chapter's slice. Unset shows every hunk. */
+  hunkParts?: GuideHunkPart[];
 }
 
 function FileSection({
@@ -36,7 +36,7 @@ function FileSection({
   expanded: controlledExpanded,
   onToggleExpanded,
   guideDescription,
-  guideAccentIndex,
+  hunkParts,
 }: FileSectionProps) {
   const { t } = useLocalization();
   const { toggleViewed } = useReviewCommands();
@@ -130,13 +130,7 @@ function FileSection({
       />
 
       {guideDescription && (
-        <div className='flex items-start gap-2.5 border-b border-separator bg-window/50 px-3 py-2'>
-          {/* Waypoint dot in the file's group color, tying the file to its
-              chapter's leg of the route. */}
-          <span
-            className={`mt-1.5 size-2 shrink-0 rounded-full bg-content ring-2 ${getGuideAccent(guideAccentIndex ?? 0).ring}`}
-            aria-hidden='true'
-          />
+        <div className='border-b border-separator bg-window/50 px-3 py-2'>
           <span
             className='text-callout text-label-secondary'
             data-testid={`file-guide-description-${filePath}`}
@@ -156,6 +150,7 @@ function FileSection({
           <FileSectionBody
             file={file}
             filePath={filePath}
+            hunkParts={hunkParts}
             preview={preview}
             renderViewMode={renderViewMode}
             viewMode={effectiveViewMode}

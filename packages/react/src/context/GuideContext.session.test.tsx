@@ -98,6 +98,7 @@ describe('guide walkthrough state', () => {
       guideState.setActiveChapterIndex(2);
       guideState.togglePeek(1, 'src/retry.ts');
       guideState.toggleCheck(checkId);
+      guideState.setJourneyTab('journey');
     });
   }
 
@@ -106,15 +107,17 @@ describe('guide walkthrough state', () => {
     expect(guideState.isPeekExpanded(1, 'src/retry.ts')).toBe(true);
     expect(guideState.isPeekExpanded(0, 'src/retry.ts')).toBe(false);
     expect([...guideState.checkedCheckIds]).toEqual([checkId]);
+    expect(guideState.journeyTab).toBe('journey');
   }
 
   function expectReset() {
     expect(guideState.activeChapterIndex).toBe(0);
     expect(guideState.isPeekExpanded(1, 'src/retry.ts')).toBe(false);
     expect(guideState.checkedCheckIds.size).toBe(0);
+    expect(guideState.journeyTab).toBeNull();
   }
 
-  it('keeps chapter, peek and check state through a refresh and resets it on replacement', async () => {
+  it('keeps chapter, peek, check and Journey sheet state through a refresh and resets it on replacement', async () => {
     let push!: (p: DiffLoadPayload) => void;
     const adapter: ReviewAdapter = {
       loadDiff: async () => source('/a'),

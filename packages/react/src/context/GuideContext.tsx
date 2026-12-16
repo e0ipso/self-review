@@ -13,6 +13,9 @@ import { useAdapter } from './ReviewAdapterContext';
 import { ReviewLifecycleContext } from './ReviewLifecycleContext';
 import type { GuideMode } from '../utils/guide-display';
 
+/** The tabs of the Journey sheet. */
+export type JourneyTab = 'journey' | 'checks';
+
 export interface GuideContextValue {
   /** The loaded walkthrough guide, or null when no guide was discovered. */
   guide: GuideLoadPayload | null;
@@ -37,6 +40,10 @@ export interface GuideContextValue {
   /** IDs (`GuideChapterNote.id`) of the checks the reviewer ticked. */
   checkedCheckIds: ReadonlySet<string>;
   toggleCheck: (checkId: string) => void;
+  /** The tab the Journey sheet shows, or null while the sheet is closed. */
+  journeyTab: JourneyTab | null;
+  /** Open the Journey sheet on a tab, or close it with null. */
+  setJourneyTab: (tab: JourneyTab | null) => void;
 }
 
 /**
@@ -47,6 +54,7 @@ interface GuideSessionState {
   activeChapterIndex: number;
   peeked: ReadonlySet<string>;
   checked: ReadonlySet<string>;
+  journeyTab: JourneyTab | null;
 }
 
 const NOTHING: ReadonlySet<string> = new Set();
@@ -54,6 +62,7 @@ const FRESH_SESSION: GuideSessionState = {
   activeChapterIndex: 0,
   peeked: NOTHING,
   checked: NOTHING,
+  journeyTab: null,
 };
 
 function peekKey(chapterIndex: number, filePath: string): string {
@@ -88,6 +97,8 @@ const NO_GUIDE: GuideContextValue = {
   togglePeek: () => {},
   checkedCheckIds: NOTHING,
   toggleCheck: () => {},
+  journeyTab: null,
+  setJourneyTab: () => {},
 };
 
 const GuideContext = createContext<GuideContextValue>(NO_GUIDE);
@@ -173,6 +184,10 @@ export function GuideProvider({ children, initialGuide }: GuideProviderProps) {
     setSession(state => ({ ...state, checked: toggled(state.checked, checkId) }));
   }, []);
 
+  const setJourneyTab = useCallback((journeyTab: JourneyTab | null) => {
+    setSession(state => (state.journeyTab === journeyTab ? state : { ...state, journeyTab }));
+  }, []);
+
   const value = useMemo(
     () => ({
       guide,
@@ -187,6 +202,8 @@ export function GuideProvider({ children, initialGuide }: GuideProviderProps) {
       togglePeek,
       checkedCheckIds: session.checked,
       toggleCheck,
+      journeyTab: session.journeyTab,
+      setJourneyTab,
     }),
     [
       guide,
@@ -199,6 +216,8 @@ export function GuideProvider({ children, initialGuide }: GuideProviderProps) {
       isPeekExpanded,
       togglePeek,
       toggleCheck,
+      session.journeyTab,
+      setJourneyTab,
     ]
   );
 

@@ -84,7 +84,7 @@ export type { ReviewPlatform, PlatformProviderProps } from './context/PlatformCo
 export { DiffNavigationProvider, useDiffNavigationContext } from './context/DiffNavigationContext';
 export { ReviewAdapterProvider, useAdapter } from './context/ReviewAdapterContext';
 export { GuideProvider, useGuide } from './context/GuideContext';
-export type { GuideContextValue, GuideProviderProps } from './context/GuideContext';
+export type { GuideContextValue, GuideProviderProps, JourneyTab } from './context/GuideContext';
 
 // Guided display helpers
 export { buildGuideDisplaySections } from './utils/guide-display';
@@ -99,6 +99,7 @@ export type {
   GuideChapter,
   GuideChapterSlice,
   GuideChapterNote,
+  GuideHunkPart,
   GuideNoteAnchor,
 } from './utils/guide-chapters';
 

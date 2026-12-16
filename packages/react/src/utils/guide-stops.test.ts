@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DiffFile, ResolvedGuideGroup } from '@self-review/types';
 import { testHunkRows } from '../test-helpers';
 import { partitionGuideChapters } from './guide-chapters';
-import { buildGuideStops, findGuideResume, findStopForPath } from './guide-stops';
+import { buildGuideStops, findGuideResume } from './guide-stops';
 
 const file = (path: string): DiffFile => ({
   oldPath: path,
@@ -97,14 +97,5 @@ describe('findGuideResume', () => {
 
   it('has nothing to offer without stops', () => {
     expect(findGuideResume([], new Set())).toBeNull();
-  });
-});
-
-describe('findStopForPath', () => {
-  it('finds the stop that holds a path', () => {
-    const stops = stopsFor([file('a.ts'), file('c.ts')], groups);
-    expect(findStopForPath(stops, 'c.ts')?.id).toBe('group-2');
-    expect(findStopForPath(stops, 'missing.ts')).toBeNull();
-    expect(findStopForPath(stops, null)).toBeNull();
   });
 });

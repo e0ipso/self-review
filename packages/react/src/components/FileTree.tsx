@@ -10,9 +10,7 @@ import { useActiveFileEntryKey, useDiffNavigationContext } from '../context/Diff
 import { useGuide } from '../context/GuideContext';
 import { keyDiffEntries } from '../utils/diff-entry-keys';
 import { buildGuideDisplaySections } from '../utils/guide-display';
-import { guideStopId } from '../utils/guide-stops';
 import { useGuideChapters } from '../hooks/useGuideChapters';
-import { useGuideStops } from '../hooks/useGuideStops';
 import { diffFilePath } from '../utils/diff-path';
 import { createPathFilter } from '../utils/path-filter';
 import { useSourceListNavigation, focusSourceList } from '../hooks/useSourceListNavigation';
@@ -35,10 +33,9 @@ function SessionFileTree() {
   const { toggleViewed } = useReviewCommands();
   const { activeFilePath, scrollToFile } = useDiffNavigationContext();
   const activeEntryKey = useActiveFileEntryKey();
-  const { mode } = useGuide();
+  const { mode, activeChapterIndex, setActiveChapterIndex } = useGuide();
   const chapters = useGuideChapters();
-  const stops = useGuideStops();
-  const stopsById = useMemo(() => new Map(stops.map(stop => [stop.id, stop])), [stops]);
+  const activeChapter = Math.min(Math.max(activeChapterIndex, 0), chapters.length - 1);
   const [searchQuery, setSearchQuery] = useState('');
   const [menuTarget, setMenuTarget] = useState<FileTreeMenuTarget | null>(null);
   const headingId = useId();
@@ -150,23 +147,24 @@ function SessionFileTree() {
                 return (
                   <React.Fragment key={`section-${sectionIndex}-flat`}>{entryNodes}</React.Fragment>
                 );
-              // Number, color and progress come from the visible stop, not the search-filtered
-              // section, so they match the chapter openers and the overview.
-              const stop = stopsById.get(guideStopId(section.header));
-              const stopEntries = stop?.entries ?? section.entries;
+              // Number and progress come from the whole chapter, not the search-filtered
+              // section, so they match the chapter on stage.
+              const { chapterIndex, groupIndex } = section.header;
+              const { slices } = chapters[chapterIndex];
               return (
                 <FileTreeGuideSection
                   // Keyed by position, not name alone: nothing forbids a guide
                   // from repeating a group name.
-                  key={`section-${sectionIndex}-${section.header.name}`}
+                  key={`section-${chapterIndex}-${section.header.name}`}
                   header={section.header}
-                  position={stop?.position ?? sectionIndex}
-                  accentIndex={stop?.accentIndex ?? section.header.groupIndex ?? sectionIndex}
+                  position={chapterIndex}
+                  accentIndex={groupIndex ?? chapterIndex}
                   viewedCount={
-                    stopEntries.filter(({ file }) => summaries.get(diffFilePath(file))?.viewed)
-                      .length
+                    slices.filter(({ file }) => summaries.get(diffFilePath(file))?.viewed).length
                   }
-                  totalCount={stopEntries.length}
+                  totalCount={slices.length}
+                  active={chapterIndex === activeChapter}
+                  onActivate={() => setActiveChapterIndex(chapterIndex)}
                   isFirst={sectionIndex === 0}
                   isLast={sectionIndex === displaySections.length - 1}
                 >

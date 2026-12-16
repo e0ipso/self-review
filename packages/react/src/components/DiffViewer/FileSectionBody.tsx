@@ -10,10 +10,13 @@ import PreviewErrorBoundary from './PreviewErrorBoundary';
 import { RawDiffContent } from './RawDiffContent';
 import type { ExpansionDirection, ExpansionPosition } from './expansion-plan';
 import type { LazyLoadState } from './useLazyFileContent';
+import type { GuideHunkPart } from '../../utils/guide-chapters';
 
 export interface FileSectionBodyProps {
   file: DiffFile;
   filePath: string;
+  /** The lines of a guide chapter's slice. Unset shows every hunk. */
+  hunkParts?: GuideHunkPart[];
   preview: FilePreviewDescriptor;
   renderViewMode: 'raw' | 'rendered';
   /** The layout after the file's change type is applied. */
@@ -48,6 +51,7 @@ export interface FileSectionBodyProps {
 export function FileSectionBody({
   file,
   filePath,
+  hunkParts,
   preview,
   renderViewMode,
   viewMode,
@@ -116,6 +120,7 @@ export function FileSectionBody({
           >
             <RawDiffContent
               file={file}
+              hunkParts={hunkParts}
               viewMode={viewMode}
               {...lineComments}
               {...rawSelection}

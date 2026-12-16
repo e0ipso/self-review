@@ -94,7 +94,7 @@ describe('reviewed media on the rendered content surfaces', () => {
         surface === 'comment' ? (
           <CommentDisplay comment={comment} />
         ) : surface === 'guide' ? (
-          <GuideOverviewContent variant='panel' />
+          <GuideOverviewContent />
         ) : (
           preview(source, surface)
         );

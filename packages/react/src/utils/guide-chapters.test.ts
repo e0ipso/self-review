@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DiffFile, DiffHunk, ResolvedGuideGroup } from '@self-review/types';
 import { testDiffFile, testHunkRows } from '../test-helpers';
-import { partitionGuideChapters, type GuideChapter } from './guide-chapters';
+import { partitionGuideChapters, projectGuideChapters, type GuideChapter } from './guide-chapters';
 import { diffFilePath } from './diff-path';
 
 // Four hunks of one file. New-side spans: 1-5, 21-24, 42-43, and a
@@ -398,5 +398,123 @@ describe('partition coverage', () => {
         }
       });
     }
+  });
+});
+
+describe('projectGuideChapters', () => {
+  // Two hunks of one file as loaded: a change at new line 3 and one at new line 22.
+  const loadedTop = testHunkRows('@@ -1,4 +1,5 @@', [' a', ' b', '+c', ' d', ' e']);
+  const loadedMiddle = testHunkRows('@@ -20,3 +21,4 @@', [' f', '+g', ' h', ' i']);
+  const loaded = [testDiffFile('src/retry.ts', { hunks: [loadedTop, loadedMiddle] })];
+  const groups = [
+    group('Wrapper', [
+      {
+        path: 'src/retry.ts',
+        newLines: { start: 1, end: 18 },
+        notes: [
+          { line: 3, side: 'new', text: 'adds c' },
+          { line: 22, side: 'new', text: 'belongs to Callers' },
+        ],
+      },
+    ]),
+    group('Callers', [{ path: 'src/retry.ts', notes: [] }]),
+  ];
+  const chapters = partitionGuideChapters(loaded, groups);
+  const between = Array.from({ length: 15 }, (_, index) => ` line ${index + 5}`);
+
+  /** The changed lines each chapter shows, by chapter name. */
+  function shownChanges(projected: GuideChapter[]) {
+    return projected.map(chapter => [
+      chapter.name,
+      chapter.slices.flatMap(slice =>
+        slice.parts.flatMap(({ hunkIndex, start, end }) =>
+          slice.file.hunks[hunkIndex].lines
+            .slice(start, end)
+            .filter(line => line.type !== 'context')
+            .map(line => line.content)
+        )
+      ),
+    ]);
+  }
+
+  it('returns the partition unchanged while no hunk changed since loading', () => {
+    expect(projectGuideChapters(chapters, loaded, loaded)).toBe(chapters);
+    expect(shownChanges(chapters)).toEqual([
+      ['Wrapper', ['c']],
+      ['Callers', ['g']],
+    ]);
+  });
+
+  it('keeps each hunk in its chapter when context expansion widens its span', () => {
+    const expanded = [
+      {
+        ...loaded[0],
+        hunks: [
+          testHunkRows('@@ -1,9 +1,10 @@', [' a', ' b', '+c', ' d', ' e', ...between.slice(0, 5)]),
+          testHunkRows('@@ -15,10 +16,11 @@', [
+            ...between.slice(10),
+            ' f',
+            '+g',
+            ' h',
+            ' i',
+            ' j',
+            ' k',
+          ]),
+        ],
+      },
+    ];
+    // Partitioning the expanded hunks would move the middle hunk into Wrapper's range.
+    expect(layout(partitionGuideChapters(expanded, groups))).toEqual([
+      ['Wrapper', [['src/retry.ts', [0, 1], []]]],
+    ]);
+
+    const projected = projectGuideChapters(chapters, loaded, expanded);
+    expect(layout(projected)).toEqual(layout(chapters));
+    expect(shownChanges(projected)).toEqual(shownChanges(chapters));
+    expect(projected.flatMap(chapter => chapter.slices.map(slice => slice.file))).toEqual([
+      expanded[0],
+      expanded[0],
+    ]);
+    expect(projected[1].slices[0].parts).toEqual([{ hunkIndex: 1, start: 0, end: 11 }]);
+  });
+
+  it('cuts a hunk that expansion merged across chapters halfway between their changes', () => {
+    const merged = testHunkRows('@@ -1,22 +1,24 @@', [
+      ' a',
+      ' b',
+      '+c',
+      ' d',
+      ' e',
+      ...between,
+      ' f',
+      '+g',
+      ' h',
+      ' i',
+    ]);
+    const expanded = [{ ...loaded[0], hunks: [merged] }];
+    const projected = projectGuideChapters(chapters, loaded, expanded);
+
+    expect(shownChanges(projected)).toEqual(shownChanges(chapters));
+    // Eighteen unchanged lines separate the two changes; each chapter gets nine.
+    expect(projected.map(chapter => chapter.slices[0].parts)).toEqual([
+      [{ hunkIndex: 0, start: 0, end: 12 }],
+      [{ hunkIndex: 0, start: 12, end: 24 }],
+    ]);
+    expect(layout(projected)).toEqual([
+      ['Wrapper', [['src/retry.ts', [0], [1]]]],
+      ['Callers', [['src/retry.ts', [0], [0]]]],
+    ]);
+    // Notes anchor in the current hunks, and only within the chapter's part.
+    expect(projected[0].slices[0].notes).toMatchObject([
+      { id: '0:src/retry.ts:new:3', anchor: { hunkIndex: 0, lineIndex: 2 }, fallbackToTop: false },
+      { id: '0:src/retry.ts:new:22', anchor: null, fallbackToTop: true },
+    ]);
+  });
+
+  it('keeps a file whose hunks are not loaded yet whole in every slice', () => {
+    const lazy = [testDiffFile('src/retry.ts', { contentLoaded: false })];
+    const lazyChapters = partitionGuideChapters(lazy, groups);
+    const projected = projectGuideChapters(lazyChapters, lazy, [{ ...lazy[0] }]);
+    expect(projected.map(chapter => chapter.slices[0].parts)).toEqual([[], []]);
   });
 });

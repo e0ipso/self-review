@@ -2,7 +2,7 @@
 id: 6
 group: "chapter-stage"
 dependencies: [3]
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - react
@@ -20,13 +20,13 @@ In Guided mode, `DiffViewer` shows only the active chapter's slices under a comp
 React components; TypeScript.
 
 ## Acceptance Criteria
-- [ ] Chapter header: left-aligned 18px semibold title, quiet tabular "N of M" on the right, 13px rationale under it, aligned with the sticky file bar. No big numeral, accent bar, uppercase eyebrow, or pill chips.
-- [ ] Only hunks the chapter owns render per file slice; flat mode is unchanged.
-- [ ] Footer links to the next chapter; on the last chapter it opens the Journey (call a context action; task 9 wires the sheet).
-- [ ] `GuideOverviewPanel`, `GuideOverviewDialog`, `GuideChapterDivider`, `GuideRouteHud` and their StatusBar usage are deleted, with their now-dead helpers and tests. Overview Markdown/Mermaid rendering (`GuideOverviewContent`, `GuideMarkdownParts`) stays available for the Journey sheet.
-- [ ] `FileTreeGuideSection` shows chapters and slices; clicking a chapter or file activates that chapter and scrolls to the slice; the active chapter is highlighted.
-- [ ] Focus moves to the chapter header on chapter change.
-- [ ] Renderer unit tests cover chapter switching and sidebar activation. `npm run typecheck:packages`, `npm run lint`, and the renderer vitest run exit 0.
+- [x] Chapter header: left-aligned 18px semibold title, quiet tabular "N of M" on the right, 13px rationale under it, aligned with the sticky file bar. No big numeral, accent bar, uppercase eyebrow, or pill chips.
+- [x] Only hunks the chapter owns render per file slice; flat mode is unchanged.
+- [x] Footer links to the next chapter; on the last chapter it opens the Journey (call a context action; task 9 wires the sheet).
+- [x] `GuideOverviewPanel`, `GuideOverviewDialog`, `GuideChapterDivider`, `GuideRouteHud` and their StatusBar usage are deleted, with their now-dead helpers and tests. Overview Markdown/Mermaid rendering (`GuideOverviewContent`, `GuideMarkdownParts`) stays available for the Journey sheet.
+- [x] `FileTreeGuideSection` shows chapters and slices; clicking a chapter or file activates that chapter and scrolls to the slice; the active chapter is highlighted.
+- [x] Focus moves to the chapter header on chapter change.
+- [x] Renderer unit tests cover chapter switching and sidebar activation. `npm run typecheck:packages`, `npm run lint`, and the renderer vitest run exit 0.
 
 ## Technical Requirements
 Use the context API from task 3. Strings go through `packages/react/src/localization/english.ts` (and the Spanish file in `src/shared/spanish-review.ts` if it mirrors keys). Use shadcn/ui primitives for controls.
