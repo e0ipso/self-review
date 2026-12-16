@@ -125,10 +125,11 @@ The UI follows the macOS desktop idiom. The token contract is documented at the 
   guide tokens to the class strings of each route line.
 - Type: `text-large-title`, `text-title-2` (18 px, the guide chapter heading), `text-title`,
   `text-headline`, `text-body` (13 px, the default), `text-callout`, `text-caption`; never
-  `text-xs`/`text-sm` or `text-[…]`. Radii `rounded-sm|md|lg|xl|2xl` are 4/6/8/10/12 px. Controls
-  are `h-7`, `h-6` or `h-5.5`; the segmented control (`ui/toggle-group.tsx`) matches them, 28 px
-  regular and 24 px small. Shadows (`shadow-control`, `shadow-popover`, `shadow-sheet`) belong to
-  controls and floating surfaces only.
+  `text-xs`/`text-sm` or `text-[…]`. Radii `rounded-sm|md|lg|xl|2xl|3xl` are 4/6/8/10/12/16 px;
+  `rounded-3xl` is the sidebar pane and its rows use `rounded-xl`. Controls are `h-7`, `h-6` or
+  `h-5.5`; the segmented control (`ui/toggle-group.tsx`) matches them, 28 px regular and 24 px
+  small. Shadows (`shadow-control`, `shadow-popover`, `shadow-sheet`) belong to controls and
+  floating surfaces only.
 - Focus: add `focus-ring` to interactive elements, never with `outline-none`. Translucency: use the
   material utilities, one per role: `material` (sidebar), `material-toolbar` and `material-header`
   (stuck file headers, through the `stuck:` variant). Each has the reduced-transparency and
@@ -145,6 +146,19 @@ The UI follows the macOS desktop idiom. The token contract is documented at the 
   `glass-frosted` at `--sr-glass-frosted-opacity` with `--sr-glass-frosted-filter`; under reduced
   transparency it is opaque `glass-solid`. The test checks text on the live sheet and both
   fallbacks.
+- The sidebar pane is `LiquidGlass` with `variant='sidebar'`: regular glass that never refracts. It
+  renders `data-glass='frosted'` where backdrop filters work, even in Chromium, and `solid` under
+  reduced transparency or without `backdrop-filter`. It builds no displacement map. Its tint is
+  `glass-sidebar` (`bg-glass-sidebar`), its shadow is the quieter `--sr-shadow-glass-sidebar`, and
+  its solid fallback is `glass-solid` with a hairline. Exception to the glass text rule: the pane
+  floats over the window, not over code, so text in it keeps the page tokens (`label`,
+  `label-secondary`, `label-tertiary`, `success`, `danger`, `guide-*`). The ambient chapter light
+  behind the pane uses `--sr-sidebar-ambient` as its alpha. `styles.tokens.test.ts` checks the page
+  text over the pane tint on each ambient color and over `glass-solid`. If you add a text color to
+  the pane, add it there.
+- `scroll-edge-soft` fades the top and bottom 12 px of a scroller under floating chrome (the soft
+  scroll edge). Pad the scroller so that no row is faded at rest. It has no mask under reduced
+  transparency.
 - The toolbar and the strips under it overlay the diff scroller. `Layout` publishes their height as
   `--sr-content-inset-top`, which sets the diff's resting offset, its `scroll-padding-top` and the
   sticky header position. Code that measures the visible diff uses `utils/diff-viewport.ts`. In

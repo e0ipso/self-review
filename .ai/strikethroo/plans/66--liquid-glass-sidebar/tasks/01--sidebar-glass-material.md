@@ -2,7 +2,7 @@
 id: 1
 group: "glass-material"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-17
 skills:
   - react-components
@@ -18,13 +18,13 @@ Add the regular (non-refracting) Liquid Glass material for the sidebar pane: a `
 React (the `LiquidGlass` primitive) and CSS design tokens in Tailwind v4 (`styles.css`).
 
 ## Acceptance Criteria
-- [ ] `LiquidGlassVariant` includes `'sidebar'`. With `variant='sidebar'`, the surface renders `data-glass='frosted'` when the detected support is `svg` or `blur`, `data-glass='solid'` under `prefers-reduced-transparency: reduce` or without `backdrop-filter`, and never renders the `<svg class="liquid-glass-defs">` filter or builds a displacement map.
-- [ ] `styles.css` defines `--sr-glass-sidebar` and `--sr-sidebar-ambient` in light and dark, exposed to Tailwind as `bg-glass-sidebar` (and the ambient alpha as a custom property), plus `--radius-3xl: 16px`, all listed in the token contract comment at the top of the file.
-- [ ] `[data-variant='sidebar']` CSS: a flat `glass-sidebar` tint layer, the frosted backdrop filter (`--sr-glass-frosted-filter`), the rim, the outer `glass-rim` ring and a quieter glass shadow than the dock; `[data-glass='solid']` uses `glass-solid` with a hairline ring.
-- [ ] A `scroll-edge-soft` utility masks the top and bottom 12 px of a scroller with a linear-gradient fade, and has no mask under `prefers-reduced-transparency: reduce`.
-- [ ] `styles.tokens.test.ts` has AA pairs for `label`, `label-secondary`, `label-tertiary` (where the file's rules require AA for it), `success`, `danger` and the six `guide-*` accents over the composited sidebar pane (tint over `window` plus the strongest ambient light) and over `glass-solid`, in both themes; it passes.
-- [ ] `packages/react/AGENTS.md` documents `glass-sidebar`, the `sidebar` variant, the page-text-token exception for the sidebar pane, `rounded-3xl` and `scroll-edge-soft`.
-- [ ] Verification: `npx vitest run --config vitest.config.renderer.ts packages/react/src/components/ui/liquid-glass.test.tsx packages/react/src/styles.tokens.test.ts packages/react/src/styles.usage.test.ts` exits 0, and `npm run typecheck:packages` exits 0.
+- [x] `LiquidGlassVariant` includes `'sidebar'`. With `variant='sidebar'`, the surface renders `data-glass='frosted'` when the detected support is `svg` or `blur`, `data-glass='solid'` under `prefers-reduced-transparency: reduce` or without `backdrop-filter`, and never renders the `<svg class="liquid-glass-defs">` filter or builds a displacement map.
+- [x] `styles.css` defines `--sr-glass-sidebar` and `--sr-sidebar-ambient` in light and dark, exposed to Tailwind as `bg-glass-sidebar` (and the ambient alpha as a custom property), plus `--radius-3xl: 16px`, all listed in the token contract comment at the top of the file.
+- [x] `[data-variant='sidebar']` CSS: a flat `glass-sidebar` tint layer, the frosted backdrop filter (`--sr-glass-frosted-filter`), the rim, the outer `glass-rim` ring and a quieter glass shadow than the dock; `[data-glass='solid']` uses `glass-solid` with a hairline ring.
+- [x] A `scroll-edge-soft` utility masks the top and bottom 12 px of a scroller with a linear-gradient fade, and has no mask under `prefers-reduced-transparency: reduce`.
+- [x] `styles.tokens.test.ts` has AA pairs for `label`, `label-secondary`, `label-tertiary` (where the file's rules require AA for it), `success`, `danger` and the six `guide-*` accents over the composited sidebar pane (tint over `window` plus the strongest ambient light) and over `glass-solid`, in both themes; it passes.
+- [x] `packages/react/AGENTS.md` documents `glass-sidebar`, the `sidebar` variant, the page-text-token exception for the sidebar pane, `rounded-3xl` and `scroll-edge-soft`.
+- [x] Verification: `npx vitest run --config vitest.config.renderer.ts packages/react/src/components/ui/liquid-glass.test.tsx packages/react/src/styles.tokens.test.ts packages/react/src/styles.usage.test.ts` exits 0, and `npm run typecheck:packages` exits 0.
 
 Use your internal Todo tool to track these and keep on track.
 

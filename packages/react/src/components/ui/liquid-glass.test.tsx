@@ -301,6 +301,44 @@ describe('LiquidGlass', () => {
     expect(opticFilter(layers(container).optic)).toBe('none');
   });
 
+  describe("variant='sidebar'", () => {
+    it('frosts instead of refracting where SVG backdrop filters render, and builds no map', () => {
+      emulate({ chromium: true });
+      const { getContext } = emulateCanvas();
+      const { container } = render(<LiquidGlass variant='sidebar' as='aside' />);
+      const { glass, optic, filter } = layers(container);
+      expect(glass.dataset.variant).toBe('sidebar');
+      expect(glass.dataset.glass).toBe('frosted');
+      expect(opticFilter(optic)).toBe('var(--sr-glass-frosted-filter)');
+      expect(filter).toBeNull();
+      expect(container.querySelector('.liquid-glass-defs')).toBeNull();
+      expect(getContext).not.toHaveBeenCalled();
+    });
+
+    it('frosts where only a blur renders', () => {
+      emulate({ chromium: false });
+      const { container } = render(<LiquidGlass variant='sidebar' />);
+      expect(layers(container).glass.dataset.glass).toBe('frosted');
+    });
+
+    it('is opaque under reduced transparency', () => {
+      emulate({ chromium: true, reducedTransparency: true });
+      const { getContext } = emulateCanvas();
+      const { container } = render(<LiquidGlass variant='sidebar' />);
+      const { glass, optic, filter } = layers(container);
+      expect(glass.dataset.glass).toBe('solid');
+      expect(opticFilter(optic)).toBe('none');
+      expect(filter).toBeNull();
+      expect(getContext).not.toHaveBeenCalled();
+    });
+
+    it('is opaque where backdrop filters are unsupported', () => {
+      emulate({ chromium: true, backdropFilter: false });
+      const { container } = render(<LiquidGlass variant='sidebar' />);
+      expect(layers(container).glass.dataset.glass).toBe('solid');
+    });
+  });
+
   describe('pointer glint', () => {
     function hover(glass: HTMLElement, clientX: number, clientY: number) {
       glass.dispatchEvent(new MouseEvent('pointermove', { clientX, clientY, bubbles: true }));

@@ -2,7 +2,7 @@
 id: 2
 group: "window-chrome"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-17
 skills:
   - electron

@@ -6,13 +6,6 @@ import type { MenuPosition, UndoMenuState, WindowChromeState } from '../shared/w
 export const TOOLBAR_HEIGHT = 52;
 /** Linux window controls stop above the toolbar's bottom hairline, so it runs the full width. */
 export const OVERLAY_HEIGHT = TOOLBAR_HEIGHT - 1;
-/**
- * macOS: a clear window lets the `sidebar` vibrancy show through the sidebar's `material`
- * fill. Every other surface paints its own background. The toolbar's translucency is the
- * in-window `material-toolbar`, not a second native material: it has to blur the diff that
- * scrolls beneath it, which window vibrancy cannot see, and it matches the browser host.
- */
-const CLEAR_BACKGROUND = '#00000000';
 /** macOS: the traffic lights sit centered in the toolbar row, over the sidebar. */
 const TRAFFIC_LIGHT_POSITION = { x: 18, y: 19 };
 const MAX_REPRESENTED_PATH = 4096;
@@ -33,10 +26,11 @@ function overlay(palette: ReturnType<typeof chromePalette>) {
 }
 
 /**
- * Title bar per platform. macOS insets the traffic lights into the toolbar and puts the
- * sidebar material behind a clear window. Linux hides the title bar and draws the window
- * controls over the toolbar's trailing edge; the menu bar stays reachable with Alt and from
- * the toolbar's menu button.
+ * Title bar per platform. Every platform paints an opaque window in the palette background.
+ * All translucent materials are in-window, so they look the same in Electron and in the
+ * browser host. macOS insets the traffic lights into the toolbar. Linux hides the title bar
+ * and draws the window controls over the toolbar's trailing edge; the menu bar stays
+ * reachable with Alt and from the toolbar's menu button.
  */
 export function windowChromeOptions(
   platform: NodeJS.Platform,
@@ -47,8 +41,7 @@ export function windowChromeOptions(
     return {
       titleBarStyle: 'hiddenInset',
       trafficLightPosition: TRAFFIC_LIGHT_POSITION,
-      vibrancy: 'sidebar',
-      backgroundColor: CLEAR_BACKGROUND,
+      backgroundColor: palette.background,
     };
   }
   return {
@@ -131,12 +124,12 @@ export function applyWindowChrome(
   state: WindowChromeState
 ): void {
   theme.themeSource = state.theme;
+  const palette = chromePalette(state.dark);
+  window.setBackgroundColor(palette.background);
   if (platform === 'darwin') {
-    // The window stays clear for vibrancy; the material follows `themeSource` by itself.
+    // macOS draws native traffic lights and has no title bar overlay.
     window.setRepresentedFilename(state.representedPath ?? '');
     return;
   }
-  const palette = chromePalette(state.dark);
-  window.setBackgroundColor(palette.background);
   window.setTitleBarOverlay(overlay(palette));
 }

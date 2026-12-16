@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   applyWindowChrome,
   CHROME_PALETTE,
+  chromePalette,
   decodeMenuPosition,
   decodeWindowChromeState,
   OVERLAY_HEIGHT,
@@ -21,14 +22,17 @@ const state = {
 };
 
 describe('windowChromeOptions', () => {
-  it('insets the macOS traffic lights into the toolbar over a clear, vibrant window', () => {
-    const options = windowChromeOptions('darwin', false);
-    expect(options.titleBarStyle).toBe('hiddenInset');
-    expect(options.trafficLightPosition).toBeDefined();
-    expect(options.titleBarOverlay).toBeUndefined();
-    expect(options.vibrancy).toBe('sidebar');
-    expect(options.backgroundColor).toBe('#00000000');
-  });
+  it.each([false, true])(
+    'insets the macOS traffic lights into the toolbar of an opaque window (dark: %s)',
+    dark => {
+      const options = windowChromeOptions('darwin', dark);
+      expect(options.titleBarStyle).toBe('hiddenInset');
+      expect(options.trafficLightPosition).toEqual({ x: 18, y: 19 });
+      expect(options.titleBarOverlay).toBeUndefined();
+      expect(options.vibrancy).toBeUndefined();
+      expect(options.backgroundColor).toBe(chromePalette(dark).background);
+    }
+  );
 
   it('draws Linux window controls over a toolbar-high overlay and keeps the menu on Alt', () => {
     const options = windowChromeOptions('linux', true);
@@ -116,16 +120,17 @@ describe('applyWindowChrome', () => {
     expect(target.setRepresentedFilename).not.toHaveBeenCalled();
   });
 
-  it('sets the macOS proxy icon and clears it without a reviewed path', () => {
+  it('paints the macOS background in the review theme and sets the proxy icon', () => {
     const target = window();
     const theme = { themeSource: 'system' as Electron.NativeTheme['themeSource'] };
     applyWindowChrome(target, theme, 'darwin', { ...state, theme: 'light', dark: false });
     expect(theme.themeSource).toBe('light');
+    expect(target.setBackgroundColor).toHaveBeenCalledWith(CHROME_PALETTE.light.background);
     expect(target.setRepresentedFilename).toHaveBeenCalledWith('/work/repo');
+    // macOS has no title bar overlay: the traffic lights are native.
     expect(target.setTitleBarOverlay).not.toHaveBeenCalled();
-    // An opaque background would cover the sidebar vibrancy.
-    expect(target.setBackgroundColor).not.toHaveBeenCalled();
     applyWindowChrome(target, theme, 'darwin', { ...state, representedPath: null });
+    expect(target.setBackgroundColor).toHaveBeenLastCalledWith(CHROME_PALETTE.dark.background);
     expect(target.setRepresentedFilename).toHaveBeenLastCalledWith('');
   });
 });

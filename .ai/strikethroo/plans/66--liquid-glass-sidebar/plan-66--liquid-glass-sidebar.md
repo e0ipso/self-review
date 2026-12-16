@@ -196,10 +196,10 @@ graph TD
 **Validation Gates:**
 - Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
 
-### Phase 1: Material and window chrome
+### ✅ Phase 1: Material and window chrome
 **Parallel Tasks:**
-- Task 1: Sidebar glass material: `sidebar` variant, tokens and utilities
-- Task 2: Opaque macOS window without the legacy sidebar vibrancy
+- ✔️ Task 1: Sidebar glass material: `sidebar` variant, tokens and utilities
+- ✔️ Task 2: Opaque macOS window without the legacy sidebar vibrancy
 
 ### Phase 2: Pane and contents
 **Parallel Tasks:**
