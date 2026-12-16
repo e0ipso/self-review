@@ -262,9 +262,10 @@ cp -R .agents/skills/self-review-* /path/to/your/project/.agents/skills/
 1. Ask your agent to run [`/self-review-guide main...HEAD`](../.agents/skills/self-review-guide/SKILL.md).
    It writes `review.guide.xml` next to the default review output.
 2. Run `self-review main...HEAD` or `npx @self-review/serve main...HEAD` in your terminal.
-3. Read the overview and select a stop on the map. Each group explains why the files belong together.
-   Use the map button in the status bar to reopen the overview, or switch to **Flat** to browse
-   alphabetically. Files outside the guide remain visible under **Everything else**.
+3. Guided mode shows one chapter at a time. Use the floating dock to step between chapters, and
+   open **Journey** for the overview and your checks. Notes in the diff explain single lines, and a
+   check can be ticked off for the session only. Switch to **Flat** to browse alphabetically.
+   Hunks outside the guide remain visible under **Everything else**.
 
 For a first pass with suggested feedback, use
 [`/self-review-critique main...HEAD`](../.agents/skills/self-review-critique/SKILL.md).

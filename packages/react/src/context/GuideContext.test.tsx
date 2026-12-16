@@ -1,4 +1,4 @@
-import { testDiffFile } from '../test-helpers';
+import { testDiffFile, testHunkRows } from '../test-helpers';
 import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
@@ -37,11 +37,11 @@ const guide: GuideLoadPayload = {
   ],
 };
 
-function renderWithGuide(guidePayload?: GuideLoadPayload) {
+function renderWithGuide(guidePayload?: GuideLoadPayload, diff = files) {
   return render(
     <ConfigProvider>
       <GuideProvider initialGuide={guidePayload}>
-        <ReviewProvider initialFiles={files}>
+        <ReviewProvider initialFiles={diff}>
           <DiffNavigationProvider>
             <Toolbar />
             <FileTree />
@@ -99,6 +99,46 @@ describe('Guided/Flat toggle', () => {
     const toggle = screen.getByTestId('viewed-toggle-src/config.ts');
     // CircleCheck renders when viewed; CircleDashed otherwise.
     expect(toggle.innerHTML).toContain('circle-check');
+  });
+
+  it('lists a file split across chapters under each chapter that owns part of it', () => {
+    const retry = testDiffFile('src/retry.ts', {
+      hunks: [
+        testHunkRows('@@ -1,1 +1,2 @@', [' a', '+b']),
+        testHunkRows('@@ -40,1 +41,2 @@', [' c', '+d']),
+      ],
+    });
+    renderWithGuide(
+      {
+        groups: [
+          {
+            name: 'Wrapper',
+            rationale: 'The new helper',
+            implicit: false,
+            slices: [
+              {
+                path: 'src/retry.ts',
+                newLines: { start: 1, end: 2 },
+                description: 'adds the helper',
+                notes: [],
+              },
+            ],
+          },
+          {
+            name: 'Callers',
+            rationale: 'Who uses it',
+            implicit: false,
+            slices: [{ path: 'src/retry.ts', description: 'calls the helper', notes: [] }],
+          },
+        ],
+      },
+      [retry]
+    );
+    expect(displayedFileOrder()).toEqual(['src/retry.ts', 'src/retry.ts']);
+    expect(
+      screen.getAllByTestId('guide-file-description-src/retry.ts').map(node => node.textContent)
+    ).toEqual(['adds the helper', 'calls the helper']);
+    expect(screen.getByTestId('guide-group-Callers')).not.toBeNull();
   });
 
   it('search filters within groups and hides emptied groups', () => {

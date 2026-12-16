@@ -9,6 +9,7 @@ import { useGuide } from '../../context/GuideContext';
 import { keyDiffEntries } from '../../utils/diff-entry-keys';
 import { buildGuideDisplaySections } from '../../utils/guide-display';
 import { toGuideStops } from '../../utils/guide-stops';
+import { useGuideChapters } from '../../hooks/useGuideChapters';
 import FileSection from './FileSection';
 import PreviewErrorBoundary from './PreviewErrorBoundary';
 import { EmptyDiffMessage } from './EmptyDiffMessage';
@@ -22,15 +23,12 @@ export default function DiffViewer() {
   const { diffFiles, diffSource, diagnostics = [], sessionId } = useDiffReview();
   const config = useAppearance();
   const portalContainer = usePortalContainer();
-  const { guide, mode: guideMode } = useGuide();
+  const { mode: guideMode } = useGuide();
+  const chapters = useGuideChapters();
 
   const displaySections = useMemo(
-    () =>
-      keyDiffEntries(
-        diffFiles,
-        buildGuideDisplaySections(diffFiles, guide?.groups ?? null, guideMode)
-      ),
-    [diffFiles, guide, guideMode]
+    () => keyDiffEntries(diffFiles, buildGuideDisplaySections(diffFiles, chapters, guideMode)),
+    [diffFiles, chapters, guideMode]
   );
   // In Guided mode every section has a header, so stops and sections share an index.
   const stops = useMemo(() => toGuideStops(displaySections), [displaySections]);
@@ -121,7 +119,7 @@ export default function DiffViewer() {
           {section.header && stops[sectionIndex] && (
             <GuideChapterDivider stop={stops[sectionIndex]} totalStops={stops.length} />
           )}
-          {section.entries.map(({ file, key }) => {
+          {section.entries.map(({ file, key, description }) => {
             const filePath = diffFilePath(file);
             return (
               <PreviewErrorBoundary
@@ -135,6 +133,8 @@ export default function DiffViewer() {
                   viewMode={config.diffView}
                   expanded={isExpanded(filePath)}
                   onToggleExpanded={handleToggleExpanded}
+                  guideDescription={description}
+                  guideAccentIndex={stops[sectionIndex]?.accentIndex}
                 />
               </PreviewErrorBoundary>
             );

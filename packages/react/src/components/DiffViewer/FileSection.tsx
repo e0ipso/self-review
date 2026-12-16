@@ -7,7 +7,6 @@ import { useExpandContext } from './useExpandContext';
 import { useLazyFileContent } from './useLazyFileContent';
 import type { DiffFile } from '@self-review/types';
 import { useReviewCommands, useFileReview, useReviewSource } from '../../context/ReviewContext';
-import { useGuide } from '../../context/GuideContext';
 import { useOptionalDiffNavigation } from '../../context/DiffNavigationContext';
 import { usePreviewRenderer } from '../../context/PreviewRenderingContext';
 import { resolveFilePreview } from '../../services/content-preview';
@@ -24,6 +23,10 @@ export interface FileSectionProps {
   viewMode: 'split' | 'unified';
   expanded?: boolean;
   onToggleExpanded?: (filePath: string, origin?: HTMLElement) => void;
+  /** One-liner of the guide slice this section shows; Guided mode only. */
+  guideDescription?: string;
+  /** Accent of the slice's chapter, for the waypoint beside the one-liner. */
+  guideAccentIndex?: number;
 }
 
 function FileSection({
@@ -32,12 +35,13 @@ function FileSection({
   viewMode,
   expanded: controlledExpanded,
   onToggleExpanded,
+  guideDescription,
+  guideAccentIndex,
 }: FileSectionProps) {
   const { t } = useLocalization();
   const { toggleViewed } = useReviewCommands();
   const diffSource = useReviewSource();
   const fileState = useFileReview(diffFilePath(file));
-  const { mode: guideMode, getFileDescription, getFileGroupIndex } = useGuide();
   const bodyId = useId();
   const sectionRef = useRef<HTMLDivElement | null>(null);
   const navigation = useOptionalDiffNavigation();
@@ -49,7 +53,6 @@ function FileSection({
   const { renderViewMode, setRenderViewMode } = useFilePreviewMode(file, preview);
 
   const filePath = diffFilePath(file);
-  const guideDescription = guideMode === 'guided' ? getFileDescription(filePath) : undefined;
   const comments = fileState?.comments ?? [];
   const fileComments = comments.filter(c => c.lineRange === null);
   const hasAnchor = useMemo(() => createCommentAnchorMatcher(file), [file]);
@@ -131,7 +134,7 @@ function FileSection({
           {/* Waypoint dot in the file's group color, tying the file to its
               chapter's leg of the route. */}
           <span
-            className={`mt-1.5 size-2 shrink-0 rounded-full bg-content ring-2 ${getGuideAccent(getFileGroupIndex(filePath) ?? 0).ring}`}
+            className={`mt-1.5 size-2 shrink-0 rounded-full bg-content ring-2 ${getGuideAccent(guideAccentIndex ?? 0).ring}`}
             aria-hidden='true'
           />
           <span

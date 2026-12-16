@@ -230,10 +230,10 @@ graph TD
 - ✔️ Task 002: Model, parse, and reconcile v2 guides in core (depends on: 001)
 - ✔️ Task 005: Build the Clear Meniscus LiquidGlass primitive (depends on: 004)
 
-### Phase 3: Partition engine and docs
+### ✅ Phase 3: Partition engine and docs
 **Parallel Tasks:**
-- Task 003: Partition hunks into chapters and hold session-local guide state (depends on: 002)
-- Task 010: Update the guide skill and project docs for v2 (depends on: 002)
+- ✔️ Task 003: Partition hunks into chapters and hold session-local guide state (depends on: 002)
+- ✔️ Task 010: Update the guide skill and project docs for v2 (depends on: 002)
 
 ### Phase 4: Chapter Stage
 **Parallel Tasks:**

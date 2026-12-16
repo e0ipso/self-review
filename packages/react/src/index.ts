@@ -94,6 +94,13 @@ export type {
   GuideDisplayEntry,
   GuideDisplaySection,
 } from './utils/guide-display';
+export { partitionGuideChapters } from './utils/guide-chapters';
+export type {
+  GuideChapter,
+  GuideChapterSlice,
+  GuideChapterNote,
+  GuideNoteAnchor,
+} from './utils/guide-chapters';
 
 // Individual components (for advanced/custom composition)
 export { default as DiffViewer } from './components/DiffViewer/DiffViewer';

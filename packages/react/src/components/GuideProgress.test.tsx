@@ -12,6 +12,7 @@ import { ConfigProvider } from '../context/ConfigContext';
 import { DiffNavigationProvider, useDiffNavigationContext } from '../context/DiffNavigationContext';
 import { GuideProvider, useGuide } from '../context/GuideContext';
 import { buildGuideStops } from '../utils/guide-stops';
+import { partitionGuideChapters } from '../utils/guide-chapters';
 afterEach(cleanup);
 
 const diff: DiffFile[] = [
@@ -26,7 +27,10 @@ const guide: GuideLoadPayload = {
   ],
 };
 // The empty group has no visible file, so it is not a stop.
-const chapterProps = { stop: buildGuideStops(diff, guide.groups)[0], totalStops: 1 };
+const chapterProps = {
+  stop: buildGuideStops(diff, partitionGuideChapters(diff, guide.groups))[0],
+  totalStops: 1,
+};
 
 function fixture() {
   let review!: ReviewContextValue;

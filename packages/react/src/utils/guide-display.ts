@@ -1,23 +1,27 @@
-import type { DiffFile, ResolvedGuideGroup } from '@self-review/types';
-import { diffFilePath } from './diff-path';
+import type { DiffFile } from '@self-review/types';
+import type { GuideChapter, GuideChapterSlice } from './guide-chapters';
 
 /**
  * Presentation mode for the file tree when a walkthrough guide is loaded.
  * `flat` is exactly today's ungrouped view; `guided` layers the guide's
- * ordered groups on top of the same entries.
+ * ordered chapters on top of the same entries.
  */
 export type GuideMode = 'guided' | 'flat';
 
-/** Header rendered above a group's entries in the guided file tree. */
+/** Header rendered above a chapter's entries in the guided file tree. */
 export interface GuideDisplayHeader {
   name: string;
   rationale?: string;
   implicit: boolean;
   /**
-   * Index of the group in the guide payload. Stable under search
-   * filtering (which omits emptied sections and shifts section positions),
-   * so numbering and per-group accents key off it, not the section's
-   * position. Absent only for the synthesized leftover header.
+   * Position of the chapter in the chapter list. Stable under search
+   * filtering, which omits emptied sections and shifts section positions,
+   * so activation keys off it, not the section's position.
+   */
+  chapterIndex: number;
+  /**
+   * Index of the source group in the guide payload; numbering and accents
+   * key off it. Absent only for a synthesized "Everything else" chapter.
    */
   groupIndex?: number;
 }
@@ -25,11 +29,13 @@ export interface GuideDisplayHeader {
 /** One file tree entry, optionally annotated with the guide's one-liner. */
 export interface GuideDisplayEntry {
   file: DiffFile;
-  /** Guide-authored one-liner; absent for implicit-group files and flat mode. */
+  /** Guide-authored one-liner; absent for implicit-chapter files and flat mode. */
   description?: string;
+  /** The chapter slice this entry shows; absent in flat mode. */
+  slice?: GuideChapterSlice;
 }
 
-/** A run of entries under an optional group header. */
+/** A run of entries under an optional chapter header. */
 export interface GuideDisplaySection {
   header?: GuideDisplayHeader;
   entries: GuideDisplayEntry[];
@@ -37,80 +43,36 @@ export interface GuideDisplaySection {
 
 /**
  * Derive the file tree display list from the (already search-filtered) diff
- * files, the reconciled guide groups, and the current mode.
+ * files, the chapters of the whole diff (`partitionGuideChapters`), and the
+ * current mode.
  *
- * - Flat mode, or no guide: a single headerless section with the files in
- *   input order — the identity layout, byte-for-byte today's tree.
- * - Guided mode: one section per group in payload order, files within each
- *   group in payload order, sections whose files were all filtered out are
- *   omitted. Files the guide never mentions stay reachable: they are
- *   appended to the implicit section when the payload has one, otherwise to
- *   a synthesized trailing "Everything else" section (implicit, no
- *   groupIndex) so they still render under a labeled group.
+ * - Flat mode, or no chapters: a single headerless section with the files
+ *   in input order — the identity layout, byte-for-byte today's tree.
+ * - Guided mode: one section per chapter, one entry per chapter slice whose
+ *   file is in `files`. A file split across chapters is listed under each.
+ *   Sections whose files were all filtered out are omitted. `files` must
+ *   come from the diff the chapters were built from; the partition already
+ *   places every file in some chapter.
  *
  * Pure: no tolerance logic, no lookups outside its arguments.
  */
 export function buildGuideDisplaySections(
   files: DiffFile[],
-  groups: ResolvedGuideGroup[] | null,
+  chapters: GuideChapter[] | null,
   mode: GuideMode
 ): GuideDisplaySection[] {
-  if (mode === 'flat' || !groups || groups.length === 0) {
+  if (mode === 'flat' || !chapters || chapters.length === 0) {
     if (files.length === 0) return [];
     return [{ entries: files.map(file => ({ file })) }];
   }
 
-  const byPath = new Map<string, DiffFile[]>();
-  files.forEach(file => {
-    const path = diffFilePath(file);
-    const entries = byPath.get(path) ?? [];
-    entries.push(file);
-    byPath.set(path, entries);
+  const visible = new Set(files);
+  return chapters.flatMap((chapter, chapterIndex) => {
+    const entries = chapter.slices
+      .filter(slice => visible.has(slice.file))
+      .map(slice => ({ file: slice.file, description: slice.description, slice }));
+    if (entries.length === 0) return [];
+    const { name, rationale, implicit, groupIndex } = chapter;
+    return [{ header: { name, rationale, implicit, chapterIndex, groupIndex }, entries }];
   });
-
-  const consumed = new Set<string>();
-  const sections: GuideDisplaySection[] = [];
-
-  groups.forEach((group, groupIndex) => {
-    const entries: GuideDisplayEntry[] = [];
-    // File-level until hunk partitioning lands: a split file shows once, under its first slice.
-    for (const slice of group.slices) {
-      const matchingFiles = byPath.get(slice.path);
-      if (!matchingFiles || consumed.has(slice.path)) continue;
-      consumed.add(slice.path);
-      matchingFiles.forEach(file => entries.push({ file, description: slice.description }));
-    }
-    if (entries.length === 0) return;
-    sections.push({
-      header: {
-        name: group.name,
-        rationale: group.rationale,
-        implicit: group.implicit,
-        groupIndex,
-      },
-      entries,
-    });
-  });
-
-  // Defensive: any surviving file the guide never mentioned stays reachable.
-  const leftovers: GuideDisplayEntry[] = files
-    .filter(file => !consumed.has(diffFilePath(file)))
-    .map(file => ({ file }));
-
-  if (leftovers.length > 0) {
-    const last = sections[sections.length - 1];
-    if (last?.header?.implicit) {
-      last.entries.push(...leftovers);
-    } else {
-      // The payload had no implicit group: synthesize one so leftovers
-      // still render under a labeled group instead of visually merging
-      // into the preceding section.
-      sections.push({
-        header: { name: 'Everything else', implicit: true },
-        entries: leftovers,
-      });
-    }
-  }
-
-  return sections;
 }

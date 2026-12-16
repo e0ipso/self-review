@@ -11,6 +11,7 @@ import { useGuide } from '../context/GuideContext';
 import { keyDiffEntries } from '../utils/diff-entry-keys';
 import { buildGuideDisplaySections } from '../utils/guide-display';
 import { guideStopId } from '../utils/guide-stops';
+import { useGuideChapters } from '../hooks/useGuideChapters';
 import { useGuideStops } from '../hooks/useGuideStops';
 import { diffFilePath } from '../utils/diff-path';
 import { createPathFilter } from '../utils/path-filter';
@@ -34,7 +35,8 @@ function SessionFileTree() {
   const { toggleViewed } = useReviewCommands();
   const { activeFilePath, scrollToFile } = useDiffNavigationContext();
   const activeEntryKey = useActiveFileEntryKey();
-  const { guide, mode } = useGuide();
+  const { mode } = useGuide();
+  const chapters = useGuideChapters();
   const stops = useGuideStops();
   const stopsById = useMemo(() => new Map(stops.map(stop => [stop.id, stop])), [stops]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -53,12 +55,8 @@ function SessionFileTree() {
   // Ordering/annotation layer: flat mode (or no guide) yields a single
   // headerless section with the files untouched.
   const displaySections = useMemo(
-    () =>
-      keyDiffEntries(
-        diffFiles,
-        buildGuideDisplaySections(filteredFiles, guide?.groups ?? null, mode)
-      ),
-    [diffFiles, filteredFiles, guide, mode]
+    () => keyDiffEntries(diffFiles, buildGuideDisplaySections(filteredFiles, chapters, mode)),
+    [diffFiles, filteredFiles, chapters, mode]
   );
   const rows = useMemo(
     () =>

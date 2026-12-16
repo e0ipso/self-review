@@ -13,6 +13,7 @@ import {
 import { GuideProvider } from '../context/GuideContext';
 import { LocalizationProvider } from '../localization/LocalizationContext';
 import { buildGuideStops } from '../utils/guide-stops';
+import { partitionGuideChapters } from '../utils/guide-chapters';
 
 afterEach(cleanup);
 
@@ -121,7 +122,7 @@ it('ranks authored headings below the walkthrough heading', () => {
 
 it('localizes the stop list, marks the current stop and keeps authored names verbatim', () => {
   const select = vi.fn();
-  const stops = buildGuideStops(diff, groups);
+  const stops = buildGuideStops(diff, partitionGuideChapters(diff, groups));
   render(
     <LocalizationProvider
       direction='rtl'

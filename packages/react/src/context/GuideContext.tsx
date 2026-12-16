@@ -21,14 +21,53 @@ export interface GuideContextValue {
   setMode: (mode: GuideMode) => void;
   /** Feed a guide payload into the context (host subscription or fixture). */
   setGuide: (guide: GuideLoadPayload | null) => void;
-  /** Guide-authored one-liner for a file; undefined for implicit-group files. */
-  getFileDescription: (filePath: string) => string | undefined;
   /**
-   * Display-order index of the group a file belongs to; undefined when no
-   * guide is loaded or the guide never mentions the file. Drives the
-   * per-group accent on surfaces that show a single file.
+   * Index of the chapter on stage, into `useGuideChapters()`. Not clamped to
+   * the chapter count, which this provider does not know: readers clamp.
    */
-  getFileGroupIndex: (filePath: string) => number | undefined;
+  activeChapterIndex: number;
+  setActiveChapterIndex: (index: number) => void;
+  /** Step to the next chapter, stopping at the last of `chapterCount`. */
+  nextChapter: (chapterCount: number) => void;
+  /** Step to the previous chapter, stopping at the first. */
+  previousChapter: (chapterCount: number) => void;
+  /** Whether a split file shows its other chapters' hunks inside this chapter. */
+  isPeekExpanded: (chapterIndex: number, filePath: string) => boolean;
+  togglePeek: (chapterIndex: number, filePath: string) => void;
+  /** IDs (`GuideChapterNote.id`) of the checks the reviewer ticked. */
+  checkedCheckIds: ReadonlySet<string>;
+  toggleCheck: (checkId: string) => void;
+}
+
+/**
+ * Walkthrough state of one review session. It lives only here: nothing in it
+ * reaches the review state or review.xml.
+ */
+interface GuideSessionState {
+  activeChapterIndex: number;
+  peeked: ReadonlySet<string>;
+  checked: ReadonlySet<string>;
+}
+
+const NOTHING: ReadonlySet<string> = new Set();
+const FRESH_SESSION: GuideSessionState = {
+  activeChapterIndex: 0,
+  peeked: NOTHING,
+  checked: NOTHING,
+};
+
+function peekKey(chapterIndex: number, filePath: string): string {
+  return `${chapterIndex}:${filePath}`;
+}
+
+function toggled(set: ReadonlySet<string>, key: string): ReadonlySet<string> {
+  const next = new Set(set);
+  if (!next.delete(key)) next.add(key);
+  return next;
+}
+
+function lastChapter(chapterCount: number): number {
+  return Math.max(chapterCount - 1, 0);
 }
 
 /**
@@ -41,8 +80,14 @@ const NO_GUIDE: GuideContextValue = {
   mode: 'flat',
   setMode: () => {},
   setGuide: () => {},
-  getFileDescription: () => undefined,
-  getFileGroupIndex: () => undefined,
+  activeChapterIndex: 0,
+  setActiveChapterIndex: () => {},
+  nextChapter: () => {},
+  previousChapter: () => {},
+  isPeekExpanded: () => false,
+  togglePeek: () => {},
+  checkedCheckIds: NOTHING,
+  toggleCheck: () => {},
 };
 
 const GuideContext = createContext<GuideContextValue>(NO_GUIDE);
@@ -62,13 +107,17 @@ export function GuideProvider({ children, initialGuide }: GuideProviderProps) {
   // Session state only — never persisted. Guided is the default whenever a
   // guide is present; without a guide the mode is ignored by consumers.
   const [mode, setMode] = useState<GuideMode>('guided');
+  const [session, setSession] = useState<GuideSessionState>(FRESH_SESSION);
   const adapter = useAdapter();
   const [owner, setOwner] = useState(adapter);
   const identity = useRef<string | null>(null);
+  // A new adapter or a new review identity starts a new review session
+  // (a new `sessionId`), so everything about the old guide is discarded.
   if (owner !== adapter) {
     setOwner(adapter);
     setGuide(initialGuide ?? null);
     setMode('guided');
+    setSession(FRESH_SESSION);
     identity.current = null;
   }
 
@@ -76,6 +125,7 @@ export function GuideProvider({ children, initialGuide }: GuideProviderProps) {
     if (identity.current !== null && identity.current !== next) {
       setGuide(null);
       setMode('guided');
+      setSession(FRESH_SESSION);
     }
     identity.current = next;
   }, []);
@@ -85,42 +135,71 @@ export function GuideProvider({ children, initialGuide }: GuideProviderProps) {
     return adapter.onGuideLoad(payload => setGuide(payload));
   }, [adapter, initialGuide]);
 
-  const descriptionsByPath = useMemo(() => {
-    const map = new Map<string, string>();
-    // A file split across slices shows its first slice's description.
-    guide?.groups.forEach(group => {
-      group.slices.forEach(slice => {
-        if (slice.description !== undefined && !map.has(slice.path)) {
-          map.set(slice.path, slice.description);
-        }
-      });
-    });
-    return map;
-  }, [guide]);
+  const setActiveChapterIndex = useCallback((index: number) => {
+    setSession(state => ({ ...state, activeChapterIndex: Math.max(index, 0) }));
+  }, []);
 
-  const groupIndexByPath = useMemo(() => {
-    const map = new Map<string, number>();
-    guide?.groups.forEach((group, index) => {
-      group.slices.forEach(slice => {
-        if (!map.has(slice.path)) map.set(slice.path, index);
-      });
-    });
-    return map;
-  }, [guide]);
+  const nextChapter = useCallback((chapterCount: number) => {
+    setSession(state => ({
+      ...state,
+      activeChapterIndex: Math.min(state.activeChapterIndex + 1, lastChapter(chapterCount)),
+    }));
+  }, []);
 
-  const getFileDescription = useCallback(
-    (filePath: string) => descriptionsByPath.get(filePath),
-    [descriptionsByPath]
+  const previousChapter = useCallback((chapterCount: number) => {
+    setSession(state => ({
+      ...state,
+      activeChapterIndex: Math.max(
+        Math.min(state.activeChapterIndex, lastChapter(chapterCount)) - 1,
+        0
+      ),
+    }));
+  }, []);
+
+  const { peeked } = session;
+  const isPeekExpanded = useCallback(
+    (chapterIndex: number, filePath: string) => peeked.has(peekKey(chapterIndex, filePath)),
+    [peeked]
   );
 
-  const getFileGroupIndex = useCallback(
-    (filePath: string) => groupIndexByPath.get(filePath),
-    [groupIndexByPath]
-  );
+  const togglePeek = useCallback((chapterIndex: number, filePath: string) => {
+    setSession(state => ({
+      ...state,
+      peeked: toggled(state.peeked, peekKey(chapterIndex, filePath)),
+    }));
+  }, []);
+
+  const toggleCheck = useCallback((checkId: string) => {
+    setSession(state => ({ ...state, checked: toggled(state.checked, checkId) }));
+  }, []);
 
   const value = useMemo(
-    () => ({ guide, mode, setMode, setGuide, getFileDescription, getFileGroupIndex }),
-    [guide, mode, setMode, setGuide, getFileDescription, getFileGroupIndex]
+    () => ({
+      guide,
+      mode,
+      setMode,
+      setGuide,
+      activeChapterIndex: session.activeChapterIndex,
+      setActiveChapterIndex,
+      nextChapter,
+      previousChapter,
+      isPeekExpanded,
+      togglePeek,
+      checkedCheckIds: session.checked,
+      toggleCheck,
+    }),
+    [
+      guide,
+      mode,
+      session.activeChapterIndex,
+      session.checked,
+      setActiveChapterIndex,
+      nextChapter,
+      previousChapter,
+      isPeekExpanded,
+      togglePeek,
+      toggleCheck,
+    ]
   );
 
   return (

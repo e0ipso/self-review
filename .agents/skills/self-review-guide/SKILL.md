@@ -8,9 +8,10 @@ metadata:
 # Generate a Review Walkthrough Guide
 
 Analyze a git diff and produce a guide XML sidecar that self-review discovers next to its output
-file. The guide reorganizes the file tree from alphabetical order into named, ordered groups with
-rationales, gives each file a one-line description of its role in the change, and provides a
-review-level overview shown before the first file.
+file. The guide reorganizes the diff from alphabetical order into named, ordered chapters with
+rationales, gives each slice (a whole file or part of one) a one-line description of its role in
+the change, anchors short notes and optional checks to lines, and provides a review-level overview
+shown before the first chapter.
 
 The guide asserts **reading order, never review verdicts**. It carries no severity, no confidence,
 no findings, and no comments — that is `self-review-critique`'s job. This skill only answers one
@@ -18,19 +19,30 @@ question: *in what order, and with what orientation, should a human read this di
 
 ## XML Reference
 
-Non-obvious semantics (keep in sync with `assets/self-review-guide-v1.xsd`):
+The guide namespace is `urn:self-review-guide:v2`. v1 guides are rejected; the app then shows the
+flat view. Non-obvious semantics (keep in sync with `assets/self-review-guide-v2.xsd`):
 
-- **Document order IS reading order.** Groups are presented in the order they appear, and files
-  within a group in the order they appear. There are no ordering attributes; to reorder, reorder
-  the elements.
+- **Document order IS reading order.** Chapters (`<group>`) are presented in the order they
+  appear, slices within a chapter in the order they appear, and notes in line order. There are no
+  ordering attributes; to reorder, reorder the elements.
 - **Presentation only, never suppression.** The vocabulary has no way to hide, collapse, or mark
-  a file as skippable, and the consumer shows every file regardless. Files you omit from every
-  group are not hidden — self-review shows them in an implicit trailing "Everything else" group.
-- **Each diff file appears in at most one group.** Duplicating a path across groups is invalid
-  authoring; the first mention would win and the rest would be noise.
-- **Stale entries degrade silently.** A `<file>` whose `path` matches nothing in the diff is
-  silently dropped by the consumer. Paths are repository-relative, same convention as
-  `review.xml`; for renamed files, use the **new** path.
+  anything as skippable, and the consumer shows every hunk regardless. Hunks that no slice claims
+  are not hidden: self-review shows them in an implicit trailing "Everything else" chapter.
+- **A `<slice>` is a whole file or part of one.** Without line attributes it claims every hunk
+  of the file not claimed earlier. With `new-start`/`new-end` and/or `old-start`/`old-end`
+  (1-based, inclusive) it claims each hunk whose span on that side intersects the range. A side
+  needs both bounds, with start not greater than end; a half range or a reversed range makes the
+  whole guide invalid.
+- **First claim wins.** Slices are matched in document order and a claimed hunk is never shown
+  twice, so overlapping ranges are safe. The same path may appear in several slices.
+- **Stale entries degrade silently.** A `<slice>` whose `path` matches nothing in the diff is
+  silently dropped. Paths are repository-relative, same convention as `review.xml`; for renamed
+  files, use the **new** path. A `<note>` whose line is not shown in its slice appears at the top
+  of that slice.
+- **`<note line side>`** anchors one line: `side="new"` (the default) for added and context lines,
+  `side="old"` for deleted lines. Its `<text>` is plain text.
+- **`<check>`** is an optional child of a note: one prompt the reviewer can tick off. An empty
+  `<check>` counts as no check. Check state is session-local and never written to `review.xml`.
 - **`rationale` and `description` are single plain-text sentences.** No Markdown, no line breaks.
 - **`overview` is Markdown.** Fenced code blocks are allowed, including a ```` ```mermaid ````
   fence for a diagram of the change.
@@ -43,15 +55,19 @@ Non-obvious semantics (keep in sync with `assets/self-review-guide-v1.xsd`):
 These are invariants, not style preferences. A guide that breaks them is wrong even if it
 validates:
 
-1. **Account for every file.** Every file in the diff either appears in exactly one group or is
-   knowingly left to the implicit "Everything else" group. Never lose track of a file; before
-   writing the XML, reconcile your group lists against the full diff file list.
+1. **Account for every file.** Every file in the diff is claimed by a slice or knowingly left to
+   the implicit "Everything else" chapter. Never lose track of a file; before writing the XML,
+   reconcile your slices against the full diff file list.
 2. **Describe and order, never judge skippable.** You may say a group is mechanical churn and
    place it last; you may never say or imply it need not be read. Words like "skip", "ignore",
    "can be skimmed", "no need to review", "safe to ignore" are forbidden in rationales,
-   descriptions, and the overview.
+   descriptions, notes, checks, and the overview.
 3. **No review verdicts.** No bug claims, no severity language, no "looks correct", no "needs
    attention because it is risky code". The guide orients; critique judges.
+4. **Notes and checks stay neutral.** A note says what a line does or why it matters ("Retries
+   only on 5xx; 4xx falls through"). A check asks the reviewer to verify one thing ("Confirm the
+   backoff cap matches the config default"). Neither states that the code is right or wrong, and
+   neither tells the reviewer what to conclude or what to leave unread.
 
 ## 1. Parse Arguments
 
@@ -152,7 +168,7 @@ fixtures)? Which are mechanical (lockfiles, generated output, formatting)?
 
 Build the reading path:
 
-- **Aim for 2–5 groups.** One group means you found no structure; more than five means the
+- **Aim for 2–5 chapters.** One group means you found no structure; more than five means the
   structure is noise.
 - **Lead with the core.** The first group holds the files the reviewer must understand first —
   the "Core change" — with a rationale saying why they anchor everything else.
@@ -162,8 +178,15 @@ Build the reading path:
 - **When unsure, promote.** A file you cannot confidently classify goes in an *earlier* group,
   not a later one. Bias toward attention: the cost of over-promoting a boring file is seconds;
   the cost of demoting a load-bearing one is a missed defect.
-- **One-liners describe the file's role in *this change***, not what the file is in general.
+- **One-liners describe the slice's role in *this change***, not what the file is in general.
   "Adds the retry wrapper the other files call" — not "Utility module for HTTP retries".
+- **Split a file across chapters only when it has distinct concerns.** If one file holds, say, a
+  new function the core chapter explains and an unrelated call-site fix, give each a `<slice>`
+  with a line range in its own chapter. Read the hunk headers to pick ranges; a range selects
+  whole hunks, so it need not be exact. Leave a file whole when its hunks tell one story.
+- **Notes are sparse.** Add one only where a short explanation saves the reviewer real effort;
+  most slices need none. Add a `<check>` only for something the reviewer can confirm in the code
+  in front of them.
 - **Overview orients, then stops.** A few sentences: what the change does, where to start
   reading, how the groups relate. Include a ```` ```mermaid ```` diagram only when a picture
   genuinely orients — a dependency direction, a before/after flow — not as decoration. Do not
@@ -171,7 +194,7 @@ Build the reading path:
 
 ## 6. Build the Guide XML
 
-Read the XSD schema at `assets/self-review-guide-v1.xsd` (relative to this skill's directory) for
+Read the XSD schema at `assets/self-review-guide-v2.xsd` (relative to this skill's directory) for
 the complete structure and validation rules. The `<xs:documentation>` annotations describe all
 element and attribute semantics.
 
@@ -179,7 +202,7 @@ Construct the XML using the Write tool at the output path from step 2. Minimal e
 
 ````xml
 <?xml version="1.0" encoding="UTF-8"?>
-<guide xmlns="urn:self-review-guide:v1" timestamp="2026-08-01T14:30:00.000Z" git-diff-args="--staged">
+<guide xmlns="urn:self-review-guide:v2" timestamp="2026-08-01T14:30:00.000Z" git-diff-args="--staged">
   <overview>Adds retry-with-backoff to the HTTP client. Start with the wrapper in `src/retry.ts`; everything else adopts it.
 
 ```mermaid
@@ -189,12 +212,34 @@ graph LR
 ```</overview>
   <group name="Core change">
     <rationale>The retry wrapper everything else calls; read this first.</rationale>
-    <file path="src/retry.ts"><description>Adds the retry wrapper the other files call.</description></file>
-    <file path="src/client.ts"><description>Switches the HTTP client onto the wrapper.</description></file>
+    <slice path="src/retry.ts">
+      <description>Adds the retry wrapper the other files call.</description>
+      <note line="14" side="new">
+        <text>Delay doubles on each attempt up to the cap on the next line.</text>
+        <check>Confirm the cap matches the default in the config.</check>
+      </note>
+    </slice>
+    <slice path="src/client.ts" new-start="1" new-end="40">
+      <description>Switches the request path onto the wrapper.</description>
+    </slice>
+  </group>
+  <group name="Call sites">
+    <rationale>Jobs and the client's error handling adopt the wrapper.</rationale>
+    <slice path="src/client.ts" new-start="41" new-end="90">
+      <description>Maps wrapper failures to the client's existing error type.</description>
+    </slice>
+    <slice path="src/jobs.ts">
+      <description>Wraps the job runner's fetch in the retry wrapper.</description>
+      <note line="22" side="old">
+        <text>The previous code retried by re-queueing the whole job.</text>
+      </note>
+    </slice>
   </group>
   <group name="Tests">
     <rationale>Coverage for the new wrapper and the migrated call sites.</rationale>
-    <file path="src/retry.test.ts"><description>Unit tests for backoff timing and give-up behavior.</description></file>
+    <slice path="src/retry.test.ts">
+      <description>Unit tests for backoff timing and give-up behavior.</description>
+    </slice>
   </group>
 </guide>
 ````
@@ -205,6 +250,8 @@ graph LR
   stale or misleading once the guide moves to a different checkout (a teammate's clone, the
   host machine, CI). Set it only when the guide stays in this exact checkout. Get the value
   with `git rev-parse --show-toplevel`.
+- Line numbers in `<slice>` ranges and `<note>` anchors come from the hunk headers
+  (`@@ -old,len +new,len @@`) of the diff you read.
 - `git-diff-args`: The same arguments from step 1 (empty string if none). It records the diff
   arguments only; `--guide-output` and `--content-ref` are never written into it.
 - XML-escape all text content: `&` → `&amp;`, `<` → `&lt;`, `>` → `&gt;`, `"` → `&quot;`,
@@ -214,7 +261,7 @@ graph LR
 
 Use the Bash tool to run:
 ```bash
-xmllint --schema .agents/skills/self-review-guide/assets/self-review-guide-v1.xsd GUIDE_XML_PATH --noout
+xmllint --noout --schema .agents/skills/self-review-guide/assets/self-review-guide-v2.xsd GUIDE_XML_PATH
 ```
 
 Where `GUIDE_XML_PATH` is the output path from step 2.
@@ -228,9 +275,9 @@ Where `GUIDE_XML_PATH` is the output path from step 2.
 ## 8. Output Summary
 
 After writing the file, print a summary:
-- Number of files in the diff, and how many were placed in explicit groups vs. left to
+- Number of files in the diff, and how many were claimed by slices vs. left to
   "Everything else"
-- The group names in reading order
+- The chapter names in reading order
 - Output file path
 
 Then remind the user how the guide is picked up:

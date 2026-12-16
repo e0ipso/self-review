@@ -437,6 +437,17 @@ The welcome screen is displayed when the app is launched outside a git repositor
 
 Selecting a directory and clicking "Start Review" transitions the app from the welcome screen to the standard review UI with all files shown as additions.
 
+
+### 5.8 Guided Mode
+
+When a walkthrough guide (`<output-basename>.guide.xml`, schema `urn:self-review-guide:v2`) sits next to the output path, the app opens in Guided mode. The guide is read-only orientation. It orders and labels content and never hides it, and it carries no verdicts. v1 guides and invalid guides are rejected, and the app falls back to the flat file view.
+
+- **Sub-file slicing.** A `<slice>` names a file, optionally narrowed to a new-side and/or old-side line range. A whole-file slice claims all remaining hunks of the file. A ranged slice claims the hunks whose span intersects the range. The first claim wins, so a hunk is never shown twice. Hunks no slice claims go to an implicit trailing "Everything else" chapter. Slices that match nothing in the diff are dropped.
+- **Inline notes and local checks.** A `<note>` anchors to one new-side or old-side line and renders between the diff rows on a distinct surface. A note whose anchor is not shown appears at the top of its slice. A note may carry one `<check>`; an empty check means none. Check state lives in the session only and is never written to `review.xml`.
+- **Chapter Stage.** The diff viewport shows one chapter at a time under a compact header (title, `N of M`, rationale). A file split across chapters shows which part is in view. A footer links to the next chapter, or back to the Journey on the last one.
+- **Floating dock.** A Liquid Glass dock at the bottom center of the viewport holds the Journey toggle and the chapter steps. The Journey/Checks sheet morphs up from it and holds the overview, the chapter list and the checks. Non-Chromium browsers get a frosted CSS fallback, and `prefers-reduced-transparency` gets a solid one.
+- **Flat view.** The reviewer can switch to the flat file view at any time.
+
 ---
 
 ## 6. Output Format

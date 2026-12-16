@@ -41,8 +41,11 @@ self-review --resume-from review.xml  # Pick up where you left off
 ## Know where to start with Self Review Guide
 
 Ask your coding agent to run `/self-review-guide main...HEAD`, then open `self-review main...HEAD`.
-The guide explains the change, groups related files, and gives you a reading order. Jump from a new
-policy to its tests or reopen the overview without losing your place.
+The guide explains the change and gives you a reading order. It splits a file across chapters when
+its hunks tell different stories, pins short notes to lines, and offers checks you can tick off
+(kept in the session, never written to `review.xml`). Guided mode shows one chapter at a time on a
+Chapter Stage. A floating dock at the bottom steps between chapters, and its Journey/Checks sheet
+holds the overview and your checks. Hunks the guide leaves out stay visible under Everything else.
 
 [![Self Review Guide maps the retry policy to its boundary tests and diagrams the decision to retry](docs/guide.png)](docs/guide-recording.webm?raw=true)
 
