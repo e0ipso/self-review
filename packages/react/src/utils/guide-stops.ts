@@ -48,6 +48,11 @@ export function buildGuideStops(files: DiffFile[], chapters: GuideChapter[]): Gu
   return toGuideStops(keyDiffEntries(files, buildGuideDisplaySections(files, chapters, 'guided')));
 }
 
+/** Distinct files across the stops: a file split over several chapters counts once. */
+export function countGuideFiles(stops: GuideStop[]): number {
+  return new Set(stops.flatMap(stop => stop.entries.map(({ file }) => diffFilePath(file)))).size;
+}
+
 /** Viewed entries in a stop. `viewed` holds the paths the file tree shows as viewed. */
 export function countViewed(stop: GuideStop, viewed: ReadonlySet<string>): number {
   return stop.entries.filter(({ file }) => viewed.has(diffFilePath(file))).length;

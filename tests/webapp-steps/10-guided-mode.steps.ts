@@ -63,12 +63,6 @@ Then('the output filename should be visible beside the review summary', async ()
   await expect(summary.getByTestId('diff-stats')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(summary).toHaveCount(0);
-
-  // The Guide control has its own slot, so it stays in the compact status bar.
-  const guide = page.getByTestId('status-bar').getByTestId('guide-hud-overview-btn');
-  await expect(guide).toBeInViewport({ ratio: 1 });
-  await guide.click();
-  await expect(page.getByRole('dialog', { name: 'Review walkthrough' })).toBeVisible();
 });
 
 // ── Then: grouping and ordering ──
@@ -145,57 +139,215 @@ Then(
   }
 );
 
-// ── Then: overview panel ──
+// ── Then: chapter stage ──
 
-Then('the guide overview panel should be visible above the first file section', async () => {
-  const page = getPage();
-  const overview = page.locator('[data-testid="guide-overview"]');
-  await expect(overview).toBeVisible();
-  // The overview must precede the first file section in document order.
-  const precedesFirstSection = await page.evaluate(() => {
-    const overviewEl = document.querySelector('[data-testid="guide-overview"]');
-    const firstSection = document.querySelector('[data-testid^="file-section-"]');
-    if (!overviewEl || !firstSection) return false;
-    return Boolean(
-      overviewEl.compareDocumentPosition(firstSection) & Node.DOCUMENT_POSITION_FOLLOWING
-    );
-  });
-  expect(precedesFirstSection).toBe(true);
+function chapterStage() {
+  return getPage().getByTestId('guide-chapter-stage');
+}
+
+function fileSection(filePath: string) {
+  return getPage().locator(`[data-testid="file-section-${filePath}"]`);
+}
+
+function chapterDock() {
+  return getPage().getByRole('navigation', { name: 'Chapter navigation' });
+}
+
+function guideSheet() {
+  return getPage().getByTestId('guide-journey-sheet');
+}
+
+Then(
+  'the chapter stage should show chapter {string} as {string}',
+  async ({}, name: string, position: string) => {
+    const header = chapterStage().getByTestId('guide-chapter-header');
+    await expect(header.getByRole('heading', { level: 2 })).toHaveText(name);
+    await expect(header).toContainText(position);
+  }
+);
+
+Then('the chapter stage should show only these files:', async ({}, table: DataTable) => {
+  const sections = chapterStage().locator('[data-testid^="file-section-"]');
+  const expected = table.hashes().map(row => `file-section-${row.file}`);
+  await expect(sections).toHaveCount(expected.length);
+  const actual = await sections.evaluateAll(elements =>
+    elements.map(element => element.getAttribute('data-testid'))
+  );
+  expect(actual).toEqual(expected);
 });
 
-Then('the guide overview should render a Mermaid diagram as SVG', async () => {
-  const page = getPage();
-  // The diagram is an SVG image shown through <img>; its markup never joins
-  // the document, so there is no inline svg[id^="mermaid-"] to look for.
-  const image = page.locator('[data-testid="guide-overview"] img[alt="Mermaid diagram"]');
-  await expect(image.first()).toBeVisible({ timeout: 10000 });
-  await expect(image.first()).toHaveAttribute('src', /^data:image\/svg\+xml;base64,/);
+Then('the chapter stage should not be visible', async () => {
+  await expect(chapterStage()).toHaveCount(0);
+  await expect(getPage().getByTestId('guide-dock-layer')).toHaveCount(0);
 });
 
 Then('the guide overview panel should not be visible', async () => {
+  // Guide v2 has no overview panel above the files; the overview lives in the Journey sheet.
   const page = getPage();
-  await expect(page.locator('[data-testid="guide-overview"]')).toHaveCount(0);
+  await expect(page.getByTestId('guide-overview')).toHaveCount(0);
+  await expect(page.getByText('What this change does')).toBeHidden();
 });
 
-When('I choose the {string} stop in the walkthrough overview', async ({}, name: string) => {
-  const page = getPage();
-  await page.getByTestId('guide-hud-overview-btn').click();
-  const dialog = page.getByRole('dialog', { name: 'Review walkthrough' });
-  await dialog
-    .getByRole('list', { name: 'Walkthrough stops' })
-    .getByRole('button', { name })
-    .click();
-  await expect(dialog).toHaveCount(0);
+Then('the status bar should have no guide control', async () => {
+  const statusBar = getPage().getByTestId('status-bar');
+  await expect(statusBar).toBeVisible();
+  await expect(statusBar.locator('[data-testid^="guide-"]')).toHaveCount(0);
+  await expect(statusBar.getByRole('button', { name: /guide|walkthrough|journey/i })).toHaveCount(
+    0
+  );
 });
 
-Then('the {string} chapter opener should have keyboard focus', async ({}, name: string) => {
-  const chapter = getPage().getByTestId(`guide-chapter-${name}`);
-  await expect(chapter).toBeFocused();
-  await expect(chapter).toBeInViewport();
+When('I click {string} in the chapter dock', async ({}, name: string) => {
+  await chapterDock().getByRole('button', { name, exact: true }).click();
 });
 
-Then('the status bar guide should show stop {string}', async ({}, text: string) => {
-  await expect(getPage().getByTestId('guide-hud-overview-btn')).toContainText(text);
+Then(
+  'the {string} button in the chapter dock should have keyboard focus',
+  async ({}, name: string) => {
+    await expect(chapterDock().getByRole('button', { name, exact: true })).toBeFocused();
+  }
+);
+
+// ── Split files ──
+
+Then(
+  'the {string} file section should say {string}',
+  async ({}, filePath: string, text: string) => {
+    await expect(fileSection(filePath).getByTestId('split-file-scope')).toContainText(text);
+  }
+);
+
+When(
+  'I click {string} in the {string} file section',
+  async ({}, name: string, filePath: string) => {
+    await fileSection(filePath).getByRole('button', { name, exact: true }).click();
+  }
+);
+
+Then(
+  'the {string} file section should show new line {int}',
+  async ({}, filePath: string, line: number) => {
+    await expect(
+      fileSection(filePath).getByRole('button', {
+        name: `Comment on new line ${line}`,
+        exact: true,
+      })
+    ).toBeVisible();
+  }
+);
+
+Then(
+  'the {string} file section should not show new line {int}',
+  async ({}, filePath: string, line: number) => {
+    await expect(fileSection(filePath)).toBeVisible();
+    await expect(
+      fileSection(filePath).getByRole('button', {
+        name: `Comment on new line ${line}`,
+        exact: true,
+      })
+    ).toHaveCount(0);
+  }
+);
+
+// ── Notes and checks ──
+
+function guideNote(text: string) {
+  return chapterStage()
+    .getByRole('complementary', { name: 'Guide note' })
+    .filter({ hasText: text });
+}
+
+Then(
+  'the guide note {string} should follow new line {int} in {string}',
+  async ({}, text: string, line: number, filePath: string) => {
+    const note = guideNote(text);
+    await expect(note).toBeVisible();
+    const section = fileSection(filePath);
+    const [before, after] = [line, line + 1].map(n =>
+      section.getByRole('button', { name: `Comment on new line ${n}`, exact: true })
+    );
+    const order = await note.evaluate(
+      (element, [previous, next]) => {
+        const precedes = (a: Node, b: Node) =>
+          Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+        return precedes(previous as Node, element) && precedes(element, next as Node);
+      },
+      [await before.elementHandle(), await after.elementHandle()]
+    );
+    expect(order).toBe(true);
+  }
+);
+
+Then(
+  'the guide note {string} should have a background distinct from context lines',
+  async ({}, text: string) => {
+    const note = guideNote(text);
+    // The context line that the fixture note follows, on its new side.
+    const context = fileSection('src/auth/login.ts').getByRole('button', {
+      name: 'Comment on new line 7',
+      exact: true,
+    });
+    const paint = (element: Element) => {
+      // The first opaque background at or above the element.
+      for (let node: Element | null = element; node; node = node.parentElement) {
+        const color = getComputedStyle(node).backgroundColor;
+        if (color !== 'rgba(0, 0, 0, 0)' && color !== 'transparent') return color;
+      }
+      return '';
+    };
+    const noteColor = await note.evaluate(paint);
+    const contextColor = await context.evaluate(paint);
+    expect(noteColor).not.toBe('');
+    expect(noteColor).not.toBe(contextColor);
+  }
+);
+
+Then('the review checks counter should show {string}', async ({}, text: string) => {
+  await expect(getPage().getByTestId('guide-checks-button')).toHaveText(text);
+});
+
+When('I tick the check {string}', async ({}, name: string) => {
+  const check = chapterStage().getByRole('checkbox', { name, exact: true });
+  await check.click();
+  await expect(check).toBeChecked();
+});
+
+When('I open the review checks from the toolbar', async () => {
+  await getPage().getByTestId('guide-checks-button').click();
+});
+
+// ── Journey / Checks sheet ──
+
+Then('the guide sheet should be open with the {string} section', async ({}, section: string) => {
+  const sheet = guideSheet();
+  await expect(sheet).toHaveAttribute('data-open', 'true');
+  await expect(sheet).toBeVisible();
+  await expect(
+    sheet
+      .getByRole('group', { name: 'Sheet section' })
+      .getByRole('button', { name: new RegExp(`^${section}`), pressed: true })
+  ).toBeVisible();
+  if (section === 'Journey') {
+    await expect(sheet.getByRole('heading', { name: 'Review journey' })).toBeVisible();
+  }
+});
+
+Then('the guide sheet should say {string}', async ({}, text: string) => {
+  await expect(guideSheet()).toContainText(text);
+});
+
+Then('the guide sheet should be closed', async () => {
+  const sheet = guideSheet();
+  await expect(sheet).toHaveAttribute('data-open', 'false');
+  await expect(sheet).toHaveAttribute('aria-hidden', 'true');
+});
+
+Then('the guide sheet should render a Mermaid diagram as SVG', async () => {
+  // The diagram is an SVG image shown through <img>; its markup never joins
+  // the document, so there is no inline svg[id^="mermaid-"] to look for.
+  const image = guideSheet().locator('img[alt="Mermaid diagram"]');
+  await expect(image.first()).toBeVisible({ timeout: 10000 });
+  await expect(image.first()).toHaveAttribute('src', /^data:image\/svg\+xml;base64,/);
 });
 
 // ── Then: regression guard ──

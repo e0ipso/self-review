@@ -138,11 +138,13 @@ The UI follows the macOS desktop idiom. The token contract is documented at the 
   must stay distinct from context lines (`content`) and comment threads (`window/60`);
   `styles.tokens.test.ts` checks the distance and text contrast on it.
 - Liquid Glass (guide dock and sheet) uses the `glass-*` tokens: `glass-label` for text,
-  `glass-tint` (dock), `glass-tint-dense` (sheet), `glass-lens` (active chapter), `glass-rim`,
-  `glass-specular` and `glass-bounce` (rim highlight), and `shadow-glass`. Without SVG backdrop
-  filters it falls back to `glass-frosted` at `--sr-glass-frosted-opacity` with
-  `--sr-glass-frosted-filter`; under reduced transparency it is opaque `glass-solid`. The test
-  checks text on both fallbacks.
+  `glass-label-secondary` and `glass-link` for secondary text and links (never the page's
+  `label-secondary` or `link`, which drop below AA over some code), `glass-tint` (dock),
+  `glass-tint-dense` (sheet), `glass-lens` (active chapter), `glass-rim`, `glass-specular` and
+  `glass-bounce` (rim highlight), and `shadow-glass`. Without SVG backdrop filters it falls back to
+  `glass-frosted` at `--sr-glass-frosted-opacity` with `--sr-glass-frosted-filter`; under reduced
+  transparency it is opaque `glass-solid`. The test checks text on the live sheet and both
+  fallbacks.
 - The toolbar and the strips under it overlay the diff scroller. `Layout` publishes their height as
   `--sr-content-inset-top`, which sets the diff's resting offset, its `scroll-padding-top` and the
   sticky header position. Code that measures the visible diff uses `utils/diff-viewport.ts`. In

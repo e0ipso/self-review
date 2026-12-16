@@ -16,6 +16,7 @@ import type {
 } from '../../packages/core/src/types';
 
 import { addedFile, codeReviewFiles, fileWithHunk } from '../fixtures/code-review';
+import { testHunkRows } from '../../packages/react/src/test-helpers';
 
 export const fixtureFiles = codeReviewFiles;
 
@@ -262,11 +263,52 @@ export function createHostileContentPayload(): DiffLoadPayload {
 }
 
 /**
- * Walkthrough guide fixture matching `fixtureFiles` (the default diff
- * fixture). Display-ready payload, exactly what the Electron main process
- * would send over `guide:load`: reconciled groups with the implicit
- * "Everything else" group last, containing the unmentioned files in flat
- * diff order.
+ * A file with three hunks, for the walkthrough guide: the guide splits its
+ * first two hunks across two chapters and leaves the third unclaimed, so it
+ * lands in the implicit "Everything else" chapter.
+ */
+const retryFile: DiffFile = {
+  oldPath: 'src/retry.ts',
+  newPath: 'src/retry.ts',
+  changeType: 'modified',
+  isBinary: false,
+  hunks: [
+    testHunkRows('@@ -1,3 +1,5 @@', [
+      ' export async function fetchUser(id: string) {',
+      '-  return http.get(`/users/${id}`);',
+      '+  return withRetry(() => http.get(`/users/${id}`), {',
+      '+    attempts: defaults.retryAttempts,',
+      '+  });',
+      ' }',
+    ]),
+    testHunkRows('@@ -20,3 +22,4 @@', [
+      ' const defaults = {',
+      '-  timeoutMs: 1000,',
+      '+  timeoutMs: config.timeoutMs,',
+      '+  retryAttempts: 3,',
+      ' };',
+    ]),
+    testHunkRows('@@ -40,3 +43,3 @@', [
+      ' export function describeRetry() {',
+      "-  return 'retry'",
+      "+  return 'retry';",
+      ' }',
+    ]),
+  ],
+};
+
+/** The diff the walkthrough guide describes: the default fixture plus a multi-hunk file. */
+export function createGuideDiffPayload(): DiffLoadPayload {
+  return { files: [...fixtureFiles, retryFile], source: fixtureSource };
+}
+
+/**
+ * Walkthrough guide fixture matching `createGuideDiffPayload`. Display-ready
+ * payload, exactly what the Electron main process would send over
+ * `guide:load` (`reconcileGuide`): the guide's groups, then the implicit
+ * "Everything else" group of the files no slice mentions, in diff order.
+ * `src/retry.ts` is split across "Core change" and "Configuration"; its third
+ * hunk is claimed by no slice, so the UI adds it to "Everything else".
  */
 export function createGuideFixturePayload(): GuideLoadPayload {
   return {
@@ -295,7 +337,27 @@ export function createGuideFixturePayload(): GuideLoadPayload {
           {
             path: 'src/auth/login.ts',
             description: 'rewrites login flow with sessions and logging',
-            notes: [],
+            notes: [
+              {
+                line: 7,
+                side: 'new',
+                text: 'Failed lookups now return null instead of throwing.',
+                check: 'Confirm every caller handles a null result',
+              },
+            ],
+          },
+          {
+            path: 'src/retry.ts',
+            description: 'wraps the user fetch in the retry helper',
+            newLines: { start: 1, end: 5 },
+            notes: [
+              {
+                line: 3,
+                side: 'new',
+                text: 'The attempt count comes from the defaults below.',
+                check: 'Check that the attempt count is read from the defaults',
+              },
+            ],
           },
         ],
       },
@@ -303,7 +365,15 @@ export function createGuideFixturePayload(): GuideLoadPayload {
         name: 'Configuration',
         rationale: 'Settings that gate the new behavior',
         implicit: false,
-        slices: [{ path: 'src/config.ts', description: 'adds retry and timeout knobs', notes: [] }],
+        slices: [
+          { path: 'src/config.ts', description: 'adds retry and timeout knobs', notes: [] },
+          {
+            path: 'src/retry.ts',
+            description: 'adds the retry defaults',
+            newLines: { start: 22, end: 25 },
+            notes: [{ line: 24, side: 'new', text: 'Three attempts unless configured.' }],
+          },
+        ],
       },
       {
         name: 'Everything else',

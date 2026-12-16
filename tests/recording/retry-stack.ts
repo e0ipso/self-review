@@ -106,7 +106,7 @@ A busy server can ask the client to try again.
 
   write(
     'policy.review.guide.xml',
-    `<guide xmlns="urn:self-review-guide:v1">
+    `<guide xmlns="urn:self-review-guide:v2">
 <overview>## When should we retry an order request?
 
 Only **429** and **503** trigger a retry. The client waits longer after each failure and stops after three attempts.
@@ -118,21 +118,23 @@ flowchart LR
   B -->|No| E[Return result]
 \`\`\`</overview>
 <group name="Retry policy"><rationale>Start with the two conditions that stop a retry.</rationale>
-<file path="retry.ts"><description>Calculates the delay or returns null to stop.</description></file></group>
+<slice path="retry.ts"><description>Calculates the delay or returns null to stop.</description>
+<note line="5"><text>Only 429 and 503 continue past this line; every other status stops.</text>
+<check>Confirm the documented retry statuses match this list</check></note></slice></group>
 <group name="Boundary tests"><rationale>Check the last attempt and a missing order.</rationale>
-<file path="retry.test.ts"><description>Checks the delay sequence and the 404 case.</description></file></group>
+<slice path="retry.test.ts"><description>Checks the delay sequence and the 404 case.</description></slice></group>
 </guide>`
   );
   write(
     'client.review.guide.xml',
-    `<guide xmlns="urn:self-review-guide:v1">
+    `<guide xmlns="urn:self-review-guide:v2">
 <overview>## Where does the retry policy run?
 
 The order client now calls **retryDelay** after a failed request. Follow the loop, then compare the documented responses with the code.</overview>
 <group name="Order client"><rationale>Follow one request through the retry loop.</rationale>
-<file path="client.ts"><description>Waits between attempts and returns the first successful response.</description></file></group>
+<slice path="client.ts"><description>Waits between attempts and returns the first successful response.</description></slice></group>
 <group name="API reference"><rationale>Compare the retry schedule with the public contract.</rationale>
-<file path="orders.md"><description>Lists the outcomes for each status code.</description></file></group>
+<slice path="orders.md"><description>Lists the outcomes for each status code.</description></slice></group>
 </guide>`
   );
 }

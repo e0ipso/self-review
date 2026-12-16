@@ -70,6 +70,22 @@ async function openComposer(page: Page): Promise<void> {
   await pinSection(page, 'src/config.ts');
 }
 
+async function openGuide(page: Page, theme: Theme): Promise<void> {
+  await open(page, theme, { guide: 'walkthrough' });
+  await page.getByTestId('guide-chapter-stage').waitFor();
+}
+
+function guideDock(page: Page) {
+  return page.getByRole('navigation', { name: 'Chapter navigation' });
+}
+
+/** Opens the Journey/Checks sheet and parks the pointer off it, so no hover state shows. */
+async function openGuideSheet(page: Page, opener: ReturnType<Page['locator']>): Promise<void> {
+  await opener.click();
+  await page.locator('[data-testid="guide-journey-sheet"][data-open="true"]').waitFor();
+  await page.mouse.move(120, 700);
+}
+
 for (const theme of THEMES) {
   test.describe(`${theme} theme`, () => {
     test('overview in split view', async ({ page }) => {
@@ -100,10 +116,39 @@ for (const theme of THEMES) {
       await expectScreen(page, 'file-filter', theme);
     });
 
-    test('guide overview', async ({ page }) => {
-      await open(page, theme, { guide: 'walkthrough' });
-      await page.getByTestId('guide-overview').waitFor();
-      await expectScreen(page, 'guide-overview', theme);
+    test('guide chapter', async ({ page }) => {
+      await openGuide(page, theme);
+      await expectScreen(page, 'guide-chapter', theme);
+    });
+
+    test('guide split file and note', async ({ page }) => {
+      await openGuide(page, theme);
+      await page
+        .getByRole('checkbox', { name: 'Check that the attempt count is read from the defaults' })
+        .click();
+      await pinSection(page, 'src/retry.ts');
+      await expectScreen(page, 'guide-split-note', theme);
+    });
+
+    test('guide journey sheet', async ({ page }) => {
+      await openGuide(page, theme);
+      await pinSection(page, 'src/auth/login.ts');
+      await openGuideSheet(page, guideDock(page).getByRole('button', { name: 'Journey' }));
+      await page
+        .getByTestId('guide-journey-sheet')
+        .locator('img[alt="Mermaid diagram"]')
+        .waitFor({ timeout: 10_000 });
+      await expectScreen(page, 'guide-journey-sheet', theme);
+    });
+
+    test('guide checks sheet', async ({ page }) => {
+      await openGuide(page, theme);
+      await page
+        .getByRole('checkbox', { name: 'Confirm every caller handles a null result' })
+        .click();
+      await pinSection(page, 'src/auth/login.ts');
+      await openGuideSheet(page, page.getByTestId('guide-checks-button'));
+      await expectScreen(page, 'guide-checks-sheet', theme);
     });
 
     test('rendered Markdown', async ({ page }) => {

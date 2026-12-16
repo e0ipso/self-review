@@ -78,7 +78,7 @@ export const GuideJourneySheet = React.forwardRef<HTMLElement, GuideJourneySheet
                   <ToggleGroupItem value='journey'>{t('Journey')}</ToggleGroupItem>
                   <ToggleGroupItem value='checks'>
                     {t('Checks')}
-                    <span className='tabular-nums text-label-secondary'>
+                    <span className='tabular-nums'>
                       {checked}/{checks.length}
                     </span>
                   </ToggleGroupItem>
@@ -88,7 +88,7 @@ export const GuideJourneySheet = React.forwardRef<HTMLElement, GuideJourneySheet
                 type='button'
                 variant='ghost'
                 size='icon-sm'
-                className='ms-auto rounded-full text-label-secondary hover:bg-glass-label/7 hover:text-glass-label'
+                className='ms-auto rounded-full text-glass-label-secondary hover:bg-glass-label/7 hover:text-glass-label'
                 aria-label={t('Close')}
                 title={t('Close')}
                 aria-keyshortcuts='Escape'
@@ -139,14 +139,14 @@ function ChecksPanel({
     <div>
       <div className='flex flex-wrap items-baseline justify-between gap-x-3'>
         <h2 id={headingId} className='flex items-center gap-2 text-title text-glass-label'>
-          <ListChecks className='size-4 shrink-0 text-label-secondary' aria-hidden='true' />
+          <ListChecks className='size-4 shrink-0 text-glass-label-secondary' aria-hidden='true' />
           {t('Review checks')}
         </h2>
-        <span className='text-caption tabular-nums text-label-secondary'>
+        <span className='text-caption tabular-nums text-glass-label-secondary'>
           {t('{count} of {total} complete', { count: checked, total: checks.length })}
         </span>
       </div>
-      <p className='mt-1 text-callout text-label-secondary'>
+      <p className='mt-1 text-callout text-glass-label-secondary'>
         {t(
           'Use these prompts as you read. Checks stay in this session and are not saved to the review.'
         )}
@@ -195,7 +195,7 @@ function CheckItem({
         />
         <span
           id={labelId}
-          className={cn('break-words', checked ? 'text-label-secondary' : 'text-glass-label')}
+          className={cn('break-words', checked ? 'text-glass-label-secondary' : 'text-glass-label')}
         >
           {check.note.check}
         </span>
@@ -204,7 +204,7 @@ function CheckItem({
         type='button'
         variant='link'
         size='mini'
-        className='max-w-[45%] shrink-0 px-1'
+        className='max-w-[45%] shrink-0 px-1 text-glass-link'
         aria-label={jumpLabel}
         title={jumpLabel}
         onClick={onJump}

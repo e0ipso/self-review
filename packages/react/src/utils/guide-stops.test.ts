@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DiffFile, ResolvedGuideGroup } from '@self-review/types';
 import { testHunkRows } from '../test-helpers';
 import { partitionGuideChapters } from './guide-chapters';
-import { buildGuideStops, findGuideResume } from './guide-stops';
+import { buildGuideStops, countGuideFiles, findGuideResume } from './guide-stops';
 
 const file = (path: string): DiffFile => ({
   oldPath: path,
@@ -97,5 +97,28 @@ describe('findGuideResume', () => {
 
   it('has nothing to offer without stops', () => {
     expect(findGuideResume([], new Set())).toBeNull();
+  });
+});
+
+describe('countGuideFiles', () => {
+  it('counts a file split across chapters once', () => {
+    // Unloaded content: the file stays under every slice that names it.
+    const split: DiffFile = { ...file('split.ts'), contentLoaded: false };
+    const stops = stopsFor(
+      [split, file('a.ts')],
+      [
+        { name: 'One', implicit: false, slices: [{ path: 'split.ts', notes: [] }] },
+        {
+          name: 'Two',
+          implicit: false,
+          slices: [
+            { path: 'split.ts', notes: [] },
+            { path: 'a.ts', notes: [] },
+          ],
+        },
+      ]
+    );
+    expect(stops.reduce((sum, stop) => sum + stop.entries.length, 0)).toBe(3);
+    expect(countGuideFiles(stops)).toBe(2);
   });
 });

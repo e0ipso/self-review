@@ -364,7 +364,7 @@ export default function GuideDock({ chapters, sections }: GuideDockProps) {
               onClick={() => setJourneyTab(journeyOpen ? null : 'journey')}
               className={cn(
                 'guide-dock-control focus-ring flex h-10 shrink-0 items-center gap-1.5 rounded-full px-2.5 font-semibold',
-                journeyOpen && 'text-link'
+                journeyOpen && 'text-glass-link'
               )}
             >
               <BookOpen aria-hidden='true' className='size-5 shrink-0' />
@@ -450,7 +450,7 @@ function DockStep({
       onClick={onSelect}
       className={cn(
         'guide-dock-control focus-ring relative flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-2 font-semibold tabular-nums',
-        current ? 'flex-none text-link' : 'flex-1'
+        current ? 'flex-none text-glass-link' : 'flex-1'
       )}
     >
       {number(index + 1)}

@@ -87,8 +87,8 @@ const filled: Array<[string, string]> = [
   ['link', 'guide-note'],
   // Glass under reduced transparency is an opaque surface.
   ['glass-label', 'glass-solid'],
-  ['label-secondary', 'glass-solid'],
-  ['link', 'glass-solid'],
+  ['glass-label-secondary', 'glass-solid'],
+  ['glass-link', 'glass-solid'],
   ...guideLines.map((line): [string, string] => ['guide-foreground', line]),
 ];
 const diffRows = [
@@ -113,6 +113,15 @@ const diffBackdrops = [
   'selection-unfocused',
   ...diffRows,
 ];
+
+// Glass text: primary, secondary and links on the dock and sheet.
+const glassTexts = ['glass-label', 'glass-label-secondary', 'glass-link'];
+
+function rgba(value: string | undefined): [Rgb, number] {
+  const match = /^rgb\((\d+) (\d+) (\d+) \/ (\d*\.?\d+)\)$/.exec(value ?? '');
+  if (!match) throw new Error(`Expected rgb(r g b / a), got ${value}`);
+  return [[Number(match[1]), Number(match[2]), Number(match[3])], Number(match[4])];
+}
 
 function percentage(value: string | undefined): number {
   const match = /^(\d+(?:\.\d+)?)%$/.exec(value ?? '');
@@ -194,10 +203,28 @@ describe.each(Object.entries(themes))('%s theme tokens', (_theme, palette) => {
   describe('frosted glass fallback', () => {
     const share = percentage(palette['glass-frosted-opacity']);
     const boost = saturation(palette['glass-frosted-filter']);
-    const pairs = ['glass-label', 'label-secondary', 'link'].flatMap(text =>
+    const pairs = glassTexts.flatMap(text =>
       diffBackdrops.map((backdrop): [string, string, Rgb] => {
         const beneath = saturate(rgb(backdrop, palette), boost);
         return [text, backdrop, mix(rgb('glass-frosted', palette), beneath, share)];
+      })
+    );
+    it.each(pairs)('%s text is AA over %s', (text, _backdrop, fill) => {
+      expect(contrast(rgb(text, palette), fill)).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+
+  // The live sheet: the dense glass tint over the diff, dimmed by the dock scrim (half of
+  // `--sr-scrim`) and saturated like the frosted fallback. Text must stay AA whatever scrolls
+  // beneath, so it uses the glass text tokens, not the page's secondary and link colors.
+  describe('live glass sheet', () => {
+    const boost = saturation(palette['glass-frosted-filter']);
+    const [tint, tintAlpha] = rgba(palette['glass-tint-dense']);
+    const [scrim, scrimAlpha] = rgba(palette['scrim']);
+    const pairs = glassTexts.flatMap(text =>
+      diffBackdrops.map((backdrop): [string, string, Rgb] => {
+        const dimmed = mix(scrim, rgb(backdrop, palette), scrimAlpha / 2);
+        return [text, backdrop, mix(tint, saturate(dimmed, boost), tintAlpha)];
       })
     );
     it.each(pairs)('%s text is AA over %s', (text, _backdrop, fill) => {

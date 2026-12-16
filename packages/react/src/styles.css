@@ -155,6 +155,8 @@
   --color-guide-note: var(--sr-guide-note);
   --color-guide-note-separator: var(--sr-guide-note-separator);
   --color-glass-label: var(--sr-glass-label);
+  --color-glass-label-secondary: var(--sr-glass-label-secondary);
+  --color-glass-link: var(--sr-glass-link);
   --color-glass-tint: var(--sr-glass-tint);
   --color-glass-tint-dense: var(--sr-glass-tint-dense);
   --color-glass-lens: var(--sr-glass-lens);
@@ -272,8 +274,12 @@
   --sr-guide-note: #f3f2fd;
   --sr-guide-note-separator: rgb(79 70 229 / 0.16);
   /* Liquid Glass (guide dock and sheet). The tints, lens and rim layers are
-   * translucent by design; text sits on --sr-glass-label. */
+   * translucent by design; text sits on --sr-glass-label, secondary text on
+   * --sr-glass-label-secondary and links on --sr-glass-link, which keep AA
+   * over whatever code scrolls beneath. */
   --sr-glass-label: #13171d;
+  --sr-glass-label-secondary: #3e3e46;
+  --sr-glass-link: #004fa6;
   --sr-glass-tint: rgb(255 255 255 / 0.24);
   --sr-glass-tint-dense: rgb(252 252 254 / 0.48);
   --sr-glass-lens: rgb(255 255 255 / 0.58);
@@ -370,6 +376,8 @@
   --sr-guide-note: #272834;
   --sr-guide-note-separator: rgb(129 140 248 / 0.2);
   --sr-glass-label: #f4f6fa;
+  --sr-glass-label-secondary: #b9bbc2;
+  --sr-glass-link: #5aacff;
   --sr-glass-tint: rgb(24 26 32 / 0.26);
   --sr-glass-tint-dense: rgb(24 26 34 / 0.48);
   --sr-glass-lens: rgb(255 255 255 / 0.1);

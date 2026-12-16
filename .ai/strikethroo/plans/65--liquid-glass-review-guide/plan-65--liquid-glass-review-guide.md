@@ -248,9 +248,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 009: Floating Liquid Glass dock and Journey/Checks sheet (depends on: 005, 006, 008)
 
-### Phase 7: End-to-end and visual verification
+### ✅ Phase 7: End-to-end and visual verification
 **Parallel Tasks:**
-- Task 011: Update guided-mode e2e scenarios, fixtures, and visual baselines (depends on: 007, 008, 009)
+- ✔️ Task 011: Update guided-mode e2e scenarios, fixtures, and visual baselines (depends on: 007, 008, 009)
 
 ### Post-phase Actions
 

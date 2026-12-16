@@ -214,15 +214,24 @@ test('Record Self Review Guide across a stack', async () => {
       repo,
       ['-o', 'policy.review.xml', 'main..orders-stack/01-policy'],
       async page => {
-        await page.getByTestId('guide-overview').waitFor();
+        const dock = page.getByRole('navigation', { name: 'Chapter navigation' });
+        await page.getByTestId('guide-chapter-stage').waitFor();
         await pause(page, 1800);
         await page.screenshot({ path: join(docs, 'guide.png') });
-        await humanClick(page, page.getByTestId('file-entry-retry.ts'));
-        await pause(page, 2400);
+        await humanClick(
+          page,
+          page.getByRole('checkbox', {
+            name: 'Confirm the documented retry statuses match this list',
+          })
+        );
+        await pause(page, 1800);
         await humanClick(page, page.getByTestId('viewed-retry.ts'));
         await pause(page, 1800);
-        await humanClick(page, page.getByTestId('guide-hud-overview-btn'));
-        await page.getByTestId('guide-overview-dialog').waitFor();
+        await humanClick(page, dock.getByRole('button', { name: 'Journey' }));
+        await page
+          .getByTestId('guide-journey-sheet')
+          .and(page.locator('[data-open="true"]'))
+          .waitFor();
         await pause(page, 3000);
         await page.keyboard.press('Escape');
         await pause(page, 1200);
@@ -232,11 +241,16 @@ test('Record Self Review Guide across a stack', async () => {
       repo,
       ['-o', 'client.review.xml', 'orders-stack/01-policy..orders-stack/02-client'],
       async page => {
-        await page.getByTestId('guide-overview').waitFor();
+        await page.getByTestId('guide-chapter-stage').waitFor();
         await pause(page, 1800);
         await humanClick(page, page.getByTestId('file-entry-client.ts'));
         await pause(page, 2500);
-        await humanClick(page, page.getByTestId('guide-hud-next'));
+        await humanClick(
+          page,
+          page
+            .getByRole('navigation', { name: 'Chapter navigation' })
+            .getByRole('button', { name: 'Next chapter' })
+        );
         await pause(page, 1300);
         await humanClick(
           page,

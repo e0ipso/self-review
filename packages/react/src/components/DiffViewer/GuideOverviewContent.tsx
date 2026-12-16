@@ -13,7 +13,12 @@ import {
 import { useGuideStops } from '../../hooks/useGuideStops';
 import { diffTotals } from '../../utils/diff-totals';
 import { diffFilePath } from '../../utils/diff-path';
-import { findGuideResume, type GuideResume, type GuideStop } from '../../utils/guide-stops';
+import {
+  countGuideFiles,
+  findGuideResume,
+  type GuideResume,
+  type GuideStop,
+} from '../../utils/guide-stops';
 import { GuideItinerary } from '../GuideItinerary';
 import { Button } from '../ui/button';
 import { GuideFileReferences, type GuideFileReferenceResolver } from './GuideMarkdownParts';
@@ -89,7 +94,7 @@ function OverviewContent({
 
   if (!guide || (stops.length === 0 && !guide.overview)) return null;
 
-  const totalFiles = stops.reduce((sum, stop) => sum + stop.entries.length, 0);
+  const totalFiles = countGuideFiles(stops);
   const resume = findGuideResume(stops, viewed);
   const openStop = (stop: GuideStop) => {
     setActiveChapterIndex(stop.header.chapterIndex);
@@ -102,11 +107,11 @@ function OverviewContent({
       <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
         <div className='min-w-0'>
           <h2 id={headingId} className='flex items-center gap-2 text-title text-label'>
-            <MapIcon className='size-4 shrink-0 text-label-secondary' aria-hidden='true' />
+            <MapIcon className='size-4 shrink-0 text-glass-label-secondary' aria-hidden='true' />
             {title ?? t('Review walkthrough')}
           </h2>
           {stops.length > 0 && (
-            <p className='mt-0.5 text-caption tabular-nums text-label-secondary'>
+            <p className='mt-0.5 text-caption tabular-nums text-glass-label-secondary'>
               {t('walkthrough totals', { stops: stops.length, files: totalFiles })}
               {!complete && <span> · {t('Line totals unavailable')}</span>}
               {additions > 0 && <span className='text-status-added'> +{number(additions)}</span>}
@@ -165,7 +170,7 @@ function ResumeAction({
   if (resume.kind === 'done') {
     return (
       <span
-        className='inline-flex items-center gap-1 text-callout text-label-secondary'
+        className='inline-flex items-center gap-1 text-callout text-glass-label-secondary'
         data-testid='guide-resume'
       >
         <Check className='size-3.5 text-success' aria-hidden='true' />
@@ -197,7 +202,7 @@ function ResumeAction({
       data-testid='guide-resume'
     >
       {t('Continue')}
-      <span className='min-w-0 truncate font-normal text-label-secondary'>{path}</span>
+      <span className='min-w-0 truncate font-normal text-glass-label-secondary'>{path}</span>
     </Button>
   );
 }
