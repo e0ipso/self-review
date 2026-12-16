@@ -14,6 +14,8 @@ import PreviewErrorBoundary from './PreviewErrorBoundary';
 import { EmptyDiffMessage } from './EmptyDiffMessage';
 import { DiffDiagnostics } from './DiffDiagnostics';
 import GuideChapterStage, { type GuideStageEntry } from './GuideChapterStage';
+import GuideDock from '../GuideDock';
+import { cn } from '../../lib/utils';
 import type { GuideSplitEntry } from '../../utils/guide-split-file';
 import { diffFilePath } from '../../utils/diff-path';
 
@@ -22,7 +24,7 @@ export default function DiffViewer() {
   const { diffFiles, diffSource, diagnostics = [], sessionId } = useDiffReview();
   const config = useAppearance();
   const portalContainer = usePortalContainer();
-  const { mode: guideMode } = useGuide();
+  const { mode: guideMode, journeyTab } = useGuide();
   const chapters = useGuideChapters();
 
   const displaySections = useMemo(
@@ -124,7 +126,12 @@ export default function DiffViewer() {
   };
 
   return (
-    <div className='flex-1' data-testid='diff-viewer' data-diff-viewer>
+    // Guided mode is a column, so the dock row sits at the bottom of a short chapter.
+    <div
+      className={cn('flex-1', guided && 'flex flex-col')}
+      data-testid='diff-viewer'
+      data-diff-viewer
+    >
       {diagnostics.length > 0 && (
         <div className='px-4 pt-4'>
           <DiffDiagnostics
@@ -134,11 +141,17 @@ export default function DiffViewer() {
         </div>
       )}
       {guided ? (
-        <GuideChapterStage
-          chapters={chapters}
-          sections={displaySections}
-          renderEntry={renderEntry}
-        />
+        <>
+          {/* The open Journey sheet covers the stage, which takes no focus or input. */}
+          <div inert={journeyTab !== null || undefined}>
+            <GuideChapterStage
+              chapters={chapters}
+              sections={displaySections}
+              renderEntry={renderEntry}
+            />
+          </div>
+          <GuideDock chapters={chapters} sections={displaySections} />
+        </>
       ) : (
         displaySections.flatMap(section => section.entries.map(entry => renderEntry(entry)))
       )}

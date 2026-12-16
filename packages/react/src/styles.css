@@ -629,6 +629,14 @@
   scroll-margin-top: var(--sr-file-header-height);
 }
 
+/* In Guided mode the guide dock floats over the bottom of the diff; focus
+ * outside the dock rests above it. GuideDock publishes the inset. */
+.self-review
+  [data-scroll-container='diff']
+  :is(button, a, input, textarea, select, [tabindex]):not([data-guide-dock-layer] *) {
+  scroll-margin-bottom: var(--sr-guide-dock-inset, 0px);
+}
+
 /* The diff's scroll indicator starts below the chrome over it, as on macOS.
  * Only the -webkit- scrollbar has a track margin, and Chromium ignores it
  * while the standard scrollbar properties are set. */
@@ -864,6 +872,99 @@
     linear-gradient(black, black) content-box,
     linear-gradient(black, black);
   mask-composite: exclude;
+}
+
+/* The guide dock (components/GuideDock.tsx) and its Journey sheet. The dock
+ * row sticks to the bottom of the diff scroller; the scrim under it dims the
+ * diff while the sheet is open. The active-chapter lens is a plain tint with
+ * no backdrop filter of its own. */
+.self-review .guide-dock-scrim {
+  height: 100vh;
+  background: color-mix(in srgb, var(--sr-scrim) 50%, transparent);
+  opacity: 0;
+  transition: opacity 320ms;
+}
+
+.self-review .guide-dock-scrim[data-open='true'] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.self-review .guide-dock-control {
+  transition: color 250ms;
+}
+
+.self-review .guide-dock-control:not([aria-current], [aria-disabled='true']):hover {
+  background: color-mix(in srgb, var(--sr-glass-label) 7%, transparent);
+}
+
+.self-review .guide-dock-control:not([aria-disabled='true']):active {
+  opacity: 0.7;
+}
+
+.self-review .guide-dock-control[aria-disabled='true'] {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.self-review .guide-dock-lens {
+  background: var(--sr-glass-lens);
+  box-shadow:
+    0 0 0 0.5px color-mix(in srgb, var(--sr-glass-rim) 70%, transparent),
+    inset 0 0 0 0.5px var(--sr-glass-bounce),
+    inset 0 0.75px 0.5px var(--sr-glass-specular),
+    var(--sr-shadow-control);
+}
+
+.self-review .guide-dock-step-name {
+  animation: guide-dock-step-name 310ms;
+}
+
+@keyframes guide-dock-step-name {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+/* The sheet folds into the dock's leading end while closed and springs open.
+ * Its glass filters nothing while closed (`active={false}`). */
+.self-review .guide-journey-sheet {
+  transform-origin: 20% 100%;
+  transform: translateY(57px) scale(0.8, 0.13);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    transform 280ms cubic-bezier(0.36, 0, 0.7, 0.25),
+    opacity 160ms 70ms,
+    visibility 0s 280ms;
+}
+
+.self-review .guide-journey-sheet:dir(rtl) {
+  transform-origin: 80% 100%;
+}
+
+.self-review .guide-journey-sheet[data-open='true'] {
+  transform: none;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    transform 480ms cubic-bezier(0.2, 1.25, 0.25, 1),
+    opacity 190ms,
+    visibility 0s;
+}
+
+.self-review .guide-journey-sheet-body {
+  max-height: min(30rem, calc(100vh - var(--sr-content-inset-top) - 10rem));
+  scrollbar-width: thin;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .self-review .guide-journey-sheet,
+  .self-review .guide-journey-sheet[data-open='true'] {
+    transform: none;
+    transition: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

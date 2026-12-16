@@ -21,6 +21,10 @@ import { GuideFileReferences, type GuideFileReferenceResolver } from './GuideMar
 export interface GuideOverviewContentProps {
   /** Id for the visible heading, so the surrounding landmark can use it as its name. */
   headingId?: string;
+  /** Heading text; "Review walkthrough" by default. */
+  title?: string;
+  /** Called after the reader picks a chapter or a file here, once it is on its way to the stage. */
+  onNavigate?: () => void;
 }
 
 /**
@@ -50,6 +54,8 @@ function goToEntry(navigation: DiffNavigationCommands, path: string, key: string
 
 function OverviewContent({
   headingId: providedHeadingId,
+  title,
+  onNavigate,
   stops,
   viewed,
 }: GuideOverviewContentProps & { stops: GuideStop[]; viewed: ReadonlySet<string> }) {
@@ -74,15 +80,21 @@ function OverviewContent({
     return path => {
       const matches = byPath.get(path);
       if (matches?.length !== 1) return null;
-      return () => goToEntry(navigation, path, matches[0].key);
+      return () => {
+        goToEntry(navigation, path, matches[0].key);
+        onNavigate?.();
+      };
     };
-  }, [navigation, stops]);
+  }, [navigation, stops, onNavigate]);
 
   if (!guide || (stops.length === 0 && !guide.overview)) return null;
 
   const totalFiles = stops.reduce((sum, stop) => sum + stop.entries.length, 0);
   const resume = findGuideResume(stops, viewed);
-  const openStop = (stop: GuideStop) => setActiveChapterIndex(stop.header.chapterIndex);
+  const openStop = (stop: GuideStop) => {
+    setActiveChapterIndex(stop.header.chapterIndex);
+    onNavigate?.();
+  };
   const current = stops[Math.min(Math.max(activeChapterIndex, 0), stops.length - 1)];
 
   return (
@@ -91,7 +103,7 @@ function OverviewContent({
         <div className='min-w-0'>
           <h2 id={headingId} className='flex items-center gap-2 text-title text-label'>
             <MapIcon className='size-4 shrink-0 text-label-secondary' aria-hidden='true' />
-            {t('Review walkthrough')}
+            {title ?? t('Review walkthrough')}
           </h2>
           {stops.length > 0 && (
             <p className='mt-0.5 text-caption tabular-nums text-label-secondary'>
@@ -107,7 +119,10 @@ function OverviewContent({
             <ResumeAction
               resume={resume}
               onStart={openStop}
-              onContinue={(path, key) => goToEntry(navigation, path, key)}
+              onContinue={(path, key) => {
+                goToEntry(navigation, path, key);
+                onNavigate?.();
+              }}
             />
           </div>
         )}

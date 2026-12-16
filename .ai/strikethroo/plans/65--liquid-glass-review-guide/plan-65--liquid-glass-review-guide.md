@@ -244,9 +244,9 @@ graph TD
 - ✔️ Task 007: Split-file header and full-file peek (depends on: 006)
 - ✔️ Task 008: Inline guide notes and local checks in the diff (depends on: 004, 006)
 
-### Phase 6: Dock and sheet
+### ✅ Phase 6: Dock and sheet
 **Parallel Tasks:**
-- Task 009: Floating Liquid Glass dock and Journey/Checks sheet (depends on: 005, 006, 008)
+- ✔️ Task 009: Floating Liquid Glass dock and Journey/Checks sheet (depends on: 005, 006, 008)
 
 ### Phase 7: End-to-end and visual verification
 **Parallel Tasks:**

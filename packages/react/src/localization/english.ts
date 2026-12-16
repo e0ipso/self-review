@@ -348,6 +348,21 @@ export const ENGLISH = {
   },
   ...sourceMessages('Close', 'Everything else'),
   ...sourceMessages('Guide note', 'Line {line} is not shown here'),
+  ...sourceMessages(
+    'Chapter navigation',
+    'Journey',
+    'Checks',
+    'Review journey',
+    'Review checks',
+    'Sheet section',
+    'Previous chapter',
+    'Next chapter',
+    'Chapter {index}: {name}',
+    'Review checks: {count} of {total} complete',
+    '{count} of {total} complete',
+    'Use these prompts as you read. Checks stay in this session and are not saved to the review.',
+    'Go to the note in {name}'
+  ),
   files: { plural: 'count', forms: { one: '{count} file', other: '{count} files' } },
   'file comments': {
     plural: 'count',

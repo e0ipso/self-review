@@ -2,7 +2,7 @@
 id: 9
 group: "guide-dock"
 dependencies: [5, 6, 8]
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - react

@@ -5,6 +5,7 @@ import React, {
   useEffect,
   useMemo,
   useCallback,
+  useId,
   useRef,
   ReactNode,
 } from 'react';
@@ -44,6 +45,8 @@ export interface GuideContextValue {
   journeyTab: JourneyTab | null;
   /** Open the Journey sheet on a tab, or close it with null. */
   setJourneyTab: (tab: JourneyTab | null) => void;
+  /** DOM id of the Journey sheet, for the `aria-controls` of every control that opens it. */
+  journeySheetId: string;
 }
 
 /**
@@ -99,6 +102,7 @@ const NO_GUIDE: GuideContextValue = {
   toggleCheck: () => {},
   journeyTab: null,
   setJourneyTab: () => {},
+  journeySheetId: '',
 };
 
 const GuideContext = createContext<GuideContextValue>(NO_GUIDE);
@@ -120,6 +124,7 @@ export function GuideProvider({ children, initialGuide }: GuideProviderProps) {
   const [mode, setMode] = useState<GuideMode>('guided');
   const [session, setSession] = useState<GuideSessionState>(FRESH_SESSION);
   const adapter = useAdapter();
+  const journeySheetId = `${useId()}-journey`;
   const [owner, setOwner] = useState(adapter);
   const identity = useRef<string | null>(null);
   // A new adapter or a new review identity starts a new review session
@@ -204,6 +209,7 @@ export function GuideProvider({ children, initialGuide }: GuideProviderProps) {
       toggleCheck,
       journeyTab: session.journeyTab,
       setJourneyTab,
+      journeySheetId,
     }),
     [
       guide,
@@ -218,6 +224,7 @@ export function GuideProvider({ children, initialGuide }: GuideProviderProps) {
       toggleCheck,
       session.journeyTab,
       setJourneyTab,
+      journeySheetId,
     ]
   );
 

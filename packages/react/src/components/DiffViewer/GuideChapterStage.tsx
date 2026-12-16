@@ -98,7 +98,7 @@ function useSplitEntries(chapters: GuideChapter[], sections: KeyedSection[], act
 /**
  * Guided mode: one chapter at a time, under a compact header and above a link
  * to the next chapter. A change of chapter starts at the top of the diff with
- * focus on the chapter heading. A jump to an entry of another chapter, from
+ * focus on the chapter heading, unless focus is on a guide dock control. A jump to an entry of another chapter, from
  * the sidebar or elsewhere, brings that chapter on stage at the entry and
  * leaves focus where it was.
  */
@@ -143,6 +143,8 @@ export default function GuideChapterStage({
     }
     const scroller = reviewElement<HTMLElement>(portalContainer, '[data-scroll-container="diff"]');
     if (scroller) scroller.scrollTop = 0;
+    // A dock control keeps focus, so it can be pressed again.
+    if (document.activeElement?.closest('[data-guide-dock]')) return;
     headingRef.current?.focus({ preventScroll: true });
   }, [activeChapterIndex, navigation, portalContainer]);
 

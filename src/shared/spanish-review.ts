@@ -457,4 +457,19 @@ export const SPANISH_REVIEW = {
   '{count} of {total}': '{count} de {total}',
   'Guide note': 'Nota de la guía',
   'Line {line} is not shown here': 'La línea {line} no se muestra aquí',
+  'Chapter navigation': 'Navegación por capítulos',
+  Journey: 'Recorrido',
+  Checks: 'Comprobaciones',
+  'Review journey': 'Recorrido de la revisión',
+  'Review checks': 'Comprobaciones de la revisión',
+  'Sheet section': 'Sección de la hoja',
+  'Previous chapter': 'Capítulo anterior',
+  'Next chapter': 'Capítulo siguiente',
+  'Chapter {index}: {name}': 'Capítulo {index}: {name}',
+  'Review checks: {count} of {total} complete':
+    'Comprobaciones de la revisión: {count} de {total} completadas',
+  '{count} of {total} complete': '{count} de {total} completadas',
+  'Use these prompts as you read. Checks stay in this session and are not saved to the review.':
+    'Usa estas indicaciones mientras lees. Las comprobaciones se quedan en esta sesión y no se guardan en la revisión.',
+  'Go to the note in {name}': 'Ir a la nota en {name}',
 } satisfies Record<keyof typeof ENGLISH, LocalizedMessage>;

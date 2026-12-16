@@ -145,7 +145,11 @@ The UI follows the macOS desktop idiom. The token contract is documented at the 
   checks text on both fallbacks.
 - The toolbar and the strips under it overlay the diff scroller. `Layout` publishes their height as
   `--sr-content-inset-top`, which sets the diff's resting offset, its `scroll-padding-top` and the
-  sticky header position. Code that measures the visible diff uses `utils/diff-viewport.ts`.
+  sticky header position. Code that measures the visible diff uses `utils/diff-viewport.ts`. In
+  Guided mode the guide dock (`GuideDock.tsx`) floats over the bottom of the diff and publishes its
+  row height as `--sr-guide-dock-inset`, the bottom scroll margin of focusable diff content. It is
+  not a scroll padding: that would also cover the sticky dock, and focusing a dock control would
+  scroll the diff.
 - `cn()` knows the type ramp, so `cn('text-body', 'text-label')` keeps both classes. Add new
   `text-*` sizes there too.
 - `styles.tokens.test.ts` checks AA contrast for the documented text/background pairs in both
