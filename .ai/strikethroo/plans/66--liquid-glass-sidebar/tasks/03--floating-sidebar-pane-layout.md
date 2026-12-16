@@ -2,7 +2,7 @@
 id: 3
 group: "sidebar-layout"
 dependencies: [1, 2]
-status: "pending"
+status: "completed"
 created: 2026-12-17
 skills:
   - react-components
@@ -18,12 +18,12 @@ In `Layout.tsx`, render the sidebar as a floating `LiquidGlass` pane (`variant='
 React components and Tailwind v4 classes.
 
 ## Acceptance Criteria
-- [ ] The sidebar `Panel` keeps `collapsible`, `collapsedSize='0px'`, `defaultSize='260px'`, `minSize='200px'`, `maxSize='420px'`, `onResize`, `inert` while collapsed, and the `FileTreeToggle`/window-controls positions.
-- [ ] The panel slot paints `bg-window` (no `mac:bg-transparent` on the root, no `mac:material`). Inside it, a `LiquidGlass` with `as='aside'`, `variant='sidebar'`, `rounded-3xl` and an 8 px inset on top, leading and bottom (0 on the trailing side) holds the title-bar drag strip and `<FileTree/>`. It carries an accessible name (for example `aria-label` from the existing "Changed files" gettext/i18n string or a new translated label following the package's i18n pattern).
-- [ ] An `aria-hidden` ambient light layer sits behind the pane in the slot: a large soft radial gradient whose color is the active chapter's guide accent in Guided mode and `tint` in Flat mode, at `--sr-sidebar-ambient` alpha. It is not rendered (or `display: none`) under `prefers-reduced-transparency: reduce`. Its color change transitions in ≤ 300 ms, with no transition under reduced motion.
-- [ ] The `Separator` is an 8 px transparent gutter. Its hit area and `focus-ring` stay. On `data-[separator=hover]` it shows a centered 2 px capsule grabber in `label-tertiary`, and on `data-[separator=active]` in `tint`. No permanent 1 px line.
-- [ ] A unit test in `Layout.test.tsx` asserts: the pane is a `[data-variant="sidebar"]` element inside the sidebar panel; the ambient light's color follows the active chapter (Guided) and is neutral in Flat mode. Existing collapse/restore/inert tests still pass.
-- [ ] Verification: `npx vitest run --config vitest.config.renderer.ts packages/react/src/components/Layout.test.tsx packages/react/src/styles.usage.test.ts` exits 0; `npm run typecheck:packages` exits 0.
+- [x] The sidebar `Panel` keeps `collapsible`, `collapsedSize='0px'`, `defaultSize='260px'`, `minSize='200px'`, `maxSize='420px'`, `onResize`, `inert` while collapsed, and the `FileTreeToggle`/window-controls positions.
+- [x] The panel slot paints `bg-window` (no `mac:bg-transparent` on the root, no `mac:material`). Inside it, a `LiquidGlass` with `as='aside'`, `variant='sidebar'`, `rounded-3xl` and an 8 px inset on top, leading and bottom (0 on the trailing side) holds the title-bar drag strip and `<FileTree/>`. It carries an accessible name (for example `aria-label` from the existing "Changed files" gettext/i18n string or a new translated label following the package's i18n pattern).
+- [x] An `aria-hidden` ambient light layer sits behind the pane in the slot: a large soft radial gradient whose color is the active chapter's guide accent in Guided mode and `tint` in Flat mode, at `--sr-sidebar-ambient` alpha. It is not rendered (or `display: none`) under `prefers-reduced-transparency: reduce`. Its color change transitions in ≤ 300 ms, with no transition under reduced motion.
+- [x] The `Separator` is an 8 px transparent gutter. Its hit area and `focus-ring` stay. On `data-[separator=hover]` it shows a centered 2 px capsule grabber in `label-tertiary`, and on `data-[separator=active]` in `tint`. No permanent 1 px line.
+- [x] A unit test in `Layout.test.tsx` asserts: the pane is a `[data-variant="sidebar"]` element inside the sidebar panel; the ambient light's color follows the active chapter (Guided) and is neutral in Flat mode. Existing collapse/restore/inert tests still pass.
+- [x] Verification: `npx vitest run --config vitest.config.renderer.ts packages/react/src/components/Layout.test.tsx packages/react/src/styles.usage.test.ts` exits 0; `npm run typecheck:packages` exits 0.
 
 Use your internal Todo tool to track these and keep on track.
 

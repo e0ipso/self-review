@@ -77,3 +77,11 @@ export function getGuideAccent(index: number, implicit = false): GuideAccent {
   if (implicit) return IMPLICIT_ACCENT;
   return ACCENTS[index % ACCENTS.length];
 }
+
+/**
+ * The color of the group at payload `index` as a CSS variable reference, for an inline style
+ * that cannot take a class, such as the ambient light behind the sidebar pane.
+ */
+export function getGuideAccentColor(index: number): string {
+  return `var(--sr-guide-${(index % ACCENTS.length) + 1})`;
+}

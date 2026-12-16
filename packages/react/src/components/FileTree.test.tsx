@@ -3,10 +3,11 @@ import { testDiffFile } from '../test-helpers';
 import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import type { DiffFile } from '@self-review/types';
+import type { DiffFile, GuideLoadPayload } from '@self-review/types';
 
 import FileTree from './FileTree';
 import { DiffNavigationProvider } from '../context/DiffNavigationContext';
+import { GuideProvider } from '../context/GuideContext';
 
 const file: DiffFile = testDiffFile('src/foo.ts');
 
@@ -113,5 +114,53 @@ describe('FileTree source list', () => {
     expect(count.textContent).toBe('1 of 3');
     fireEvent.change(screen.getByTestId('file-search'), { target: { value: '' } });
     expect(count.textContent).toBe('3');
+  });
+});
+
+describe('FileTree guide chapters', () => {
+  const guide: GuideLoadPayload = {
+    overview: 'Two chapters.',
+    groups: [
+      {
+        name: 'Core',
+        implicit: false,
+        slices: [{ path: 'a.ts', notes: [] }],
+      },
+      {
+        name: 'Docs',
+        implicit: false,
+        slices: [{ path: 'b.ts', notes: [] }],
+      },
+    ],
+  };
+
+  function renderGuided() {
+    render(
+      <GuideProvider initialGuide={guide}>
+        <ReviewTestProviders initialFiles={['a.ts', 'b.ts'].map(path => testDiffFile(path))}>
+          <DiffNavigationProvider>
+            <FileTree />
+          </DiffNavigationProvider>
+        </ReviewTestProviders>
+      </GuideProvider>
+    );
+  }
+
+  /** The header row of a chapter carries the lens when the chapter is on stage. */
+  function hasLens(name: string): boolean {
+    return screen.getByText(name).closest('.glass-lens') !== null;
+  }
+
+  it('puts the lens on the chapter on stage and moves it with the stage', () => {
+    renderGuided();
+    expect([hasLens('Core'), hasLens('Docs')]).toEqual([true, false]);
+    expect(screen.getByTestId('guide-group-Core').getAttribute('aria-current')).toBe('step');
+
+    fireEvent.click(screen.getByText('Docs'));
+
+    expect([hasLens('Core'), hasLens('Docs')]).toEqual([false, true]);
+    expect(screen.getByTestId('guide-group-Docs').getAttribute('aria-current')).toBe('step');
+    // The lens replaces the old accent bar.
+    expect(document.querySelector('[class*="before:bg-tint"]')).toBeNull();
   });
 });

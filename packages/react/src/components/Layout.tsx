@@ -20,6 +20,12 @@ import { useNoticeAreaRef } from '../context/ReviewNoticeContext';
 import { useReviewSource } from '../context/ReviewContext';
 import { useReviewLoadState } from '../context/ReviewLoadContext';
 import { useLocalization } from '../localization/LocalizationContext';
+import { useGuide } from '../context/GuideContext';
+import { useGuideChapters } from '../hooks/useGuideChapters';
+import { useActiveChapter } from '../hooks/useActiveChapter';
+import { getGuideAccentColor } from '../utils/guide-accents';
+import { LiquidGlass } from './ui/liquid-glass';
+import { cn } from '../lib/utils';
 
 export interface LayoutProps {
   /** Content of the unified toolbar row above the content pane. */
@@ -92,9 +98,36 @@ function ReviewContent() {
   return <DiffViewer />;
 }
 
+/** The neutral ambient color: Flat mode, no guide, and the chapter of the files no group placed. */
+const NEUTRAL_AMBIENT = 'var(--sr-tint)';
+
 /**
- * The review window: a full-height sidebar and a content pane with the toolbar row, info
- * bars, the diff and a status bar. The sidebar toggle stays at the window's leading edge,
+ * A soft light behind the sidebar pane, for the frosted glass to pick up. In Guided mode it
+ * takes the color of the chapter on stage. It is decoration only: styles.css hides it under
+ * reduced transparency and fades its color changes unless the system reduces motion.
+ */
+function SidebarAmbientLight() {
+  const { mode } = useGuide();
+  const chapters = useGuideChapters();
+  const { active } = useActiveChapter(chapters);
+  const chapter = mode === 'guided' ? chapters[active] : undefined;
+  const color =
+    chapter && !chapter.implicit
+      ? getGuideAccentColor(chapter.groupIndex ?? active)
+      : NEUTRAL_AMBIENT;
+  return (
+    <div
+      aria-hidden='true'
+      className='sidebar-ambient absolute inset-y-2 start-2 end-0 rounded-3xl'
+      data-testid='sidebar-ambient-light'
+      style={{ '--sr-ambient-color': color } as React.CSSProperties}
+    />
+  );
+}
+
+/**
+ * The review window: a floating Liquid Glass sidebar pane and a content pane with the toolbar
+ * row, info bars, the diff and a status bar. The sidebar toggle stays at the window's leading edge,
  * clear of any native window controls on that edge. When the sidebar is hidden, the toolbar
  * makes room for the toggle.
  * The toolbar and the strips under it overlay the diff, which scrolls beneath the toolbar's
@@ -103,6 +136,7 @@ function ReviewContent() {
 function Layout({ toolbar, toolbarAccessory, notices, statusBar, windowControls }: LayoutProps) {
   const expansion = useFileTreeExpansion();
   const portalContainer = usePortalContainer();
+  const { t } = useLocalization();
   const noticeAreaRef = useNoticeAreaRef();
   const panelId = useId();
   const fileTreePanelId = `${panelId}-file-tree`;
@@ -162,8 +196,7 @@ function Layout({ toolbar, toolbarAccessory, notices, statusBar, windowControls 
   }, [expandFileTree, portalContainer]);
 
   return (
-    // On macOS the window is clear behind the sidebar, so its material shows the vibrancy.
-    <div className='titlebar-insets relative flex h-full min-h-0 w-full min-w-0 flex-1 bg-window text-label mac:bg-transparent'>
+    <div className='titlebar-insets relative flex h-full min-h-0 w-full min-w-0 flex-1 bg-window text-label'>
       <div
         ref={windowControlsRef}
         className='window-drag absolute start-0 top-0 z-30 flex h-(--sr-toolbar-height) items-center gap-1 ps-[calc(var(--sr-titlebar-inset-start)+12px)] pe-2'
@@ -186,30 +219,48 @@ function Layout({ toolbar, toolbarAccessory, notices, statusBar, windowControls 
           maxSize='420px'
           onResize={syncCollapsed}
         >
-          {/* Opaque sidebar token, except on macOS, where the material lets the
-              native sidebar vibrancy through (opaque again under reduced
-              transparency). Elsewhere the .self-review wrapper is
-              display:contents, so anything translucent here would blend with the
-              host page behind the panel. The tree stays mounted while
-              collapsed so search text, scroll position and review state survive
-              the round trip; `inert` keeps the clipped content out of the tab
-              order and off the accessibility tree while it is not visible. */}
+          {/* The slot paints the window: the .self-review wrapper is display:contents, so
+              anything translucent here would blend with the host page. The pane floats in
+              it, 8 px from the top, leading and bottom edges; the gutter of the separator
+              is its trailing space. The tree stays mounted while collapsed so search text,
+              scroll position and review state survive the round trip; `inert` keeps the
+              clipped content out of the tab order and off the accessibility tree while it
+              is not visible. */}
           <div
-            className='flex h-full flex-col overflow-hidden bg-sidebar text-sidebar-foreground mac:material'
+            className='relative h-full overflow-hidden bg-window'
             // `|| undefined` rather than the bare boolean: React 18 stringifies
             // `false` into an `inert="false"` attribute, which browsers treat as
             // inert, and this package supports React 18 hosts.
             inert={fileTreeCollapsed || undefined}
           >
-            {/* Title bar area of the sidebar: window controls and the toggle sit over it. */}
-            <div className='window-drag h-(--sr-toolbar-height) shrink-0' />
-            <div className='min-h-0 flex-1'>
-              <FileTree />
-            </div>
+            <SidebarAmbientLight />
+            <LiquidGlass
+              as='aside'
+              variant='sidebar'
+              active={!fileTreeCollapsed}
+              aria-label={t('Changed files')}
+              className='absolute inset-y-2 start-2 end-0 flex flex-col overflow-hidden rounded-3xl'
+            >
+              {/* Title bar area of the pane: window controls and the toggle sit over it. It
+                  ends where the toolbar row ends, so they stay centered in that row. */}
+              <div className='window-drag h-[calc(var(--sr-toolbar-height)-8px)] shrink-0' />
+              <div className='min-h-0 flex-1'>
+                <FileTree />
+              </div>
+            </LiquidGlass>
           </div>
         </Panel>
 
-        <Separator className='focus-ring relative w-px bg-separator transition-colors duration-150 before:absolute before:inset-y-0 before:-start-1 before:w-2 before:content-[""] data-[separator=active]:bg-tint data-[separator=hover]:bg-label-tertiary' />
+        {/* An 8 px gutter, not a line: floating panes are apart by space. A capsule
+            grabber shows while the pointer is on it or drags it. While the sidebar is
+            hidden the gutter closes, so the content meets the window edge; the panel
+            library keeps a hit area around the separator, so a drag still restores it. */}
+        <Separator
+          className={cn(
+            'focus-ring relative after:absolute after:inset-x-0.75 after:top-1/2 after:h-9 after:-translate-y-1/2 after:rounded-full after:transition-colors after:duration-150 after:content-[""] data-[separator=active]:after:bg-tint data-[separator=hover]:after:bg-label-tertiary',
+            fileTreeCollapsed ? 'w-0' : 'w-2'
+          )}
+        />
 
         <Panel id={diffPanelId} minSize='360px'>
           {/* One column; rows: toolbar, accessory, notices, diff, status bar. The diff spans

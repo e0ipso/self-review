@@ -257,6 +257,18 @@ describe.each(Object.entries(themes))('%s theme tokens', (_theme, palette) => {
       expect(ambientAlpha).toBeLessThan(1);
     });
 
+    // The light is strongest at the pane's top edge and fades out over the mask radius. The
+    // first text row starts below the title-bar strip and the search field: there the light
+    // must not exceed the alpha that the pairs below test.
+    it('keeps the ambient light under text within the tested alpha', () => {
+      const firstTextOffset = 92;
+      const peak = Number(palette['sidebar-ambient-peak']);
+      const rule = css.slice(css.indexOf('.self-review .sidebar-ambient {'));
+      const radius = Number(/mask-image: radial-gradient\([^)]*? (\d+)px at /.exec(rule)?.[1]);
+      expect(radius).toBeGreaterThan(firstTextOffset);
+      expect(peak * (1 - firstTextOffset / radius)).toBeLessThanOrEqual(ambientAlpha);
+    });
+
     it.each(pane(['label', 'label-secondary', 'success', 'danger', ...guideLines]))(
       '%s text is AA over %s',
       (text, _over, fill) => {

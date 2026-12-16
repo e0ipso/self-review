@@ -2,7 +2,7 @@
 id: 4
 group: "sidebar-contents"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-17
 skills:
   - react-components

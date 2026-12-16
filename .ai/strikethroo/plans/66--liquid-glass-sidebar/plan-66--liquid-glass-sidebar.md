@@ -201,10 +201,10 @@ graph TD
 - ✔️ Task 1: Sidebar glass material: `sidebar` variant, tokens and utilities
 - ✔️ Task 2: Opaque macOS window without the legacy sidebar vibrancy
 
-### Phase 2: Pane and contents
+### ✅ Phase 2: Pane and contents
 **Parallel Tasks:**
-- Task 3: Floating sidebar pane, ambient chapter light and gutter separator (depends on: 1, 2)
-- Task 4: Sidebar contents in the glass idiom (depends on: 1)
+- ✔️ Task 3: Floating sidebar pane, ambient chapter light and gutter separator (depends on: 1, 2)
+- ✔️ Task 4: Sidebar contents in the glass idiom (depends on: 1)
 
 ### Phase 3: Verification artifacts
 **Parallel Tasks:**

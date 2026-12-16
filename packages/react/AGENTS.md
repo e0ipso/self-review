@@ -131,10 +131,11 @@ The UI follows the macOS desktop idiom. The token contract is documented at the 
   small. Shadows (`shadow-control`, `shadow-popover`, `shadow-sheet`) belong to controls and
   floating surfaces only.
 - Focus: add `focus-ring` to interactive elements, never with `outline-none`. Translucency: use the
-  material utilities, one per role: `material` (sidebar), `material-toolbar` and `material-header`
-  (stuck file headers, through the `stuck:` variant). Each has the reduced-transparency and
-  no-`backdrop-filter` fallbacks; the toolbar is opaque on Linux, beside the window controls
-  overlay. `styles.tokens.test.ts` checks text on each fill over every diff surface.
+  material utilities, one per role: `material-toolbar` and `material-header` (stuck file headers,
+  through the `stuck:` variant). The sidebar is not a material but a Liquid Glass pane (below). Each
+  has the reduced-transparency and no-`backdrop-filter` fallbacks; the toolbar is opaque on Linux,
+  beside the window controls overlay. `styles.tokens.test.ts` checks text on each fill over every
+  diff surface.
 - Inline guide notes use `bg-guide-note` with `border-guide-note-separator` hairlines. The surface
   must stay distinct from context lines (`content`) and comment threads (`window/60`);
   `styles.tokens.test.ts` checks the distance and text contrast on it.
@@ -149,13 +150,17 @@ The UI follows the macOS desktop idiom. The token contract is documented at the 
 - The sidebar pane is `LiquidGlass` with `variant='sidebar'`: regular glass that never refracts. It
   renders `data-glass='frosted'` where backdrop filters work, even in Chromium, and `solid` under
   reduced transparency or without `backdrop-filter`. It builds no displacement map. Its tint is
-  `glass-sidebar` (`bg-glass-sidebar`), its shadow is the quieter `--sr-shadow-glass-sidebar`, and
-  its solid fallback is `glass-solid` with a hairline. Exception to the glass text rule: the pane
-  floats over the window, not over code, so text in it keeps the page tokens (`label`,
-  `label-secondary`, `label-tertiary`, `success`, `danger`, `guide-*`). The ambient chapter light
-  behind the pane uses `--sr-sidebar-ambient` as its alpha. `styles.tokens.test.ts` checks the page
-  text over the pane tint on each ambient color and over `glass-solid`. If you add a text color to
-  the pane, add it there.
+  `glass-sidebar` (`bg-glass-sidebar`), clearer (`--sr-glass-sidebar-clear`) under the title-bar
+  strip, which holds no text. Its shadow is the quieter `--sr-shadow-glass-sidebar`, and its solid
+  fallback is `glass-solid` with a hairline. Exception to the glass text rule: the pane floats over
+  the window, not over code, so text in it keeps the page tokens (`label`, `label-secondary`,
+  `label-tertiary`, `success`, `danger`, `guide-*`). The ambient chapter light behind the pane
+  (`sidebar-ambient` in `Layout.tsx`) has the pane's shape. Its color is `--sr-ambient-color`: the
+  guide color of the chapter on stage in Guided mode (`getGuideAccentColor`), else `tint`. It falls
+  from the pane's top edge at `--sr-sidebar-ambient-peak` alpha and fades out over a 120 px mask, so
+  under the first text row it stays within `--sr-sidebar-ambient`. `styles.tokens.test.ts` checks
+  that bound, and the page text over the pane tint on each ambient color at `--sr-sidebar-ambient`
+  and over `glass-solid`. If you add a text color to the pane, add it there.
 - `scroll-edge-soft` fades the top and bottom 12 px of a scroller under floating chrome (the soft
   scroll edge). Pad the scroller so that no row is faded at rest. It has no mask under reduced
   transparency.

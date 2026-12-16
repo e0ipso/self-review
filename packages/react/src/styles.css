@@ -51,7 +51,8 @@
  *   Text tokens meet WCAG AA on window, content, sidebar and control in both
  *   themes (styles.tokens.test.ts checks the pairs).
  *   `--sr-sidebar-ambient` (a number, not a color) is the alpha of the
- *   ambient chapter light behind the sidebar pane.
+ *   ambient chapter light under the sidebar's text, and
+ *   `--sr-sidebar-ambient-peak` its alpha at the pane's top edge.
  *
  * shadcn names stay as aliases, so existing classes keep working:
  *   background/card → content, foreground → label, primary/ring → tint,
@@ -77,11 +78,12 @@
  *   in-flow content.
  * Focus: `focus-ring` (2 px opaque outline, 1 px offset). Do not combine it
  *   with `outline-none`.
- * Materials: translucent fills, one per role: `material` (sidebar),
- *   `material-toolbar` (the toolbar, over the diff) and `material-header`
- *   (sticky file headers). Each blurs what scrolls beneath it and turns
- *   opaque `--sr-window` under `prefers-reduced-transparency` and where
- *   `backdrop-filter` is unsupported. `--sr-material-*-opacity` is the share
+ * Materials: translucent fills, one per role: `material-toolbar` (the
+ *   toolbar, over the diff) and `material-header` (sticky file headers).
+ *   The sidebar is a Liquid Glass pane, not a material. Each material
+ *   blurs what scrolls beneath it and turns opaque `--sr-window` under
+ *   `prefers-reduced-transparency` and where `backdrop-filter` is
+ *   unsupported. `--sr-material-*-opacity` is the share
  *   of the window color in the fill; styles.tokens.test.ts checks text on it
  *   over every diff surface. `bg-sidebar` is opaque. Liquid Glass falls
  *   back to `--sr-glass-frosted` at `--sr-glass-frosted-opacity` with
@@ -306,9 +308,13 @@
   --sr-glass-solid: #f5f5f7;
   /* The sidebar pane: regular glass, a little brighter than the window and
    * dense enough that the page text tokens keep AA over the window and the
-   * ambient chapter light. --sr-sidebar-ambient is that light's alpha. */
+   * ambient chapter light. Its title-bar strip, which holds no text, is
+   * clearer (--sr-glass-sidebar-clear). The ambient light has the peak alpha
+   * at the pane's top edge and --sr-sidebar-ambient at most under text. */
   --sr-glass-sidebar: rgb(250 250 251 / 0.82);
+  --sr-glass-sidebar-clear: rgb(250 250 251 / 0.5);
   --sr-sidebar-ambient: 0.16;
+  --sr-sidebar-ambient-peak: 0.55;
   --sr-code-block: #f5f5f7;
   --sr-scrim: rgb(0 0 0 / 0.2);
   --sr-shadow-control: 0 0.5px 1.5px rgb(0 0 0 / 0.12);
@@ -408,7 +414,9 @@
   --sr-glass-frosted-opacity: 80%;
   --sr-glass-solid: #2c2c2e;
   --sr-glass-sidebar: rgb(38 38 40 / 0.84);
+  --sr-glass-sidebar-clear: rgb(38 38 40 / 0.5);
   --sr-sidebar-ambient: 0.22;
+  --sr-sidebar-ambient-peak: 0.6;
   --sr-code-block: #28282b;
   --sr-scrim: rgb(0 0 0 / 0.4);
   --sr-shadow-control: 0 0 0 0 transparent;
@@ -476,21 +484,9 @@
 
 /* Translucent fills, one per role. Opaque when the system asks for less
  * transparency or cannot blur: an unblurred translucent fill would leave the
- * code beneath it legible through the text on top. */
-@utility material {
-  background-color: color-mix(in srgb, var(--sr-window) 82%, transparent);
-  backdrop-filter: var(--sr-material-filter);
-
-  @media (prefers-reduced-transparency: reduce) {
-    background-color: var(--sr-window);
-    backdrop-filter: none;
-  }
-  @supports not (backdrop-filter: blur(1px)) {
-    background-color: var(--sr-window);
-  }
-}
-
-/* The toolbar over the diff. Opaque on Linux: the window controls overlay is
+ * code beneath it legible through the text on top.
+ *
+ * The toolbar over the diff. Opaque on Linux: the window controls overlay is
  * an opaque rectangle in --sr-window at the toolbar's trailing edge, and a
  * translucent toolbar beside it would show a seam whenever code scrolls
  * beneath. */
@@ -919,7 +915,13 @@
 }
 
 .self-review .liquid-glass[data-variant='sidebar'][data-glass='frosted'] > .liquid-glass-tint {
-  background: var(--sr-glass-sidebar);
+  /* Clear under the title-bar strip, where only the window controls sit, and
+   * dense under the list. */
+  background: linear-gradient(
+    to bottom,
+    var(--sr-glass-sidebar-clear),
+    var(--sr-glass-sidebar) var(--sr-toolbar-height)
+  );
 }
 
 /* Opaque under reduced transparency, with a hairline in place of the rim. */
@@ -927,6 +929,31 @@
   box-shadow:
     0 0 0 0.5px var(--sr-separator),
     var(--sr-shadow-glass-sidebar);
+}
+
+/* The ambient chapter light behind the sidebar pane (Layout.tsx). The layout
+ * sets `--sr-ambient-color` to the guide color of the chapter on stage, or to
+ * the tint. The color fills the layer and a radial mask shapes it, because a
+ * color transitions and a gradient does not. Decoration only: it is absent
+ * under reduced transparency and changes at once under reduced motion. */
+.self-review .sidebar-ambient {
+  pointer-events: none;
+  background-color: var(--sr-ambient-color, var(--sr-tint));
+  opacity: var(--sr-sidebar-ambient-peak);
+  /* The light falls from the pane's top edge and is gone 120 px down. The
+   * first text (the "Changed files" row) starts 92 px down, where the light is
+   * at most peak × (1 − 92/120): within --sr-sidebar-ambient, the alpha that
+   * styles.tokens.test.ts checks text against. */
+  -webkit-mask-image: radial-gradient(95% 120px at 25% 0, #000, transparent);
+  mask-image: radial-gradient(95% 120px at 25% 0, #000, transparent);
+  transition: background-color 300ms ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    display: none;
+  }
 }
 
 /* A 0.85px specular rim, brightest at the corner the light comes from.
@@ -987,7 +1014,9 @@
   cursor: default;
 }
 
-.self-review .guide-dock-lens {
+/* The lens marks the current item: the dock's chapter step and the sidebar's
+ * chapter on stage. It is a fill with a rim highlight and no backdrop filter. */
+.self-review .glass-lens {
   background: var(--sr-glass-lens);
   box-shadow:
     0 0 0 0.5px color-mix(in srgb, var(--sr-glass-rim) 70%, transparent),

@@ -66,7 +66,8 @@ export function FileTreeGuideSection({
       {!(isFirst && isLast) && (
         <div
           className={cn(
-            'pointer-events-none absolute start-5.5 w-0.5',
+            // Above the lens, so the route stays one unbroken line.
+            'pointer-events-none absolute start-5.5 z-1 w-0.5',
             isFirst ? 'top-5.75' : 'top-0',
             isLast ? 'h-5.75' : 'bottom-0',
             header.implicit ? 'guide-route-dashed-v' : getGuideAccent(accentIndex).segment
@@ -74,16 +75,15 @@ export function FileTreeGuideSection({
           aria-hidden='true'
         />
       )}
-      <div className='px-2 pt-2'>
+      <div className='px-1.5 pt-2 pb-0.5'>
         <div
           onClick={onActivate}
           className={cn(
-            // The 8 px inset plus 4 px keeps the station on the route line.
-            'relative cursor-default rounded-md ps-1 pe-2 py-1',
-            // The chapter on stage gets an edge in the tint color, not a fill, so its text
-            // keeps its contrast.
-            active &&
-              'before:absolute before:inset-y-1.5 before:-start-1.5 before:w-0.5 before:rounded-full before:bg-tint'
+            // The 6 px inset plus 6 px keeps the station on the route line.
+            'relative cursor-default rounded-xl ps-1.5 pe-2 py-1',
+            // The chapter on stage gets the dock's lens. The station and the route line
+            // carry its color.
+            active && 'glass-lens'
           )}
         >
           <div className='flex items-start gap-2'>

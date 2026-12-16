@@ -79,7 +79,7 @@ function SessionFileTree() {
       <div className='px-2.5 pt-2.5 pb-1'>
         <div className='relative'>
           <Search
-            className='pointer-events-none absolute start-2 top-1/2 size-3.5 -translate-y-1/2 text-label-secondary'
+            className='pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-label-secondary'
             aria-hidden='true'
           />
           <Input
@@ -92,7 +92,8 @@ function SessionFileTree() {
               if (event.key === 'ArrowDown' && focusSourceList(listRef.current))
                 event.preventDefault();
             }}
-            className='ps-7'
+            // A capsule on the control fill, like the search fields of macOS.
+            className='rounded-full bg-control ps-7.5'
             data-testid='file-search'
           />
         </div>
@@ -112,7 +113,8 @@ function SessionFileTree() {
         </div>
       </div>
 
-      <div ref={listRef} className='flex-1 overflow-y-auto overflow-x-hidden pb-2'>
+      {/* The 12 px padding keeps every row clear of the soft edge at rest. */}
+      <div ref={listRef} className='scroll-edge-soft flex-1 overflow-y-auto overflow-x-hidden py-3'>
         {rows.length > 0 ? (
           <FileTreeContextMenu
             role='tree'

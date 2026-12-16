@@ -91,8 +91,9 @@ export const FileTreeEntry = React.memo(function FileTreeEntry({
       data-menu-target={isMenuTarget || undefined}
       onClick={() => onScrollToFile(filePath, rowKey)}
       className={cn(
-        'group/row focus-ring mx-2 flex min-h-7 cursor-default select-none flex-col justify-center rounded-md px-1.5 py-1 text-label',
-        'aria-selected:bg-selection-unfocused',
+        // Inset 6 px in the 16 px pane, so the 10 px radius is concentric with it.
+        'group/row focus-ring mx-1.5 flex min-h-7 cursor-default select-none flex-col justify-center rounded-xl px-1.5 py-1 text-label',
+        'hover:not-aria-selected:bg-control-hover aria-selected:bg-selection-unfocused',
         'group-focus-within/tree:aria-selected:bg-selection group-focus-within/tree:aria-selected:text-selection-foreground',
         'data-[menu-target]:outline-2 data-[menu-target]:-outline-offset-2 data-[menu-target]:outline-tint'
       )}
