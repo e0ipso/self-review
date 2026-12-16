@@ -236,12 +236,7 @@ test('Record Self Review Guide across a stack', async () => {
         await pause(page, 1800);
         await humanClick(page, page.getByTestId('file-entry-client.ts'));
         await pause(page, 2500);
-        await humanClick(
-          page,
-          page
-            .getByTestId('guide-route-hud')
-            .getByRole('button', { name: 'Go to stop 2: API reference' })
-        );
+        await humanClick(page, page.getByTestId('guide-hud-next'));
         await pause(page, 1300);
         await humanClick(
           page,

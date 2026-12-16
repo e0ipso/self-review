@@ -1,110 +1,87 @@
 import { useLocalization } from '../localization/LocalizationContext';
 import React, { useState } from 'react';
-import { Map as MapIcon } from 'lucide-react';
-import { useGuide } from '../context/GuideContext';
-import { ViewedReview } from '../context/ViewedReview';
-import { useDiffNavigationContext } from '../context/DiffNavigationContext';
-import { getGuideAccent } from '../utils/guide-accents';
+import { ChevronLeft, ChevronRight, Map as MapIcon } from 'lucide-react';
+import { useActiveFilePath, useDiffNavigationCommands } from '../context/DiffNavigationContext';
+import { useGuideStops } from '../hooks/useGuideStops';
+import { findStopForPath } from '../utils/guide-stops';
 import GuideOverviewDialog from './DiffViewer/GuideOverviewDialog';
 import { Button } from './ui/button';
 
 /**
- * Status bar wayfinding in guided mode: the route as
- * a row of station dots in their line colors, with the stop containing the
- * file currently in view enlarged and named. Dots jump to their group's
- * first file; the map button reopens the walkthrough overview in a dialog
- * so its orientation is one click away at any depth in the review. Tracks
- * scroll position live via the diff navigation context's active file.
+ * The status bar's Guide control in Guided mode: the stop that holds the
+ * file in view, buttons for the previous and next stop, and a button that
+ * opens the walkthrough overview. It has its own slot, so it stays visible
+ * at every window width; the stop name drops first, then the position.
  */
 export default function GuideRouteHud() {
-  return (
-    <ViewedReview match='any'>{viewedPaths => <RouteHud viewedPaths={viewedPaths} />}</ViewedReview>
-  );
-}
-
-function RouteHud({ viewedPaths }: { viewedPaths: ReadonlySet<string> }) {
   const { t } = useLocalization();
-  const { guide, mode } = useGuide();
-  const { activeFilePath, scrollToFile } = useDiffNavigationContext();
+  const stops = useGuideStops();
+  const activeFilePath = useActiveFilePath();
+  const { scrollToChapter } = useDiffNavigationCommands();
   const [overviewOpen, setOverviewOpen] = useState(false);
 
-  if (mode !== 'guided' || !guide || guide.groups.length === 0) return null;
+  if (stops.length === 0) return null;
 
-  const groups = guide.groups;
-  const currentIndex = groups.findIndex(group =>
-    group.files.some(file => file.path === activeFilePath)
-  );
-  const current = currentIndex >= 0 ? groups[currentIndex] : null;
-  const hasOverview = Boolean(guide.overview);
+  const current = findStopForPath(stops, activeFilePath);
+  const previous = current ? stops[current.position - 1] : undefined;
+  const next = current ? stops[current.position + 1] : stops[0];
+  const stopName = (stop: (typeof stops)[number]) =>
+    stop.header.implicit ? t('Everything else') : stop.header.name;
 
   return (
-    <div className='flex min-w-0 items-center'>
-      <div className='flex min-w-0 items-center gap-2' data-testid='guide-route-hud'>
-        {hasOverview && (
+    <div className='flex min-w-0 shrink-0 items-center' data-testid='guide-route-hud'>
+      <Button
+        type='button'
+        variant='ghost'
+        size='icon-sm'
+        disabled={!previous}
+        aria-label={
+          previous ? t('Previous stop: {name}', { name: stopName(previous) }) : t('Previous stop')
+        }
+        title={previous ? stopName(previous) : undefined}
+        onClick={previous ? () => scrollToChapter(previous.id) : undefined}
+        className='text-label-secondary hover:text-label'
+        data-testid='guide-hud-previous'
+      >
+        <ChevronLeft aria-hidden='true' className='rtl:-scale-x-100' />
+      </Button>
+      <Button
+        type='button'
+        variant='ghost'
+        size='sm'
+        title={t('Open the walkthrough overview')}
+        onClick={() => setOverviewOpen(true)}
+        className='h-6 min-w-0 gap-1.5 px-1.5 text-caption font-normal text-label-secondary hover:text-label'
+        data-testid='guide-hud-overview-btn'
+      >
+        <MapIcon aria-hidden='true' />
+        <span className='font-semibold text-label'>{t('Guide')}</span>
+        {current && (
           <>
-            <Button
-              type='button'
-              variant='ghost'
-              size='icon-sm'
-              title={t('Open the walkthrough overview')}
-              onClick={() => setOverviewOpen(true)}
-              className='shrink-0 rounded-full text-label-secondary hover:text-label'
-              data-testid='guide-hud-overview-btn'
-            >
-              <MapIcon aria-hidden='true' />
-              <span className='sr-only'>{t('Open the walkthrough overview')}</span>
-            </Button>
-            <span className='h-4 w-px bg-separator' aria-hidden='true' />
+            <span className='hidden tabular-nums @[30rem]/review-status:inline'>
+              {t('{index}/{total}', { index: current.position + 1, total: stops.length })}
+            </span>
+            <span className='hidden max-w-48 truncate @[46rem]/review-status:inline'>
+              {stopName(current)}
+            </span>
           </>
         )}
+      </Button>
+      <Button
+        type='button'
+        variant='ghost'
+        size='icon-sm'
+        disabled={!next}
+        aria-label={next ? t('Next stop: {name}', { name: stopName(next) }) : t('Next stop')}
+        title={next ? stopName(next) : undefined}
+        onClick={next ? () => scrollToChapter(next.id) : undefined}
+        className='text-label-secondary hover:text-label'
+        data-testid='guide-hud-next'
+      >
+        <ChevronRight aria-hidden='true' className='rtl:-scale-x-100' />
+      </Button>
 
-        <div className='flex items-center gap-1'>
-          {groups.map((group, index) => {
-            const accent = getGuideAccent(index, group.implicit);
-            const isCurrent = index === currentIndex;
-            const complete =
-              group.files.length > 0 && group.files.every(file => viewedPaths.has(file.path));
-            const firstFilePath = group.files[0]?.path;
-            return (
-              <Button
-                key={`hud-stop-${index}-${group.name}`}
-                type='button'
-                variant='ghost'
-                size='icon-sm'
-                title={group.implicit ? t('Everything else') : group.name}
-                aria-label={t('Go to stop {index}: {name}', {
-                  index: index + 1,
-                  name: group.implicit ? t('Everything else') : group.name,
-                })}
-                onClick={firstFilePath ? () => scrollToFile(firstFilePath) : undefined}
-                className='shrink-0 rounded-full'
-              >
-                <span
-                  className={
-                    isCurrent
-                      ? `h-3 w-3 rounded-full ${accent.dot}`
-                      : complete
-                        ? `h-2 w-2 rounded-full ${accent.dotSoft}`
-                        : `h-2 w-2 rounded-full ${accent.dotFaint}`
-                  }
-                  aria-hidden='true'
-                />
-              </Button>
-            );
-          })}
-        </div>
-        <span className='max-w-48 truncate text-caption tabular-nums text-label-secondary'>
-          {current
-            ? t('{index}/{total} · {name}', {
-                index: currentIndex + 1,
-                total: groups.length,
-                name: current.implicit ? t('Everything else') : current.name,
-              })
-            : t('stops', { count: groups.length })}
-        </span>
-      </div>
-
-      {hasOverview && <GuideOverviewDialog open={overviewOpen} onOpenChange={setOverviewOpen} />}
+      <GuideOverviewDialog open={overviewOpen} onOpenChange={setOverviewOpen} />
     </div>
   );
 }

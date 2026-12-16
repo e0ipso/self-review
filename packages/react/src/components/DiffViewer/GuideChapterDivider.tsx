@@ -1,95 +1,88 @@
 import { useLocalization } from '../../localization/LocalizationContext';
-import React from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { ViewedReview } from '../../context/ViewedReview';
-import { getGuideAccent } from '../../utils/guide-accents';
-import type { GuideDisplayEntry, GuideDisplayHeader } from '../../utils/guide-display';
-import { diffFilePath } from '../../utils/diff-path';
+import { useOptionalDiffNavigation } from '../../context/DiffNavigationContext';
+import { countViewed, type GuideStop } from '../../utils/guide-stops';
 import { GuideStation } from '../GuideStation';
+import { GuideStopProgress } from '../GuideStopProgress';
 
 export interface GuideChapterDividerProps {
-  header: GuideDisplayHeader;
-  /** Zero-based position of this chapter in display order. */
-  index: number;
-  /** Number of chapters in the walkthrough (implicit group included). */
+  stop: GuideStop;
+  /** Number of visible stops in the walkthrough. */
   totalStops: number;
-  /** True when the walkthrough's final stop is the implicit group. */
-  implicitLast: boolean;
-  entries: GuideDisplayEntry[];
 }
 
 /**
- * Chapter opener rendered in the diff stream before each guide group's file
- * sections when the walkthrough is active. A section header, not a card, so
- * chapters read as structure and files read as content: the group's station,
- * title, a caption with its position and progress, the rationale, and a dot
- * strip locating this stop on the route.
+ * Chapter opener before each stop's files in the diff: the stop marker, its
+ * name, its position and progress, and the author's reason for the stop. It
+ * is the landing point for every jump to the stop, and it takes focus after
+ * one so the next Tab reaches the stop's first file.
  */
 export default function GuideChapterDivider(props: GuideChapterDividerProps) {
   return (
     <ViewedReview match='first'>
-      {viewedPaths => <ChapterDivider {...props} viewedPaths={viewedPaths} />}
+      {viewed => <ChapterDivider {...props} viewed={viewed} />}
     </ViewedReview>
   );
 }
 
 function ChapterDivider({
-  header,
-  index,
+  stop,
   totalStops,
-  implicitLast,
-  entries,
-  viewedPaths,
-}: GuideChapterDividerProps & { viewedPaths: ReadonlySet<string> }) {
+  viewed,
+}: GuideChapterDividerProps & { viewed: ReadonlySet<string> }) {
   const { t } = useLocalization();
+  const headingId = useId();
+  const ref = useRef<HTMLElement>(null);
+  const navigation = useOptionalDiffNavigation();
+  const { header, entries } = stop;
+  const viewedCount = countViewed(stop, viewed);
+  const rationale = header.implicit
+    ? (header.rationale ?? t('The guide did not group these files.'))
+    : header.rationale;
 
-  const viewedCount = entries.filter(({ file }) => viewedPaths.has(diffFilePath(file))).length;
+  useEffect(() => {
+    const element = ref.current;
+    if (!navigation || !element) return;
+    navigation.registerChapterElement(stop.id, element);
+    return () => navigation.unregisterChapterElement(stop.id, element);
+  }, [navigation, stop.id]);
 
   return (
     <section
-      className='flex items-start gap-3 border-b border-separator px-4 pb-3 pt-6'
+      ref={ref}
+      tabIndex={-1}
+      aria-labelledby={headingId}
+      // Inset: an outer ring would sit under the toolbar and the next file header.
+      className='focus-ring focus-visible:-outline-offset-2 flex items-start gap-3 border-b border-separator px-4 pb-3 pt-6'
       data-testid={`guide-chapter-${header.name}`}
     >
       <GuideStation
-        index={index}
+        position={stop.position}
+        accentIndex={stop.accentIndex}
         implicit={header.implicit}
         complete={entries.length > 0 && viewedCount === entries.length}
         surfaceClassName='bg-window'
         className='mt-px'
       />
       <div className='min-w-0 flex-1'>
-        <h3 className='text-title text-label'>
+        <h3 id={headingId} className='break-words text-title text-label'>
           {header.implicit ? t('Everything else') : header.name}
         </h3>
-        <p className='mt-0.5 text-caption text-label-secondary'>
-          {header.implicit
-            ? t('Appendix')
-            : t('Stop {index} of {total}', { index: index + 1, total: totalStops })}
-          {' · '}
-          {t('files', { count: entries.length })}
-          {' · '}
-          {t('{viewed}/{total} reviewed', { viewed: viewedCount, total: entries.length })}
+        <p className='mt-0.5 flex flex-wrap items-center gap-x-1 text-caption text-label-secondary'>
+          <span>
+            {header.implicit
+              ? t('Not grouped')
+              : t('Stop {index} of {total}', { index: stop.position + 1, total: totalStops })}
+          </span>
+          <span aria-hidden='true'>·</span>
+          <span>{t('files', { count: entries.length })}</span>
+          <span aria-hidden='true'>·</span>
+          <GuideStopProgress viewed={viewedCount} total={entries.length} />
         </p>
-        {header.rationale && (
-          <p className='mt-1 max-w-2xl text-body text-label-secondary'>{header.rationale}</p>
+        {rationale && (
+          <p className='mt-1 max-w-[70ch] text-body text-label-secondary'>{rationale}</p>
         )}
-
-        {/* Route strip: every stop in its own line color; this stop at
-            full size and strength, the rest faded. */}
-        <div className='mt-2 flex items-center gap-1.5' aria-hidden='true'>
-          {Array.from({ length: totalStops }, (_, stop) => {
-            const stopAccent = getGuideAccent(stop, implicitLast && stop === totalStops - 1);
-            return (
-              <span
-                key={stop}
-                className={
-                  stop === index
-                    ? `size-2 rounded-full ${stopAccent.dot}`
-                    : `size-1.5 rounded-full ${stop < index ? stopAccent.dotSoft : stopAccent.dotFaint}`
-                }
-              />
-            );
-          })}
-        </div>
       </div>
     </section>
   );

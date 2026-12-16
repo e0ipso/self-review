@@ -1,12 +1,14 @@
 import { useLocalization } from '../localization/LocalizationContext';
 import React from 'react';
-import { Check, Layers } from 'lucide-react';
+import { Layers } from 'lucide-react';
 import { getGuideAccent } from '../utils/guide-accents';
 
 export interface GuideStationProps {
-  /** Zero-based position of the group in display order. */
-  index: number;
-  /** True for the derived trailing "Everything else" group. */
+  /** Zero-based position among the visible stops; the marker shows it plus one. */
+  position: number;
+  /** Payload index that selects the stop's color. */
+  accentIndex: number;
+  /** True for the trailing group of files the guide did not place. */
   implicit: boolean;
   /** True when every file in the group has been marked viewed. */
   complete?: boolean;
@@ -21,25 +23,23 @@ export interface GuideStationProps {
 }
 
 /**
- * Transit-map station marker for the guided walkthrough: a ring-outlined
- * circle carrying the stop number. Explicit stops ring in the route accent
- * and fill solid with a check once their group is fully reviewed; the
- * implicit "Everything else" stop rings in muted gray with a layers glyph,
- * marking it as an appendix rather than a stop on the authored route.
+ * Stop marker for the guided walkthrough: a ring in the stop's color with
+ * its number. A finished stop fills solid and keeps its number, so the
+ * numbering never changes during a review. The group of files the guide did
+ * not place shows a layers glyph instead of a number.
  *
- * Shared by the file tree (vertical route) and the overview itinerary
- * (horizontal route) so both surfaces speak the same visual language.
+ * Decorative: every surface that shows it also names the stop and its count.
  */
 export function GuideStation({
-  index,
+  position,
+  accentIndex,
   implicit,
   complete = false,
   surfaceClassName = 'bg-content',
   className = '',
 }: GuideStationProps) {
   const { number } = useLocalization();
-  const accent = getGuideAccent(index, implicit);
-  const ring = accent.ring;
+  const accent = getGuideAccent(accentIndex, implicit);
   const fill = complete
     ? implicit
       ? 'bg-label-tertiary text-content'
@@ -48,16 +48,10 @@ export function GuideStation({
 
   return (
     <span
-      className={`flex size-5.5 shrink-0 items-center justify-center rounded-full text-caption font-semibold tabular-nums ring-2 ${ring} ${fill} ${className}`}
+      className={`flex size-5.5 shrink-0 items-center justify-center rounded-full text-caption font-semibold tabular-nums ring-2 ${accent.ring} ${fill} ${className}`}
       aria-hidden='true'
     >
-      {complete ? (
-        <Check className='h-3 w-3' />
-      ) : implicit ? (
-        <Layers className='h-3 w-3' />
-      ) : (
-        number(index + 1)
-      )}
+      {implicit ? <Layers className='h-3 w-3' /> : number(position + 1)}
     </span>
   );
 }

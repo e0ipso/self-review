@@ -636,11 +636,14 @@
   );
 }
 
-/* Guided walkthrough: overview prose rhythm — a slightly larger lead
- * paragraph, and breathing room around block elements. */
+/* Guided walkthrough: overview prose. Body-size text in readable lines;
+ * diagrams and code blocks keep the full width. Authored headings rank below
+ * "Review walkthrough" and stay at the headline size. */
+.self-review .guide-overview-prose > :is(p, ul, ol, blockquote, h3, h4, h5, h6) {
+  max-width: 70ch;
+}
+
 .self-review .guide-overview-prose > p:first-of-type {
-  font-size: var(--text-title);
-  line-height: 1.65;
   color: var(--sr-label);
 }
 
@@ -648,9 +651,33 @@
   line-height: 1.65;
 }
 
+.self-review .guide-overview-prose :is(h3, h4, h5, h6) {
+  margin-top: 1.25em;
+  margin-bottom: 0.4em;
+  font-size: var(--text-headline);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
 .self-review .guide-overview-prose pre {
   margin-top: 1em;
   margin-bottom: 1em;
+}
+
+/* A file path in the overview prose that jumps to the file. */
+.self-review .guide-file-reference {
+  border-radius: 4px;
+  color: var(--sr-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* No chip: its padding reads as a space before the following punctuation. */
+.self-review .guide-overview-prose .guide-file-reference > code {
+  padding: 0;
+  background-color: transparent;
+  color: inherit;
 }
 
 /* Inline code in rendered Markdown is a quiet chip. Typography's default
@@ -671,7 +698,8 @@
 }
 
 /* Rendered markdown code blocks share the Prism code surface. */
-.self-review .rendered-markdown-view {
+.self-review .rendered-markdown-view,
+.self-review .guide-overview-prose {
   --tw-prose-pre-bg: var(--sr-code-block);
   --tw-prose-pre-code: var(--sr-label);
   --tw-prose-code: var(--sr-label);

@@ -61,7 +61,13 @@ Then('the output filename should be visible beside the review summary', async ()
   await page.getByRole('button', { name: 'Review summary', exact: true }).click();
   const summary = page.getByRole('dialog', { name: 'Review summary' });
   await expect(summary.getByTestId('diff-stats')).toBeVisible();
-  await summary.getByTestId('guide-hud-overview-btn').click();
+  await page.keyboard.press('Escape');
+  await expect(summary).toHaveCount(0);
+
+  // The Guide control has its own slot, so it stays in the compact status bar.
+  const guide = page.getByTestId('status-bar').getByTestId('guide-hud-overview-btn');
+  await expect(guide).toBeInViewport({ ratio: 1 });
+  await guide.click();
   await expect(page.getByRole('dialog', { name: 'Review walkthrough' })).toBeVisible();
 });
 
@@ -169,6 +175,27 @@ Then('the guide overview should render a Mermaid diagram as SVG', async () => {
 Then('the guide overview panel should not be visible', async () => {
   const page = getPage();
   await expect(page.locator('[data-testid="guide-overview"]')).toHaveCount(0);
+});
+
+When('I choose the {string} stop in the walkthrough overview', async ({}, name: string) => {
+  const page = getPage();
+  await page.getByTestId('guide-hud-overview-btn').click();
+  const dialog = page.getByRole('dialog', { name: 'Review walkthrough' });
+  await dialog
+    .getByRole('list', { name: 'Walkthrough stops' })
+    .getByRole('button', { name })
+    .click();
+  await expect(dialog).toHaveCount(0);
+});
+
+Then('the {string} chapter opener should have keyboard focus', async ({}, name: string) => {
+  const chapter = getPage().getByTestId(`guide-chapter-${name}`);
+  await expect(chapter).toBeFocused();
+  await expect(chapter).toBeInViewport();
+});
+
+Then('the status bar guide should show stop {string}', async ({}, text: string) => {
+  await expect(getPage().getByTestId('guide-hud-overview-btn')).toContainText(text);
 });
 
 // ── Then: regression guard ──

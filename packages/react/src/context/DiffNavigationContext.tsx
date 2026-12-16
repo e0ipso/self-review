@@ -19,6 +19,14 @@ export interface DiffNavigationCommands {
   registerFileElement: (filePath: string, element: HTMLElement) => void;
   unregisterFileElement: (filePath: string, element: HTMLElement) => void;
   getFileElement: (filePath: string, entryKey?: string) => HTMLElement | null;
+  /** Guide chapter openers, keyed by stop identity. */
+  registerChapterElement: (stopId: string, element: HTMLElement) => void;
+  unregisterChapterElement: (stopId: string, element: HTMLElement) => void;
+  /**
+   * Scroll a chapter opener to the top of the diff. With `focus`, keyboard focus moves to it
+   * so the next Tab reaches the chapter's first file. Returns the opener, or null.
+   */
+  scrollToChapter: (stopId: string, options?: { focus?: boolean }) => HTMLElement | null;
 }
 export interface DiffNavigationContextValue extends DiffNavigationCommands {
   activeFilePath: string | null;
@@ -98,6 +106,13 @@ export function useOptionalDiffNavigation(): DiffNavigationCommands | null {
   return useContext(DiffNavigationContext);
 }
 
+function scrollBehavior(): ScrollBehavior {
+  const reduced =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  return reduced ? 'instant' : 'smooth';
+}
+
 export function DiffNavigationProvider({ children }: { children: ReactNode }) {
   const [activeFile] = useState(createActiveFileStore);
   const portalContainer = usePortalContainer();
@@ -155,16 +170,26 @@ export function DiffNavigationProvider({ children }: { children: ReactNode }) {
   }, []);
   const scrollToFile = useCallback(
     (path: string, entryKey?: string) => {
-      const reduced =
-        typeof window !== 'undefined' &&
-        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       getFileElement(path, entryKey)?.scrollIntoView({
-        behavior: reduced ? 'instant' : 'smooth',
+        behavior: scrollBehavior(),
         block: 'start',
       });
     },
     [getFileElement]
   );
+  const chapters = useRef(new Map<string, HTMLElement>());
+  const registerChapterElement = useCallback((stopId: string, element: HTMLElement) => {
+    chapters.current.set(stopId, element);
+  }, []);
+  const unregisterChapterElement = useCallback((stopId: string, element: HTMLElement) => {
+    if (chapters.current.get(stopId) === element) chapters.current.delete(stopId);
+  }, []);
+  const scrollToChapter = useCallback((stopId: string, options?: { focus?: boolean }) => {
+    const element = chapters.current.get(stopId) ?? null;
+    element?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+    if (options?.focus) element?.focus({ preventScroll: true });
+    return element;
+  }, []);
   useEffect(() => {
     const tracked = new IntersectionObserver(
       entries => {
@@ -199,8 +224,24 @@ export function DiffNavigationProvider({ children }: { children: ReactNode }) {
     };
   }, [portalContainer, chooseActive]);
   const commands = useMemo(
-    () => ({ scrollToFile, registerFileElement, unregisterFileElement, getFileElement }),
-    [scrollToFile, registerFileElement, unregisterFileElement, getFileElement]
+    () => ({
+      scrollToFile,
+      registerFileElement,
+      unregisterFileElement,
+      getFileElement,
+      registerChapterElement,
+      unregisterChapterElement,
+      scrollToChapter,
+    }),
+    [
+      scrollToFile,
+      registerFileElement,
+      unregisterFileElement,
+      getFileElement,
+      registerChapterElement,
+      unregisterChapterElement,
+      scrollToChapter,
+    ]
   );
   return (
     <DiffNavigationContext.Provider value={commands}>

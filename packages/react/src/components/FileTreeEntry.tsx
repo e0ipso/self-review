@@ -77,9 +77,13 @@ export const FileTreeEntry = React.memo(function FileTreeEntry({
       role='treeitem'
       aria-selected={isActive}
       aria-label={displayPath}
-      aria-describedby={
-        commentCount > 0 ? `${detailsId}-type ${detailsId}-comments` : `${detailsId}-type`
-      }
+      aria-describedby={[
+        `${detailsId}-type`,
+        commentCount > 0 && `${detailsId}-comments`,
+        guideDescription && `${detailsId}-guide`,
+      ]
+        .filter(Boolean)
+        .join(' ')}
       tabIndex={isTabStop ? 0 : -1}
       data-testid={`file-entry-${filePath}`}
       data-file-path={filePath}
@@ -155,8 +159,10 @@ export const FileTreeEntry = React.memo(function FileTreeEntry({
       </div>
       {guideDescription && (
         <div
+          id={`${detailsId}-guide`}
           className={cn(
-            'mt-0.5 line-clamp-2 ps-5.5 text-caption text-label-secondary',
+            // The selected row shows the whole description; the others clamp to two lines.
+            'mt-0.5 line-clamp-2 ps-5.5 text-caption text-label-secondary group-aria-selected/row:line-clamp-none',
             ON_SELECTION
           )}
           data-testid={`guide-file-description-${filePath}`}

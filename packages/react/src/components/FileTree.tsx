@@ -10,6 +10,8 @@ import { useActiveFileEntryKey, useDiffNavigationContext } from '../context/Diff
 import { useGuide } from '../context/GuideContext';
 import { keyDiffEntries } from '../utils/diff-entry-keys';
 import { buildGuideDisplaySections } from '../utils/guide-display';
+import { guideStopId } from '../utils/guide-stops';
+import { useGuideStops } from '../hooks/useGuideStops';
 import { diffFilePath } from '../utils/diff-path';
 import { createPathFilter } from '../utils/path-filter';
 import { useSourceListNavigation, focusSourceList } from '../hooks/useSourceListNavigation';
@@ -33,6 +35,8 @@ function SessionFileTree() {
   const { activeFilePath, scrollToFile } = useDiffNavigationContext();
   const activeEntryKey = useActiveFileEntryKey();
   const { guide, mode } = useGuide();
+  const stops = useGuideStops();
+  const stopsById = useMemo(() => new Map(stops.map(stop => [stop.id, stop])), [stops]);
   const [searchQuery, setSearchQuery] = useState('');
   const [menuTarget, setMenuTarget] = useState<FileTreeMenuTarget | null>(null);
   const headingId = useId();
@@ -148,23 +152,23 @@ function SessionFileTree() {
                 return (
                   <React.Fragment key={`section-${sectionIndex}-flat`}>{entryNodes}</React.Fragment>
                 );
-              // Station number, accent and progress key off the group's payload
-              // index and full file list, not the filtered section, so they stay
-              // in sync with the chapter dividers, route map and HUD.
-              const groupIndex = section.header.groupIndex;
-              const progressPaths =
-                (groupIndex !== undefined
-                  ? guide?.groups[groupIndex]?.files.map(f => f.path)
-                  : undefined) ?? section.entries.map(({ file }) => diffFilePath(file));
+              // Number, color and progress come from the visible stop, not the search-filtered
+              // section, so they match the chapter openers and the overview.
+              const stop = stopsById.get(guideStopId(section.header));
+              const stopEntries = stop?.entries ?? section.entries;
               return (
                 <FileTreeGuideSection
                   // Keyed by position, not name alone: nothing forbids a guide
                   // from repeating a group name.
                   key={`section-${sectionIndex}-${section.header.name}`}
                   header={section.header}
-                  stationIndex={groupIndex ?? sectionIndex}
-                  viewedCount={progressPaths.filter(path => summaries.get(path)?.viewed).length}
-                  totalCount={progressPaths.length}
+                  position={stop?.position ?? sectionIndex}
+                  accentIndex={stop?.accentIndex ?? section.header.groupIndex ?? sectionIndex}
+                  viewedCount={
+                    stopEntries.filter(({ file }) => summaries.get(diffFilePath(file))?.viewed)
+                      .length
+                  }
+                  totalCount={stopEntries.length}
                   isFirst={sectionIndex === 0}
                   isLast={sectionIndex === displaySections.length - 1}
                 >

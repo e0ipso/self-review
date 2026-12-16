@@ -48,6 +48,12 @@ Feature: Guided Walkthrough Mode
     Then the guide overview panel should be visible above the first file section
     And the guide overview should render a Mermaid diagram as SVG
 
+  Scenario: Choosing a stop in the overview dialog lands on its chapter opener
+    Given the webapp is loaded with fixture data and a walkthrough guide
+    When I choose the "Configuration" stop in the walkthrough overview
+    Then the "Configuration" chapter opener should have keyboard focus
+    And the status bar guide should show stop "2/3"
+
   Scenario: Toggling to Flat restores the ungrouped diff-order tree and back
     Given the webapp is loaded with fixture data and a walkthrough guide
     When I switch the guide mode to "Flat"

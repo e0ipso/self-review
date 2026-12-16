@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import type { DiffFile, ResolvedGuideGroup } from '@self-review/types';
+import { buildGuideStops, findGuideResume, findStopForPath } from './guide-stops';
+
+const file = (path: string): DiffFile => ({
+  oldPath: path,
+  newPath: path,
+  changeType: 'modified',
+  hunks: [],
+  isBinary: false,
+});
+
+const groups: ResolvedGuideGroup[] = [
+  { name: 'New files', implicit: false, files: [{ path: 'new.ts' }] },
+  { name: 'Core', implicit: false, files: [{ path: 'a.ts' }, { path: 'b.ts' }] },
+  { name: 'Everything else', implicit: true, files: [{ path: 'c.ts' }] },
+];
+
+describe('buildGuideStops', () => {
+  it('numbers visible stops consecutively and keeps colors and identities from the payload', () => {
+    // new.ts is hidden (for example, an untracked file with untracked files off).
+    const stops = buildGuideStops([file('a.ts'), file('b.ts'), file('c.ts')], groups);
+    expect(stops.map(stop => [stop.id, stop.position, stop.accentIndex])).toEqual([
+      ['group-1', 0, 1],
+      ['group-2', 1, 2],
+    ]);
+    expect(stops[0].entries.map(entry => entry.file.newPath)).toEqual(['a.ts', 'b.ts']);
+  });
+
+  it('puts files the guide never names in a trailing ungrouped stop', () => {
+    const stops = buildGuideStops([file('a.ts'), file('stray.ts')], groups.slice(0, 2));
+    expect(stops.map(stop => [stop.id, stop.header.implicit])).toEqual([
+      ['group-1', false],
+      ['implicit', true],
+    ]);
+  });
+});
+
+describe('findGuideResume', () => {
+  const stops = buildGuideStops([file('a.ts'), file('b.ts'), file('c.ts')], groups);
+
+  it('starts at the first stop before anything is viewed', () => {
+    expect(findGuideResume(stops, new Set())).toEqual({ kind: 'start', stop: stops[0] });
+  });
+
+  it('continues at the first unviewed file in guide order', () => {
+    const resume = findGuideResume(stops, new Set(['a.ts']));
+    expect(resume?.kind).toBe('continue');
+    if (resume?.kind !== 'continue') return;
+    expect(resume.entry.file.newPath).toBe('b.ts');
+    expect(resume.opensStop).toBe(false);
+  });
+
+  it('opens the next stop when the file starts it, and finishes when all are viewed', () => {
+    const resume = findGuideResume(stops, new Set(['a.ts', 'b.ts']));
+    expect(resume).toMatchObject({ kind: 'continue', stop: stops[1], opensStop: true });
+    expect(findGuideResume(stops, new Set(['a.ts', 'b.ts', 'c.ts']))).toEqual({ kind: 'done' });
+  });
+
+  it('has nothing to offer without stops', () => {
+    expect(findGuideResume([], new Set())).toBeNull();
+  });
+});
+
+describe('findStopForPath', () => {
+  it('finds the stop that holds a path', () => {
+    const stops = buildGuideStops([file('a.ts'), file('c.ts')], groups);
+    expect(findStopForPath(stops, 'c.ts')?.id).toBe('group-2');
+    expect(findStopForPath(stops, 'missing.ts')).toBeNull();
+    expect(findStopForPath(stops, null)).toBeNull();
+  });
+});
