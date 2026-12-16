@@ -18,7 +18,7 @@ const REPO_ROOT = path.resolve(__dirname, '../../..');
 
 const CANONICAL_SCHEMA = '.agents/skills/self-review-apply/assets/self-review-v3.xsd';
 
-const CANONICAL_GUIDE_SCHEMA = '.agents/skills/self-review-guide/assets/self-review-guide-v1.xsd';
+const CANONICAL_GUIDE_SCHEMA = '.agents/skills/self-review-guide/assets/self-review-guide-v2.xsd';
 
 // opencode discovers skills under .opencode/skills, so those entries are
 // symlinks to the .agents originals rather than copies. Byte-comparing them
@@ -47,7 +47,7 @@ async function validate(xml: string) {
 async function validateGuide(xml: string) {
   return validateXML({
     xml: [{ fileName: 'review.guide.xml', contents: xml }],
-    schema: [{ fileName: 'self-review-guide-v1.xsd', contents: GUIDE_XSD_SCHEMA }],
+    schema: [{ fileName: 'self-review-guide-v2.xsd', contents: GUIDE_XSD_SCHEMA }],
   });
 }
 
@@ -316,20 +316,35 @@ describe('XSD conformance', () => {
 describe('guide XSD conformance', () => {
   // The sync test alone would not catch a schema that is itself malformed
   // or wrongly permissive, so exercise the real validator against it.
-  it('accepts a full guide with overview, groups, and provenance', async () => {
+  function guideXml(...body: string[]): string {
+    return [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<guide xmlns="urn:self-review-guide:v2">',
+      ...body,
+      '</guide>',
+    ].join('\n');
+  }
+
+  it('accepts a full guide with overview, sliced groups, notes, and provenance', async () => {
     const result = await validateGuide(
       [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<guide xmlns="urn:self-review-guide:v1" timestamp="2026-08-01T10:30:00Z" git-diff-args="--staged" repository="/repo">',
+        '<guide xmlns="urn:self-review-guide:v2" timestamp="2026-08-01T10:30:00Z" git-diff-args="--staged" repository="/repo">',
         '  <overview>Adds retry logic.\n\n```mermaid\ngraph TD; A-->B;\n```</overview>',
         '  <group name="Core change">',
         '    <rationale>The retry wrapper everything else calls.</rationale>',
-        '    <file path="src/retry.ts"><description>Adds the retry wrapper.</description></file>',
-        '    <file path="src/client.ts"><description>Switches the client onto the wrapper.</description></file>',
+        '    <slice path="src/retry.ts" new-start="1" new-end="40">',
+        '      <description>Adds the retry wrapper.</description>',
+        '      <note line="12"><text>Backoff doubles per attempt.</text><check>Is the cap applied before the jitter?</check></note>',
+        '      <note line="30" side="old"><text>The old loop retried forever.</text></note>',
+        '    </slice>',
+        '    <slice path="src/client.ts"><description>Switches the client onto the wrapper.</description></slice>',
         '  </group>',
         '  <group name="Tests">',
         '    <rationale>Coverage for the new wrapper.</rationale>',
-        '    <file path="src/retry.test.ts"><description>Unit tests for backoff timing.</description></file>',
+        '    <slice path="src/retry.ts" new-start="41" new-end="90" old-start="20" old-end="60">',
+        '      <description>Exports used only by the tests.</description>',
+        '    </slice>',
         '  </group>',
         '</guide>',
       ].join('\n')
@@ -340,52 +355,61 @@ describe('guide XSD conformance', () => {
   });
 
   it('accepts a minimal guide with no overview and no groups', async () => {
-    const result = await validateGuide(
-      '<?xml version="1.0" encoding="UTF-8"?>\n<guide xmlns="urn:self-review-guide:v1" />'
-    );
+    const result = await validateGuide(guideXml());
 
     expect(result.valid).toBe(true);
   });
 
-  it('rejects a group without a rationale', async () => {
-    const result = await validateGuide(
-      [
-        '<?xml version="1.0" encoding="UTF-8"?>',
-        '<guide xmlns="urn:self-review-guide:v1">',
-        '  <group name="Core change">',
-        '    <file path="src/retry.ts"><description>d</description></file>',
-        '  </group>',
-        '</guide>',
-      ].join('\n')
-    );
+  it.each([
+    [
+      'a group without a rationale',
+      '<group name="g"><slice path="a.ts"><description>d</description></slice></group>',
+    ],
+    [
+      'an empty group, since a group exists to hold slices',
+      '<group name="g"><rationale>r</rationale></group>',
+    ],
+    [
+      'a slice without a description',
+      '<group name="g"><rationale>r</rationale><slice path="a.ts" /></group>',
+    ],
+    [
+      'a v1 file entry',
+      '<group name="g"><rationale>r</rationale><file path="a.ts"><description>d</description></file></group>',
+    ],
+    [
+      'a zero line bound',
+      '<group name="g"><rationale>r</rationale><slice path="a.ts" new-start="0" new-end="3"><description>d</description></slice></group>',
+    ],
+    [
+      'a note without text',
+      '<group name="g"><rationale>r</rationale><slice path="a.ts"><description>d</description><note line="2"><check>c</check></note></slice></group>',
+    ],
+    [
+      'a note with an unknown side',
+      '<group name="g"><rationale>r</rationale><slice path="a.ts"><description>d</description><note line="2" side="both"><text>t</text></note></slice></group>',
+    ],
+    [
+      'a note without a line',
+      '<group name="g"><rationale>r</rationale><slice path="a.ts"><description>d</description><note><text>t</text></note></slice></group>',
+    ],
+    [
+      'a note with two checks',
+      '<group name="g"><rationale>r</rationale><slice path="a.ts"><description>d</description><note line="2"><text>t</text><check>a</check><check>b</check></note></slice></group>',
+    ],
+    [
+      'a suppression attribute on a slice',
+      '<group name="g"><rationale>r</rationale><slice path="a.ts" hidden="true"><description>d</description></slice></group>',
+    ],
+  ])('rejects %s', async (_label, body) => {
+    const result = await validateGuide(guideXml(body));
 
     expect(result.valid).toBe(false);
   });
 
-  it('rejects an empty group, since a group exists to hold files', async () => {
+  it('rejects a v1-namespaced guide, since v2 replaces it', async () => {
     const result = await validateGuide(
-      [
-        '<?xml version="1.0" encoding="UTF-8"?>',
-        '<guide xmlns="urn:self-review-guide:v1">',
-        '  <group name="Core change"><rationale>r</rationale></group>',
-        '</guide>',
-      ].join('\n')
-    );
-
-    expect(result.valid).toBe(false);
-  });
-
-  it('rejects a file entry without a description', async () => {
-    const result = await validateGuide(
-      [
-        '<?xml version="1.0" encoding="UTF-8"?>',
-        '<guide xmlns="urn:self-review-guide:v1">',
-        '  <group name="Core change">',
-        '    <rationale>r</rationale>',
-        '    <file path="src/retry.ts" />',
-        '  </group>',
-        '</guide>',
-      ].join('\n')
+      '<?xml version="1.0" encoding="UTF-8"?>\n<guide xmlns="urn:self-review-guide:v1" />'
     );
 
     expect(result.valid).toBe(false);

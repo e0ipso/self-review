@@ -1,4 +1,4 @@
-import { testDiffFile } from '../test-helpers';
+import { testDiffFile, testHunkRows } from '../test-helpers';
 import { expect, it, vi } from 'vitest';
 import type { DiffFile, DiffLoadPayload, ReviewComment } from '@self-review/types';
 import {
@@ -185,4 +185,26 @@ it('accepts the original structural store role without requiring a viewed getter
   expect([...getViewedReviewIndex(legacy).any]).toEqual(['a']);
   expect(notify).toHaveBeenCalledTimes(2);
   dispose();
+});
+
+it('remembers each file as loaded through context expansion until the next snapshot', () => {
+  const loaded = testDiffFile('a', { hunks: [testHunkRows('@@ -2 +2 @@', ['+b'])] });
+  const lazy = testDiffFile('lazy', { contentLoaded: false });
+  let state = createReviewSession([loaded, lazy]);
+  const lazyHunks = [testHunkRows('@@ -1 +1 @@', ['+x'])];
+  state = reviewSessionReducer(state, { type: 'hunks', filePath: 'lazy', hunks: lazyHunks });
+  const wide = [testHunkRows('@@ -1,2 +1,3 @@', [' a', '+b', ' c'])];
+  state = reviewSessionReducer(state, { type: 'hunks', filePath: 'a', hunks: wide });
+  const wider = [testHunkRows('@@ -1,3 +1,4 @@', [' a', '+b', ' c', ' d'])];
+  state = reviewSessionReducer(state, { type: 'hunks', filePath: 'a', hunks: wider });
+
+  const [expanded, lazyLoaded] = state.allDiffFiles;
+  expect(expanded.hunks).toBe(wider);
+  expect(state.loadedFileOf.get(expanded)).toBe(loaded);
+  // Loading content on demand is how the file was loaded, not an expansion.
+  expect(lazyLoaded.hunks).toBe(lazyHunks);
+  expect(state.loadedFileOf.has(lazyLoaded)).toBe(false);
+
+  state = reviewSessionReducer(state, { type: 'diff-files', files: [loaded] });
+  expect(state.loadedFileOf.size).toBe(0);
 });

@@ -19,6 +19,7 @@ import {
   createMarkdownPayload,
   createRenderedHtmlPayload,
   createHostileContentPayload,
+  createGuideDiffPayload,
   createGuideFixturePayload,
   createRemoteSession,
   createResumedComments,
@@ -43,7 +44,8 @@ import './styles.css';
  * - ?view=split|unified       — Set initial view mode
  * - ?guide=walkthrough        — Inject the walkthrough guide fixture (pushed
  *                               through adapter.onGuideLoad, same seam the
- *                               Electron app uses for guide:load)
+ *                               Electron app uses for guide:load) and load
+ *                               the diff it describes
  * - ?remote=temporary|reused  — Mark the session as a remote PR/MR materialized
  *                               into a temporary clone, or into a clone the
  *                               user already owned
@@ -97,6 +99,7 @@ function getFixturePayload(): DiffLoadPayload {
   if (fixture === 'hostile-content') return createHostileContentPayload();
   if (fixture === 'many-files') return createManyFilesPayload();
   if (fixture === 'raw-navigation') return createRawNavigationPayload();
+  if (getUrlParam('guide') === 'walkthrough') return createGuideDiffPayload();
   const remote = getUrlParam('remote');
   if (remote === 'temporary' || remote === 'reused') {
     return { ...createFixturePayload(), remote: createRemoteSession(remote === 'temporary') };

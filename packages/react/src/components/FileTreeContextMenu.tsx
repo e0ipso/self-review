@@ -71,12 +71,9 @@ function RowMenuItems({
   onAfterClose: (action: () => void) => void;
 }) {
   const { t } = useLocalization();
-  const { scrollToFile, getFileElement } = useDiffNavigationCommands();
+  const { scrollToFile, canShowFile } = useDiffNavigationCommands();
   const { expanded, setExpanded } = useFileExpansion(path);
   const viewed = actions.isViewed(path);
-  const addComment = getFileElement(path, entryKey)?.querySelector<HTMLElement>(
-    ADD_FILE_COMMENT_SELECTOR
-  );
   return (
     <>
       <ContextMenuItem onClick={() => onCopy(path)}>{t('Copy file path')}</ContextMenuItem>
@@ -85,13 +82,15 @@ function RowMenuItems({
         {t(viewed ? 'Mark as needs review' : 'Mark as done reviewing')}
       </ContextMenuItem>
       <ContextMenuItem
-        disabled={!addComment}
+        // A file in another guide chapter is not rendered yet: its chapter comes on stage first.
+        disabled={!canShowFile(path, entryKey)}
         // After the menu returns focus, so the composer keeps the focus it takes.
         onClick={() =>
-          onAfterClose(() => {
-            scrollToFile(path, entryKey);
-            addComment?.click();
-          })
+          onAfterClose(() =>
+            scrollToFile(path, entryKey, section =>
+              section.querySelector<HTMLElement>(ADD_FILE_COMMENT_SELECTOR)?.click()
+            )
+          )
         }
       >
         {t('Add file comment')}

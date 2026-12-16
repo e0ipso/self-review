@@ -10,6 +10,16 @@ export function extractOriginalCode(file: DiffFile, lineRange: LineRange): strin
   return lines ? lines.map(line => line.content).join('\n') : undefined;
 }
 
+/** The unified-diff header of lines `start` (inclusive) to `end` (exclusive) of a hunk. */
+export function hunkPartHeader(hunk: DiffHunk, start: number, end: number): string {
+  const lines = hunk.lines.slice(start, end);
+  const oldLines = lines.filter(line => line.type !== 'addition');
+  const newLines = lines.filter(line => line.type !== 'deletion');
+  const oldStart = oldLines[0]?.oldLineNumber ?? hunk.oldStart;
+  const newStart = newLines[0]?.newLineNumber ?? hunk.newStart;
+  return `@@ -${oldStart},${oldLines.length} +${newStart},${newLines.length} @@`;
+}
+
 // ===== Hunk context trimming for directional expansion =====
 
 export interface HunkChangeRange {

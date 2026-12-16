@@ -46,6 +46,7 @@ src/
 ├── snapshot-reader.ts    # authorizeReviewedPath + readReviewedContent: the one path authorization and content read (index/commit blob via git cat-file, working/scanned file no-follow)
 ├── xml-parser.ts         # XML → ReviewState (lossless; downgrades bad anchors with diagnostics)
 ├── xml-text.ts           # The one escape/decode contract (CR/LF/TAB as char refs, single pass)
+├── xml-ordered-reader.ts # Order-preserving XML reader for the guide parser (document order is reading order)
 ├── xml-errors.ts         # ReviewXmlError / XmlIllegalCharacterError (library never process.exits)
 ├── anchor-validation.ts  # validateLineAnchor / validateLineRange, shared by resume import and Apply
 ├── config.ts             # YAML config loading & merging over the shared defaults (packages/config/src/index.ts); loadConfigWithProvenance records each value's origin (user file / project file / default)

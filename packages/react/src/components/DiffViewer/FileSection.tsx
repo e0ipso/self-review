@@ -1,5 +1,5 @@
 import { useLocalization } from '../../localization/LocalizationContext';
-import React, { useRef, useMemo, useCallback, useId } from 'react';
+import React, { useRef, useMemo, useCallback, useId, useState } from 'react';
 import { effectiveDiffLayout } from './effective-layout';
 import { useFileCommentSelection } from './useFileCommentSelection';
 import { useFilePreviewMode } from './useFilePreviewMode';
@@ -7,11 +7,14 @@ import { useExpandContext } from './useExpandContext';
 import { useLazyFileContent } from './useLazyFileContent';
 import type { DiffFile } from '@self-review/types';
 import { useReviewCommands, useFileReview, useReviewSource } from '../../context/ReviewContext';
-import { useGuide } from '../../context/GuideContext';
 import { useOptionalDiffNavigation } from '../../context/DiffNavigationContext';
 import { usePreviewRenderer } from '../../context/PreviewRenderingContext';
 import { resolveFilePreview } from '../../services/content-preview';
-import { getGuideAccent } from '../../utils/guide-accents';
+import type { GuideHunkPart } from '../../utils/guide-chapters';
+import { chapterRunStarts, type GuideSplitEntry } from '../../utils/guide-split-file';
+import { GuideChapterMarker } from './GuideChapterMarker';
+import { useGuideNoteRevealIn, type GuideNoteReveal } from './guide-note-reveal';
+import { SplitFileShownAbove } from './SplitFileControls';
 import { useFileSectionExpansion } from './useFileSectionExpansion';
 import { FileSectionHeader } from './FileSectionHeader';
 import { FileSectionBody } from './FileSectionBody';
@@ -24,6 +27,38 @@ export interface FileSectionProps {
   viewMode: 'split' | 'unified';
   expanded?: boolean;
   onToggleExpanded?: (filePath: string, origin?: HTMLElement) => void;
+  /** One-liner of the guide slice this section shows; Guided mode only. */
+  guideDescription?: string;
+  /** The lines of a guide chapter's slice. Unset shows every hunk. */
+  hunkParts?: GuideHunkPart[];
+  /** Guided mode: the file is split across chapters. */
+  split?: GuideSplitEntry;
+}
+
+/**
+ * The parts a split file shows in full, each chapter's run under its marker.
+ * None while an earlier entry of the chapter shows the full file.
+ */
+function useFullFile(split: GuideSplitEntry | undefined) {
+  const parts =
+    split?.peeked && !split.fullFileAbove && split.fullParts.length > 0 ? split.fullParts : null;
+  return useMemo(() => {
+    if (!split || !parts) return null;
+    const starts = chapterRunStarts(parts);
+    const renderPartLead = (partIndex: number) => {
+      if (!starts.has(partIndex)) return null;
+      const { chapterIndex } = parts[partIndex];
+      const link = split.links.find(candidate => candidate.chapterIndex === chapterIndex);
+      return (
+        <GuideChapterMarker
+          name={link?.name ?? split.name}
+          current={!link}
+          onJump={() => link && split.onJump(link)}
+        />
+      );
+    };
+    return { parts, renderPartLead };
+  }, [split, parts]);
 }
 
 function FileSection({
@@ -32,12 +67,14 @@ function FileSection({
   viewMode,
   expanded: controlledExpanded,
   onToggleExpanded,
+  guideDescription,
+  hunkParts,
+  split,
 }: FileSectionProps) {
   const { t } = useLocalization();
   const { toggleViewed } = useReviewCommands();
   const diffSource = useReviewSource();
   const fileState = useFileReview(diffFilePath(file));
-  const { mode: guideMode, getFileDescription, getFileGroupIndex } = useGuide();
   const bodyId = useId();
   const sectionRef = useRef<HTMLDivElement | null>(null);
   const navigation = useOptionalDiffNavigation();
@@ -49,7 +86,14 @@ function FileSection({
   const { renderViewMode, setRenderViewMode } = useFilePreviewMode(file, preview);
 
   const filePath = diffFilePath(file);
-  const guideDescription = guideMode === 'guided' ? getFileDescription(filePath) : undefined;
+  // A guide note jump needs the raw lines, the only view with note rows. Once per jump,
+  // so the reader can switch back.
+  const noteReveal = useGuideNoteRevealIn(filePath);
+  const [shownReveal, setShownReveal] = useState<GuideNoteReveal | null>(null);
+  if (noteReveal && noteReveal !== shownReveal) {
+    setShownReveal(noteReveal);
+    if (renderViewMode !== 'raw') setRenderViewMode('raw');
+  }
   const comments = fileState?.comments ?? [];
   const fileComments = comments.filter(c => c.lineRange === null);
   const hasAnchor = useMemo(() => createCommentAnchorMatcher(file), [file]);
@@ -99,6 +143,19 @@ function FileSection({
   );
 
   const handleViewedToggle = () => toggleViewed(filePath);
+  const fullFile = useFullFile(split);
+  // Showing the full file of a collapsed section opens it, so the lines appear.
+  const splitControls = useMemo(
+    () =>
+      split && {
+        ...split,
+        onTogglePeek: () => {
+          if (!split.peeked) changeExpanded(true);
+          split.onTogglePeek();
+        },
+      },
+    [split, changeExpanded]
+  );
 
   return (
     <div
@@ -124,16 +181,11 @@ function FileSection({
           fileComment.openFileComment();
         }}
         onRenderViewModeChange={setRenderViewMode}
+        split={splitControls}
       />
 
       {guideDescription && (
-        <div className='flex items-start gap-2.5 border-b border-separator bg-window/50 px-3 py-2'>
-          {/* Waypoint dot in the file's group color, tying the file to its
-              chapter's leg of the route. */}
-          <span
-            className={`mt-1.5 size-2 shrink-0 rounded-full bg-content ring-2 ${getGuideAccent(getFileGroupIndex(filePath) ?? 0).ring}`}
-            aria-hidden='true'
-          />
+        <div className='border-b border-separator bg-window/50 px-3 py-2'>
           <span
             className='text-callout text-label-secondary'
             data-testid={`file-guide-description-${filePath}`}
@@ -153,6 +205,11 @@ function FileSection({
           <FileSectionBody
             file={file}
             filePath={filePath}
+            hunkParts={fullFile?.parts ?? hunkParts}
+            renderPartLead={fullFile?.renderPartLead}
+            contentNotice={
+              split?.peeked && split.fullFileAbove ? <SplitFileShownAbove /> : undefined
+            }
             preview={preview}
             renderViewMode={renderViewMode}
             viewMode={effectiveViewMode}

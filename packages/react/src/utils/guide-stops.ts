@@ -1,6 +1,7 @@
-import type { DiffFile, ResolvedGuideGroup } from '@self-review/types';
+import type { DiffFile } from '@self-review/types';
 import { keyDiffEntries } from './diff-entry-keys';
 import { diffFilePath } from './diff-path';
+import type { GuideChapter } from './guide-chapters';
 import {
   buildGuideDisplaySections,
   type GuideDisplayEntry,
@@ -9,7 +10,7 @@ import {
 
 /** One visible stop of the walkthrough. */
 export interface GuideStop {
-  /** Stable across filtering: derived from the group's payload index. */
+  /** Stable across filtering: derived from the chapter's payload group index. */
   id: string;
   /** Zero-based position among the visible stops; drives every displayed number. */
   position: number;
@@ -19,13 +20,13 @@ export interface GuideStop {
   entries: (GuideDisplayEntry & { key: string })[];
 }
 
-/** Identity of a group header, shared by the tree, the diff and the overview. */
-export function guideStopId(header: GuideDisplayHeader): string {
+/** Identity of a group header, stable across filtering. */
+function guideStopId(header: GuideDisplayHeader): string {
   return header.groupIndex === undefined ? 'implicit' : `group-${header.groupIndex}`;
 }
 
 /** Stops from keyed display sections; headerless (Flat mode) sections yield none. */
-export function toGuideStops(sections: ReturnType<typeof keyDiffEntries>): GuideStop[] {
+function toGuideStops(sections: ReturnType<typeof keyDiffEntries>): GuideStop[] {
   return sections
     .flatMap(({ header, entries }) => (header ? [{ header, entries }] : []))
     .map(({ header, entries }, position) => ({
@@ -38,12 +39,18 @@ export function toGuideStops(sections: ReturnType<typeof keyDiffEntries>): Guide
 }
 
 /**
- * The stops a reviewer can reach: guide groups projected onto the diff files
- * on screen. Groups without a visible file are left out, so every "2 of 3"
- * counts the same stops on every surface.
+ * The stops a reviewer can reach: chapters projected onto the diff files on
+ * screen. Chapters without a visible file are left out, so every "2 of 3"
+ * counts the same stops on every surface. A file split across chapters is an
+ * entry of each.
  */
-export function buildGuideStops(files: DiffFile[], groups: ResolvedGuideGroup[]): GuideStop[] {
-  return toGuideStops(keyDiffEntries(files, buildGuideDisplaySections(files, groups, 'guided')));
+export function buildGuideStops(files: DiffFile[], chapters: GuideChapter[]): GuideStop[] {
+  return toGuideStops(keyDiffEntries(files, buildGuideDisplaySections(files, chapters, 'guided')));
+}
+
+/** Distinct files across the stops: a file split over several chapters counts once. */
+export function countGuideFiles(stops: GuideStop[]): number {
+  return new Set(stops.flatMap(stop => stop.entries.map(({ file }) => diffFilePath(file)))).size;
 }
 
 /** Viewed entries in a stop. `viewed` holds the paths the file tree shows as viewed. */
@@ -72,10 +79,4 @@ export function findGuideResume(
     }
   }
   return { kind: 'done' };
-}
-
-/** The stop that holds the file in view, if any. */
-export function findStopForPath(stops: GuideStop[], path: string | null): GuideStop | null {
-  if (path === null) return null;
-  return stops.find(stop => stop.entries.some(({ file }) => diffFilePath(file) === path)) ?? null;
 }

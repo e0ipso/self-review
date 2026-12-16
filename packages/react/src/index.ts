@@ -35,10 +35,13 @@ export type {
   PayloadStats,
   GuideLoadPayload,
   ResolvedGuideGroup,
-  ResolvedGuideFile,
+  ResolvedGuideSlice,
   ReviewGuide,
   GuideGroup,
-  GuideFileEntry,
+  GuideSlice,
+  GuideNote,
+  GuideSide,
+  GuideLineRange,
   SuggestionApplyRequest,
   SuggestionApplyOutcome,
 } from '@self-review/types';
@@ -81,7 +84,7 @@ export type { ReviewPlatform, PlatformProviderProps } from './context/PlatformCo
 export { DiffNavigationProvider, useDiffNavigationContext } from './context/DiffNavigationContext';
 export { ReviewAdapterProvider, useAdapter } from './context/ReviewAdapterContext';
 export { GuideProvider, useGuide } from './context/GuideContext';
-export type { GuideContextValue, GuideProviderProps } from './context/GuideContext';
+export type { GuideContextValue, GuideProviderProps, JourneyTab } from './context/GuideContext';
 
 // Guided display helpers
 export { buildGuideDisplaySections } from './utils/guide-display';
@@ -91,6 +94,14 @@ export type {
   GuideDisplayEntry,
   GuideDisplaySection,
 } from './utils/guide-display';
+export { partitionGuideChapters } from './utils/guide-chapters';
+export type {
+  GuideChapter,
+  GuideChapterSlice,
+  GuideChapterNote,
+  GuideHunkPart,
+  GuideNoteAnchor,
+} from './utils/guide-chapters';
 
 // Individual components (for advanced/custom composition)
 export { default as DiffViewer } from './components/DiffViewer/DiffViewer';

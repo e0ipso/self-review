@@ -22,7 +22,38 @@ function adapterFor(value: unknown, status = 200) {
 it.each([
   ['diff', { diff: { ...diff, files: [null] }, guide: null }],
   ['diff', { diff: { ...diff, source: { type: 'git' } }, guide: null }],
-  ['diff', { diff, guide: { groups: [{ name: 'group', files: null }] } }],
+  ['diff', { diff, guide: { groups: [{ name: 'group', implicit: false, slices: null }] } }],
+  ['diff', { diff, guide: { groups: [{ name: 'v1', implicit: false, files: [{ path: 'a' }] }] } }],
+  [
+    'diff',
+    {
+      diff,
+      guide: {
+        groups: [
+          {
+            name: 'group',
+            implicit: false,
+            slices: [{ path: 'a', notes: [{ line: 1, side: 'left', text: 't' }] }],
+          },
+        ],
+      },
+    },
+  ],
+  [
+    'diff',
+    {
+      diff,
+      guide: {
+        groups: [
+          {
+            name: 'group',
+            implicit: false,
+            slices: [{ path: 'a', notes: [], newLines: { start: 1 } }],
+          },
+        ],
+      },
+    },
+  ],
   ['resume', { comments: [null] }],
   ['resume', { comments: [], viewedFiles: 'a' }],
   ['resume', { comments: [], remoteDrift: { drifted: true } }],
@@ -76,6 +107,37 @@ it('does not deliver malformed diff or guide, and preserves subscriptions for ex
   await Promise.resolve();
   expect(later).toHaveBeenCalledExactlyOnceWith(repaired);
   expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+it('delivers a v2 guide with ranged slices, notes and checks unchanged', async () => {
+  const guide = {
+    overview: 'Start here.',
+    groups: [
+      {
+        name: 'Core change',
+        rationale: 'Read first.',
+        implicit: false,
+        slices: [
+          {
+            path: 'a',
+            description: 'Top half.',
+            newLines: { start: 1, end: 9 },
+            oldLines: { start: 1, end: 7 },
+            notes: [
+              { line: 3, side: 'new', text: 'Caps the delay.', check: 'Capped first?' },
+              { line: 5, side: 'old', text: 'Old loop.' },
+            ],
+          },
+        ],
+      },
+      { name: 'Everything else', implicit: true, slices: [{ path: 'b', notes: [] }] },
+    ],
+  };
+  const { adapter } = adapterFor({ diff, guide });
+  const deliver = vi.fn();
+  adapter.onGuideLoad!(deliver);
+  await adapter.loadDiff();
+  await vi.waitFor(() => expect(deliver).toHaveBeenCalledExactlyOnceWith(guide));
 });
 
 it('preserves duplicate paths, extensions and the full Core line budget', async () => {

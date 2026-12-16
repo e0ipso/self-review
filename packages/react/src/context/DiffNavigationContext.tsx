@@ -12,21 +12,35 @@ import React, {
 import { reviewElement } from '../utils/review-root';
 import { usePortalContainer } from './ConfigContext';
 
+/** Called with an entry's element once the entry is on screen. */
+export type EntryShown = (element: HTMLElement) => void;
+
+/** Shows entries a view holds but does not render, such as files in another guide chapter. */
+export interface EntryRevealer {
+  /** Whether the view holds the entry. */
+  holds: (filePath: string, entryKey?: string) => boolean;
+  /**
+   * Render the entry and scroll to it, then call `onShown` with its element.
+   * Does nothing for an entry the view does not hold.
+   */
+  reveal: (filePath: string, entryKey?: string, onShown?: EntryShown) => void;
+}
+
 /** Stable commands. Their identities never change while the provider is mounted. */
 export interface DiffNavigationCommands {
-  scrollToFile: (filePath: string, entryKey?: string) => void;
+  /**
+   * Scroll to a rendered entry, or ask the installed revealer to show it.
+   * `onShown` runs once the entry is on screen: at once for a rendered entry.
+   */
+  scrollToFile: (filePath: string, entryKey?: string, onShown?: EntryShown) => void;
+  /** Whether an entry is rendered, or the installed revealer can show it. */
+  canShowFile: (filePath: string, entryKey?: string) => boolean;
   /** Lookup by path, never a CSS selector: quotes, backslashes and newlines break selectors. */
   registerFileElement: (filePath: string, element: HTMLElement) => void;
   unregisterFileElement: (filePath: string, element: HTMLElement) => void;
   getFileElement: (filePath: string, entryKey?: string) => HTMLElement | null;
-  /** Guide chapter openers, keyed by stop identity. */
-  registerChapterElement: (stopId: string, element: HTMLElement) => void;
-  unregisterChapterElement: (stopId: string, element: HTMLElement) => void;
-  /**
-   * Scroll a chapter opener to the top of the diff. With `focus`, keyboard focus moves to it
-   * so the next Tab reaches the chapter's first file. Returns the opener, or null.
-   */
-  scrollToChapter: (stopId: string, options?: { focus?: boolean }) => HTMLElement | null;
+  /** Install the revealer `scrollToFile` uses for entries that are not rendered. Returns its removal. */
+  installEntryRevealer: (revealer: EntryRevealer) => () => void;
 }
 export interface DiffNavigationContextValue extends DiffNavigationCommands {
   activeFilePath: string | null;
@@ -168,28 +182,30 @@ export function DiffNavigationProvider({ children }: { children: ReactNode }) {
     }
     return unkeyed;
   }, []);
+  const revealer = useRef<EntryRevealer | null>(null);
+  const installEntryRevealer = useCallback((reveal: EntryRevealer) => {
+    revealer.current = reveal;
+    return () => {
+      if (revealer.current === reveal) revealer.current = null;
+    };
+  }, []);
   const scrollToFile = useCallback(
-    (path: string, entryKey?: string) => {
-      getFileElement(path, entryKey)?.scrollIntoView({
-        behavior: scrollBehavior(),
-        block: 'start',
-      });
+    (path: string, entryKey?: string, onShown?: EntryShown) => {
+      const element = getFileElement(path, entryKey);
+      if (!element) {
+        revealer.current?.reveal(path, entryKey, onShown);
+        return;
+      }
+      element.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+      onShown?.(element);
     },
     [getFileElement]
   );
-  const chapters = useRef(new Map<string, HTMLElement>());
-  const registerChapterElement = useCallback((stopId: string, element: HTMLElement) => {
-    chapters.current.set(stopId, element);
-  }, []);
-  const unregisterChapterElement = useCallback((stopId: string, element: HTMLElement) => {
-    if (chapters.current.get(stopId) === element) chapters.current.delete(stopId);
-  }, []);
-  const scrollToChapter = useCallback((stopId: string, options?: { focus?: boolean }) => {
-    const element = chapters.current.get(stopId) ?? null;
-    element?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
-    if (options?.focus) element?.focus({ preventScroll: true });
-    return element;
-  }, []);
+  const canShowFile = useCallback(
+    (path: string, entryKey?: string) =>
+      getFileElement(path, entryKey) !== null || (revealer.current?.holds(path, entryKey) ?? false),
+    [getFileElement]
+  );
   useEffect(() => {
     const tracked = new IntersectionObserver(
       entries => {
@@ -226,21 +242,19 @@ export function DiffNavigationProvider({ children }: { children: ReactNode }) {
   const commands = useMemo(
     () => ({
       scrollToFile,
+      canShowFile,
       registerFileElement,
       unregisterFileElement,
       getFileElement,
-      registerChapterElement,
-      unregisterChapterElement,
-      scrollToChapter,
+      installEntryRevealer,
     }),
     [
       scrollToFile,
+      canShowFile,
       registerFileElement,
       unregisterFileElement,
       getFileElement,
-      registerChapterElement,
-      unregisterChapterElement,
-      scrollToChapter,
+      installEntryRevealer,
     ]
   );
   return (

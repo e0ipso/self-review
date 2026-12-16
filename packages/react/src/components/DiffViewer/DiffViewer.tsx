@@ -8,13 +8,16 @@ import { useAppearance, usePortalContainer } from '../../context/ConfigContext';
 import { useGuide } from '../../context/GuideContext';
 import { keyDiffEntries } from '../../utils/diff-entry-keys';
 import { buildGuideDisplaySections } from '../../utils/guide-display';
-import { toGuideStops } from '../../utils/guide-stops';
+import { useGuideChapters } from '../../hooks/useGuideChapters';
 import FileSection from './FileSection';
 import PreviewErrorBoundary from './PreviewErrorBoundary';
 import { EmptyDiffMessage } from './EmptyDiffMessage';
 import { DiffDiagnostics } from './DiffDiagnostics';
-import GuideOverviewPanel from './GuideOverviewPanel';
-import GuideChapterDivider from './GuideChapterDivider';
+import GuideChapterStage, { type GuideStageEntry } from './GuideChapterStage';
+import { GuideNoteRevealProvider } from './guide-note-reveal';
+import GuideDock from '../GuideDock';
+import { cn } from '../../lib/utils';
+import type { GuideSplitEntry } from '../../utils/guide-split-file';
 import { diffFilePath } from '../../utils/diff-path';
 
 export default function DiffViewer() {
@@ -22,18 +25,14 @@ export default function DiffViewer() {
   const { diffFiles, diffSource, diagnostics = [], sessionId } = useDiffReview();
   const config = useAppearance();
   const portalContainer = usePortalContainer();
-  const { guide, mode: guideMode } = useGuide();
+  const { mode: guideMode, journeyTab } = useGuide();
+  const chapters = useGuideChapters();
 
   const displaySections = useMemo(
-    () =>
-      keyDiffEntries(
-        diffFiles,
-        buildGuideDisplaySections(diffFiles, guide?.groups ?? null, guideMode)
-      ),
-    [diffFiles, guide, guideMode]
+    () => keyDiffEntries(diffFiles, buildGuideDisplaySections(diffFiles, chapters, guideMode)),
+    [diffFiles, chapters, guideMode]
   );
-  // In Guided mode every section has a header, so stops and sections share an index.
-  const stops = useMemo(() => toGuideStops(displaySections), [displaySections]);
+  const guided = guideMode === 'guided' && chapters.length > 0;
 
   const { expanded: expandedState, setExpanded } = useReviewExpansion();
   const isExpanded = (filePath: string) => expandedState.get(filePath) ?? false;
@@ -105,8 +104,35 @@ export default function DiffViewer() {
     return <EmptyDiffMessage diffSource={diffSource} diagnostics={diagnostics} />;
   }
 
+  const renderEntry = (
+    { file, key, description, slice }: GuideStageEntry,
+    split?: GuideSplitEntry
+  ) => {
+    const filePath = diffFilePath(file);
+    return (
+      <PreviewErrorBoundary key={`${sessionId}:${key}`} filePath={filePath} resetKeys={[file]}>
+        <FileSection
+          file={file}
+          entryKey={key}
+          viewMode={config.diffView}
+          expanded={isExpanded(filePath)}
+          onToggleExpanded={handleToggleExpanded}
+          guideDescription={description}
+          // A file without hunks has no parts and shows whole.
+          hunkParts={slice?.parts.length ? slice.parts : undefined}
+          split={split}
+        />
+      </PreviewErrorBoundary>
+    );
+  };
+
   return (
-    <div className='flex-1' data-testid='diff-viewer' data-diff-viewer>
+    // Guided mode is a column, so the dock row sits at the bottom of a short chapter.
+    <div
+      className={cn('flex-1', guided && 'flex flex-col')}
+      data-testid='diff-viewer'
+      data-diff-viewer
+    >
       {diagnostics.length > 0 && (
         <div className='px-4 pt-4'>
           <DiffDiagnostics
@@ -115,32 +141,21 @@ export default function DiffViewer() {
           />
         </div>
       )}
-      <GuideOverviewPanel />
-      {displaySections.map((section, sectionIndex) => (
-        <React.Fragment key={`chapter-${sectionIndex}-${section.header?.name ?? 'flat'}`}>
-          {section.header && stops[sectionIndex] && (
-            <GuideChapterDivider stop={stops[sectionIndex]} totalStops={stops.length} />
-          )}
-          {section.entries.map(({ file, key }) => {
-            const filePath = diffFilePath(file);
-            return (
-              <PreviewErrorBoundary
-                key={`${sessionId}:${key}`}
-                filePath={filePath}
-                resetKeys={[file]}
-              >
-                <FileSection
-                  file={file}
-                  entryKey={key}
-                  viewMode={config.diffView}
-                  expanded={isExpanded(filePath)}
-                  onToggleExpanded={handleToggleExpanded}
-                />
-              </PreviewErrorBoundary>
-            );
-          })}
-        </React.Fragment>
-      ))}
+      {guided ? (
+        <GuideNoteRevealProvider>
+          {/* The open Journey sheet covers the stage, which takes no focus or input. */}
+          <div inert={journeyTab !== null || undefined}>
+            <GuideChapterStage
+              chapters={chapters}
+              sections={displaySections}
+              renderEntry={renderEntry}
+            />
+          </div>
+          <GuideDock chapters={chapters} sections={displaySections} />
+        </GuideNoteRevealProvider>
+      ) : (
+        displaySections.flatMap(section => section.entries.map(entry => renderEntry(entry)))
+      )}
     </div>
   );
 }

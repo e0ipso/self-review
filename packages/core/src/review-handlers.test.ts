@@ -94,7 +94,7 @@ function makeGuide(name: string): GuideLoadPayload {
         name,
         rationale: 'Read these first.',
         implicit: false,
-        files: [{ path: 'src/app.ts', description: 'The entry point.' }],
+        slices: [{ path: 'src/app.ts', description: 'The entry point.', notes: [] }],
       },
     ],
   };

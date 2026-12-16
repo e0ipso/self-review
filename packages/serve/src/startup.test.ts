@@ -40,11 +40,11 @@ const originalHome = process.env.HOME;
 
 const GUIDE_XML = [
   '<?xml version="1.0" encoding="UTF-8"?>',
-  '<guide xmlns="urn:self-review-guide:v1">',
+  '<guide xmlns="urn:self-review-guide:v2">',
   '  <overview>Adds retry logic; start with the wrapper.</overview>',
   '  <group name="Core change">',
   '    <rationale>The retry wrapper everything else calls.</rationale>',
-  '    <file path="src/retry.ts"><description>Adds the retry wrapper.</description></file>',
+  '    <slice path="src/retry.ts"><description>Adds the retry wrapper.</description></slice>',
   '  </group>',
   '</guide>',
 ].join('\n');

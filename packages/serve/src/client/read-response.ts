@@ -115,9 +115,17 @@ const diff = fields(
   { files: array(file), source },
   { isLargePayload: boolean, diagnostics: strings, remote }
 );
-const guideFile = fields({ path: string }, { description: string });
+const guideRange = fields({ start: number, end: number });
+const guideNote = fields(
+  { line: number, side: oneOf('new', 'old'), text: string },
+  { check: string }
+);
+const guideSlice = fields(
+  { path: string, notes: array(guideNote) },
+  { description: string, newLines: guideRange, oldLines: guideRange }
+);
 const guideGroup = fields(
-  { name: string, implicit: boolean, files: array(guideFile) },
+  { name: string, implicit: boolean, slices: array(guideSlice) },
   { rationale: string }
 );
 const guide = fields({ groups: array(guideGroup) }, { overview: string });

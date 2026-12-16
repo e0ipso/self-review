@@ -1,11 +1,12 @@
 // packages/core/src/guide-loader.ts
 // Discovery + tolerant loading of the walkthrough guide sidecar.
 //
-// The guide is orientation garnish on a deterministic tool (see
-// docs/intent/llm-review-guide.md): a missing file is a silent no-op, and
-// an unreadable or invalid one produces exactly one stderr warning and no
-// guide. Ordinary guide failures resolve to null; cancellation through an
-// explicitly supplied startup signal propagates to its owner.
+// The guide is orientation garnish on a deterministic tool (see the
+// tolerance notes in self-review-guide-v2.xsd): a missing file is a silent
+// no-op, and an unreadable, invalid or v1 one produces exactly one stderr
+// warning and no guide. Ordinary guide failures resolve to null;
+// cancellation through an explicitly supplied startup signal propagates to
+// its owner.
 //
 // Note on startup cost: loadGuide IS awaited before window creation
 // (main.ts Phase 5b), deliberately — `guide:load` piggybacks on the

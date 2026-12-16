@@ -2,13 +2,14 @@ import React, { useId } from 'react';
 import { useLocalization } from '../localization/LocalizationContext';
 import { countViewed, type GuideStop } from '../utils/guide-stops';
 import { cn } from '../lib/utils';
+import { useChapterText } from '../hooks/useChapterText';
 import { GuideStation } from './GuideStation';
 import { GuideStopProgress } from './GuideStopProgress';
 
 export interface GuideItineraryProps {
   stops: GuideStop[];
   viewed: ReadonlySet<string>;
-  /** The stop that holds the file in view; marked as the current step. */
+  /** The chapter on stage; marked as the current step. */
   currentStopId?: string | null;
   onSelect?: (stop: GuideStop) => void;
 }
@@ -16,7 +17,8 @@ export interface GuideItineraryProps {
 /**
  * The walkthrough as an ordered list: one full-width button per stop with
  * its name, the author's reason for the stop, and its progress. Text wraps
- * and follows the reader's font size and direction.
+ * and follows the reader's font size and direction. It lives in the Journey
+ * sheet, so its text uses the glass colors.
  */
 export function GuideItinerary({ stops, viewed, currentStopId, onSelect }: GuideItineraryProps) {
   const { t } = useLocalization();
@@ -51,9 +53,7 @@ function ItineraryStop({
   const id = useId();
   const { header, entries } = stop;
   const total = entries.length;
-  const rationale = header.implicit
-    ? (header.rationale ?? t('The guide did not group these files.'))
-    : header.rationale;
+  const { name, rationale } = useChapterText(header);
   const content = (
     <>
       <GuideStation
@@ -65,17 +65,20 @@ function ItineraryStop({
         className='mt-0.5'
       />
       <span className='min-w-0 flex-1'>
-        <span id={`${id}-name`} className='block break-words text-headline text-label'>
-          {header.implicit ? t('Everything else') : header.name}
+        <span id={`${id}-name`} className='block break-words text-headline text-glass-label'>
+          {name}
         </span>
         {rationale && (
-          <span id={`${id}-rationale`} className='mt-0.5 block text-callout text-label-secondary'>
+          <span
+            id={`${id}-rationale`}
+            className='mt-0.5 block text-callout text-glass-label-secondary'
+          >
             {rationale}
           </span>
         )}
         <span
           id={`${id}-meta`}
-          className='mt-1 flex flex-wrap gap-x-2 text-caption text-label-secondary'
+          className='mt-1 flex flex-wrap gap-x-2 text-caption text-glass-label-secondary'
         >
           <span>{t('files', { count: total })}</span>
           <GuideStopProgress viewed={viewedCount} total={total} />

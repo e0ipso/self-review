@@ -36,9 +36,12 @@ export type {
   ReviewSourceSide,
   ReviewGuide,
   GuideGroup,
-  GuideFileEntry,
+  GuideSlice,
+  GuideNote,
+  GuideSide,
+  GuideLineRange,
   ResolvedGuideGroup,
-  ResolvedGuideFile,
+  ResolvedGuideSlice,
 } from './types';
 
 // Diff parsing

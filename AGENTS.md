@@ -207,7 +207,7 @@ anchor rules, and its [skills index](.ai/kenkeep/nodes/skills/index.md) for revi
 
 - Keep the review schema at `.agents/skills/self-review-apply/assets/self-review-v3.xsd`
   byte-identical to `XSD_SCHEMA` in `packages/core/src/review-schema.ts`. Keep the guide schema at
-  `.agents/skills/self-review-guide/assets/self-review-guide-v1.xsd` byte-identical to
+  `.agents/skills/self-review-guide/assets/self-review-guide-v2.xsd` byte-identical to
   `GUIDE_XSD_SCHEMA` in `packages/core/src/guide-schema.ts`. The sync tests are in
   `packages/core/src/xsd-schema.test.ts`.
 - Freeze v1/v2 schemas. Read v1/v2/v3 reviews and write v3; v3 changes must remain backward

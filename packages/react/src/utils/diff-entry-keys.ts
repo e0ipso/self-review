@@ -3,6 +3,8 @@ import type { GuideDisplaySection } from './guide-display';
 
 /** UI identity only: path-based comments, viewed state and public lookup remain grouped.
  * Count occurrences before filtering so searches retain surviving entries' component state.
+ * A file split across guide chapters appears once per chapter; each repeat after the first
+ * gets a `#n` suffix.
  */
 export function keyDiffEntries(files: DiffFile[], sections: GuideDisplaySection[]) {
   const counts = new Map<string, number>();
@@ -19,9 +21,12 @@ export function keyDiffEntries(files: DiffFile[], sections: GuideDisplaySection[
   return sections.map(section => ({
     ...section,
     entries: section.entries.map(entry => {
+      const fileKeys = keys.get(entry.file)!;
       const occurrence = used.get(entry.file) ?? 0;
       used.set(entry.file, occurrence + 1);
-      return { ...entry, key: keys.get(entry.file)![occurrence] };
+      const key = fileKeys[occurrence % fileKeys.length];
+      const repeat = Math.floor(occurrence / fileKeys.length);
+      return { ...entry, key: repeat === 0 ? key : `${key}#${repeat}` };
     }),
   }));
 }

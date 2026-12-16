@@ -34,7 +34,13 @@ function mount(files: DiffFile[], spanish = false) {
   }
   const guide = {
     overview: 'Orientation',
-    groups: [{ name: 'Read', implicit: false, files: files.map(file => ({ path: file.newPath })) }],
+    groups: [
+      {
+        name: 'Read',
+        implicit: false,
+        slices: files.map(file => ({ path: file.newPath, notes: [] })),
+      },
+    ],
   };
   const view = render(
     <LocalizationProvider locale={spanish ? 'es' : 'en'} messages={spanish ? SPANISH_REVIEW : {}}>
@@ -45,7 +51,7 @@ function mount(files: DiffFile[], spanish = false) {
             <StatusBar />
           </DiffNavigationProvider>
           <div data-testid='overview'>
-            <GuideOverviewContent variant='panel' />
+            <GuideOverviewContent />
           </div>
         </GuideProvider>
       </ReviewTestProviders>

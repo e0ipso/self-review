@@ -62,7 +62,7 @@ it('keeps every duplicate section and tree entry visible in guided mode', async 
               {
                 name: 'Shared changes',
                 implicit: false,
-                files: [{ path: 'same', description: 'Inspect both entries' }],
+                slices: [{ path: 'same', description: 'Inspect both entries', notes: [] }],
               },
             ],
           });

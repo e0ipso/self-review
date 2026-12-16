@@ -47,3 +47,30 @@ Feature: Webapp color contrast
       | Unwritable output | dark  | theme=dark&output=unwritable      |
       | Writable output   | light | theme=light&output=writable       |
       | Writable output   | dark  | theme=dark&output=writable        |
+
+  # Guided mode's glass surfaces: the open sheet over the chapter's code, with
+  # the dock and an inline note (and its ticked check) on screen.
+  #
+  Scenario Outline: Guided mode Journey sheet in the <theme> theme
+    Given the webapp is loaded for a contrast check with "theme=<theme>&guide=walkthrough"
+    When I tick the check "Confirm every caller handles a null result"
+    And I click "Journey" in the chapter dock
+    Then the guide sheet should be open with the "Journey" section
+    And all text should meet WCAG AA contrast
+
+    Examples:
+      | theme |
+      | light |
+      | dark  |
+
+  Scenario Outline: Guided mode Checks sheet in the <theme> theme
+    Given the webapp is loaded for a contrast check with "theme=<theme>&guide=walkthrough"
+    When I tick the check "Confirm every caller handles a null result"
+    And I open the review checks from the toolbar
+    Then the guide sheet should be open with the "Checks" section
+    And all text should meet WCAG AA contrast
+
+    Examples:
+      | theme |
+      | light |
+      | dark  |

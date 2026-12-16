@@ -6,6 +6,7 @@ import { useGuide } from '../context/GuideContext';
 import { useCommentDisclosure } from '../context/ReviewDisplayContext';
 import { useReviewShortcutPolicy } from '../context/ReviewShortcutContext';
 import { useReviewTitle } from '../hooks/useReviewTitle';
+import { useGuideChecks } from '../hooks/useGuideChecks';
 import { Button } from './ui/button';
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
@@ -15,6 +16,7 @@ import {
   Columns2,
   FilePlus2,
   List,
+  ListChecks,
   MessageSquare,
   Route,
   WrapText,
@@ -192,6 +194,42 @@ function ToolbarOverflow({ modes, actions }: { modes: ToolbarMode[]; actions: To
   );
 }
 
+/**
+ * The guide's ticked and total checks; opens the Journey sheet on its checks.
+ * Shown in Guided mode while the guide has checks.
+ */
+function GuideChecksButton() {
+  const { t } = useLocalization();
+  const { mode, journeyTab, setJourneyTab, journeySheetId } = useGuide();
+  const { checks, checked } = useGuideChecks();
+  if (mode !== 'guided' || checks.length === 0) return null;
+  const open = journeyTab === 'checks';
+  const label = t('Review checks: {count} of {total} complete', {
+    count: checked,
+    total: checks.length,
+  });
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant='ghost'
+          size='sm'
+          data-testid='guide-checks-button'
+          aria-label={label}
+          aria-expanded={open}
+          aria-controls={journeySheetId}
+          onClick={() => setJourneyTab(open ? null : 'checks')}
+          className='shrink-0 tabular-nums text-label-secondary hover:text-label aria-expanded:bg-control-active aria-expanded:text-label'
+        >
+          <ListChecks aria-hidden='true' />
+          {checked}/{checks.length}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{t('Review checks')}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 function FinishReviewButton({ onFinishReview }: { onFinishReview: () => void }) {
   const { t } = useLocalization();
   const { outputPathInfo } = useOutputPath();
@@ -281,6 +319,7 @@ export default function Toolbar({ onFinishReview }: ToolbarProps = {}) {
       data-testid='toolbar'
     >
       <ReviewTitle />
+      <GuideChecksButton />
       <div className='hidden shrink-0 items-center gap-3 @[36rem]/review-toolbar:flex'>
         {modes.map(mode => (
           <ToolbarModeControl key={mode.id} {...mode} />

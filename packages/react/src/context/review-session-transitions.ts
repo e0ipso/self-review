@@ -144,6 +144,11 @@ export interface ReviewSessionState {
   identity: string | null;
   diffSource: DiffSource;
   allDiffFiles: DiffFile[];
+  /**
+   * For each entry of `allDiffFiles` whose context was expanded, the entry as
+   * loaded. Cleared with every new snapshot.
+   */
+  loadedFileOf: ReadonlyMap<DiffFile, DiffFile>;
   files: FileReviewState[];
   reviewedPaths: ReadonlySet<string>;
   remote: RemoteSessionInfo | null;
@@ -173,6 +178,7 @@ export function createReviewSessionState(
     identity: files ? reviewSessionIdentity(diffSource) : null,
     diffSource,
     allDiffFiles: files ?? [],
+    loadedFileOf: new Map(),
     files: seedFileStates(files ?? [], []),
     reviewedPaths: new Set((files ?? []).map(diffFilePath)),
     remote: null,
@@ -266,6 +272,7 @@ export function transitionReviewSession(
           snapshotId: state.snapshotId + 1,
           diffSource: payload.source,
           allDiffFiles,
+          loadedFileOf: new Map(),
           files: seedFileStates(allDiffFiles, same ? reconciliation.files : []),
           anchorDiagnostics: [...next.anchorDiagnostics, ...reconciliation.diagnostics],
           reviewedPaths: new Set(payload.files.map(diffFilePath)),
@@ -320,17 +327,21 @@ export function transitionReviewSession(
         ...state,
         snapshotId: state.snapshotId + 1,
         allDiffFiles: action.files,
+        loadedFileOf: new Map(),
         files: seedFileStates(action.files, state.files),
       };
-    case 'hunks':
-      return {
-        ...state,
-        allDiffFiles: state.allDiffFiles.map(f =>
-          diffFilePath(f) === action.filePath
-            ? { ...f, hunks: action.hunks, contentLoaded: true }
-            : f
-        ),
-      };
+    case 'hunks': {
+      // Content loaded on demand is the file as loaded; later updates expand its context.
+      const loadedFileOf = new Map(state.loadedFileOf);
+      const allDiffFiles = state.allDiffFiles.map(f => {
+        if (diffFilePath(f) !== action.filePath) return f;
+        const next = { ...f, hunks: action.hunks, contentLoaded: true };
+        if (f.contentLoaded !== false) loadedFileOf.set(next, loadedFileOf.get(f) ?? f);
+        loadedFileOf.delete(f);
+        return next;
+      });
+      return { ...state, allDiffFiles, loadedFileOf };
+    }
     case 'destination':
       return { ...state, applyDestination: action.destination };
     case 'load-error':

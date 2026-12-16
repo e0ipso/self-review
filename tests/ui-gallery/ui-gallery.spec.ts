@@ -47,16 +47,22 @@ const CHROMIUM_FLAGS = ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gp
 
 const GUIDE_XML = [
   '<?xml version="1.0" encoding="UTF-8"?>',
-  '<guide xmlns="urn:self-review-guide:v1">',
+  '<guide xmlns="urn:self-review-guide:v2">',
   '  <overview>Login gains structured logging and a configurable session length. Start with the',
   '  login flow, then the configuration it reads.</overview>',
   '  <group name="Login flow">',
   '    <rationale>The behavior change a reviewer should judge first.</rationale>',
-  '    <file path="src/auth/login.ts"><description>Logs attempts and creates sessions.</description></file>',
+  '    <slice path="src/auth/login.ts">',
+  '      <description>Logs attempts and creates sessions.</description>',
+  '      <note line="1">',
+  '        <text>The logger and session helpers are new imports.</text>',
+  '        <check>Confirm each import is used below</check>',
+  '      </note>',
+  '    </slice>',
   '  </group>',
   '  <group name="Configuration">',
   '    <rationale>Values the login flow now depends on.</rationale>',
-  '    <file path="src/config.ts"><description>Adds the session length setting.</description></file>',
+  '    <slice path="src/config.ts"><description>Adds the session length setting.</description></slice>',
   '  </group>',
   '</guide>',
 ].join('\n');
@@ -309,7 +315,15 @@ for (const theme of THEMES) {
     setTheme(repoDir, theme, ['diff-view: unified']);
     writeFileSync(path.join(repoDir, 'review.guide.xml'), GUIDE_XML);
     const page = await launchElectron([], repoDir);
-    await capture(page, shotPath('electron', theme, '05-guide-overview'));
+    await page.getByTestId('guide-chapter-stage').waitFor();
+    await capture(page, shotPath('electron', theme, '05-guide-chapter'));
+    await page
+      .getByRole('navigation', { name: 'Chapter navigation' })
+      .getByRole('button', { name: 'Journey' })
+      .click();
+    await page.getByTestId('guide-journey-sheet').and(page.locator('[data-open="true"]')).waitFor();
+    await capture(page, shotPath('electron', theme, '05-guide-journey'));
+    await page.keyboard.press('Escape');
     await page.locator('[data-testid="file-entry-src/auth/login.ts"]').click();
     await capture(page, shotPath('electron', theme, '06-unified'));
 

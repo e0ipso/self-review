@@ -27,6 +27,7 @@ vi.mock('../../context/ReviewContext', () => ({
     diagnostics: mockDiagnostics,
     isLargePayload: mockReview.isLargePayload,
   }),
+  useLoadedDiffFiles: () => mockDiffFiles,
 }));
 
 vi.mock('../../context/ConfigContext', () => ({

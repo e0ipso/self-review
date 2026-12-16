@@ -20,6 +20,8 @@ import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group';
 import { DisclosureChevron } from '../ui/disclosure-chevron';
 import { ContextMenuArea, ContextMenuItem, ContextMenuSeparator } from '../ui/context-menu';
 import { getFileStats, getChangeTypeInfo } from '../../utils/diff-styles';
+import type { GuideSplitEntry } from '../../utils/guide-split-file';
+import { SplitFilePeekToggle, SplitFileScope } from './SplitFileControls';
 
 export interface FileSectionHeaderProps {
   bodyId?: string;
@@ -35,6 +37,8 @@ export interface FileSectionHeaderProps {
   onViewedToggle: () => void;
   onAddFileComment: () => void;
   onRenderViewModeChange: (mode: 'raw' | 'rendered') => void;
+  /** Guided mode: the file is split across chapters. */
+  split?: GuideSplitEntry;
 }
 
 function useCopyPath(path: string) {
@@ -85,6 +89,7 @@ export function FileSectionHeader({
   onViewedToggle,
   onAddFileComment,
   onRenderViewModeChange,
+  split,
 }: FileSectionHeaderProps) {
   const { t, number } = useLocalization();
   const { additions, deletions } = getFileStats(file);
@@ -153,6 +158,8 @@ export function FileSectionHeader({
           <span className='min-w-0 flex-1 truncate font-mono font-medium'>{displayPath}</span>
         </Button>
 
+        {split && <SplitFileScope split={split} />}
+
         <span className='flex shrink-0 items-center gap-2'>
           {/* Change type. The opaque base keeps its tint AA over the stuck header's material. */}
           <span className='inline-flex rounded-full bg-window'>
@@ -195,6 +202,8 @@ export function FileSectionHeader({
             </span>
           )}
         </span>
+
+        {split && split.fullParts.length > 0 && <SplitFilePeekToggle split={split} />}
 
         <Separator orientation='vertical' className='h-4' />
 

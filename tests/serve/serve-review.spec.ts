@@ -9,7 +9,7 @@
  * recoverable-submission.spec.ts for what happens when publishing fails.
  */
 import { test, expect } from '@playwright/test';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createTestRepo } from '../fixtures/test-repo';
@@ -97,6 +97,61 @@ test('a review completed in the browser is written to the output file', async ({
 
   // The document the desktop application is held to is the document this one
   // has to be, so it is validated against the same schema.
+  const validation = await validateAgainstV3Xsd(outputPath);
+  expect(validation.errors).toEqual([]);
+  expect(validation.valid).toBe(true);
+});
+
+/** A v2 guide sidecar for the fixture diff, with one note that carries a check. */
+const CHECK_TEXT = 'Confirm every caller handles a null result';
+const NOTE_TEXT = 'Failed lookups now return null instead of throwing.';
+const GUIDE_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<guide xmlns="urn:self-review-guide:v2">
+  <group name="Core change">
+    <rationale>The login flow the rest of the change depends on.</rationale>
+    <slice path="${COMMENTED_FILE}">
+      <description>Rewrites the login flow with sessions and logging.</description>
+      <note line="7">
+        <text>${NOTE_TEXT}</text>
+        <check>${CHECK_TEXT}</check>
+      </note>
+    </slice>
+  </group>
+</guide>
+`;
+
+test('a ticked guide check is never written to the output file', async ({ page }) => {
+  repoDir = createTestRepo();
+  outputDir = mkdtempSync(join(tmpdir(), 'self-review-serve-out-'));
+  const outputPath = join(outputDir, 'review.xml');
+  // Discovered by convention next to the output file.
+  writeFileSync(join(outputDir, 'review.guide.xml'), GUIDE_XML);
+
+  serve = await startServe(['--output', outputPath], repoDir);
+  await page.goto(serve.url);
+
+  const stage = page.getByTestId('guide-chapter-stage');
+  await expect(stage.getByRole('heading', { level: 2, name: 'Core change' })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(stage.getByRole('complementary', { name: 'Guide note' })).toContainText(NOTE_TEXT);
+  const counter = page.getByTestId('guide-checks-button');
+  await expect(counter).toHaveText('0/1');
+  const check = stage.getByRole('checkbox', { name: CHECK_TEXT, exact: true });
+  await check.click();
+  await expect(check).toBeChecked();
+  await expect(counter).toHaveText('1/1');
+
+  await page.locator('[data-testid="finish-review-btn"]').click();
+  await expect(page.getByText('Review saved')).toBeVisible({ timeout: 15_000 });
+  expect(await serve.waitForExit(20_000)).toBe(0);
+
+  // Check state is session-local: the document holds no note, check, or guide trace.
+  const xml = readFileSync(outputPath, 'utf-8');
+  for (const absent of [CHECK_TEXT, NOTE_TEXT, '<check', '<note', 'guide']) {
+    expect(xml).not.toContain(absent);
+  }
+  expect(filesOf(readReviewDocument(outputPath))).toHaveLength(FIXTURE_FILE_COUNT);
   const validation = await validateAgainstV3Xsd(outputPath);
   expect(validation.errors).toEqual([]);
   expect(validation.valid).toBe(true);

@@ -23,11 +23,14 @@ function fsError(code: string, message: string): NodeJS.ErrnoException {
 
 const VALID_GUIDE_XML = [
   '<?xml version="1.0" encoding="UTF-8"?>',
-  '<guide xmlns="urn:self-review-guide:v1">',
+  '<guide xmlns="urn:self-review-guide:v2">',
   '  <overview>Adds retry logic; start with the wrapper.</overview>',
   '  <group name="Core change">',
   '    <rationale>The retry wrapper everything else calls.</rationale>',
-  '    <file path="src/retry.ts"><description>Adds the retry wrapper.</description></file>',
+  '    <slice path="src/retry.ts" new-start="1" new-end="40">',
+  '      <description>Adds the retry wrapper.</description>',
+  '      <note line="12"><text>Caps the delay.</text><check>Is the cap applied first?</check></note>',
+  '    </slice>',
   '  </group>',
   '</guide>',
 ].join('\n');
@@ -114,6 +117,29 @@ describe('loadGuide', () => {
     expect(line).toContain('invalid');
   });
 
+  it.each([
+    [
+      'a v1 guide',
+      VALID_GUIDE_XML.replace('urn:self-review-guide:v2', 'urn:self-review-guide:v1'),
+      'self-review-guide-v2 schema',
+    ],
+    [
+      'a guide with a half-specified range',
+      VALID_GUIDE_XML.replace(' new-end="40"', ''),
+      'new-start and new-end together',
+    ],
+  ])('degrades %s to no guide with one stderr warning', async (_label, xml, reason) => {
+    vi.mocked(readFileWithinBudget).mockResolvedValue(guideContent(xml));
+
+    const payload = await loadGuide('/work/review.xml', {}, ['src/retry.ts']);
+
+    expect(payload).toBeNull();
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+    const line = String(errorSpy.mock.calls[0][0]);
+    expect(line).toContain('[guide] Ignoring guide at /work/review.guide.xml: invalid');
+    expect(line).toContain(reason);
+  });
+
   it('returns the reconciled payload for a valid guide', async () => {
     vi.mocked(readFileWithinBudget).mockResolvedValue(guideContent(VALID_GUIDE_XML));
 
@@ -127,12 +153,26 @@ describe('loadGuide', () => {
           name: 'Core change',
           rationale: 'The retry wrapper everything else calls.',
           implicit: false,
-          files: [{ path: 'src/retry.ts', description: 'Adds the retry wrapper.' }],
+          slices: [
+            {
+              path: 'src/retry.ts',
+              description: 'Adds the retry wrapper.',
+              newLines: { start: 1, end: 40 },
+              notes: [
+                {
+                  line: 12,
+                  side: 'new',
+                  text: 'Caps the delay.',
+                  check: 'Is the cap applied first?',
+                },
+              ],
+            },
+          ],
         },
         {
           name: 'Everything else',
           implicit: true,
-          files: [{ path: 'src/unmentioned.ts' }],
+          slices: [{ path: 'src/unmentioned.ts', notes: [] }],
         },
       ],
     });

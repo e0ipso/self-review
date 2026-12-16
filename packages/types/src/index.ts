@@ -253,44 +253,83 @@ export interface RemoteDriftInfo {
 export type RemoteOpenUrlResult = { ok: true } | { ok: false; error: string };
 
 // ===== Walkthrough Guide Types =====
-// The guide is a read-only sidecar (self-review-guide-v1.xsd) generated
-// before the review starts. It labels and orders files for orientation; it
-// can never hide them. See docs/intent/llm-review-guide.md.
+// The guide is a read-only sidecar (self-review-guide-v2.xsd) generated
+// before the review starts. It labels and orders files, and line ranges
+// within them, for orientation; it can never hide them. The XSD documents
+// the vocabulary and the tolerance contract.
 
-/**
- * One file inside a guide group. The path must match a diff file
- * (repository-relative, same convention as review.xml); entries whose path
- * matches nothing in the diff are silently dropped by the consumer.
- */
-export interface GuideFileEntry {
-  /** File path relative to the repository root. For renames, the new path. */
-  path: string;
-  /** One-line description of the role this file plays in the change. */
-  description: string;
+/** The diff side a guide line number refers to: `new` for added and context lines, `old` for deleted lines. */
+export type GuideSide = 'new' | 'old';
+
+/** A 1-based, inclusive line range on one side of the diff. `start` is never greater than `end`. */
+export interface GuideLineRange {
+  start: number;
+  end: number;
 }
 
 /**
- * A named set of related files in the walkthrough. Groups are labels for
- * orientation, never suppressions: every group and every file in it is
+ * A short insight anchored to one line of its slice's file, shown inline in
+ * the diff. A note whose anchor matches no line shown in its slice is shown
+ * at the top of the slice instead of being dropped.
+ */
+export interface GuideNote {
+  /** 1-based line number on `side`. */
+  line: number;
+  /** Diff side of the anchor line; `new` when the guide omits it. */
+  side: GuideSide;
+  /** Plain prose explaining what the line does or why it matters. */
+  text: string;
+  /**
+   * One verification prompt the reviewer can tick off. Check state is
+   * session-local and never written to review.xml.
+   */
+  check?: string;
+}
+
+/**
+ * One file, or part of one file, inside a guide group. The path must match a
+ * diff file (repository-relative, same convention as review.xml); slices
+ * whose path matches nothing in the diff are silently dropped by the
+ * consumer. Without a range the slice covers the whole file; a range claims
+ * the diff hunks whose span on that side intersects it, and the first slice
+ * to claim a hunk keeps it. The same path may appear in several slices.
+ */
+export interface GuideSlice {
+  /** File path relative to the repository root. For renames, the new path. */
+  path: string;
+  /** One-line description of the role this file, or this part of it, plays in the change. */
+  description: string;
+  /** New-side range; absent when the slice gives none. */
+  newLines?: GuideLineRange;
+  /** Old-side range; absent when the slice gives none. */
+  oldLines?: GuideLineRange;
+  /** Line-anchored insights, in document order. Empty when the slice has none. */
+  notes: GuideNote[];
+}
+
+/**
+ * A named chapter of related slices in the walkthrough. Groups are labels
+ * for orientation, never suppressions: every group and every slice in it is
  * shown. Array position is reading order.
  */
 export interface GuideGroup {
-  /** Short display name shown as the group heading, e.g. "Core change". */
+  /** Short display name shown as the chapter heading, e.g. "Core change". */
   name: string;
-  /** One line explaining why these files form a group and what to look for. */
+  /** One line explaining why these changes form a group and what to look for. */
   rationale: string;
-  /** The files in this group, in reading order. At least one entry. */
-  files: GuideFileEntry[];
+  /** The slices in this group, in reading order. At least one entry. */
+  slices: GuideSlice[];
 }
 
 /**
- * A parsed walkthrough guide. Files in the diff that no group mentions are
- * presented by the consumer in an implicit trailing "Everything else"
- * group; that group is derived at render time and never part of this state.
+ * A parsed v2 walkthrough guide. Files in the diff that no slice mentions,
+ * and hunks that no slice claims, are presented by the consumer in an
+ * implicit trailing "Everything else" group; that group is derived and never
+ * part of this state.
  */
 export interface ReviewGuide {
   /**
-   * Review-level orientation prose shown before the first file. Markdown;
+   * Review-level orientation prose shown before the first chapter. Markdown;
    * may include a fenced code block labelled "mermaid" for a diagram.
    * Absent when the guide has no overview.
    */
@@ -300,33 +339,42 @@ export interface ReviewGuide {
 }
 
 /**
- * One file inside a resolved display group. Unlike {@link GuideFileEntry},
- * the description is optional: files swept into the implicit
- * "Everything else" group have no guide-authored one-liner.
+ * One slice inside a resolved display group. It carries the same data as
+ * {@link GuideSlice}, but the description is optional: the whole-file
+ * slices of the implicit "Everything else" group have no guide-authored
+ * one-liner.
  */
-export interface ResolvedGuideFile {
+export interface ResolvedGuideSlice {
   /** File path relative to the repository root. For renames, the new path. */
   path: string;
-  /** One-line description from the guide; absent for implicit-group files. */
+  /** One-line description from the guide; absent for implicit-group slices. */
   description?: string;
+  /** New-side range; absent for whole-file slices. */
+  newLines?: GuideLineRange;
+  /** Old-side range; absent for whole-file slices. */
+  oldLines?: GuideLineRange;
+  /** Line-anchored insights; empty for implicit-group slices. */
+  notes: GuideNote[];
 }
 
 /**
  * A display group produced by reconciling a {@link ReviewGuide} with the
- * actual diff file list. Guide entries missing from the diff are dropped,
- * duplicate references keep only their first group, and diff files the
- * guide never mentions land in a terminal implicit group (in diff order)
- * marked with `implicit: true` so the UI can label it.
+ * actual diff file list. Slices whose path is missing from the diff are
+ * dropped, a group left without slices is dropped, every slice of a file
+ * split across groups is kept, and diff files no slice mentions land as
+ * whole-file slices in a terminal implicit group (in diff order) marked
+ * with `implicit: true` so the UI can label it. Hunk-level ownership is
+ * resolved by the consumer.
  */
 export interface ResolvedGuideGroup {
-  /** Display name for the group heading. */
+  /** Display name for the chapter heading. */
   name: string;
   /** One-line rationale from the guide; absent for the implicit group. */
   rationale?: string;
   /** True only for the derived trailing "Everything else" group. */
   implicit: boolean;
-  /** The files shown under this group, in display order. Never empty. */
-  files: ResolvedGuideFile[];
+  /** The slices shown under this group, in display order. Never empty. */
+  slices: ResolvedGuideSlice[];
 }
 
 // ===== Configuration Types =====
@@ -399,10 +447,11 @@ export interface ResumeLoadPayload {
 
 /**
  * Payload for the `guide:load` channel (Main → Renderer). Sent only when a
- * valid walkthrough guide sidecar was discovered; carries display-ready
+ * valid v2 walkthrough guide sidecar was discovered; carries display-ready
  * data — the overview plus groups already reconciled against the parsed
- * diff — so the renderer stays free of tolerance logic. Metadata only
- * (paths, names, descriptions): safe to send in large-payload mode.
+ * diff's file list — so the renderer stays free of tolerance logic.
+ * Metadata only (paths, names, descriptions, line ranges, notes), bounded by
+ * the guide input budget: safe to send in large-payload mode.
  */
 export interface GuideLoadPayload {
   /** Review-level orientation prose (Markdown, optionally Mermaid). */
