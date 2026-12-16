@@ -25,6 +25,26 @@ describe('parseReviewXmlString', () => {
       expect(result.gitDiffArgs).toBe('--staged');
     });
 
+    it('keeps the text around a processing instruction or comment in a body', () => {
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<review xmlns="urn:self-review:v1"
+        timestamp="2024-01-15T10:30:00Z"
+        git-diff-args="--staged"
+        repository="/repo">
+  <file path="src/main.ts" change-type="modified" viewed="true">
+    <comment>
+      <body>Before <?note here?> after</body>
+      <category>is<!-- c -->sue</category>
+    </comment>
+  </file>
+</review>`;
+
+      const result = parseReviewXmlString(xml);
+
+      expect(result.comments[0].body).toBe('Before  after');
+      expect(result.comments[0].category).toBe('issue');
+    });
+
     it('parses single comment with all fields', () => {
       const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <review xmlns="urn:self-review:v1"

@@ -272,3 +272,14 @@ describe.each(Object.entries(themes))('%s theme tokens', (_theme, palette) => {
     }
   );
 });
+
+// Rules that style text inside the Journey sheet must use the glass tokens checked above.
+it.each([
+  ['.self-review .guide-file-reference', 'glass-link'],
+  ['.self-review .guide-overview-prose > p:first-of-type', 'glass-label'],
+])('%s text uses --sr-%s', (selector, token) => {
+  const start = css.indexOf(`\n${selector} {`);
+  expect(start).toBeGreaterThanOrEqual(0);
+  const body = css.slice(start, css.indexOf('\n}', start));
+  expect(/\scolor:\s*([^;]+);/.exec(body)?.[1].trim()).toBe(`var(--sr-${token})`);
+});

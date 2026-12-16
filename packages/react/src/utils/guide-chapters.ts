@@ -4,6 +4,7 @@ import type {
   DiffLine,
   GuideLineRange,
   GuideNote,
+  GuideSide,
   ResolvedGuideGroup,
   ResolvedGuideSlice,
 } from '@self-review/types';
@@ -20,8 +21,9 @@ export interface GuideNoteAnchor {
 
 /**
  * A guide note placed in its chapter slice. `id` is deterministic,
- * `${groupIndex}:${path}:${side}:${line}`, with `#n` appended to the n-th
- * repeat of the same key in one chapter. It identifies the note's check.
+ * `${groupIndex}:${path}:${side}:${line}` with the index of the group that
+ * wrote the note, and `#n` appended to the n-th repeat of that key in guide
+ * order. It identifies the note's check.
  */
 export type GuideChapterNote = GuideNote & { id: string } & (
     | { anchor: GuideNoteAnchor; fallbackToTop: false }
@@ -89,18 +91,54 @@ interface DraftChapter {
   slices: DraftSlice[];
 }
 
-/** Whether a hunk's span on one side meets the range. An empty span counts as its start line. */
-function spanMeets(start: number, length: number, range: GuideLineRange): boolean {
-  const end = start + Math.max(length, 1) - 1;
-  return start <= range.end && end >= range.start;
+/** The notes of a guide slice on one diff entry. `draft` is null when the slice claimed nothing. */
+interface NoteSource {
+  groupIndex: number;
+  filePosition: number;
+  notes: GuideNote[];
+  draft: DraftSlice | null;
+}
+
+type IdentifiedNote = GuideNote & { id: string };
+
+/** A hunk's inclusive span on one side. An empty span counts as its start line. */
+function hunkSpan(hunk: DiffHunk, side: GuideSide): GuideLineRange {
+  const [start, length] =
+    side === 'new' ? [hunk.newStart, hunk.newLines] : [hunk.oldStart, hunk.oldLines];
+  return { start, end: start + Math.max(length, 1) - 1 };
+}
+
+function rangesMeet(a: GuideLineRange, b: GuideLineRange): boolean {
+  return a.start <= b.end && a.end >= b.start;
 }
 
 function sliceCovers(slice: ResolvedGuideSlice, hunk: DiffHunk): boolean {
   if (!slice.newLines && !slice.oldLines) return true;
   return (
-    (slice.newLines !== undefined && spanMeets(hunk.newStart, hunk.newLines, slice.newLines)) ||
-    (slice.oldLines !== undefined && spanMeets(hunk.oldStart, hunk.oldLines, slice.oldLines))
+    (slice.newLines !== undefined && rangesMeet(hunkSpan(hunk, 'new'), slice.newLines)) ||
+    (slice.oldLines !== undefined && rangesMeet(hunkSpan(hunk, 'old'), slice.oldLines))
   );
+}
+
+/**
+ * The hunk whose span on the note's side holds the note's line, else the
+ * nearest one, the earlier on a tie. Diff hunks ascend on both sides, so a
+ * binary search finds it. `hunks` is not empty.
+ */
+function nearestHunk(hunks: DiffHunk[], { side, line }: GuideNote): number {
+  let low = 0;
+  let high = hunks.length;
+  // The first hunk whose span ends at or after the line.
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (hunkSpan(hunks[middle], side).end < line) low = middle + 1;
+    else high = middle;
+  }
+  if (low === 0) return 0;
+  if (low === hunks.length) return low - 1;
+  const after = hunkSpan(hunks[low], side).start - line;
+  if (after <= 0) return low;
+  return line - hunkSpan(hunks[low - 1], side).end <= after ? low - 1 : low;
 }
 
 /** Tracks which hunks, and which hunkless files, a slice has already claimed. */
@@ -145,47 +183,90 @@ function wholeHunks(file: DiffFile, hunkIndexes: number[]): GuideHunkPart[] {
   }));
 }
 
-function findAnchor(
-  file: DiffFile,
-  parts: GuideHunkPart[],
-  note: GuideNote
-): GuideNoteAnchor | null {
+/** The row that shows each line of the parts, per side and line number. The first row wins. */
+function indexLines(file: DiffFile, parts: GuideHunkPart[]) {
+  const rows: Record<GuideSide, Map<number, GuideNoteAnchor>> = { new: new Map(), old: new Map() };
+  const add = (side: GuideSide, line: number | null, anchor: GuideNoteAnchor) => {
+    if (line !== null && !rows[side].has(line)) rows[side].set(line, anchor);
+  };
   for (const { hunkIndex, start, end } of parts) {
     const lines = file.hunks[hunkIndex].lines;
     for (let lineIndex = start; lineIndex < end; lineIndex++) {
-      const line = lines[lineIndex];
-      if ((note.side === 'new' ? line.newLineNumber : line.oldLineNumber) === note.line) {
-        return { hunkIndex, lineIndex };
-      }
+      const anchor = { hunkIndex, lineIndex };
+      add('new', lines[lineIndex].newLineNumber, anchor);
+      add('old', lines[lineIndex].oldLineNumber, anchor);
     }
   }
-  return null;
+  return rows;
 }
 
-function anchorNote(
+/**
+ * Anchors each note to the row of the parts that shows its line, or to the
+ * top of the slice. The rows are indexed once, so a slice costs its rows
+ * plus its notes, however many notes miss.
+ */
+function anchorNotes(
   file: DiffFile,
   parts: GuideHunkPart[],
-  note: GuideNote & { id: string }
-): GuideChapterNote {
-  const anchor = findAnchor(file, parts, note);
-  return anchor
-    ? { ...note, anchor, fallbackToTop: false }
-    : { ...note, anchor: null, fallbackToTop: true };
-}
-
-function placeNotes(
-  file: DiffFile,
-  parts: GuideHunkPart[],
-  notes: GuideNote[],
-  groupIndex: number | undefined,
-  idCounts: Map<string, number>
+  notes: readonly IdentifiedNote[]
 ): GuideChapterNote[] {
-  return notes.map(note => {
-    const key = `${groupIndex}:${diffFilePath(file)}:${note.side}:${note.line}`;
-    const repeat = idCounts.get(key) ?? 0;
-    idCounts.set(key, repeat + 1);
-    return anchorNote(file, parts, { ...note, id: repeat === 0 ? key : `${key}#${repeat}` });
+  if (notes.length === 0) return [];
+  const rows = indexLines(file, parts);
+  return notes.map((note): GuideChapterNote => {
+    const anchor = rows[note.side].get(note.line);
+    return anchor
+      ? { ...note, anchor, fallbackToTop: false }
+      : { ...note, anchor: null, fallbackToTop: true };
   });
+}
+
+/**
+ * Finds the slice that takes a moved note: the owner of the hunk that
+ * `nearestHunk` picks, or the slice that shows a file without hunks whole.
+ */
+function noteHomes(files: DiffFile[], drafts: DraftChapter[]) {
+  const byHunk = files.map(file => new Array<DraftSlice | undefined>(file.hunks.length));
+  const whole = files.map((): DraftSlice | undefined => undefined);
+  for (const slice of drafts.flatMap(draft => draft.slices)) {
+    whole[slice.filePosition] ??= slice;
+    for (const hunkIndex of slice.hunkIndexes) byHunk[slice.filePosition][hunkIndex] = slice;
+  }
+  return (filePosition: number, note: GuideNote): DraftSlice | undefined => {
+    const { hunks } = files[filePosition];
+    return hunks.length === 0
+      ? whole[filePosition]
+      : byHunk[filePosition][nearestHunk(hunks, note)];
+  };
+}
+
+/**
+ * Gives every note its ID, counted in guide order, and the slice that shows
+ * it: its own, or for a slice that claimed nothing the one `noteHomes` finds.
+ */
+function placeNotes(
+  files: DiffFile[],
+  drafts: DraftChapter[],
+  sources: NoteSource[]
+): Map<DraftSlice, IdentifiedNote[]> {
+  const placed = new Map<DraftSlice, IdentifiedNote[]>();
+  const idCounts = new Map<string, number>();
+  let homeOf: ReturnType<typeof noteHomes> | undefined;
+  for (const { groupIndex, filePosition, notes, draft } of sources) {
+    const path = diffFilePath(files[filePosition]);
+    for (const note of notes) {
+      const key = `${groupIndex}:${path}:${note.side}:${note.line}`;
+      const repeat = idCounts.get(key) ?? 0;
+      idCounts.set(key, repeat + 1);
+      const home = draft ?? (homeOf ??= noteHomes(files, drafts))(filePosition, note);
+      // Unreachable: the sweep gives every diff entry a slice. Skipping keeps
+      // a broken invariant from failing the whole review over a guide note.
+      if (!home) continue;
+      const homeNotes = placed.get(home) ?? [];
+      homeNotes.push({ ...note, id: repeat === 0 ? key : `${key}#${repeat}` });
+      placed.set(home, homeNotes);
+    }
+  }
+  return placed;
 }
 
 /**
@@ -198,6 +279,15 @@ function placeNotes(
  * claim nothing, and chapters left without slices, are dropped. Every hunk no
  * slice claims lands in a trailing implicit chapter, in diff order, so the
  * chapters together show each hunk of the diff exactly once.
+ *
+ * A dropped slice's notes stay while its file is in the diff. Each one moves
+ * to the slice that owns the hunk whose span on the note's side holds its
+ * line, else the nearest hunk (the earlier on a tie), or for a file without
+ * hunks to the slice that shows it whole. The sweep gives every diff entry a
+ * slice, so that slice exists. A moved note keeps the ID of the group that
+ * wrote it and anchors like any other note: on its line when its new slice
+ * shows that line, at the top of the slice otherwise. The notes of a slice
+ * whose path is not in the diff go with the slice.
  *
  * The payload's implicit group only lends its name and index to that
  * chapter: the sweep rebuilds its content.
@@ -218,6 +308,7 @@ export function partitionGuideChapters(
 
   const claims = createClaims(files);
   const drafts: DraftChapter[] = [];
+  const noteSources: NoteSource[] = [];
   let implicit: DraftChapter = { name: IMPLICIT_CHAPTER_NAME, implicit: true, slices: [] };
 
   groups.forEach((group, groupIndex) => {
@@ -225,12 +316,15 @@ export function partitionGuideChapters(
       implicit = { name: group.name, implicit: true, groupIndex, slices: [] };
       return;
     }
-    const slices = group.slices.flatMap(source =>
-      (positionsByPath.get(source.path) ?? []).flatMap(filePosition => {
+    const slices: DraftSlice[] = [];
+    for (const source of group.slices) {
+      for (const filePosition of positionsByPath.get(source.path) ?? []) {
         const hunkIndexes = claims.claim(filePosition, source);
-        return hunkIndexes ? [{ filePosition, hunkIndexes, source }] : [];
-      })
-    );
+        const draft = hunkIndexes ? { filePosition, hunkIndexes, source } : null;
+        if (draft) slices.push(draft);
+        noteSources.push({ groupIndex, filePosition, notes: source.notes, draft });
+      }
+    }
     if (slices.length > 0) {
       drafts.push({
         name: group.name,
@@ -253,32 +347,30 @@ export function partitionGuideChapters(
     }
   });
 
-  return drafts.map((draft, chapterIndex) => {
-    const idCounts = new Map<string, number>();
-    return {
-      name: draft.name,
-      rationale: draft.rationale,
-      implicit: draft.implicit,
-      groupIndex: draft.groupIndex,
-      slices: draft.slices.map(({ filePosition, hunkIndexes, source }) => {
-        const file = files[filePosition];
-        const parts = wholeHunks(file, hunkIndexes);
-        return {
-          file,
-          hunkIndexes,
-          parts,
-          description: source?.description,
-          notes: placeNotes(file, parts, source?.notes ?? [], draft.groupIndex, idCounts),
-          alsoIn: chaptersByFile[filePosition].filter(index => index !== chapterIndex),
-        };
-      }),
-    };
-  });
+  const notesBySlice = placeNotes(files, drafts, noteSources);
+  return drafts.map((draft, chapterIndex) => ({
+    name: draft.name,
+    rationale: draft.rationale,
+    implicit: draft.implicit,
+    groupIndex: draft.groupIndex,
+    slices: draft.slices.map(slice => {
+      const file = files[slice.filePosition];
+      const parts = wholeHunks(file, slice.hunkIndexes);
+      return {
+        file,
+        hunkIndexes: slice.hunkIndexes,
+        parts,
+        description: slice.source?.description,
+        notes: anchorNotes(file, parts, notesBySlice.get(slice) ?? []),
+        alsoIn: chaptersByFile[slice.filePosition].filter(index => index !== chapterIndex),
+      };
+    }),
+  }));
 }
 
 /** A part of a current hunk and the slice that shows it: an index into the file's slices. */
 interface OwnedPart extends GuideHunkPart {
-  owner: number | undefined;
+  owner: number;
 }
 
 function changeKey(line: DiffLine): string | null {
@@ -293,7 +385,7 @@ function changeKey(line: DiffLine): string | null {
  */
 function cutHunks(hunks: DiffHunk[], owners: Map<string, number>): OwnedPart[] {
   const parts = hunks.flatMap((hunk, hunkIndex) => {
-    const pieces: OwnedPart[] = [];
+    const pieces: (GuideHunkPart & { owner: number | undefined })[] = [];
     let owner: number | undefined;
     let start = 0;
     let lastChange = -1;
@@ -314,7 +406,7 @@ function cutHunks(hunks: DiffHunk[], owners: Map<string, number>): OwnedPart[] {
   });
   // A hunk without a known change joins the slice before it, else the one after
   // it, else the first slice, so no line is left out.
-  const fill = (ordered: OwnedPart[]) => {
+  const fill = (ordered: typeof parts) => {
     let known: number | undefined;
     for (const part of ordered) {
       part.owner ??= known;
@@ -323,8 +415,7 @@ function cutHunks(hunks: DiffHunk[], owners: Map<string, number>): OwnedPart[] {
   };
   fill(parts);
   fill([...parts].reverse());
-  for (const part of parts) part.owner ??= 0;
-  return parts;
+  return parts.map(({ owner, ...part }) => ({ ...part, owner: owner ?? 0 }));
 }
 
 /**
@@ -355,7 +446,9 @@ export function projectGuideChapters(
     if (position === undefined) continue;
     const { hunks } = files[position];
     if (slice.file.hunks === hunks || slice.file.hunks.length === 0 || hunks.length === 0) continue;
-    slicesByPosition.set(position, [...(slicesByPosition.get(position) ?? []), slice]);
+    const slices = slicesByPosition.get(position);
+    if (slices) slices.push(slice);
+    else slicesByPosition.set(position, [slice]);
   }
   slicesByPosition.forEach((slices, position) => {
     const owners = new Map<string, number>();
@@ -367,13 +460,11 @@ export function projectGuideChapters(
         }
       }
     });
-    const parts = cutHunks(files[position].hunks, owners);
-    slices.forEach((slice, owner) =>
-      partsBySlice.set(
-        slice,
-        parts.flatMap(({ owner: partOwner, ...part }) => (partOwner === owner ? [part] : []))
-      )
-    );
+    const partsByOwner = slices.map((): GuideHunkPart[] => []);
+    for (const { owner, ...part } of cutHunks(files[position].hunks, owners)) {
+      partsByOwner[owner].push(part);
+    }
+    slices.forEach((slice, owner) => partsBySlice.set(slice, partsByOwner[owner]));
   });
 
   return chapters.map(chapter => ({
@@ -388,7 +479,7 @@ export function projectGuideChapters(
         file,
         parts,
         hunkIndexes: [...new Set(parts.map(part => part.hunkIndex))],
-        notes: slice.notes.map(note => anchorNote(file, parts, note)),
+        notes: anchorNotes(file, parts, slice.notes),
       };
     }),
   }));

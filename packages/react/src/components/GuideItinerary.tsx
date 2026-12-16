@@ -17,7 +17,8 @@ export interface GuideItineraryProps {
 /**
  * The walkthrough as an ordered list: one full-width button per stop with
  * its name, the author's reason for the stop, and its progress. Text wraps
- * and follows the reader's font size and direction.
+ * and follows the reader's font size and direction. It lives in the Journey
+ * sheet, so its text uses the glass colors.
  */
 export function GuideItinerary({ stops, viewed, currentStopId, onSelect }: GuideItineraryProps) {
   const { t } = useLocalization();
@@ -64,17 +65,20 @@ function ItineraryStop({
         className='mt-0.5'
       />
       <span className='min-w-0 flex-1'>
-        <span id={`${id}-name`} className='block break-words text-headline text-label'>
+        <span id={`${id}-name`} className='block break-words text-headline text-glass-label'>
           {name}
         </span>
         {rationale && (
-          <span id={`${id}-rationale`} className='mt-0.5 block text-callout text-label-secondary'>
+          <span
+            id={`${id}-rationale`}
+            className='mt-0.5 block text-callout text-glass-label-secondary'
+          >
             {rationale}
           </span>
         )}
         <span
           id={`${id}-meta`}
-          className='mt-1 flex flex-wrap gap-x-2 text-caption text-label-secondary'
+          className='mt-1 flex flex-wrap gap-x-2 text-caption text-glass-label-secondary'
         >
           <span>{t('files', { count: total })}</span>
           <GuideStopProgress viewed={viewedCount} total={total} />

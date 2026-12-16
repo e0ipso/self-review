@@ -21,10 +21,11 @@ const client = testDiffFile('src/client.ts', {
   hunks: [testHunkRows('@@ -1,1 +1,2 @@', [' client', '+call'])],
 });
 const files: DiffFile[] = [retry, docs, client];
+const logo = testDiffFile('assets/logo.png', { isBinary: true });
 
 const callCheckId = '2:src/client.ts:new:2';
 const guide: GuideLoadPayload = {
-  overview: 'Start with the **retry policy**.',
+  overview: 'Start with the **retry policy**, then `src/client.ts` and `src/retry.ts`.',
   groups: [
     {
       name: 'Retry policy',
@@ -71,7 +72,7 @@ afterEach(() => {
   delete (Element.prototype as Partial<Element>).animate;
 });
 
-async function renderGuide(payload: GuideLoadPayload = guide) {
+async function renderGuide(payload: GuideLoadPayload = guide, diff: DiffFile[] = files) {
   let guideState!: GuideContextValue;
   function Probe() {
     guideState = useGuide();
@@ -81,7 +82,7 @@ async function renderGuide(payload: GuideLoadPayload = guide) {
     <ReviewPanel
       adapter={{
         loadDiff: async () => ({
-          files,
+          files: diff,
           source: { type: 'git', gitDiffArgs: '', repository: '/repo' },
         }),
         onGuideLoad: receive => {
@@ -324,18 +325,126 @@ it('jumps from a check to its note and focuses the note check', async () => {
   expect(document.activeElement).toBe(within(row).getByRole('checkbox'));
 });
 
-it('goes to the file of a note that shows no row', async () => {
-  await renderGuide();
+const goToNote = (chapter: string) => {
   fireEvent.click(checksButton());
   fireEvent.click(
-    within(sheet('Review checks')!).getByRole('button', { name: 'Go to the note in Docs' })
+    within(sheet('Review checks')!).getByRole('button', { name: `Go to the note in ${chapter}` })
   );
+};
+const fileToggle = (path: string) =>
+  within(screen.getByTestId(`file-header-${path}`)).getByRole('button', {
+    name: new RegExp(`^(Expand|Collapse) ${path}$`),
+  });
+const expectNoteFocused = (noteId: string) => {
+  const row = document.getElementById(guideNoteDomId(noteId))!;
+  expect(row).not.toBeNull();
+  expect(scrollIntoView.mock.contexts).toContain(row);
+  expect(document.activeElement).toBe(within(row).getByRole('checkbox'));
+};
+
+it('switches a Markdown file shown rendered to its raw lines to show a note', async () => {
+  await renderGuide();
+  goToNote('Docs');
 
   expect(heading()).toBe('Docs');
-  const section = screen.getByTestId('file-section-docs/guide.md');
+  const header = screen.getByTestId('file-header-docs/guide.md');
+  expect(
+    within(header).getByRole('button', { name: 'Raw view' }).getAttribute('aria-pressed')
+  ).toBe('true');
+  expectNoteFocused('1:docs/guide.md:new:2');
+
+  // The reader can go back to the rendered view.
+  fireEvent.click(within(header).getByRole('button', { name: 'Rendered view' }));
+  expect(
+    within(header).getByRole('button', { name: 'Rendered view' }).getAttribute('aria-pressed')
+  ).toBe('true');
+});
+
+it('expands a collapsed file to show a note', async () => {
+  await renderGuide();
+  fireEvent.click(fileToggle('src/retry.ts'));
+  expect(fileToggle('src/retry.ts').getAttribute('aria-expanded')).toBe('false');
+
+  goToNote('Retry policy');
+  expect(fileToggle('src/retry.ts').getAttribute('aria-expanded')).toBe('true');
+  expectNoteFocused('0:src/retry.ts:new:7');
+});
+
+it('expands a viewed file in another chapter to show a note', async () => {
+  await renderGuide();
+  fireEvent.click(dockButton('Chapter 3: Client'));
+  fireEvent.click(screen.getByTestId('viewed-src/client.ts'));
+  expect(fileToggle('src/client.ts').getAttribute('aria-expanded')).toBe('false');
+  fireEvent.click(dockButton('Chapter 1: Retry policy'));
+
+  goToNote('Client');
+  expect(heading()).toBe('Client');
+  expect(fileToggle('src/client.ts').getAttribute('aria-expanded')).toBe('true');
+  expectNoteFocused(callCheckId);
+});
+
+it('goes to the file of a note in a binary file, which has no lines to show', async () => {
+  await renderGuide(
+    {
+      groups: [
+        ...guide.groups,
+        {
+          name: 'Assets',
+          implicit: false,
+          slices: [
+            {
+              path: 'assets/logo.png',
+              notes: [{ line: 1, side: 'new', text: 'New logo.', check: 'Check the logo' }],
+            },
+          ],
+        },
+      ],
+    },
+    [...files, logo]
+  );
+  goToNote('Assets');
+
+  expect(heading()).toBe('Assets');
+  const section = screen.getByTestId('file-section-assets/logo.png');
   expect(section.querySelector('[data-guide-note]')).toBeNull();
   expect(scrollIntoView.mock.contexts).toContain(section);
-  expect(document.activeElement).toBe(section.querySelector('[aria-controls]'));
+  expect(document.activeElement).toBe(fileToggle('assets/logo.png'));
+});
+
+it('focuses the file a journey reference goes to once the sheet closes', async () => {
+  await renderGuide();
+  fireEvent.click(journeyButton());
+  fireEvent.click(
+    within(sheet('Review journey')!).getByRole('button', { name: 'Go to src/client.ts' })
+  );
+
+  expect(heading()).toBe('Client');
+  expect(sheet('Review journey')).toBeNull();
+  expect(scrollIntoView.mock.contexts).toContain(screen.getByTestId('file-section-src/client.ts'));
+  expect(document.activeElement).toBe(fileToggle('src/client.ts'));
+
+  // A file in the chapter on stage.
+  fireEvent.click(dockButton('Chapter 1: Retry policy'));
+  fireEvent.click(journeyButton());
+  fireEvent.click(
+    within(sheet('Review journey')!).getByRole('button', { name: 'Go to src/retry.ts' })
+  );
+  expect(heading()).toBe('Retry policy');
+  expect(sheet('Review journey')).toBeNull();
+  expect(document.activeElement).toBe(fileToggle('src/retry.ts'));
+});
+
+it('uses the glass text colors in the journey', async () => {
+  await renderGuide();
+  fireEvent.click(journeyButton());
+  const journey = sheet('Review journey')!;
+  // The page's label colors drop below AA over some code beneath the glass. The segmented
+  // control and the resume button draw their own opaque fill, so they keep the page colors.
+  const pageColors = [journey, ...journey.querySelectorAll<HTMLElement>('*')]
+    .filter(element => !element.closest('[role="group"], [data-testid="guide-resume"]'))
+    .flatMap(element => [...element.classList])
+    .filter(token => /^text-(?:label|label-secondary|link)$/.test(token));
+  expect(pageColors).toEqual([]);
 });
 
 it('has no accessibility violations with the sheet open', async () => {

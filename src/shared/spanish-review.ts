@@ -332,6 +332,8 @@ export const SPANISH_REVIEW = {
   'Also in {name}': 'También en {name}',
   'Show full file': 'Mostrar el archivo completo',
   'Chapter excerpt': 'Extracto del capítulo',
+  'The full file above includes these lines.':
+    'El archivo completo de arriba incluye estas líneas.',
   'Go to chapter {name}': 'Ir al capítulo {name}',
   '{name} (this chapter)': '{name} (este capítulo)',
   'Go to {path}': 'Ir a {path}',

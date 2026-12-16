@@ -14,6 +14,7 @@ import PreviewErrorBoundary from './PreviewErrorBoundary';
 import { EmptyDiffMessage } from './EmptyDiffMessage';
 import { DiffDiagnostics } from './DiffDiagnostics';
 import GuideChapterStage, { type GuideStageEntry } from './GuideChapterStage';
+import { GuideNoteRevealProvider } from './guide-note-reveal';
 import GuideDock from '../GuideDock';
 import { cn } from '../../lib/utils';
 import type { GuideSplitEntry } from '../../utils/guide-split-file';
@@ -141,7 +142,7 @@ export default function DiffViewer() {
         </div>
       )}
       {guided ? (
-        <>
+        <GuideNoteRevealProvider>
           {/* The open Journey sheet covers the stage, which takes no focus or input. */}
           <div inert={journeyTab !== null || undefined}>
             <GuideChapterStage
@@ -151,7 +152,7 @@ export default function DiffViewer() {
             />
           </div>
           <GuideDock chapters={chapters} sections={displaySections} />
-        </>
+        </GuideNoteRevealProvider>
       ) : (
         displaySections.flatMap(section => section.entries.map(entry => renderEntry(entry)))
       )}

@@ -55,7 +55,8 @@
       and the old side for deleted lines.
     - A note whose anchor matches no line shown in its slice (for example
       in a stale guide) is not dropped: the consumer shows it at the top
-      of its slice.
+      of its slice. If the slice claims no hunk at all, its notes move to
+      the slice that shows the hunk nearest their line.
     - Notes orient; they do not judge. A note explains what a line does or
       why it matters. A check asks the reviewer to verify one thing.
     - Check state is session-local. It lives only in the review UI and is
@@ -296,7 +297,9 @@
       <xs:documentation>
         A short insight anchored to one line of the slice's file. If the
         anchor matches no line shown in the slice, the consumer shows the
-        note at the top of the slice instead of dropping it.
+        note at the top of the slice instead of dropping it. If the slice
+        claims no hunk, the note moves to the slice that shows the hunk
+        nearest its line.
       </xs:documentation>
     </xs:annotation>
     <xs:sequence>

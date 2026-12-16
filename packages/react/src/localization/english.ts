@@ -308,6 +308,7 @@ export const ENGLISH = {
     'Also in {name}',
     'Show full file',
     'Chapter excerpt',
+    'The full file above includes these lines.',
     'Go to chapter {name}',
     '{name} (this chapter)',
     'Go to {path}',

@@ -3,14 +3,12 @@ import { BookOpen, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react';
 import { useLocalization } from '../localization/LocalizationContext';
 import { useGuide, type JourneyTab } from '../context/GuideContext';
 import { usePortalContainer } from '../context/ConfigContext';
-import {
-  useDiffNavigationCommands,
-  type DiffNavigationCommands,
-} from '../context/DiffNavigationContext';
+import { useReviewExpansion } from '../context/ReviewDisplayContext';
+import { useDiffNavigationCommands } from '../context/DiffNavigationContext';
+import { useActiveChapter } from '../hooks/useActiveChapter';
 import { useChapterChecks } from '../hooks/useGuideChecks';
 import { useChapterText } from '../hooks/useChapterText';
 import { isTextInputFocused } from '../hooks/useKeyboardNavigation';
-import { reviewElements } from '../utils/review-root';
 import { diffFilePath } from '../utils/diff-path';
 import type { keyDiffEntries } from '../utils/diff-entry-keys';
 import type { GuideChapter } from '../utils/guide-chapters';
@@ -25,6 +23,8 @@ import {
 import { cn } from '../lib/utils';
 import { LiquidGlass } from './ui/liquid-glass';
 import { GuideJourneySheet } from './GuideJourneySheet';
+import { useRevealGuideNote } from './DiffViewer/guide-note-reveal';
+import type { GuideEntryDestination } from './DiffViewer/GuideOverviewContent';
 
 type KeyedSection = ReturnType<typeof keyDiffEntries>[number];
 
@@ -38,45 +38,33 @@ export interface GuideDockProps {
   sections: KeyedSection[];
 }
 
-/** Where a check's note is: its row, or the file entry that shows it. */
-interface NoteTarget {
-  noteId: string;
-  path: string;
-  entryKey: string;
+/** Where focus goes once the sheet has closed: a file entry, or a guide note in one. */
+interface FocusTarget extends GuideEntryDestination {
+  /** A note to reveal in the entry's file. Unset for a file without lines to show. */
+  noteId?: string;
 }
 
-function noteTargetOf(sections: KeyedSection[], check: GuideCheck): NoteTarget | null {
+/** Whether a file shows diff lines, between which notes sit. Binary and empty files do not. */
+function hasLines(file: GuideCheck['file']): boolean {
+  return !file.isBinary && (file.hunks.length > 0 || file.contentLoaded === false);
+}
+
+function noteTargetOf(sections: KeyedSection[], check: GuideCheck): FocusTarget | null {
   for (const { header, entries } of sections) {
     if (header?.chapterIndex !== check.chapterIndex) continue;
     for (const { key, file, slice } of entries) {
       if (slice?.notes.some(note => note.id === check.note.id)) {
-        return { noteId: check.note.id, path: diffFilePath(file), entryKey: key };
+        const target = { path: diffFilePath(file), entryKey: key };
+        return hasLines(file) ? { ...target, noteId: check.note.id } : target;
       }
     }
   }
   return null;
 }
 
-/**
- * Focuses a note's check and centers its row. A note in a file shown as a
- * rendered preview, collapsed or binary has no row: its file header takes
- * focus instead, where the jump already scrolled.
- */
-function focusNote(
-  root: HTMLElement | null,
-  navigation: DiffNavigationCommands,
-  target: NoteTarget
-) {
-  const row = reviewElements<HTMLElement>(root, '[data-guide-note]').find(
-    element => element.dataset.guideNote === target.noteId
-  );
-  if (row) {
-    row.scrollIntoView({ block: 'center' });
-    (row.querySelector<HTMLElement>('[role="checkbox"]') ?? row).focus({ preventScroll: true });
-    return;
-  }
-  const section = navigation.getFileElement(target.path, target.entryKey);
-  section?.querySelector<HTMLElement>('[aria-controls]')?.focus({ preventScroll: true });
+/** The header toggle of a file section: the first control after a jump. */
+function fileHeaderControl(section: HTMLElement | null): HTMLElement | null {
+  return section?.querySelector<HTMLElement>('[aria-controls]') ?? section;
 }
 
 /** Whether a key event is this review's: from inside it, or with nothing focused. */
@@ -136,13 +124,14 @@ function useChapterKeys(handlers: {
  * Moves focus into the sheet when it opens, and back out when it closes.
  * The control that opened or switched the sheet from outside it is the
  * opener. On close, focus left in the sheet (or lost) returns to it, after
- * the stage has moved focus for a chapter the sheet brought on stage; a
- * pending note jump takes focus first.
+ * the stage has moved focus for a chapter the sheet brought on stage; the
+ * destination of a jump from the sheet takes focus first. The stage under the
+ * open sheet is inert, so nothing on it can take focus before the sheet closes.
  */
 function useSheetFocus(
   tab: JourneyTab | null,
   refs: { sheet: RefObject<HTMLElement | null>; fallback: RefObject<HTMLElement | null> },
-  takeNoteJump: () => void
+  takePendingFocus: () => void
 ) {
   const { sheet: sheetRef, fallback: fallbackRef } = refs;
   const opener = useRef<HTMLElement | null>(null);
@@ -167,7 +156,7 @@ function useSheetFocus(
     shown.current = tab;
     const sheet = sheetRef.current;
     if (tab || !previous || !sheet) return;
-    takeNoteJump();
+    takePendingFocus();
     const focused = document.activeElement;
     if (focused && focused !== document.body && !sheet.contains(focused)) {
       opener.current = null;
@@ -176,7 +165,7 @@ function useSheetFocus(
     const target = opener.current?.isConnected ? opener.current : fallbackRef.current;
     opener.current = null;
     target?.focus({ preventScroll: true });
-  }, [tab, sheetRef, fallbackRef, takeNoteJump]);
+  }, [tab, sheetRef, fallbackRef, takePendingFocus]);
 }
 
 /** Springs the lens under the current step; places it without motion on resize. */
@@ -261,20 +250,13 @@ function useScrollerBottomInset(layerRef: RefObject<HTMLElement | null>) {
  */
 export default function GuideDock({ chapters, sections }: GuideDockProps) {
   const { t, direction } = useLocalization();
-  const {
-    activeChapterIndex,
-    setActiveChapterIndex,
-    nextChapter,
-    previousChapter,
-    journeyTab,
-    setJourneyTab,
-    journeySheetId,
-  } = useGuide();
-  const root = usePortalContainer();
+  const { journeyTab, setJourneyTab, journeySheetId } = useGuide();
+  const { active, goTo: showChapter } = useActiveChapter(chapters);
   const navigation = useDiffNavigationCommands();
+  const { setExpanded } = useReviewExpansion();
+  const revealNote = useRevealGuideNote();
   const { checks, checked } = useChapterChecks(chapters);
   const count = chapters.length;
-  const active = Math.min(Math.max(activeChapterIndex, 0), count - 1);
   const open = journeyTab !== null;
 
   const layerRef = useRef<HTMLDivElement>(null);
@@ -282,40 +264,52 @@ export default function GuideDock({ chapters, sections }: GuideDockProps) {
   const journeyRef = useRef<HTMLButtonElement>(null);
   const stepsRef = useRef<HTMLDivElement>(null);
   const lensRef = useRef<HTMLDivElement>(null);
-  const pendingNote = useRef<NoteTarget | null>(null);
+  const pendingFocus = useRef<FocusTarget | null>(null);
 
-  const takeNoteJump = useCallback(() => {
-    const target = pendingNote.current;
-    pendingNote.current = null;
-    if (target) focusNote(root, navigation, target);
-  }, [root, navigation]);
+  // Runs after the stage's effects, so a fresh section has collapsed a viewed file by now:
+  // expanding here wins. The note's row takes focus from its header once it is on screen.
+  const takePendingFocus = useCallback(() => {
+    const target = pendingFocus.current;
+    pendingFocus.current = null;
+    if (!target) return;
+    fileHeaderControl(navigation.getFileElement(target.path, target.entryKey))?.focus({
+      preventScroll: true,
+    });
+    if (target.noteId === undefined) return;
+    setExpanded(target.path, true);
+    revealNote({ path: target.path, noteId: target.noteId });
+  }, [navigation, setExpanded, revealNote]);
 
   useScrollerBottomInset(layerRef);
   useLens(active, { steps: stepsRef, lens: lensRef });
-  useSheetFocus(journeyTab, { sheet: sheetRef, fallback: journeyRef }, takeNoteJump);
+  useSheetFocus(journeyTab, { sheet: sheetRef, fallback: journeyRef }, takePendingFocus);
   // The sheet belongs to this dock: leaving Guided mode closes it.
   useEffect(() => () => setJourneyTab(null), [setJourneyTab]);
 
   const close = useCallback(() => setJourneyTab(null), [setJourneyTab]);
   const goTo = (index: number) => {
     setJourneyTab(null);
-    setActiveChapterIndex(index);
+    showChapter(index);
+  };
+  const navigateFromSheet = (destination?: GuideEntryDestination) => {
+    pendingFocus.current = destination ?? null;
+    close();
   };
   const jumpToCheck = (check: GuideCheck) => {
     setJourneyTab(null);
     const target = noteTargetOf(sections, check);
     if (!target) {
-      setActiveChapterIndex(check.chapterIndex);
+      showChapter(check.chapterIndex);
       return;
     }
-    pendingNote.current = target;
+    pendingFocus.current = target;
     navigation.scrollToFile(target.path, target.entryKey);
   };
 
   useChapterKeys({
     open,
     direction,
-    onStep: step => (step < 0 ? previousChapter(count) : nextChapter(count)),
+    onStep: step => showChapter(active + step),
     onEscape: close,
   });
 
@@ -345,7 +339,7 @@ export default function GuideDock({ chapters, sections }: GuideDockProps) {
           checks={checks}
           checked={checked}
           onClose={close}
-          onNavigate={close}
+          onNavigate={navigateFromSheet}
           onJumpToCheck={jumpToCheck}
         />
         <LiquidGlass

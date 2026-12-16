@@ -207,6 +207,38 @@ describe('parseGuideXml', () => {
     });
   });
 
+  it('keeps the text around processing instructions and comments', async () => {
+    const result = await parseGuideXml(
+      sliceGuide(
+        [
+          '<slice path="a.ts">',
+          '<description>Before <?note here?> after</description>',
+          '<note line="1"><text>One <!-- c --> two</text><check>Is <?pi?>it?</check></note>',
+          '</slice>',
+        ].join('')
+      )
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      guide: {
+        groups: [
+          {
+            name: 'Only',
+            rationale: 'r',
+            slices: [
+              {
+                path: 'a.ts',
+                description: 'Before  after',
+                notes: [{ line: 1, side: 'new', text: 'One  two', check: 'Is it?' }],
+              },
+            ],
+          },
+        ],
+      },
+    });
+  });
+
   it('keeps values verbatim as strings and trims only surrounding whitespace of display text', async () => {
     const result = await parseGuideXml(
       guideXml(

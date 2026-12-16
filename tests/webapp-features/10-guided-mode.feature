@@ -120,6 +120,37 @@ Feature: Guided Walkthrough Mode
     Then the guide sheet should be closed
     And the "Journey" button in the chapter dock should have keyboard focus
 
+  Scenario: A Journey file reference brings its file on stage with keyboard focus
+    Given the webapp is loaded with fixture data and a walkthrough guide
+    When I click "Journey" in the chapter dock
+    And I click the file reference "src/config.ts" in the guide sheet
+    Then the guide sheet should be closed
+    And the chapter stage should show chapter "Configuration" as "2 of 3"
+    And the "src/config.ts" file header should have keyboard focus
+    When I click "Chapter 1: Core change" in the chapter dock
+    And I click "Journey" in the chapter dock
+    And I click the file reference "src/auth/login.ts" in the guide sheet
+    Then the guide sheet should be closed
+    And the chapter stage should show chapter "Core change" as "1 of 3"
+    And the "src/auth/login.ts" file header should have keyboard focus
+
+  Scenario: Showing the full file of a collapsed split file opens it
+    Given the webapp is loaded with fixture data and a walkthrough guide
+    When I click "Collapse src/retry.ts" in the "src/retry.ts" file section
+    Then the "src/retry.ts" file section should not show new line 3
+    When I click "Show full file" in the "src/retry.ts" file section
+    Then the "src/retry.ts" file section should say "Full file"
+    And the "src/retry.ts" file section should show new line 3
+    And the "src/retry.ts" file section should show new line 24
+
+  Scenario: A check jumps to its note in a collapsed file and focuses it
+    Given the webapp is loaded with fixture data and a walkthrough guide
+    When I click "Collapse src/retry.ts" in the "src/retry.ts" file section
+    And I open the review checks from the toolbar
+    And I go to the note of the check "Check that the attempt count is read from the defaults"
+    Then the guide sheet should be closed
+    And the check "Check that the attempt count is read from the defaults" should have keyboard focus
+
   Scenario: Toggling to Flat restores the ungrouped diff-order tree and back
     Given the webapp is loaded with fixture data and a walkthrough guide
     When I switch the guide mode to "Flat"

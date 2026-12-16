@@ -11,11 +11,13 @@ import { ArrowRight, BookOpen } from 'lucide-react';
 import { useLocalization } from '../../localization/LocalizationContext';
 import { useGuide } from '../../context/GuideContext';
 import { usePortalContainer } from '../../context/ConfigContext';
-import { useDiffNavigationCommands } from '../../context/DiffNavigationContext';
+import { useDiffNavigationCommands, type EntryShown } from '../../context/DiffNavigationContext';
+import { useActiveChapter } from '../../hooks/useActiveChapter';
 import { reviewElement } from '../../utils/review-root';
 import { diffFilePath } from '../../utils/diff-path';
 import type { keyDiffEntries } from '../../utils/diff-entry-keys';
-import type { GuideChapter } from '../../utils/guide-chapters';
+import type { GuideChapter, GuideChapterNote } from '../../utils/guide-chapters';
+import { guideChapterKey } from '../../utils/guide-chapter-key';
 import {
   fullFileParts,
   type GuideSplitEntry,
@@ -57,25 +59,34 @@ function entryKeyIn(sections: KeyedSection[], chapterIndex: number, file: GuideS
  * The split-file state of each entry of the chapter on stage, by entry key.
  * Only entries whose file other chapters also show have one.
  */
-function useSplitEntries(chapters: GuideChapter[], sections: KeyedSection[], active: number) {
+function useSplitEntries(
+  chapters: GuideChapter[],
+  sections: KeyedSection[],
+  active: number,
+  goTo: (chapterIndex: number) => void
+) {
   const { t } = useLocalization();
-  const { isPeekExpanded, togglePeek, setActiveChapterIndex } = useGuide();
+  const { isPeekExpanded, togglePeek } = useGuide();
   const navigation = useDiffNavigationCommands();
   const jump = useCallback(
     (path: string, link: GuideSplitLink) => {
       if (link.entryKey) navigation.scrollToFile(path, link.entryKey);
-      else setActiveChapterIndex(link.chapterIndex);
+      else goTo(link.chapterIndex);
     },
-    [navigation, setActiveChapterIndex]
+    [navigation, goTo]
   );
   return useMemo(() => {
     const nameOf = (chapter: GuideChapter) =>
       chapter.implicit ? t('Everything else') : chapter.name;
+    const chapterKey = guideChapterKey(chapters[active]);
     const splits = new Map<string, GuideSplitEntry>();
+    const shown = new Set<string>();
     const section = sections.find(candidate => candidate.header?.chapterIndex === active);
     for (const { key, file, slice } of section?.entries ?? []) {
       if (!slice || slice.alsoIn.length === 0) continue;
       const path = diffFilePath(file);
+      const fullFileAbove = shown.has(path);
+      shown.add(path);
       splits.set(key, {
         chapterIndex: active,
         name: nameOf(chapters[active]),
@@ -86,8 +97,9 @@ function useSplitEntries(chapters: GuideChapter[], sections: KeyedSection[], act
         })),
         // Without parts of its own (no hunks yet), the file is shown whole already.
         fullParts: slice.parts.length > 0 ? fullFileParts(chapters, active, slice) : [],
-        peeked: isPeekExpanded(active, path),
-        onTogglePeek: () => togglePeek(active, path),
+        peeked: isPeekExpanded(chapterKey, path),
+        fullFileAbove,
+        onTogglePeek: () => togglePeek(chapterKey, path),
         onJump: link => jump(path, link),
       });
     }
@@ -96,49 +108,97 @@ function useSplitEntries(chapters: GuideChapter[], sections: KeyedSection[], act
 }
 
 /**
+ * The notes each entry shows, by entry key. A peeked file shows its full lines
+ * in its first entry of the chapter, so that entry also shows the notes of the
+ * chapter's other slices of the file, and those entries show none.
+ */
+function entryNotes(
+  entries: GuideStageEntry[],
+  splits: Map<string, GuideSplitEntry>
+): Map<string, readonly GuideChapterNote[]> {
+  const notes = new Map<string, readonly GuideChapterNote[]>();
+  const fullFileNotes = new Map<string, GuideChapterNote[]>();
+  for (const { key, file, slice } of entries) {
+    const own = slice?.notes ?? NO_GUIDE_NOTES;
+    const split = splits.get(key);
+    if (!split?.peeked) {
+      notes.set(key, own);
+      continue;
+    }
+    const path = diffFilePath(file);
+    const shared = fullFileNotes.get(path);
+    if (shared) {
+      shared.push(...own);
+      notes.set(key, NO_GUIDE_NOTES);
+    } else {
+      const first = [...own];
+      fullFileNotes.set(path, first);
+      notes.set(key, first);
+    }
+  }
+  return notes;
+}
+
+/**
  * Guided mode: one chapter at a time, under a compact header and above a link
  * to the next chapter. A change of chapter starts at the top of the diff with
  * focus on the chapter heading, unless focus is on a guide dock control. A jump to an entry of another chapter, from
  * the sidebar or elsewhere, brings that chapter on stage at the entry and
  * leaves focus where it was.
+ *
+ * The stage follows the chapter's identity, not its position: when chapters
+ * before it appear or disappear (Show New Files), it keeps its chapter.
  */
 export default function GuideChapterStage({
   chapters,
   sections,
   renderEntry,
 }: GuideChapterStageProps) {
-  const { activeChapterIndex, setActiveChapterIndex } = useGuide();
+  const { activeChapterKey, setActiveChapterKey } = useGuide();
+  const { active, goTo } = useActiveChapter(chapters);
   const navigation = useDiffNavigationCommands();
   const portalContainer = usePortalContainer();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const headingId = useId();
-  const active = Math.min(Math.max(activeChapterIndex, 0), chapters.length - 1);
+  const shownKey = guideChapterKey(chapters[active]);
 
-  const latest = useRef({ sections, active });
+  // The first chapter keeps the stage when a chapter appears before it later.
+  useEffect(() => {
+    if (activeChapterKey === null) setActiveChapterKey(shownKey);
+  }, [activeChapterKey, shownKey, setActiveChapterKey]);
+
+  const latest = useRef({ sections, active, goTo });
   useLayoutEffect(() => {
-    latest.current = { sections, active };
+    latest.current = { sections, active, goTo };
   });
-  const reveal = useRef<{ path: string; key: string } | null>(null);
+  const reveal = useRef<{ path: string; key: string; onShown?: EntryShown } | null>(null);
   useEffect(
     () =>
-      navigation.installEntryRevealer((path, entryKey) => {
-        const target = findEntry(latest.current.sections, path, entryKey);
-        if (!target || target.chapterIndex === latest.current.active) return;
-        reveal.current = { path, key: target.key };
-        setActiveChapterIndex(target.chapterIndex);
+      navigation.installEntryRevealer({
+        holds: (path, entryKey) => findEntry(latest.current.sections, path, entryKey) !== null,
+        reveal: (path, entryKey, onShown) => {
+          const target = findEntry(latest.current.sections, path, entryKey);
+          if (!target || target.chapterIndex === latest.current.active) return;
+          reveal.current = { path, key: target.key, onShown };
+          latest.current.goTo(target.chapterIndex);
+        },
       }),
-    [navigation, setActiveChapterIndex]
+    [navigation]
   );
 
-  // Keyed by the requested index, so a chapter list that shrinks under it never moves focus.
-  const shownIndex = useRef(activeChapterIndex);
+  // Only a request for another chapter moves the reader. A chapter list that
+  // changes under the stage never does, nor does keeping the first chapter.
+  const shown = useRef({ requested: activeChapterKey, chapter: shownKey });
   useEffect(() => {
-    if (shownIndex.current === activeChapterIndex) return;
-    shownIndex.current = activeChapterIndex;
+    const previous = shown.current;
+    shown.current = { requested: activeChapterKey, chapter: shownKey };
+    if (previous.requested === activeChapterKey || previous.chapter === shownKey) return;
     const target = reveal.current;
     reveal.current = null;
     if (target) {
-      navigation.getFileElement(target.path, target.key)?.scrollIntoView({ block: 'start' });
+      const element = navigation.getFileElement(target.path, target.key);
+      element?.scrollIntoView({ block: 'start' });
+      if (element) target.onShown?.(element);
       return;
     }
     const scroller = reviewElement<HTMLElement>(portalContainer, '[data-scroll-container="diff"]');
@@ -146,10 +206,12 @@ export default function GuideChapterStage({
     // A dock control keeps focus, so it can be pressed again.
     if (document.activeElement?.closest('[data-guide-dock]')) return;
     headingRef.current?.focus({ preventScroll: true });
-  }, [activeChapterIndex, navigation, portalContainer]);
+  }, [activeChapterKey, shownKey, navigation, portalContainer]);
 
-  const splits = useSplitEntries(chapters, sections, active);
+  const splits = useSplitEntries(chapters, sections, active, goTo);
   const section = sections.find(candidate => candidate.header?.chapterIndex === active);
+  const entries = section?.entries;
+  const notes = useMemo(() => entryNotes(entries ?? [], splits), [entries, splits]);
   return (
     <section aria-labelledby={headingId} data-testid='guide-chapter-stage'>
       <ChapterHeader
@@ -159,12 +221,12 @@ export default function GuideChapterStage({
         headingId={headingId}
         headingRef={headingRef}
       />
-      {section?.entries.map(entry => (
-        <GuideNotesContext.Provider key={entry.key} value={entry.slice?.notes ?? NO_GUIDE_NOTES}>
+      {entries?.map(entry => (
+        <GuideNotesContext.Provider key={entry.key} value={notes.get(entry.key) ?? NO_GUIDE_NOTES}>
           {renderEntry(entry, splits.get(entry.key))}
         </GuideNotesContext.Provider>
       ))}
-      <ChapterFooter chapters={chapters} index={active} />
+      <ChapterFooter chapters={chapters} index={active} onNext={() => goTo(active + 1)} />
     </section>
   );
 }
@@ -205,9 +267,17 @@ function ChapterHeader({
   );
 }
 
-function ChapterFooter({ chapters, index }: { chapters: GuideChapter[]; index: number }) {
+function ChapterFooter({
+  chapters,
+  index,
+  onNext,
+}: {
+  chapters: GuideChapter[];
+  index: number;
+  onNext: () => void;
+}) {
   const { t } = useLocalization();
-  const { setActiveChapterIndex, setJourneyTab } = useGuide();
+  const { setJourneyTab } = useGuide();
   const next = chapters[index + 1];
   const nextName = useChapterText(next ?? chapters[index]).name;
   return (
@@ -225,7 +295,7 @@ function ChapterFooter({ chapters, index }: { chapters: GuideChapter[]; index: n
           size='sm'
           className='h-auto min-w-0 whitespace-normal px-0 text-end'
           aria-label={t('Next chapter: {name}', { name: nextName })}
-          onClick={() => setActiveChapterIndex(index + 1)}
+          onClick={onNext}
         >
           {nextName}
           <ArrowRight aria-hidden='true' className='rtl:-scale-x-100' />

@@ -95,7 +95,7 @@ describe('guide walkthrough state', () => {
 
   function walk() {
     act(() => {
-      guideState.setActiveChapterIndex(2);
+      guideState.setActiveChapterKey(2);
       guideState.togglePeek(1, 'src/retry.ts');
       guideState.toggleCheck(checkId);
       guideState.setJourneyTab('journey');
@@ -103,7 +103,7 @@ describe('guide walkthrough state', () => {
   }
 
   function expectWalked() {
-    expect(guideState.activeChapterIndex).toBe(2);
+    expect(guideState.activeChapterKey).toBe(2);
     expect(guideState.isPeekExpanded(1, 'src/retry.ts')).toBe(true);
     expect(guideState.isPeekExpanded(0, 'src/retry.ts')).toBe(false);
     expect([...guideState.checkedCheckIds]).toEqual([checkId]);
@@ -111,7 +111,7 @@ describe('guide walkthrough state', () => {
   }
 
   function expectReset() {
-    expect(guideState.activeChapterIndex).toBe(0);
+    expect(guideState.activeChapterKey).toBeNull();
     expect(guideState.isPeekExpanded(1, 'src/retry.ts')).toBe(false);
     expect(guideState.checkedCheckIds.size).toBe(0);
     expect(guideState.journeyTab).toBeNull();
@@ -162,25 +162,15 @@ describe('guide walkthrough state', () => {
     expect(guideState.checkedCheckIds.size).toBe(0);
   });
 
-  it('steps between chapters within the chapter count', async () => {
+  it('keeps peek state per chapter identity', async () => {
     render(<Tree adapter={{ loadDiff: async () => source('/a') }} />);
     await act(async () => {});
     act(() => {
-      guideState.nextChapter(3);
-      guideState.nextChapter(3);
-      guideState.nextChapter(3);
+      guideState.togglePeek('implicit', 'src/retry.ts');
+      guideState.setActiveChapterKey('implicit');
     });
-    expect(guideState.activeChapterIndex).toBe(2);
-    act(() => guideState.previousChapter(3));
-    expect(guideState.activeChapterIndex).toBe(1);
-    // An index left past the end by a shorter chapter list steps from the last chapter.
-    act(() => guideState.setActiveChapterIndex(7));
-    act(() => guideState.previousChapter(3));
-    expect(guideState.activeChapterIndex).toBe(1);
-    act(() => {
-      guideState.previousChapter(3);
-      guideState.previousChapter(3);
-    });
-    expect(guideState.activeChapterIndex).toBe(0);
+    expect(guideState.activeChapterKey).toBe('implicit');
+    expect(guideState.isPeekExpanded('implicit', 'src/retry.ts')).toBe(true);
+    expect(guideState.isPeekExpanded(0, 'src/retry.ts')).toBe(false);
   });
 });

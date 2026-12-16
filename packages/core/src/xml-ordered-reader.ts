@@ -35,7 +35,11 @@ function orderedChildren(children: OrderedNode[]): Record<string, unknown> {
   for (const child of children) {
     const name = Object.keys(child).find(key => key !== ':@');
     if (!name || name.startsWith('#') || name.startsWith('?')) continue;
-    const segments = child[name] as OrderedNode[];
+    // The parser drops comments but keeps processing instructions as `?`-keyed segments. Drop
+    // those too, so they neither make an element a record nor split its text.
+    const segments = (child[name] as OrderedNode[]).filter(
+      segment => !Object.keys(segment).some(key => key.startsWith('?'))
+    );
     const attributes = child[':@'] as Record<string, unknown> | undefined;
     const hasElements = segments.some(segment =>
       Object.keys(segment).some(key => key !== '#text' && key !== '#cdata')

@@ -13,6 +13,7 @@ import type { GuideLoadPayload } from '@self-review/types';
 import { useAdapter } from './ReviewAdapterContext';
 import { ReviewLifecycleContext } from './ReviewLifecycleContext';
 import type { GuideMode } from '../utils/guide-display';
+import type { GuideChapterKey } from '../utils/guide-chapter-key';
 
 /** The tabs of the Journey sheet. */
 export type JourneyTab = 'journey' | 'checks';
@@ -26,18 +27,16 @@ export interface GuideContextValue {
   /** Feed a guide payload into the context (host subscription or fixture). */
   setGuide: (guide: GuideLoadPayload | null) => void;
   /**
-   * Index of the chapter on stage, into `useGuideChapters()`. Not clamped to
-   * the chapter count, which this provider does not know: readers clamp.
+   * Identity of the chapter on stage, or null for the first chapter. This
+   * provider does not know the chapters: `useActiveChapter` resolves the key
+   * to a position in `useGuideChapters()`, so a chapter keeps the stage when
+   * chapters before it appear or disappear.
    */
-  activeChapterIndex: number;
-  setActiveChapterIndex: (index: number) => void;
-  /** Step to the next chapter, stopping at the last of `chapterCount`. */
-  nextChapter: (chapterCount: number) => void;
-  /** Step to the previous chapter, stopping at the first. */
-  previousChapter: (chapterCount: number) => void;
-  /** Whether a split file shows its other chapters' hunks inside this chapter. */
-  isPeekExpanded: (chapterIndex: number, filePath: string) => boolean;
-  togglePeek: (chapterIndex: number, filePath: string) => void;
+  activeChapterKey: GuideChapterKey | null;
+  setActiveChapterKey: (key: GuideChapterKey) => void;
+  /** Whether a split file shows its other chapters' hunks inside a chapter. */
+  isPeekExpanded: (chapter: GuideChapterKey, filePath: string) => boolean;
+  togglePeek: (chapter: GuideChapterKey, filePath: string) => void;
   /** IDs (`GuideChapterNote.id`) of the checks the reviewer ticked. */
   checkedCheckIds: ReadonlySet<string>;
   toggleCheck: (checkId: string) => void;
@@ -54,7 +53,7 @@ export interface GuideContextValue {
  * reaches the review state or review.xml.
  */
 interface GuideSessionState {
-  activeChapterIndex: number;
+  activeChapterKey: GuideChapterKey | null;
   peeked: ReadonlySet<string>;
   checked: ReadonlySet<string>;
   journeyTab: JourneyTab | null;
@@ -62,24 +61,20 @@ interface GuideSessionState {
 
 const NOTHING: ReadonlySet<string> = new Set();
 const FRESH_SESSION: GuideSessionState = {
-  activeChapterIndex: 0,
+  activeChapterKey: null,
   peeked: NOTHING,
   checked: NOTHING,
   journeyTab: null,
 };
 
-function peekKey(chapterIndex: number, filePath: string): string {
-  return `${chapterIndex}:${filePath}`;
+function peekKey(chapter: GuideChapterKey, filePath: string): string {
+  return `${chapter}:${filePath}`;
 }
 
 function toggled(set: ReadonlySet<string>, key: string): ReadonlySet<string> {
   const next = new Set(set);
   if (!next.delete(key)) next.add(key);
   return next;
-}
-
-function lastChapter(chapterCount: number): number {
-  return Math.max(chapterCount - 1, 0);
 }
 
 /**
@@ -92,10 +87,8 @@ const NO_GUIDE: GuideContextValue = {
   mode: 'flat',
   setMode: () => {},
   setGuide: () => {},
-  activeChapterIndex: 0,
-  setActiveChapterIndex: () => {},
-  nextChapter: () => {},
-  previousChapter: () => {},
+  activeChapterKey: null,
+  setActiveChapterKey: () => {},
   isPeekExpanded: () => false,
   togglePeek: () => {},
   checkedCheckIds: NOTHING,
@@ -151,37 +144,22 @@ export function GuideProvider({ children, initialGuide }: GuideProviderProps) {
     return adapter.onGuideLoad(payload => setGuide(payload));
   }, [adapter, initialGuide]);
 
-  const setActiveChapterIndex = useCallback((index: number) => {
-    setSession(state => ({ ...state, activeChapterIndex: Math.max(index, 0) }));
-  }, []);
-
-  const nextChapter = useCallback((chapterCount: number) => {
-    setSession(state => ({
-      ...state,
-      activeChapterIndex: Math.min(state.activeChapterIndex + 1, lastChapter(chapterCount)),
-    }));
-  }, []);
-
-  const previousChapter = useCallback((chapterCount: number) => {
-    setSession(state => ({
-      ...state,
-      activeChapterIndex: Math.max(
-        Math.min(state.activeChapterIndex, lastChapter(chapterCount)) - 1,
-        0
-      ),
-    }));
+  const setActiveChapterKey = useCallback((activeChapterKey: GuideChapterKey) => {
+    setSession(state =>
+      state.activeChapterKey === activeChapterKey ? state : { ...state, activeChapterKey }
+    );
   }, []);
 
   const { peeked } = session;
   const isPeekExpanded = useCallback(
-    (chapterIndex: number, filePath: string) => peeked.has(peekKey(chapterIndex, filePath)),
+    (chapter: GuideChapterKey, filePath: string) => peeked.has(peekKey(chapter, filePath)),
     [peeked]
   );
 
-  const togglePeek = useCallback((chapterIndex: number, filePath: string) => {
+  const togglePeek = useCallback((chapter: GuideChapterKey, filePath: string) => {
     setSession(state => ({
       ...state,
-      peeked: toggled(state.peeked, peekKey(chapterIndex, filePath)),
+      peeked: toggled(state.peeked, peekKey(chapter, filePath)),
     }));
   }, []);
 
@@ -199,10 +177,8 @@ export function GuideProvider({ children, initialGuide }: GuideProviderProps) {
       mode,
       setMode,
       setGuide,
-      activeChapterIndex: session.activeChapterIndex,
-      setActiveChapterIndex,
-      nextChapter,
-      previousChapter,
+      activeChapterKey: session.activeChapterKey,
+      setActiveChapterKey,
       isPeekExpanded,
       togglePeek,
       checkedCheckIds: session.checked,
@@ -214,11 +190,9 @@ export function GuideProvider({ children, initialGuide }: GuideProviderProps) {
     [
       guide,
       mode,
-      session.activeChapterIndex,
+      session.activeChapterKey,
       session.checked,
-      setActiveChapterIndex,
-      nextChapter,
-      previousChapter,
+      setActiveChapterKey,
       isPeekExpanded,
       togglePeek,
       toggleCheck,

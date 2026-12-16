@@ -1,9 +1,10 @@
-import React, { useId } from 'react';
+import React, { useId, useRef } from 'react';
 import { BookOpen } from 'lucide-react';
 import { useLocalization } from '../../localization/LocalizationContext';
 import { useGuide } from '../../context/GuideContext';
 import type { GuideChapterNote } from '../../utils/guide-chapters';
 import { Checkbox } from '../ui/checkbox';
+import { useGuideNoteRevealFocus } from './guide-note-reveal';
 
 /** The DOM id of a note's row. Note ids hold paths, so they are encoded to stay free of spaces. */
 export function guideNoteDomId(noteId: string): string {
@@ -24,9 +25,12 @@ export const GuideNoteRow = React.memo(function GuideNoteRow({ note, layout }: G
   const { t } = useLocalization();
   const { checkedCheckIds, toggleCheck } = useGuide();
   const checkLabelId = useId();
+  const rowRef = useRef<HTMLElement>(null);
+  useGuideNoteRevealFocus(note.id, rowRef);
   const checked = checkedCheckIds.has(note.id);
   return (
     <aside
+      ref={rowRef}
       id={guideNoteDomId(note.id)}
       aria-label={t('Guide note')}
       data-guide-note={note.id}

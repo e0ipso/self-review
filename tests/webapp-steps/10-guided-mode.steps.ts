@@ -342,6 +342,32 @@ Then('the guide sheet should be closed', async () => {
   await expect(sheet).toHaveAttribute('aria-hidden', 'true');
 });
 
+When('I click the file reference {string} in the guide sheet', async ({}, filePath: string) => {
+  await guideSheet()
+    .getByRole('button', { name: `Go to ${filePath}`, exact: true })
+    .click();
+});
+
+When('I go to the note of the check {string}', async ({}, check: string) => {
+  // Each check row ends with its jump button.
+  const row = guideSheet().getByRole('listitem').filter({ hasText: check });
+  await row.getByRole('button', { name: /^Go to the note in / }).click();
+});
+
+Then('the {string} file header should have keyboard focus', async ({}, filePath: string) => {
+  await expect(
+    getPage()
+      .getByTestId(`file-header-${filePath}`)
+      .getByRole('button', { name: new RegExp(`^(Expand|Collapse) ${filePath}$`) })
+  ).toBeFocused();
+});
+
+Then('the check {string} should have keyboard focus', async ({}, name: string) => {
+  const check = chapterStage().getByRole('checkbox', { name, exact: true });
+  await expect(check).toBeFocused();
+  await expect(check).toBeInViewport();
+});
+
 Then('the guide sheet should render a Mermaid diagram as SVG', async () => {
   // The diagram is an SVG image shown through <img>; its markup never joins
   // the document, so there is no inline svg[id^="mermaid-"] to look for.

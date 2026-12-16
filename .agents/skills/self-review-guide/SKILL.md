@@ -38,7 +38,8 @@ flat view. Non-obvious semantics (keep in sync with `assets/self-review-guide-v2
 - **Stale entries degrade silently.** A `<slice>` whose `path` matches nothing in the diff is
   silently dropped. Paths are repository-relative, same convention as `review.xml`; for renamed
   files, use the **new** path. A `<note>` whose line is not shown in its slice appears at the top
-  of that slice.
+  of that slice. A slice that claims no hunk is dropped, and its notes move to the slice that
+  shows the hunk nearest their line, so no note is lost.
 - **`<note line side>`** anchors one line: `side="new"` (the default) for added and context lines,
   `side="old"` for deleted lines. Its `<text>` is plain text.
 - **`<check>`** is an optional child of a note: one prompt the reviewer can tick off. An empty

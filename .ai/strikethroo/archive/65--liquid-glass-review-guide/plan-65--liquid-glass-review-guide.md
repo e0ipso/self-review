@@ -288,6 +288,21 @@ Final gates, all exit 0: `lint`, `format:check`, the five type checks, `test:uni
   `{"kind":"skipped","reason":"review-disabled","detail":"Code review is disabled. Set code_review.enabled to true in config/config.yaml or select Enable code review in Customize to opt in.","action":"continue","codeReview":"Skipped; Code review is disabled. Set code_review.enabled to true in config/config.yaml or select Enable code review in Customize to opt in."}`
   No findings were produced, so none were acted on.
 
+- Code review re-run on request after enabling `code_review.enabled` (harness codex, `model="gpt-sol"`, xhigh), verbatim:
+  `{"kind":"reviewed","harness":"codex","baseCommit":"46956f13ff67cad2d77b7f2cdf9cabf388389041","reviewFile":"/home/e0ipso/workspace/apps/self-review/.ai/strikethroo/archive/65--liquid-glass-review-guide/review/review.xml","verdict":{"kind":"review-recorded"},"counts":{"total":10,"critical":0,"major":7,"minor":3,"info":0,"unlabelled":0},"detail":"The reviewer raised 10 finding(s) (7 major, 3 minor). They are recorded, not applied: read them and decide which to act on. See /home/e0ipso/workspace/apps/self-review/.ai/strikethroo/archive/65--liquid-glass-review-guide/review/findings.json.","action":"continue","codeReview":"Address; Harness: codex; model: CLI-selected (exact model unknown). Findings: 10."}`
+  All 10 findings were verified against the code and acted on; none ignored:
+  1. Processing instructions dropped surrounding text in guide and review XML: `xml-ordered-reader.ts` now skips PI segments.
+  2. Show full file on a collapsed split file showed nothing: enabling peek expands the section.
+  3. Two slices of one file in one chapter rendered the full file twice: only the first entry expands, later ones show a notice.
+  4. Active chapter stored by position jumped when an earlier chapter disappeared: stored by chapter key with next/last fallback.
+  5. Add file comment disabled for files in other chapters: the menu now switches chapter and opens the composer once mounted.
+  6. Journey file jump left focus on the Journey button: focus moves to the destination header after the sheet closes.
+  7. Journey file references used the page link color (~4.33:1): switched to `glass-link` and glass text tokens.
+  8. Jump to a note in a collapsed or rendered file fell back to the header: the section expands and switches to raw view; binary files keep the fallback.
+  9. Note anchoring rescanned each slice per note: lines indexed once per slice (deterministic read-count test).
+  10. Notes of slices that claim no hunk were lost: they move to the slice showing the nearest hunk; XSD comment, SKILL.md and PRD updated.
+  After the fixes all gates passed again: lint, format:check, five type checks, test:unit (683 + 1935 + 1917 + 664 + 23), test:e2e (121), test:e2e:serve (10), Docker test:visual (30). The gate was not re-run, so its Address verdict stands.
+
 ### Necessary follow-ups
 - `tests/ui-gallery` and `tests/recording` were migrated to v2 and type-check, but were not run: they need a packaged Electron app or the recording setup.
 - Electron e2e (`test:e2e:electron`) was not run; CI runs it on pushes to `main`.

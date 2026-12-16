@@ -6,11 +6,9 @@ import { Check, Map as MapIcon } from 'lucide-react';
 import { ViewedReview } from '../../context/ViewedReview';
 import { useGuide } from '../../context/GuideContext';
 import { useDiffReview } from '../../context/ReviewContext';
-import {
-  useOptionalDiffNavigation,
-  type DiffNavigationCommands,
-} from '../../context/DiffNavigationContext';
+import { useOptionalDiffNavigation } from '../../context/DiffNavigationContext';
 import { useGuideStops } from '../../hooks/useGuideStops';
+import { guideChapterKey, guideChapterPosition } from '../../utils/guide-chapter-key';
 import { diffTotals } from '../../utils/diff-totals';
 import { diffFilePath } from '../../utils/diff-path';
 import {
@@ -23,13 +21,23 @@ import { GuideItinerary } from '../GuideItinerary';
 import { Button } from '../ui/button';
 import { GuideFileReferences, type GuideFileReferenceResolver } from './GuideMarkdownParts';
 
+/** A file entry the reader chose in the overview. */
+export interface GuideEntryDestination {
+  path: string;
+  entryKey: string;
+}
+
 export interface GuideOverviewContentProps {
   /** Id for the visible heading, so the surrounding landmark can use it as its name. */
   headingId?: string;
   /** Heading text; "Review walkthrough" by default. */
   title?: string;
-  /** Called after the reader picks a chapter or a file here, once it is on its way to the stage. */
-  onNavigate?: () => void;
+  /**
+   * Called after the reader picks a chapter or a file here, once it is on its
+   * way to the stage. A file comes with its entry: the host focuses it once
+   * the entry is on screen and nothing covers it.
+   */
+  onNavigate?: (destination?: GuideEntryDestination) => void;
 }
 
 /**
@@ -46,17 +54,6 @@ export default function GuideOverviewContent(props: GuideOverviewContentProps) {
   );
 }
 
-/** The header toggle of a file section: the first control after a jump. */
-function fileFocusTarget(section: HTMLElement | null): HTMLElement | null {
-  return section?.querySelector<HTMLElement>('[aria-controls]') ?? section;
-}
-
-/** Scroll to an entry, bringing its chapter on stage, and focus it once it is on screen. */
-function goToEntry(navigation: DiffNavigationCommands, path: string, key: string) {
-  navigation.scrollToFile(path, key);
-  fileFocusTarget(navigation.getFileElement(path, key))?.focus({ preventScroll: true });
-}
-
 function OverviewContent({
   headingId: providedHeadingId,
   title,
@@ -65,7 +62,7 @@ function OverviewContent({
   viewed,
 }: GuideOverviewContentProps & { stops: GuideStop[]; viewed: ReadonlySet<string> }) {
   const { t, number } = useLocalization();
-  const { guide, activeChapterIndex, setActiveChapterIndex } = useGuide();
+  const { guide, activeChapterKey, setActiveChapterKey } = useGuide();
   const { diffFiles } = useDiffReview();
   const navigation = useOptionalDiffNavigation();
   const generatedId = useId();
@@ -85,9 +82,10 @@ function OverviewContent({
     return path => {
       const matches = byPath.get(path);
       if (matches?.length !== 1) return null;
+      const entryKey = matches[0].key;
       return () => {
-        goToEntry(navigation, path, matches[0].key);
-        onNavigate?.();
+        navigation.scrollToFile(path, entryKey);
+        onNavigate?.({ path, entryKey });
       };
     };
   }, [navigation, stops, onNavigate]);
@@ -97,16 +95,22 @@ function OverviewContent({
   const totalFiles = countGuideFiles(stops);
   const resume = findGuideResume(stops, viewed);
   const openStop = (stop: GuideStop) => {
-    setActiveChapterIndex(stop.header.chapterIndex);
+    setActiveChapterKey(guideChapterKey(stop.header));
     onNavigate?.();
   };
-  const current = stops[Math.min(Math.max(activeChapterIndex, 0), stops.length - 1)];
+  const current =
+    stops[
+      guideChapterPosition(
+        stops.map(stop => stop.header),
+        activeChapterKey
+      )
+    ];
 
   return (
     <div>
       <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
         <div className='min-w-0'>
-          <h2 id={headingId} className='flex items-center gap-2 text-title text-label'>
+          <h2 id={headingId} className='flex items-center gap-2 text-title text-glass-label'>
             <MapIcon className='size-4 shrink-0 text-glass-label-secondary' aria-hidden='true' />
             {title ?? t('Review walkthrough')}
           </h2>
@@ -124,9 +128,9 @@ function OverviewContent({
             <ResumeAction
               resume={resume}
               onStart={openStop}
-              onContinue={(path, key) => {
-                goToEntry(navigation, path, key);
-                onNavigate?.();
+              onContinue={(path, entryKey) => {
+                navigation.scrollToFile(path, entryKey);
+                onNavigate?.({ path, entryKey });
               }}
             />
           </div>
@@ -144,7 +148,7 @@ function OverviewContent({
       )}
       {stops.length > 0 && (
         <div className='mt-5'>
-          <h3 className='mb-1.5 px-2.5 text-headline text-label'>{t('Reading order')}</h3>
+          <h3 className='mb-1.5 px-2.5 text-headline text-glass-label'>{t('Reading order')}</h3>
           <GuideItinerary
             stops={stops}
             viewed={viewed}

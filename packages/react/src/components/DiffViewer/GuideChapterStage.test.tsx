@@ -1,11 +1,12 @@
 import React from 'react';
 import axe from 'axe-core';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DiffFile, GuideLoadPayload } from '@self-review/types';
 import type { ReviewAdapter } from '../../adapter';
 import { ReviewPanel } from '../../ReviewPanel';
 import { useGuide, type GuideContextValue } from '../../context/GuideContext';
+import { useConfiguration } from '../../context/ConfigContext';
 import { testDiffFile, testHunkRows } from '../../test-helpers';
 
 // src/retry.ts has two hunks: a change at new line 7 and one at new line 22.
@@ -127,9 +128,9 @@ it('shows one chapter at a time under its header and moves on from the footer', 
   expect(guideState().journeyTab).toBe('journey');
 });
 
-it('clamps an out-of-range chapter and leaves Flat mode unchanged', async () => {
+it('shows the last chapter for a chapter past the end and leaves Flat mode unchanged', async () => {
   const guideState = await renderStage();
-  act(() => guideState().setActiveChapterIndex(9));
+  act(() => guideState().setActiveChapterKey(9));
   expect(stageHeading().textContent).toBe('Everything else');
 
   act(() => guideState().setMode('flat'));
@@ -221,4 +222,105 @@ it('keeps viewed state and line comments working on stage', async () => {
   expect(within(retrySection).getByTestId('comment-input').textContent).toContain(
     'Comment on line 7'
   );
+});
+
+describe('a chapter list that changes under the stage', () => {
+  // New files holds only an untracked file, so Show New Files adds or removes the whole chapter.
+  const added = testDiffFile('src/new.ts', {
+    changeType: 'added',
+    isUntracked: true,
+    hunks: [testHunkRows('@@ -0,0 +1,1 @@', ['+fresh'])],
+  });
+  const chaptered: GuideLoadPayload = {
+    groups: [
+      { name: 'New files', implicit: false, slices: [{ path: 'src/new.ts', notes: [] }] },
+      { name: 'Core', implicit: false, slices: [{ path: 'src/client.ts', notes: [] }] },
+      { name: 'Tests', implicit: false, slices: [{ path: 'src/retry.ts', notes: [] }] },
+      { name: 'Docs', implicit: false, slices: [{ path: 'README.md', notes: [] }] },
+    ],
+  };
+
+  async function renderChapters(showUntracked: boolean) {
+    let showNewFiles!: (show: boolean) => void;
+    function ConfigProbe() {
+      const { updateConfig } = useConfiguration();
+      showNewFiles = show => updateConfig({ showUntracked: show });
+      return null;
+    }
+    render(
+      <ReviewPanel
+        initialConfig={{ showUntracked }}
+        adapter={{
+          loadDiff: async () => ({
+            files: [added, retry, client, readme],
+            source: { type: 'git', gitDiffArgs: '', repository: '/repo' },
+          }),
+          onGuideLoad: receive => {
+            receive(chaptered);
+            return () => {};
+          },
+        }}
+      >
+        <ConfigProbe />
+      </ReviewPanel>
+    );
+    await screen.findByTestId('guide-chapter-stage');
+    return (show: boolean) => act(() => showNewFiles(show));
+  }
+
+  const nextChapter = (name: string) =>
+    fireEvent.click(within(stage()).getByRole('button', { name: `Next chapter: ${name}` }));
+  const position = () =>
+    within(stage())
+      .getByTestId('guide-chapter-header')
+      .textContent?.match(/\d+ of \d+/)?.[0];
+
+  it('keeps the chapter on stage when an earlier chapter disappears', async () => {
+    const showNewFiles = await renderChapters(true);
+    nextChapter('Core');
+    expect(stageHeading().textContent).toBe('Core');
+    expect(position()).toBe('2 of 4');
+
+    showNewFiles(false);
+    expect(stageHeading().textContent).toBe('Core');
+    expect(position()).toBe('1 of 3');
+    expect(stagePaths()).toEqual(['src/client.ts']);
+
+    showNewFiles(true);
+    expect(stageHeading().textContent).toBe('Core');
+    expect(position()).toBe('2 of 4');
+  });
+
+  it('keeps the first chapter on stage when a chapter appears before it', async () => {
+    const showNewFiles = await renderChapters(false);
+    expect(stageHeading().textContent).toBe('Core');
+    showNewFiles(true);
+    expect(stageHeading().textContent).toBe('Core');
+    expect(position()).toBe('2 of 4');
+  });
+
+  it('shows the next chapter when the one on stage disappears, and returns to it', async () => {
+    const showNewFiles = await renderChapters(true);
+    expect(stageHeading().textContent).toBe('New files');
+    showNewFiles(false);
+    expect(stageHeading().textContent).toBe('Core');
+    showNewFiles(true);
+    expect(stageHeading().textContent).toBe('New files');
+  });
+});
+
+it('opens a file comment from the sidebar for a file in another chapter', async () => {
+  await renderStage();
+  expect(stageHeading().textContent).toBe('Retry policy');
+  fireEvent.contextMenu(
+    within(screen.getByTestId('file-tree')).getByTestId('file-entry-README.md')
+  );
+  const item = await screen.findByRole('menuitem', { name: 'Add file comment' });
+  expect(item.getAttribute('aria-disabled')).not.toBe('true');
+
+  fireEvent.click(item);
+  await waitFor(() => expect(stageHeading().textContent).toBe('Everything else'));
+  const section = within(stage()).getByTestId('file-section-README.md');
+  await waitFor(() => expect(within(section).getByTestId('comment-input')).toBeTruthy());
+  expect(within(section).getByTestId('comment-input').textContent).not.toContain('Comment on line');
 });

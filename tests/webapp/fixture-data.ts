@@ -315,7 +315,8 @@ export function createGuideFixturePayload(): GuideLoadPayload {
     overview: [
       '## What this change does',
       '',
-      'Adds the **new feature module** and rewires login to use it.',
+      'Adds the **new feature module**, rewires `src/auth/login.ts` to use it, and reads its',
+      'knobs from `src/config.ts`.',
       '',
       '```mermaid',
       'graph TD',

@@ -84,14 +84,14 @@ it('lists the chapters with their reasons and marks the one on stage', () => {
 it('brings a chosen chapter on stage', () => {
   const { guide } = renderOverview({ groups });
   fireEvent.click(screen.getByRole('button', { name: 'Docs' }));
-  expect(guide().activeChapterIndex).toBe(1);
+  expect(guide().activeChapterKey).toBe(1);
   const stops = within(screen.getByRole('list', { name: 'Walkthrough stops' })).getAllByRole(
     'button'
   );
   expect(stops.map(stop => stop.getAttribute('aria-current'))).toEqual([null, 'step']);
-  act(() => guide().setActiveChapterIndex(1));
+  act(() => guide().setActiveChapterKey(1));
   fireEvent.click(screen.getByRole('button', { name: 'Start review' }));
-  expect(guide().activeChapterIndex).toBe(0);
+  expect(guide().activeChapterKey).toBe(0);
 });
 
 it('turns an exact file path in the prose into a jump and leaves other code alone', () => {

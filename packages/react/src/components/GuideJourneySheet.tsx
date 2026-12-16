@@ -10,7 +10,9 @@ import { LiquidGlass } from './ui/liquid-glass';
 import { Button } from './ui/button';
 import { Checkbox } from './ui/checkbox';
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group';
-import GuideOverviewContent from './DiffViewer/GuideOverviewContent';
+import GuideOverviewContent, {
+  type GuideEntryDestination,
+} from './DiffViewer/GuideOverviewContent';
 
 export interface GuideJourneySheetProps {
   chapters: GuideChapter[];
@@ -20,8 +22,11 @@ export interface GuideJourneySheetProps {
   checked: number;
   /** Close and leave focus to the opener. */
   onClose: () => void;
-  /** The reader chose a chapter or file in the journey; it is on its way to the stage. */
-  onNavigate: () => void;
+  /**
+   * The reader chose a chapter or file in the journey; it is on its way to the
+   * stage. A file comes with its entry, to focus once the sheet has closed.
+   */
+  onNavigate: (destination?: GuideEntryDestination) => void;
   /** Bring a check's note on stage. */
   onJumpToCheck: (check: GuideCheck) => void;
   className?: string;

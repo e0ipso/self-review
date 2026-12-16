@@ -57,3 +57,13 @@ export function SplitFilePeekToggle({ split }: { split: GuideSplitEntry }) {
     </Button>
   );
 }
+
+/** In place of a split file's lines while an earlier entry of the chapter shows the full file. */
+export function SplitFileShownAbove() {
+  const { t } = useLocalization();
+  return (
+    <p className='px-3 py-2 text-callout text-label-secondary' data-testid='split-file-shown-above'>
+      {t('The full file above includes these lines.')}
+    </p>
+  );
+}

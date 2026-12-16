@@ -723,7 +723,7 @@
 }
 
 .self-review .guide-overview-prose > p:first-of-type {
-  color: var(--sr-label);
+  color: var(--sr-glass-label);
 }
 
 .self-review .guide-overview-prose p {
@@ -743,10 +743,11 @@
   margin-bottom: 1em;
 }
 
-/* A file path in the overview prose that jumps to the file. */
+/* A file path in the overview prose that jumps to the file. The overview is
+ * in the Journey sheet, so it takes the glass link color. */
 .self-review .guide-file-reference {
   border-radius: 4px;
-  color: var(--sr-link);
+  color: var(--sr-glass-link);
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;

@@ -55,6 +55,11 @@ export function chapterRunStarts(parts: ChapterHunkPart[]): Set<number> {
 export interface GuideSplitEntry extends GuideSplitFile {
   /** Whether the section shows the full file instead of the chapter's parts. */
   peeked: boolean;
+  /**
+   * An earlier entry of the same chapter shows the same file. While peeked,
+   * that entry shows the full file, and this one only points to it.
+   */
+  fullFileAbove: boolean;
   onTogglePeek: () => void;
   onJump: (link: GuideSplitLink) => void;
 }

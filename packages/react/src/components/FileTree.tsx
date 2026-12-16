@@ -11,6 +11,7 @@ import { useGuide } from '../context/GuideContext';
 import { keyDiffEntries } from '../utils/diff-entry-keys';
 import { buildGuideDisplaySections } from '../utils/guide-display';
 import { useGuideChapters } from '../hooks/useGuideChapters';
+import { useActiveChapter } from '../hooks/useActiveChapter';
 import { diffFilePath } from '../utils/diff-path';
 import { createPathFilter } from '../utils/path-filter';
 import { useSourceListNavigation, focusSourceList } from '../hooks/useSourceListNavigation';
@@ -33,9 +34,9 @@ function SessionFileTree() {
   const { toggleViewed } = useReviewCommands();
   const { activeFilePath, scrollToFile } = useDiffNavigationContext();
   const activeEntryKey = useActiveFileEntryKey();
-  const { mode, activeChapterIndex, setActiveChapterIndex } = useGuide();
+  const { mode } = useGuide();
   const chapters = useGuideChapters();
-  const activeChapter = Math.min(Math.max(activeChapterIndex, 0), chapters.length - 1);
+  const { active: activeChapter, goTo: showChapter } = useActiveChapter(chapters);
   const [searchQuery, setSearchQuery] = useState('');
   const [menuTarget, setMenuTarget] = useState<FileTreeMenuTarget | null>(null);
   const headingId = useId();
@@ -164,7 +165,7 @@ function SessionFileTree() {
                   }
                   totalCount={slices.length}
                   active={chapterIndex === activeChapter}
-                  onActivate={() => setActiveChapterIndex(chapterIndex)}
+                  onActivate={() => showChapter(chapterIndex)}
                   isFirst={sectionIndex === 0}
                   isLast={sectionIndex === displaySections.length - 1}
                 >

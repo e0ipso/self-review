@@ -19,6 +19,8 @@ export interface FileSectionBodyProps {
   hunkParts?: GuideHunkPart[];
   /** Content above the part at an index of `hunkParts`. */
   renderPartLead?: (partIndex: number) => React.ReactNode;
+  /** Shown instead of the file's lines or preview, such as a pointer to the entry that shows them. */
+  contentNotice?: React.ReactNode;
   preview: FilePreviewDescriptor;
   renderViewMode: 'raw' | 'rendered';
   /** The layout after the file's change type is applied. */
@@ -55,6 +57,7 @@ export function FileSectionBody({
   filePath,
   hunkParts,
   renderPartLead,
+  contentNotice,
   preview,
   renderViewMode,
   viewMode,
@@ -106,36 +109,38 @@ export function FileSectionBody({
         </div>
       )}
 
-      <PreviewErrorBoundary filePath={filePath} resetKeys={[file, renderViewMode, viewMode]}>
-        <ContentStatusBoundary
-          omittedReason={file.omittedReason}
-          contentLoaded={file.contentLoaded}
-          contentLoad={contentLoad}
-          onRetry={onRetryContent}
-        >
-          <FilePreview
-            file={file}
-            descriptor={preview}
-            filePath={filePath}
-            mode={renderViewMode}
-            {...lineComments}
-            onCommentRange={onCommentRange}
+      {contentNotice ?? (
+        <PreviewErrorBoundary filePath={filePath} resetKeys={[file, renderViewMode, viewMode]}>
+          <ContentStatusBoundary
+            omittedReason={file.omittedReason}
+            contentLoaded={file.contentLoaded}
+            contentLoad={contentLoad}
+            onRetry={onRetryContent}
           >
-            <RawDiffContent
+            <FilePreview
               file={file}
-              hunkParts={hunkParts}
-              renderPartLead={renderPartLead}
-              viewMode={viewMode}
+              descriptor={preview}
+              filePath={filePath}
+              mode={renderViewMode}
               {...lineComments}
-              {...rawSelection}
-              isExpandable={expansion.isExpandable}
-              expandLoading={expansion.expandLoading}
-              totalLines={expansion.totalLines}
-              onExpandContext={expansion.isExpandable ? expansion.onExpandContext : undefined}
-            />
-          </FilePreview>
-        </ContentStatusBoundary>
-      </PreviewErrorBoundary>
+              onCommentRange={onCommentRange}
+            >
+              <RawDiffContent
+                file={file}
+                hunkParts={hunkParts}
+                renderPartLead={renderPartLead}
+                viewMode={viewMode}
+                {...lineComments}
+                {...rawSelection}
+                isExpandable={expansion.isExpandable}
+                expandLoading={expansion.expandLoading}
+                totalLines={expansion.totalLines}
+                onExpandContext={expansion.isExpandable ? expansion.onExpandContext : undefined}
+              />
+            </FilePreview>
+          </ContentStatusBoundary>
+        </PreviewErrorBoundary>
+      )}
     </div>
   );
 }

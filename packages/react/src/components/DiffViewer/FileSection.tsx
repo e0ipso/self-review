@@ -1,5 +1,5 @@
 import { useLocalization } from '../../localization/LocalizationContext';
-import React, { useRef, useMemo, useCallback, useId } from 'react';
+import React, { useRef, useMemo, useCallback, useId, useState } from 'react';
 import { effectiveDiffLayout } from './effective-layout';
 import { useFileCommentSelection } from './useFileCommentSelection';
 import { useFilePreviewMode } from './useFilePreviewMode';
@@ -13,6 +13,8 @@ import { resolveFilePreview } from '../../services/content-preview';
 import type { GuideHunkPart } from '../../utils/guide-chapters';
 import { chapterRunStarts, type GuideSplitEntry } from '../../utils/guide-split-file';
 import { GuideChapterMarker } from './GuideChapterMarker';
+import { useGuideNoteRevealIn, type GuideNoteReveal } from './guide-note-reveal';
+import { SplitFileShownAbove } from './SplitFileControls';
 import { useFileSectionExpansion } from './useFileSectionExpansion';
 import { FileSectionHeader } from './FileSectionHeader';
 import { FileSectionBody } from './FileSectionBody';
@@ -33,9 +35,13 @@ export interface FileSectionProps {
   split?: GuideSplitEntry;
 }
 
-/** The parts a split file shows in full, each chapter's run under its marker. */
+/**
+ * The parts a split file shows in full, each chapter's run under its marker.
+ * None while an earlier entry of the chapter shows the full file.
+ */
 function useFullFile(split: GuideSplitEntry | undefined) {
-  const parts = split?.peeked && split.fullParts.length > 0 ? split.fullParts : null;
+  const parts =
+    split?.peeked && !split.fullFileAbove && split.fullParts.length > 0 ? split.fullParts : null;
   return useMemo(() => {
     if (!split || !parts) return null;
     const starts = chapterRunStarts(parts);
@@ -80,6 +86,14 @@ function FileSection({
   const { renderViewMode, setRenderViewMode } = useFilePreviewMode(file, preview);
 
   const filePath = diffFilePath(file);
+  // A guide note jump needs the raw lines, the only view with note rows. Once per jump,
+  // so the reader can switch back.
+  const noteReveal = useGuideNoteRevealIn(filePath);
+  const [shownReveal, setShownReveal] = useState<GuideNoteReveal | null>(null);
+  if (noteReveal && noteReveal !== shownReveal) {
+    setShownReveal(noteReveal);
+    if (renderViewMode !== 'raw') setRenderViewMode('raw');
+  }
   const comments = fileState?.comments ?? [];
   const fileComments = comments.filter(c => c.lineRange === null);
   const hasAnchor = useMemo(() => createCommentAnchorMatcher(file), [file]);
@@ -130,6 +144,18 @@ function FileSection({
 
   const handleViewedToggle = () => toggleViewed(filePath);
   const fullFile = useFullFile(split);
+  // Showing the full file of a collapsed section opens it, so the lines appear.
+  const splitControls = useMemo(
+    () =>
+      split && {
+        ...split,
+        onTogglePeek: () => {
+          if (!split.peeked) changeExpanded(true);
+          split.onTogglePeek();
+        },
+      },
+    [split, changeExpanded]
+  );
 
   return (
     <div
@@ -155,7 +181,7 @@ function FileSection({
           fileComment.openFileComment();
         }}
         onRenderViewModeChange={setRenderViewMode}
-        split={split}
+        split={splitControls}
       />
 
       {guideDescription && (
@@ -181,6 +207,9 @@ function FileSection({
             filePath={filePath}
             hunkParts={fullFile?.parts ?? hunkParts}
             renderPartLead={fullFile?.renderPartLead}
+            contentNotice={
+              split?.peeked && split.fullFileAbove ? <SplitFileShownAbove /> : undefined
+            }
             preview={preview}
             renderViewMode={renderViewMode}
             viewMode={effectiveViewMode}

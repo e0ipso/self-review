@@ -12,16 +12,29 @@ import React, {
 import { reviewElement } from '../utils/review-root';
 import { usePortalContainer } from './ConfigContext';
 
-/**
- * Shows an entry that is not rendered, such as a file in another guide chapter, and scrolls
- * to it once it renders. Does nothing for an entry no view holds.
- */
-export type EntryRevealer = (filePath: string, entryKey?: string) => void;
+/** Called with an entry's element once the entry is on screen. */
+export type EntryShown = (element: HTMLElement) => void;
+
+/** Shows entries a view holds but does not render, such as files in another guide chapter. */
+export interface EntryRevealer {
+  /** Whether the view holds the entry. */
+  holds: (filePath: string, entryKey?: string) => boolean;
+  /**
+   * Render the entry and scroll to it, then call `onShown` with its element.
+   * Does nothing for an entry the view does not hold.
+   */
+  reveal: (filePath: string, entryKey?: string, onShown?: EntryShown) => void;
+}
 
 /** Stable commands. Their identities never change while the provider is mounted. */
 export interface DiffNavigationCommands {
-  /** Scroll to a rendered entry, or ask the installed revealer to show it. */
-  scrollToFile: (filePath: string, entryKey?: string) => void;
+  /**
+   * Scroll to a rendered entry, or ask the installed revealer to show it.
+   * `onShown` runs once the entry is on screen: at once for a rendered entry.
+   */
+  scrollToFile: (filePath: string, entryKey?: string, onShown?: EntryShown) => void;
+  /** Whether an entry is rendered, or the installed revealer can show it. */
+  canShowFile: (filePath: string, entryKey?: string) => boolean;
   /** Lookup by path, never a CSS selector: quotes, backslashes and newlines break selectors. */
   registerFileElement: (filePath: string, element: HTMLElement) => void;
   unregisterFileElement: (filePath: string, element: HTMLElement) => void;
@@ -177,11 +190,20 @@ export function DiffNavigationProvider({ children }: { children: ReactNode }) {
     };
   }, []);
   const scrollToFile = useCallback(
-    (path: string, entryKey?: string) => {
+    (path: string, entryKey?: string, onShown?: EntryShown) => {
       const element = getFileElement(path, entryKey);
-      if (element) element.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
-      else revealer.current?.(path, entryKey);
+      if (!element) {
+        revealer.current?.reveal(path, entryKey, onShown);
+        return;
+      }
+      element.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+      onShown?.(element);
     },
+    [getFileElement]
+  );
+  const canShowFile = useCallback(
+    (path: string, entryKey?: string) =>
+      getFileElement(path, entryKey) !== null || (revealer.current?.holds(path, entryKey) ?? false),
     [getFileElement]
   );
   useEffect(() => {
@@ -220,12 +242,20 @@ export function DiffNavigationProvider({ children }: { children: ReactNode }) {
   const commands = useMemo(
     () => ({
       scrollToFile,
+      canShowFile,
       registerFileElement,
       unregisterFileElement,
       getFileElement,
       installEntryRevealer,
     }),
-    [scrollToFile, registerFileElement, unregisterFileElement, getFileElement, installEntryRevealer]
+    [
+      scrollToFile,
+      canShowFile,
+      registerFileElement,
+      unregisterFileElement,
+      getFileElement,
+      installEntryRevealer,
+    ]
   );
   return (
     <DiffNavigationContext.Provider value={commands}>

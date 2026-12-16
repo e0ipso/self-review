@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import type { DiffFile, DiffHunk, ResolvedGuideGroup } from '@self-review/types';
+import type {
+  DiffFile,
+  DiffHunk,
+  DiffLine,
+  GuideNote,
+  ResolvedGuideGroup,
+} from '@self-review/types';
 import { testDiffFile, testHunkRows } from '../test-helpers';
 import { partitionGuideChapters, projectGuideChapters, type GuideChapter } from './guide-chapters';
+import { collectGuideChecks } from './guide-checks';
 import { diffFilePath } from './diff-path';
 
 // Four hunks of one file. New-side spans: 1-5, 21-24, 42-43, and a
@@ -316,6 +323,262 @@ describe('guide notes in chapters', () => {
   });
 });
 
+describe('notes of slices that claim nothing', () => {
+  /** Each chapter's notes as [text, anchor], by chapter name. */
+  function placedNotes(chapters: GuideChapter[]) {
+    return chapters.map(chapter => [
+      chapter.name,
+      chapter.slices.flatMap(slice => slice.notes.map(note => [note.text, note.anchor])),
+    ]);
+  }
+
+  it('keeps a note whose slice range misses every hunk, at the top of the slice showing its hunk', () => {
+    // The file's only hunk covers new lines 3-6; the slice asks for line 12.
+    const a = testDiffFile('a.ts', {
+      hunks: [testHunkRows('@@ -3,3 +3,4 @@', [' a', '+b', ' c', ' d'])],
+    });
+    const chapters = partitionGuideChapters(
+      [a],
+      [
+        group('Stale', [
+          {
+            path: 'a.ts',
+            newLines: { start: 12, end: 12 },
+            notes: [{ line: 12, side: 'new', text: 'gone', check: 'Still there?' }],
+          },
+        ]),
+      ]
+    );
+    expect(layout(chapters)).toEqual([['Everything else', [['a.ts', [0], []]]]]);
+    expect(chapters[0].slices[0].notes).toEqual([
+      {
+        line: 12,
+        side: 'new',
+        text: 'gone',
+        check: 'Still there?',
+        id: '0:a.ts:new:12',
+        anchor: null,
+        fallbackToTop: true,
+      },
+    ]);
+    expect(
+      collectGuideChecks(chapters).map(({ note, chapterIndex }) => [note.id, chapterIndex])
+    ).toEqual([['0:a.ts:new:12', 0]]);
+  });
+
+  it('moves the notes of a slice an earlier slice outran to the slice that shows their line', () => {
+    const chapters = partitionGuideChapters(
+      [retry],
+      [
+        group('Top', [
+          {
+            path: 'src/retry.ts',
+            newLines: { start: 1, end: 5 },
+            notes: [{ line: 1, side: 'new', text: 'starts with a', check: 'Check a' }],
+          },
+        ]),
+        group('Duplicate', [
+          {
+            path: 'src/retry.ts',
+            newLines: { start: 1, end: 5 },
+            notes: [{ line: 3, side: 'new', text: 'adds c', check: 'Is c needed?' }],
+          },
+        ]),
+      ]
+    );
+    expect(layout(chapters)).toEqual([
+      ['Top', [['src/retry.ts', [0], [1]]]],
+      ['Everything else', [['src/retry.ts', [1, 2, 3], [0]]]],
+    ]);
+    expect(chapters[0].slices[0].notes).toMatchObject([
+      { id: '0:src/retry.ts:new:1', anchor: { hunkIndex: 0, lineIndex: 0 }, fallbackToTop: false },
+      { id: '1:src/retry.ts:new:3', anchor: { hunkIndex: 0, lineIndex: 2 }, fallbackToTop: false },
+    ]);
+    // Each check is listed once, under the chapter that now shows its note.
+    expect(
+      collectGuideChecks(chapters).map(({ note, chapterIndex }) => [note.id, chapterIndex])
+    ).toEqual([
+      ['0:src/retry.ts:new:1', 0],
+      ['1:src/retry.ts:new:3', 0],
+    ]);
+  });
+
+  it('sends a note to the hunk holding its line, else the nearest hunk, the earlier on a tie', () => {
+    // New spans: 1-5 (Top), 21-24 (Middle), 42-43 and the empty 60 (Rest).
+    // Old span of the 42-43 hunk: 40-42.
+    const chapters = partitionGuideChapters(
+      [retry],
+      [
+        group('Stale', [
+          {
+            path: 'src/retry.ts',
+            newLines: { start: 900, end: 999 },
+            notes: [
+              { line: 10, side: 'new', text: 'nearer the top' },
+              { line: 13, side: 'new', text: 'halfway' },
+              { line: 14, side: 'new', text: 'nearer the middle' },
+              { line: 22, side: 'new', text: 'adds g' },
+              { line: 41, side: 'old', text: 'drops k' },
+              { line: 1000, side: 'new', text: 'past the end' },
+            ],
+          },
+        ]),
+        group('Top', [
+          {
+            path: 'src/retry.ts',
+            newLines: { start: 1, end: 5 },
+            notes: [{ line: 3, side: 'new', text: 'adds c' }],
+          },
+        ]),
+        group('Middle', [{ path: 'src/retry.ts', newLines: { start: 21, end: 24 }, notes: [] }]),
+        group('Rest', [{ path: 'src/retry.ts', notes: [] }]),
+      ]
+    );
+    expect(placedNotes(chapters)).toEqual([
+      [
+        'Top',
+        [
+          ['nearer the top', null],
+          ['halfway', null],
+          ['adds c', { hunkIndex: 0, lineIndex: 2 }],
+        ],
+      ],
+      [
+        'Middle',
+        [
+          ['nearer the middle', null],
+          ['adds g', { hunkIndex: 1, lineIndex: 1 }],
+        ],
+      ],
+      [
+        'Rest',
+        [
+          ['drops k', { hunkIndex: 2, lineIndex: 1 }],
+          ['past the end', null],
+        ],
+      ],
+    ]);
+  });
+
+  it('keeps the notes of a later slice of a file without hunks with the slice that shows it', () => {
+    const logo = testDiffFile('logo.png', { isBinary: true });
+    const chapters = partitionGuideChapters(
+      [logo],
+      [
+        group('Assets', [{ path: 'logo.png', notes: [] }]),
+        group('Again', [
+          {
+            path: 'logo.png',
+            notes: [{ line: 1, side: 'new', text: 'new logo', check: 'Looks right?' }],
+          },
+        ]),
+      ]
+    );
+    expect(layout(chapters)).toEqual([['Assets', [['logo.png', [], []]]]]);
+    expect(chapters[0].slices[0].notes).toMatchObject([
+      { id: '1:logo.png:new:1', anchor: null, fallbackToTop: true },
+    ]);
+  });
+
+  it('numbers repeated note keys of a group in guide order, moved notes included', () => {
+    const chapters = partitionGuideChapters(
+      [retry],
+      [
+        group('Wrapper', [
+          {
+            path: 'src/retry.ts',
+            newLines: { start: 900, end: 999 },
+            notes: [{ line: 3, side: 'new', text: 'from the stale slice' }],
+          },
+          {
+            path: 'src/retry.ts',
+            newLines: { start: 1, end: 5 },
+            notes: [{ line: 3, side: 'new', text: 'adds c' }],
+          },
+        ]),
+      ]
+    );
+    expect(chapters[0].slices.map(slice => slice.notes.map(note => [note.id, note.text]))).toEqual([
+      [
+        ['0:src/retry.ts:new:3', 'from the stale slice'],
+        ['0:src/retry.ts:new:3#1', 'adds c'],
+      ],
+    ]);
+  });
+});
+
+describe('note anchoring cost', () => {
+  // These tests count reads of line numbers, which is deterministic, unlike a
+  // timing bound. The count must not grow with the number of notes.
+  const size = 2000;
+  const added = testHunkRows(
+    `@@ -0,0 +1,${size} @@`,
+    Array.from({ length: size }, (_, index) => `+line ${index + 1}`)
+  );
+
+  /** A copy of `hunk` whose lines count reads of their line numbers. */
+  function countingCopy(hunk: DiffHunk, reads: { count: number }): DiffHunk {
+    const lines = hunk.lines.map(line =>
+      Object.defineProperties({ type: line.type, content: line.content } as DiffLine, {
+        oldLineNumber: {
+          enumerable: true,
+          get: () => {
+            reads.count++;
+            return line.oldLineNumber;
+          },
+        },
+        newLineNumber: {
+          enumerable: true,
+          get: () => {
+            reads.count++;
+            return line.newLineNumber;
+          },
+        },
+      })
+    );
+    return { ...hunk, lines };
+  }
+
+  /** Notes on lines past the slice, so none of them anchors. */
+  function staleNotes(count: number): GuideNote[] {
+    return Array.from({ length: count }, (_, index) => ({
+      line: size + 1 + index,
+      side: 'new',
+      text: 'stale',
+    }));
+  }
+
+  function partitionReads(noteCount: number): number {
+    const reads = { count: 0 };
+    const file = testDiffFile('big.ts', { hunks: [countingCopy(added, reads)] });
+    partitionGuideChapters(
+      [file],
+      [group('All', [{ path: 'big.ts', notes: staleNotes(noteCount) }])]
+    );
+    return reads.count;
+  }
+
+  function projectionReads(noteCount: number): number {
+    const loaded = [testDiffFile('big.ts', { hunks: [added] })];
+    const chapters = partitionGuideChapters(loaded, [
+      group('All', [{ path: 'big.ts', notes: staleNotes(noteCount) }]),
+    ]);
+    const reads = { count: 0 };
+    projectGuideChapters(chapters, loaded, [{ ...loaded[0], hunks: [countingCopy(added, reads)] }]);
+    return reads.count;
+  }
+
+  it('reads the lines of a slice a fixed number of times, however many notes miss them', () => {
+    expect(partitionReads(1)).toBeGreaterThan(0);
+    expect(partitionReads(300)).toBe(partitionReads(1));
+  });
+
+  it('reads the lines of a projected slice a fixed number of times, however many notes miss them', () => {
+    expect(projectionReads(1)).toBeGreaterThan(0);
+    expect(projectionReads(300)).toBe(projectionReads(1));
+  });
+});
+
 describe('partition coverage', () => {
   // Deterministic pseudo-random cases: overlapping, two-sided, stale and
   // whole-file slices over several files. Every hunk must land in exactly
@@ -345,6 +608,15 @@ describe('partition coverage', () => {
     return { start, end: start + next(30) };
   }
 
+  function notes(next: (limit: number) => number): GuideNote[] {
+    return Array.from({ length: next(3) }, () => ({
+      line: 1 + next(150),
+      side: next(2) === 0 ? 'new' : 'old',
+      text: 'note',
+      check: next(2) === 0 ? 'check' : undefined,
+    }));
+  }
+
   it('assigns every hunk of the diff to exactly one chapter', () => {
     for (let seed = 1; seed <= 300; seed++) {
       const next = random(seed);
@@ -358,7 +630,7 @@ describe('partition coverage', () => {
               path: files[next(3)].newPath,
               newLines: kind === 0 || kind === 2 ? range(next) : undefined,
               oldLines: kind === 1 || kind === 2 ? range(next) : undefined,
-              notes: [],
+              notes: notes(next),
             };
           })
         )
@@ -397,6 +669,23 @@ describe('partition coverage', () => {
           expect(slice.alsoIn, `seed ${seed}`).toEqual(others.sort((a, b) => a - b));
         }
       });
+      // Every note shows exactly once, in a slice of its own file, and its
+      // check is listed once. Each path names exactly one diff entry here.
+      const shown = chapters.flatMap(chapter =>
+        chapter.slices.flatMap(slice => slice.notes.map(note => [note, slice.file] as const))
+      );
+      const written = groups.flatMap(({ slices }) =>
+        slices.flatMap(slice => slice.notes.map(note => [note, slice.path] as const))
+      );
+      expect(shown.length, `seed ${seed}`).toBe(written.length);
+      expect(new Set(shown.map(([note]) => note.id)).size, `seed ${seed}`).toBe(shown.length);
+      expect(
+        shown.map(([note, file]) => `${diffFilePath(file)} ${note.side}:${note.line}`).sort(),
+        `seed ${seed}`
+      ).toEqual(written.map(([note, path]) => `${path} ${note.side}:${note.line}`).sort());
+      expect(collectGuideChecks(chapters).length, `seed ${seed}`).toBe(
+        written.filter(([note]) => note.check).length
+      );
     }
   });
 });
