@@ -69,7 +69,7 @@ export const GuideJourneySheet = React.forwardRef<HTMLElement, GuideJourneySheet
         className={cn('guide-journey-sheet rounded-[1.75rem]', className)}
       >
         {tab && (
-          <div className='guide-journey-sheet-body overflow-y-auto overscroll-contain rounded-[inherit] px-4 pt-3 pb-4'>
+          <div className='guide-journey-sheet-body overflow-y-auto overscroll-contain rounded-[inherit] px-6 pt-5 pb-6'>
             <div className='mb-3 flex items-center gap-3'>
               {checks.length > 0 && (
                 <ToggleGroup

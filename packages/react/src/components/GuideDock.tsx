@@ -331,7 +331,7 @@ export default function GuideDock({ chapters, sections }: GuideDockProps) {
         data-open={open}
         onClick={close}
       />
-      <div className='relative w-full max-w-111'>
+      <div className='relative flex w-full max-w-160 justify-center'>
         <GuideJourneySheet
           ref={sheetRef}
           className='pointer-events-auto absolute inset-x-0.75 bottom-[calc(100%+0.5625rem)]'
@@ -347,7 +347,7 @@ export default function GuideDock({ chapters, sections }: GuideDockProps) {
           variant='dock'
           aria-label={t('Chapter navigation')}
           data-guide-dock=''
-          className='pointer-events-auto h-15 rounded-full text-body font-medium'
+          className='pointer-events-auto h-15 w-fit max-w-full rounded-full text-body font-medium'
         >
           <div className='flex h-full items-center gap-0.5 px-2.5 py-2'>
             <button
@@ -444,12 +444,12 @@ function DockStep({
       onClick={onSelect}
       className={cn(
         'guide-dock-control focus-ring relative flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-2 font-semibold tabular-nums',
-        current ? 'flex-none text-glass-link' : 'flex-1'
+        current ? 'flex-none text-glass-link' : 'w-10 flex-none'
       )}
     >
       {number(index + 1)}
       {current && (
-        <span className='guide-dock-step-name min-w-0 max-w-30 truncate @max-[22rem]/guide-dock:hidden'>
+        <span className='guide-dock-step-name min-w-0 max-w-48 truncate @max-[22rem]/guide-dock:hidden'>
           {name}
         </span>
       )}
