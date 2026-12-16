@@ -8,7 +8,7 @@ import { READ_FLAGS, readDescriptorWithinBudget, readFileWithinBudget } from './
 import { MAX_GUIDE_BYTES } from './input-budgets';
 
 const xml = (overview: string) =>
-  `<guide xmlns="urn:self-review-guide:v1"><overview>${overview}</overview></guide>`;
+  `<guide xmlns="urn:self-review-guide:v2"><overview>${overview}</overview></guide>`;
 const errno = (code: string) => Object.assign(new Error(code), { code });
 
 // A method-based provider catches accidental receiver loss as well as native fallback.
@@ -38,7 +38,7 @@ describe('per-operation guide readers', () => {
     });
     expect(guide).toEqual({
       overview: 'Virtual source',
-      groups: [{ name: 'Everything else', implicit: true, files: [{ path: 'a.ts' }] }],
+      groups: [{ name: 'Everything else', implicit: true, slices: [{ path: 'a.ts', notes: [] }] }],
     });
     expect(reader.calls).toEqual([
       { path: '/virtual/project/guide.xml', maxBytes: MAX_GUIDE_BYTES, signal: undefined },
@@ -72,7 +72,7 @@ describe('per-operation guide readers', () => {
     { kind: 'ok' as const, content: Buffer.from('invalid xml') },
     {
       kind: 'ok' as const,
-      content: Buffer.from('<guide xmlns="urn:self-review-guide:v1"><unexpected/></guide>'),
+      content: Buffer.from('<guide xmlns="urn:self-review-guide:v2"><unexpected/></guide>'),
     },
     { kind: 'ok' as const, content: Buffer.from(xml('Oversize') + ' '.repeat(MAX_GUIDE_BYTES)) },
   ])('preserves validation and byte gates for supplied results: $kind', async answer => {

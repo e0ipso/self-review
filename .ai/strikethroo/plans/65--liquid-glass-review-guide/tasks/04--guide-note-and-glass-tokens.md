@@ -2,7 +2,7 @@
 id: 4
 group: "design-tokens"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - css

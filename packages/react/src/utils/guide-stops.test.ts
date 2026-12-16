@@ -11,9 +11,16 @@ const file = (path: string): DiffFile => ({
 });
 
 const groups: ResolvedGuideGroup[] = [
-  { name: 'New files', implicit: false, files: [{ path: 'new.ts' }] },
-  { name: 'Core', implicit: false, files: [{ path: 'a.ts' }, { path: 'b.ts' }] },
-  { name: 'Everything else', implicit: true, files: [{ path: 'c.ts' }] },
+  { name: 'New files', implicit: false, slices: [{ path: 'new.ts', notes: [] }] },
+  {
+    name: 'Core',
+    implicit: false,
+    slices: [
+      { path: 'a.ts', notes: [] },
+      { path: 'b.ts', notes: [] },
+    ],
+  },
+  { name: 'Everything else', implicit: true, slices: [{ path: 'c.ts', notes: [] }] },
 ];
 
 describe('buildGuideStops', () => {

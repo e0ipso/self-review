@@ -220,15 +220,15 @@ graph TD
 **Validation Gates:**
 - Reference: `/config/hooks/POST_PHASE.md`
 
-### Phase 1: Schema and tokens
+### ✅ Phase 1: Schema and tokens
 **Parallel Tasks:**
-- Task 001: Replace the guide v1 XSD with v2
-- Task 004: Add inline-note and Liquid Glass design tokens
+- ✔️ Task 001: Replace the guide v1 XSD with v2
+- ✔️ Task 004: Add inline-note and Liquid Glass design tokens
 
-### Phase 2: Core model and glass primitive
+### ✅ Phase 2: Core model and glass primitive
 **Parallel Tasks:**
-- Task 002: Model, parse, and reconcile v2 guides in core (depends on: 001)
-- Task 005: Build the Clear Meniscus LiquidGlass primitive (depends on: 004)
+- ✔️ Task 002: Model, parse, and reconcile v2 guides in core (depends on: 001)
+- ✔️ Task 005: Build the Clear Meniscus LiquidGlass primitive (depends on: 004)
 
 ### Phase 3: Partition engine and docs
 **Parallel Tasks:**

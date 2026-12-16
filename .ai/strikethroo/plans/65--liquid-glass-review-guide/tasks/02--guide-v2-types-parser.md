@@ -2,7 +2,7 @@
 id: 2
 group: "guide-schema"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - typescript
@@ -20,11 +20,11 @@ Update the shared guide types, the core parser, reconcile step, and loader to re
 TypeScript data modeling across `@self-review/types` and `@self-review/core`.
 
 ## Acceptance Criteria
-- [ ] `packages/types/src/index.ts` models groups with ordered slices: `GuideSlice { path; description; newLines?: {start,end}; oldLines?: {start,end}; notes: GuideNote[] }` and `GuideNote { line; side: 'new'|'old'; text; check?: string }`. Resolved types carry the same slice data. `GuideFileEntry`/`ResolvedGuideFile` are removed or replaced. Doc comments reference v2.
-- [ ] `parseGuideXml` validates against v2, reads slices and notes through `xml-text.ts` (single decode pass), rejects half-specified ranges and start > end, and returns `{ok:false}` for v1 documents.
-- [ ] `reconcileGuide` drops slices whose path is not in the diff, keeps multiple slices of the same path across groups (sub-file split), drops empty groups, and appends the implicit "Everything else" group for files no slice mentions. Hunk-level sweeping is task 3's job.
-- [ ] Loader input budgets, cancellation, and failure tolerance are unchanged.
-- [ ] All guide fixtures in core, serve, and `src/main` tests use v2. `npm run typecheck:packages` and `npm run test:unit --workspace @self-review/core` and `--workspace @self-review/serve` exit 0. `npx vitest run --config vitest.config.main.ts` exits 0.
+- [x] `packages/types/src/index.ts` models groups with ordered slices: `GuideSlice { path; description; newLines?: {start,end}; oldLines?: {start,end}; notes: GuideNote[] }` and `GuideNote { line; side: 'new'|'old'; text; check?: string }`. Resolved types carry the same slice data. `GuideFileEntry`/`ResolvedGuideFile` are removed or replaced. Doc comments reference v2.
+- [x] `parseGuideXml` validates against v2, reads slices and notes through `xml-text.ts` (single decode pass), rejects half-specified ranges and start > end, and returns `{ok:false}` for v1 documents.
+- [x] `reconcileGuide` drops slices whose path is not in the diff, keeps multiple slices of the same path across groups (sub-file split), drops empty groups, and appends the implicit "Everything else" group for files no slice mentions. Hunk-level sweeping is task 3's job.
+- [x] Loader input budgets, cancellation, and failure tolerance are unchanged.
+- [x] All guide fixtures in core, serve, and `src/main` tests use v2. `npm run typecheck:packages` and `npm run test:unit --workspace @self-review/core` and `--workspace @self-review/serve` exit 0. `npx vitest run --config vitest.config.main.ts` exits 0.
 
 ## Technical Requirements
 Use the exact v2 vocabulary from task 1. Keep `GuideLoadPayload` as the transport (overview + resolved groups); no new IPC channel or HTTP route.

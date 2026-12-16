@@ -85,7 +85,7 @@ it('keeps configured guides rooted at the host cwd when the peer ignores the fou
   try {
     fs.writeFileSync(
       join(root, 'guide.xml'),
-      `<guide xmlns="urn:self-review-guide:v1"><group name="Read first"><rationale>Changed logic</rationale><file path="a.txt"><description>Entry</description></file></group></guide>`
+      `<guide xmlns="urn:self-review-guide:v2"><group name="Read first"><rationale>Changed logic</rationale><slice path="a.txt"><description>Entry</description></slice></group></guide>`
     );
     const host = createStartupHost(root, vi.fn());
     const guide = await host.operations.loadGuide(

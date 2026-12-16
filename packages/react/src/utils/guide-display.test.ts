@@ -26,21 +26,24 @@ const groups: ResolvedGuideGroup[] = [
     name: 'Core change',
     rationale: 'The retry wrapper everything else calls',
     implicit: false,
-    files: [
-      { path: 'src/new-feature.ts', description: 'adds the retry wrapper' },
-      { path: 'src/auth/login.ts', description: 'switches login to the wrapper' },
+    slices: [
+      { path: 'src/new-feature.ts', description: 'adds the retry wrapper', notes: [] },
+      { path: 'src/auth/login.ts', description: 'switches login to the wrapper', notes: [] },
     ],
   },
   {
     name: 'Config',
     rationale: 'Knobs for the new behavior',
     implicit: false,
-    files: [{ path: 'src/config.ts', description: 'adds retry limits' }],
+    slices: [{ path: 'src/config.ts', description: 'adds retry limits', notes: [] }],
   },
   {
     name: 'Everything else',
     implicit: true,
-    files: [{ path: 'README.md' }, { path: 'src/legacy.ts' }],
+    slices: [
+      { path: 'README.md', notes: [] },
+      { path: 'src/legacy.ts', notes: [] },
+    ],
   },
 ];
 
@@ -109,7 +112,7 @@ describe('buildGuideDisplaySections', () => {
           name: 'Core change',
           rationale: 'r',
           implicit: false,
-          files: [{ path: 'src/renamed.ts', description: 'moved here' }],
+          slices: [{ path: 'src/renamed.ts', description: 'moved here', notes: [] }],
         },
       ],
       'guided'
@@ -165,7 +168,7 @@ it('retains every duplicate display path in a guided group', () => {
       {
         name: 'Read both',
         implicit: false,
-        files: [{ path: 'shared', description: 'Shared path' }],
+        slices: [{ path: 'shared', description: 'Shared path', notes: [] }],
       },
     ],
     'guided'

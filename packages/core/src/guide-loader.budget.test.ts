@@ -17,10 +17,10 @@ vi.mock('./guide-parser', async importOriginal => {
 
 const GUIDE_HEAD = [
   '<?xml version="1.0" encoding="UTF-8"?>',
-  '<guide xmlns="urn:self-review-guide:v1">',
+  '<guide xmlns="urn:self-review-guide:v2">',
   '  <group name="Core change">',
   '    <rationale>The retry wrapper.</rationale>',
-  '    <file path="src/retry.ts"><description>Adds the retry wrapper.</description></file>',
+  '    <slice path="src/retry.ts"><description>Adds the retry wrapper.</description></slice>',
   '  </group>',
 ].join('\n');
 

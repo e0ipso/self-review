@@ -77,9 +77,9 @@ it('loads a configured relative guide from the session launch directory', async 
     await writeFile(
       join(root, 'orientation.xml'),
       `<?xml version="1.0" encoding="UTF-8"?>
-<guide xmlns="urn:self-review-guide:v1"><overview>Session orientation.</overview>
+<guide xmlns="urn:self-review-guide:v2"><overview>Session orientation.</overview>
 <group name="Source"><rationale>Begin here.</rationale>
-<file path="a.ts"><description>Source file.</description></file></group></guide>`
+<slice path="a.ts"><description>Source file.</description></slice></group></guide>`
     );
     calls.source.mockResolvedValue({ mode: 'directory', path: root });
     calls.load.mockResolvedValue({

@@ -2,7 +2,7 @@
 id: 1
 group: "guide-schema"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - xml-schema
@@ -19,11 +19,11 @@ Create `urn:self-review-guide:v2` as the only guide schema. It adds sub-file `<s
 XML Schema 1.0 authoring; TypeScript to embed the schema string.
 
 ## Acceptance Criteria
-- [ ] `.agents/skills/self-review-guide/assets/self-review-guide-v2.xsd` exists with `targetNamespace="urn:self-review-guide:v2"`; `self-review-guide-v1.xsd` is deleted.
-- [ ] `GUIDE_XSD_SCHEMA` in `packages/core/src/guide-schema.ts` is byte-identical to the v2 asset.
-- [ ] `packages/core/src/xsd-schema.test.ts` checks the v2 asset path and passes: `npx vitest run packages/core/src/xsd-schema.test.ts` (or the core workspace equivalent) exits 0.
-- [ ] A sample v2 document with two groups, one file split by line range across both groups, and a note with a check validates: `xmllint --noout --schema .agents/skills/self-review-guide/assets/self-review-guide-v2.xsd <sample>` exits 0.
-- [ ] The same sample with the v1 namespace fails validation.
+- [x] `.agents/skills/self-review-guide/assets/self-review-guide-v2.xsd` exists with `targetNamespace="urn:self-review-guide:v2"`; `self-review-guide-v1.xsd` is deleted.
+- [x] `GUIDE_XSD_SCHEMA` in `packages/core/src/guide-schema.ts` is byte-identical to the v2 asset.
+- [x] `packages/core/src/xsd-schema.test.ts` checks the v2 asset path and passes: `npx vitest run packages/core/src/xsd-schema.test.ts` (or the core workspace equivalent) exits 0.
+- [x] A sample v2 document with two groups, one file split by line range across both groups, and a note with a check validates: `xmllint --noout --schema .agents/skills/self-review-guide/assets/self-review-guide-v2.xsd <sample>` exits 0.
+- [x] The same sample with the v1 namespace fails validation.
 
 ## Technical Requirements
 Fixed v2 vocabulary (every later task depends on these names):

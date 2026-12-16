@@ -21,8 +21,8 @@ const diff: DiffFile[] = [
 const guide: GuideLoadPayload = {
   overview: 'Review orientation',
   groups: [
-    { name: 'Chapter', implicit: false, files: [{ path: 'shared' }] },
-    { name: 'Empty', implicit: false, files: [] },
+    { name: 'Chapter', implicit: false, slices: [{ path: 'shared', notes: [] }] },
+    { name: 'Empty', implicit: false, slices: [] },
   ],
 };
 // The empty group has no visible file, so it is not a stop.

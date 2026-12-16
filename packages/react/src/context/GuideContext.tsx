@@ -87,10 +87,11 @@ export function GuideProvider({ children, initialGuide }: GuideProviderProps) {
 
   const descriptionsByPath = useMemo(() => {
     const map = new Map<string, string>();
+    // A file split across slices shows its first slice's description.
     guide?.groups.forEach(group => {
-      group.files.forEach(file => {
-        if (file.description !== undefined && !map.has(file.path)) {
-          map.set(file.path, file.description);
+      group.slices.forEach(slice => {
+        if (slice.description !== undefined && !map.has(slice.path)) {
+          map.set(slice.path, slice.description);
         }
       });
     });
@@ -100,8 +101,8 @@ export function GuideProvider({ children, initialGuide }: GuideProviderProps) {
   const groupIndexByPath = useMemo(() => {
     const map = new Map<string, number>();
     guide?.groups.forEach((group, index) => {
-      group.files.forEach(file => {
-        if (!map.has(file.path)) map.set(file.path, index);
+      group.slices.forEach(slice => {
+        if (!map.has(slice.path)) map.set(slice.path, index);
       });
     });
     return map;

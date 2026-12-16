@@ -1,42 +1,54 @@
 // packages/core/src/guide-parser.ts
-// Parse a walkthrough guide XML string into a typed ReviewGuide, and
+// Parse a v2 walkthrough guide XML string into a typed ReviewGuide, and
 // reconcile a guide with the diff's file list into resolved display groups.
 //
-// Tolerance contract (binding, from docs/intent/llm-review-guide.md): the
-// guide is orientation garnish on a deterministic tool. A missing, stale, or
-// invalid guide degrades the consumer to its flat view — parsing problems
-// are failure VALUES the caller can log and ignore, never exceptions.
+// Tolerance contract (binding, documented in self-review-guide-v2.xsd): the
+// guide is orientation garnish on a deterministic tool. A missing, stale,
+// invalid, or v1 guide degrades the consumer to its flat view — parsing
+// problems are failure VALUES the caller can log and ignore, never
+// exceptions.
 
-import { XMLParser } from 'fast-xml-parser';
 import { validateXML } from 'xmllint-wasm';
 import type {
-  GuideFileEntry,
   GuideGroup,
+  GuideLineRange,
+  GuideNote,
+  GuideSide,
+  GuideSlice,
   ResolvedGuideGroup,
-  ResolvedGuideFile,
   ReviewGuide,
 } from './types';
 import { GUIDE_XSD_SCHEMA } from './guide-schema';
+import { parseOrderedXml } from './xml-ordered-reader';
+import { decodeXmlEntities } from './xml-text';
 
 /** Display name given to the derived trailing group of unmentioned files. */
 export const IMPLICIT_GUIDE_GROUP_NAME = 'Everything else';
 
 export type GuideParseResult = { ok: true; guide: ReviewGuide } | { ok: false; reason: string };
 
+/** A schema-valid guide that breaks a rule XSD 1.0 cannot express. */
+class GuideContentError extends Error {}
+
+type XmlNode = Record<string, unknown>;
+
 /**
  * Parse and validate a guide XML string.
  *
- * The document is validated against the embedded self-review-guide-v1 XSD
+ * The document is validated against the embedded self-review-guide-v2 XSD
  * (same xmllint-wasm tooling the review serializer uses) before being read,
- * so a successful result is structurally guaranteed by the schema. Any
- * defect — non-XML input, schema violations, validator failure — comes back
- * as `{ ok: false, reason }`; this function never throws on bad input.
+ * so a successful result is structurally guaranteed by the schema. The
+ * reader then enforces the range rules the XSD documents but cannot express:
+ * both bounds of a side or neither, and start not after end. Any defect —
+ * non-XML input, a v1 or otherwise foreign namespace, schema violations,
+ * bad ranges, validator failure — comes back as `{ ok: false, reason }`;
+ * this function never throws on bad input.
  */
 export async function parseGuideXml(xmlContent: string): Promise<GuideParseResult> {
   try {
     const validationResult = await validateXML({
       xml: [{ fileName: 'guide.xml', contents: xmlContent }],
-      schema: [{ fileName: 'self-review-guide-v1.xsd', contents: GUIDE_XSD_SCHEMA }],
+      schema: [{ fileName: 'self-review-guide-v2.xsd', contents: GUIDE_XSD_SCHEMA }],
     });
 
     if (!validationResult.valid) {
@@ -45,12 +57,15 @@ export async function parseGuideXml(xmlContent: string): Promise<GuideParseResul
         .join('; ');
       return {
         ok: false,
-        reason: `Guide XML does not conform to self-review-guide-v1 schema${details ? `: ${details}` : ''}`,
+        reason: `Guide XML does not conform to self-review-guide-v2 schema${details ? `: ${details}` : ''}`,
       };
     }
 
     return { ok: true, guide: readGuide(xmlContent) };
   } catch (error) {
+    if (error instanceof GuideContentError) {
+      return { ok: false, reason: `Guide XML is invalid: ${error.message}` };
+    }
     const message = error instanceof Error ? error.message : String(error);
     return { ok: false, reason: `Failed to parse guide XML: ${message}` };
   }
@@ -58,30 +73,18 @@ export async function parseGuideXml(xmlContent: string): Promise<GuideParseResul
 
 /**
  * Extract the typed guide from a document that already passed XSD
- * validation. Values are still string-coerced defensively, but structural
- * guarantees (required attributes/elements, at least one file per group)
- * come from the schema.
+ * validation. Text and attributes are decoded exactly once through
+ * xml-text.ts and never coerced. Display text is trimmed of surrounding
+ * whitespace (indentation in the authored XML); paths stay verbatim so they
+ * match diff paths exactly.
  */
 function readGuide(xmlContent: string): ReviewGuide {
-  const parser = new XMLParser({
-    ignoreAttributes: false,
-    attributeNamePrefix: '@_',
-    // Keep values verbatim: a description like "007" or an overview of
-    // "true" must stay a string, not become a number or boolean.
-    parseTagValue: false,
-    parseAttributeValue: false,
-    // A prefixed form (<sg:guide xmlns:sg="urn:self-review-guide:v1">) is
-    // schema-valid, so reading must accept it too; without this the lookup
-    // of `.guide` below finds nothing.
-    removeNSPrefix: true,
-  });
-
-  const root = parser.parse(xmlContent).guide as Record<string, unknown>;
-
+  // A bare `<guide/>` reads as empty text rather than a record.
+  const root = asNode(parseOrderedXml(xmlContent).guide);
   const guide: ReviewGuide = { groups: asArray(root.group).map(readGroup) };
 
-  const overview = root.overview;
-  if (typeof overview === 'string' && overview !== '') {
+  const overview = displayText(root.overview);
+  if (overview !== '') {
     guide.overview = overview;
   }
 
@@ -89,23 +92,89 @@ function readGuide(xmlContent: string): ReviewGuide {
 }
 
 function readGroup(raw: unknown): GuideGroup {
-  const group = raw as Record<string, unknown>;
+  const group = asNode(raw);
   return {
-    name: String(group['@_name']),
-    rationale: String(group.rationale ?? ''),
-    files: asArray(group.file).map(readFileEntry),
+    name: displayText(attribute(group, 'name')),
+    rationale: displayText(group.rationale),
+    slices: asArray(group.slice).map(readSlice),
   };
 }
 
-function readFileEntry(raw: unknown): GuideFileEntry {
-  const file = raw as Record<string, unknown>;
-  return {
-    path: String(file['@_path']),
-    description: String(file.description ?? ''),
+function readSlice(raw: unknown): GuideSlice {
+  const node = asNode(raw);
+  const path = attribute(node, 'path') ?? '';
+  const slice: GuideSlice = {
+    path,
+    description: displayText(node.description),
+    notes: asArray(node.note).map(readNote),
   };
+  const newLines = readRange(node, 'new', path);
+  if (newLines) slice.newLines = newLines;
+  const oldLines = readRange(node, 'old', path);
+  if (oldLines) slice.oldLines = oldLines;
+  return slice;
 }
 
-/** fast-xml-parser yields a bare object for singular elements; normalize. */
+function readNote(raw: unknown): GuideNote {
+  const node = asNode(raw);
+  const side: GuideSide = attribute(node, 'side') === 'old' ? 'old' : 'new';
+  const note: GuideNote = {
+    line: readLineNumber(attribute(node, 'line') ?? ''),
+    side,
+    text: displayText(node.text),
+  };
+  const check = displayText(node.check);
+  if (check !== '') note.check = check;
+  return note;
+}
+
+/** A side's range, or undefined when the slice gives neither bound. */
+function readRange(node: XmlNode, side: GuideSide, path: string): GuideLineRange | undefined {
+  const startRaw = attribute(node, `${side}-start`);
+  const endRaw = attribute(node, `${side}-end`);
+  if (startRaw === undefined && endRaw === undefined) return undefined;
+  const slice = `slice ${JSON.stringify(path)}`;
+  if (startRaw === undefined || endRaw === undefined) {
+    throw new GuideContentError(
+      `${slice} gives half a range; give ${side}-start and ${side}-end together`
+    );
+  }
+  const start = readLineNumber(startRaw);
+  const end = readLineNumber(endRaw);
+  if (start > end) {
+    throw new GuideContentError(
+      `${slice} range ${side}-start ${start} is after ${side}-end ${end}`
+    );
+  }
+  return { start, end };
+}
+
+/** The XSD guarantees a positive integer; reject one a number cannot hold exactly. */
+function readLineNumber(raw: string): number {
+  const value = Number(raw.trim());
+  if (!Number.isSafeInteger(value) || value < 1) {
+    throw new GuideContentError(`line number ${JSON.stringify(raw)} is out of range`);
+  }
+  return value;
+}
+
+/** Decoded attribute value, or undefined when absent. */
+function attribute(node: XmlNode, name: string): string | undefined {
+  const raw = node[`@_${name}`];
+  if (raw === undefined || raw === null) return undefined;
+  return decodeXmlEntities(String(raw));
+}
+
+/** Element text (already decoded by the reader) or a decoded attribute, trimmed. */
+function displayText(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function asNode(value: unknown): XmlNode {
+  return typeof value === 'object' && value !== null ? (value as XmlNode) : {};
+}
+
+/** Repeated elements arrive as an array, a single one as a bare value; normalize. */
 function asArray(value: unknown): unknown[] {
   if (value === undefined || value === null) return [];
   return Array.isArray(value) ? value : [value];
@@ -115,42 +184,39 @@ function asArray(value: unknown): unknown[] {
  * Merge a parsed guide with the diff's file list into resolved display
  * groups, tolerantly:
  *
- * - Guide entries whose path is not in the diff are dropped (stale guide);
- *   a group left with no surviving files is dropped entirely.
- * - A file referenced by more than one group appears only in the first.
- * - Diff files no group mentions land in a terminal implicit
- *   "Everything else" group, preserving the diff's file order, marked
- *   `implicit: true` so the UI can label it.
- * - Guide group order and in-group file order are preserved.
+ * - Slices whose path is not in the diff are dropped (stale guide); a group
+ *   left with no surviving slices is dropped entirely.
+ * - Every surviving slice is kept, including several slices of one file in
+ *   the same or different groups (a sub-file split). Which slice owns which
+ *   hunk is the consumer's hunk-level partition to decide.
+ * - Diff files no slice mentions land, as whole-file slices, in a terminal
+ *   implicit "Everything else" group, preserving the diff's file order,
+ *   marked `implicit: true` so the UI can label it.
+ * - Guide group order and in-group slice order are preserved.
  */
 export function reconcileGuide(guide: ReviewGuide, diffFilePaths: string[]): ResolvedGuideGroup[] {
   const diffPaths = new Set(diffFilePaths);
-  const claimed = new Set<string>();
+  const mentioned = new Set<string>();
   const resolved: ResolvedGuideGroup[] = [];
 
   for (const group of guide.groups) {
-    const files: ResolvedGuideFile[] = [];
-    for (const file of group.files) {
-      if (!diffPaths.has(file.path) || claimed.has(file.path)) continue;
-      claimed.add(file.path);
-      files.push({ path: file.path, description: file.description });
-    }
-    if (files.length > 0) {
-      resolved.push({
-        name: group.name,
-        rationale: group.rationale,
-        implicit: false,
-        files,
-      });
-    }
+    const slices = group.slices.filter(slice => diffPaths.has(slice.path));
+    if (slices.length === 0) continue;
+    slices.forEach(slice => mentioned.add(slice.path));
+    resolved.push({
+      name: group.name,
+      rationale: group.rationale,
+      implicit: false,
+      slices: slices.map(slice => ({ ...slice })),
+    });
   }
 
-  const leftover = diffFilePaths.filter(path => !claimed.has(path));
+  const leftover = diffFilePaths.filter(path => !mentioned.has(path));
   if (leftover.length > 0) {
     resolved.push({
       name: IMPLICIT_GUIDE_GROUP_NAME,
       implicit: true,
-      files: leftover.map(path => ({ path })),
+      slices: leftover.map(path => ({ path, notes: [] })),
     });
   }
 

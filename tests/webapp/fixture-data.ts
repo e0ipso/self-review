@@ -286,14 +286,16 @@ export function createGuideFixturePayload(): GuideLoadPayload {
         name: 'Core change',
         rationale: 'The new module and the call site that adopts it',
         implicit: false,
-        files: [
+        slices: [
           {
             path: 'src/new-feature.ts',
             description: 'adds the feature flags everything else reads',
+            notes: [],
           },
           {
             path: 'src/auth/login.ts',
             description: 'rewrites login flow with sessions and logging',
+            notes: [],
           },
         ],
       },
@@ -301,12 +303,16 @@ export function createGuideFixturePayload(): GuideLoadPayload {
         name: 'Configuration',
         rationale: 'Settings that gate the new behavior',
         implicit: false,
-        files: [{ path: 'src/config.ts', description: 'adds retry and timeout knobs' }],
+        slices: [{ path: 'src/config.ts', description: 'adds retry and timeout knobs', notes: [] }],
       },
       {
         name: 'Everything else',
         implicit: true,
-        files: [{ path: 'README.md' }, { path: 'src/legacy.ts' }, { path: 'docs/architecture.md' }],
+        slices: [
+          { path: 'README.md', notes: [] },
+          { path: 'src/legacy.ts', notes: [] },
+          { path: 'docs/architecture.md', notes: [] },
+        ],
       },
     ],
   };

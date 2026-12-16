@@ -3,7 +3,7 @@
 // with an unusable anchor or suggestion is kept as file-level feedback and reported in
 // `importDiagnostics`.
 
-import { XMLParser, XMLValidator } from 'fast-xml-parser';
+import { XMLValidator } from 'fast-xml-parser';
 import { formatBytes, MAX_REVIEW_ATTACHMENTS, MAX_RESUME_XML_BYTES } from './input-budgets';
 import {
   ReviewComment,
@@ -19,6 +19,7 @@ import {
 import { validateLineAnchor } from './anchor-validation';
 import { ReviewXmlError } from './xml-errors';
 import { decodeXmlEntities } from './xml-text';
+import { parseOrderedXml } from './xml-ordered-reader';
 import { createTransientReviewId } from './review-transient-id';
 
 export interface ReviewXmlDecoderOptions {
@@ -74,20 +75,6 @@ export function parseReviewXmlString(
       `The review document exceeds the ${formatBytes(MAX_RESUME_XML_BYTES)} UTF-8 limit`
     );
   }
-  const parser = new XMLParser({
-    ignoreAttributes: false,
-    attributeNamePrefix: '@_',
-    allowBooleanAttributes: true,
-    trimValues: false,
-    // Lossless: `00123`, `1e3` and `false` stay text, and decodeXmlEntities is the only decoding.
-    parseTagValue: false,
-    parseAttributeValue: false,
-    processEntities: false,
-    preserveOrder: true,
-    cdataPropName: '#cdata',
-    removeNSPrefix: true,
-  });
-
   // The parser is lenient (garbage still yields an object), so check well-formedness first for a
   // located message.
   const wellFormed = XMLValidator.validate(xmlContent);
@@ -99,7 +86,7 @@ export function parseReviewXmlString(
 
   let result: Record<string, unknown>;
   try {
-    result = orderedChildren(parser.parse(xmlContent) as OrderedNode[]);
+    result = parseOrderedXml(xmlContent);
   } catch (error) {
     throw new ReviewXmlError('parse-failed', `Invalid XML: ${messageOf(error)}`, { cause: error });
   }
@@ -308,41 +295,6 @@ function text(node: Record<string, unknown>, key: string): string | undefined {
   const raw = node[key];
   if (typeof raw === 'string') return raw;
   return undefined;
-}
-
-/** Ordered parsing keeps CDATA distinct until text has been decoded exactly once. */
-type OrderedNode = { [key: string]: OrderedNode[] | string | Record<string, unknown> };
-
-function orderedChildren(children: OrderedNode[]): Record<string, unknown> {
-  const result: Record<string, unknown> = {};
-  for (const child of children) {
-    const name = Object.keys(child).find(key => key !== ':@');
-    if (!name || name.startsWith('#') || name.startsWith('?')) continue;
-    const segments = child[name] as OrderedNode[];
-    const attributes = child[':@'] as Record<string, unknown> | undefined;
-    const hasElements = segments.some(segment =>
-      Object.keys(segment).some(key => key !== '#text' && key !== '#cdata')
-    );
-    const value =
-      hasElements || attributes
-        ? { ...orderedChildren(segments), ...attributes }
-        : segments
-            .map(segment => {
-              if ('#cdata' in segment) {
-                return (segment['#cdata'] as OrderedNode[]).map(part => part['#text']).join('');
-              }
-              return decodeXmlEntities(String(segment['#text'] ?? ''));
-            })
-            .join('');
-    if (name in result) {
-      const previous = result[name];
-      if (Array.isArray(previous)) previous.push(value);
-      else result[name] = [previous, value];
-    } else {
-      result[name] = value;
-    }
-  }
-  return result;
 }
 
 /** Absent means human, so an empty author reads as absent. */

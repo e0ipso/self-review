@@ -81,6 +81,14 @@ const filled: Array<[string, string]> = [
   ['label', 'control-active'],
   ['label', 'control-selected'],
   ['label', 'code-block'],
+  // Inline guide notes: prose, the check prompt and inline links.
+  ['label', 'guide-note'],
+  ['label-secondary', 'guide-note'],
+  ['link', 'guide-note'],
+  // Glass under reduced transparency is an opaque surface.
+  ['glass-label', 'glass-solid'],
+  ['label-secondary', 'glass-solid'],
+  ['link', 'glass-solid'],
   ...guideLines.map((line): [string, string] => ['guide-foreground', line]),
 ];
 const diffRows = [
@@ -179,6 +187,33 @@ describe.each(Object.entries(themes))('%s theme tokens', (_theme, palette) => {
     it.each(pairs)('%s text is AA over %s', (text, _backdrop, fill) => {
       expect(contrast(rgb(text, palette), fill)).toBeGreaterThanOrEqual(4.5);
     });
+  });
+
+  // The frosted glass fallback (dock and sheet where SVG backdrop filters are unsupported): a
+  // translucent fill over the blurred, saturated diff, computed the same way as the materials.
+  describe('frosted glass fallback', () => {
+    const share = percentage(palette['glass-frosted-opacity']);
+    const boost = saturation(palette['glass-frosted-filter']);
+    const pairs = ['glass-label', 'label-secondary', 'link'].flatMap(text =>
+      diffBackdrops.map((backdrop): [string, string, Rgb] => {
+        const beneath = saturate(rgb(backdrop, palette), boost);
+        return [text, backdrop, mix(rgb('glass-frosted', palette), beneath, share)];
+      })
+    );
+    it.each(pairs)('%s text is AA over %s', (text, _backdrop, fill) => {
+      expect(contrast(rgb(text, palette), fill)).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+
+  // Inline notes must not read as context lines (`bg-content`) or as comment threads
+  // (`bg-window/60` over the content). Distance is Euclidean in sRGB channels.
+  it.each([
+    ['context lines', rgb('content', palette)],
+    ['comment threads', mix(rgb('window', palette), rgb('content', palette), 0.6)],
+  ] as const)('the guide note surface is distinct from %s', (_name, surface) => {
+    const note = rgb('guide-note', palette);
+    const distance = Math.hypot(...note.map((channel, index) => channel - surface[index]));
+    expect(distance).toBeGreaterThanOrEqual(8);
   });
 
   // Tertiary labels are for glyphs and disabled text: the non-text minimum.

@@ -73,11 +73,12 @@ export function buildGuideDisplaySections(
 
   groups.forEach((group, groupIndex) => {
     const entries: GuideDisplayEntry[] = [];
-    for (const guideFile of group.files) {
-      const matchingFiles = byPath.get(guideFile.path);
-      if (!matchingFiles || consumed.has(guideFile.path)) continue;
-      consumed.add(guideFile.path);
-      matchingFiles.forEach(file => entries.push({ file, description: guideFile.description }));
+    // File-level until hunk partitioning lands: a split file shows once, under its first slice.
+    for (const slice of group.slices) {
+      const matchingFiles = byPath.get(slice.path);
+      if (!matchingFiles || consumed.has(slice.path)) continue;
+      consumed.add(slice.path);
+      matchingFiles.forEach(file => entries.push({ file, description: slice.description }));
     }
     if (entries.length === 0) return;
     sections.push({

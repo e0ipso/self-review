@@ -29,9 +29,9 @@ const groups = [
     name: 'Retry policy',
     rationale: 'Read the policy before its callers.',
     implicit: false,
-    files: [{ path: 'src/retry.ts' }],
+    slices: [{ path: 'src/retry.ts', notes: [] }],
   },
-  { name: 'Docs', implicit: false, files: [{ path: 'docs/retry.md' }] },
+  { name: 'Docs', implicit: false, slices: [{ path: 'docs/retry.md', notes: [] }] },
 ];
 
 function renderPanel(guide: GuideLoadPayload) {

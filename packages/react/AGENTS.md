@@ -118,10 +118,11 @@ The UI follows the macOS desktop idiom. The token contract is documented at the 
 
 - Colors: `window`, `content`, `sidebar`, `popover`, `label`, `label-secondary`, `label-tertiary`,
   `separator`, `control*`, `tint`, `link`, `selection*`, `danger`, `success`, `warning`, `info`,
-  `diff-*`, `status-*`, `guide-1` to `guide-6` (+`guide-foreground`), `code-block`, `scrim`. The
-  shadcn names (`primary`, `muted`, `border`, ...) remain as aliases. No raw palette classes
-  (`text-red-500`, `bg-white`), hex values or `dark:` color pairs: every token already has a dark
-  value. `utils/guide-accents.ts` maps the guide tokens to the class strings of each route line.
+  `diff-*`, `status-*`, `guide-1` to `guide-6` (+`guide-foreground`), `guide-note`
+  (+`guide-note-separator`), `glass-*`, `code-block`, `scrim`. The shadcn names (`primary`, `muted`,
+  `border`, ...) remain as aliases. No raw palette classes (`text-red-500`, `bg-white`), hex values
+  or `dark:` color pairs: every token already has a dark value. `utils/guide-accents.ts` maps the
+  guide tokens to the class strings of each route line.
 - Type: `text-large-title`, `text-title`, `text-headline`, `text-body` (13 px, the default),
   `text-callout`, `text-caption`; never `text-xs`/`text-sm` or `text-[…]`. Radii
   `rounded-sm|md|lg|xl|2xl` are 4/6/8/10/12 px. Controls are `h-7`, `h-6` or `h-5.5`; the segmented
@@ -133,6 +134,15 @@ The UI follows the macOS desktop idiom. The token contract is documented at the 
   (stuck file headers, through the `stuck:` variant). Each has the reduced-transparency and
   no-`backdrop-filter` fallbacks; the toolbar is opaque on Linux, beside the window controls
   overlay. `styles.tokens.test.ts` checks text on each fill over every diff surface.
+- Inline guide notes use `bg-guide-note` with `border-guide-note-separator` hairlines. The surface
+  must stay distinct from context lines (`content`) and comment threads (`window/60`);
+  `styles.tokens.test.ts` checks the distance and text contrast on it.
+- Liquid Glass (guide dock and sheet) uses the `glass-*` tokens: `glass-label` for text,
+  `glass-tint` (dock), `glass-tint-dense` (sheet), `glass-lens` (active chapter), `glass-rim`,
+  `glass-specular` and `glass-bounce` (rim highlight), and `shadow-glass`. Without SVG backdrop
+  filters it falls back to `glass-frosted` at `--sr-glass-frosted-opacity` with
+  `--sr-glass-frosted-filter`; under reduced transparency it is opaque `glass-solid`. The test
+  checks text on both fallbacks.
 - The toolbar and the strips under it overlay the diff scroller. `Layout` publishes their height as
   `--sr-content-inset-top`, which sets the diff's resting offset, its `scroll-padding-top` and the
   sticky header position. Code that measures the visible diff uses `utils/diff-viewport.ts`.

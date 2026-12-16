@@ -24,15 +24,15 @@ const guide: GuideLoadPayload = {
       name: 'Core change',
       rationale: 'Where the behavior changes',
       implicit: false,
-      files: [
-        { path: 'src/config.ts', description: 'adds the knobs' },
-        { path: 'src/auth/login.ts', description: 'uses the knobs' },
+      slices: [
+        { path: 'src/config.ts', description: 'adds the knobs', notes: [] },
+        { path: 'src/auth/login.ts', description: 'uses the knobs', notes: [] },
       ],
     },
     {
       name: 'Everything else',
       implicit: true,
-      files: [{ path: 'README.md' }],
+      slices: [{ path: 'README.md', notes: [] }],
     },
   ],
 };

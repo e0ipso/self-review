@@ -37,6 +37,13 @@
  *   guide-1 … guide-6 (+guide-foreground)  guided-walkthrough route lines,
  *                                           one per chapter; foreground is
  *                                           the glyph on a filled station
+ *   guide-note (+guide-note-separator)      inline guide note rows; distinct
+ *                                           from context lines and comments
+ *   glass-label, glass-tint, glass-tint-dense, glass-lens, glass-rim,
+ *   glass-specular, glass-bounce            Liquid Glass layers (dock, sheet)
+ *   glass-frosted, glass-solid              glass fallbacks: frosted (no SVG
+ *                                           backdrop filter) and opaque
+ *                                           (reduced transparency)
  *   code-block, scrim
  *   Text tokens meet WCAG AA on window, content, sidebar and control in both
  *   themes (styles.tokens.test.ts checks the pairs).
@@ -57,7 +64,8 @@
  *   popovers), xl 10 (sections), 2xl 12 (sheets). Nest concentrically.
  * Control heights: h-7 regular (28), h-6 small (24), h-5.5 mini (22).
  * Shadows: shadow-control (switch thumb), shadow-popover (menus,
- *   popovers, tooltips), shadow-sheet (dialogs). No shadows on in-flow content.
+ *   popovers, tooltips), shadow-sheet (dialogs), shadow-glass (Liquid Glass
+ *   dock and sheet). No shadows on in-flow content.
  * Focus: `focus-ring` (2 px opaque outline, 1 px offset). Do not combine it
  *   with `outline-none`.
  * Materials: translucent fills, one per role: `material` (sidebar),
@@ -66,7 +74,10 @@
  *   opaque `--sr-window` under `prefers-reduced-transparency` and where
  *   `backdrop-filter` is unsupported. `--sr-material-*-opacity` is the share
  *   of the window color in the fill; styles.tokens.test.ts checks text on it
- *   over every diff surface. `bg-sidebar` is opaque.
+ *   over every diff surface. `bg-sidebar` is opaque. Liquid Glass falls
+ *   back to `--sr-glass-frosted` at `--sr-glass-frosted-opacity` with
+ *   `--sr-glass-frosted-filter`, then to opaque `--sr-glass-solid`; the
+ *   test checks text on both.
  * Platform: `.self-review[data-platform=darwin|linux|web]`, set by the host.
  *   Variants `mac:`, `linux:`, `web:`, `desktop:` (darwin or linux).
  *   `--sr-toolbar-height` is the unified toolbar height; sheets (dialogs) open
@@ -140,6 +151,17 @@
   --color-guide-5: var(--sr-guide-5);
   --color-guide-6: var(--sr-guide-6);
   --color-guide-foreground: var(--sr-guide-foreground);
+  --color-guide-note: var(--sr-guide-note);
+  --color-guide-note-separator: var(--sr-guide-note-separator);
+  --color-glass-label: var(--sr-glass-label);
+  --color-glass-tint: var(--sr-glass-tint);
+  --color-glass-tint-dense: var(--sr-glass-tint-dense);
+  --color-glass-lens: var(--sr-glass-lens);
+  --color-glass-rim: var(--sr-glass-rim);
+  --color-glass-specular: var(--sr-glass-specular);
+  --color-glass-bounce: var(--sr-glass-bounce);
+  --color-glass-frosted: var(--sr-glass-frosted);
+  --color-glass-solid: var(--sr-glass-solid);
   --color-code-block: var(--sr-code-block);
   --color-scrim: var(--sr-scrim);
 
@@ -188,6 +210,7 @@
   --shadow-control: var(--sr-shadow-control);
   --shadow-popover: var(--sr-shadow-popover);
   --shadow-sheet: var(--sr-shadow-sheet);
+  --shadow-glass: var(--sr-shadow-glass);
 }
 
 .self-review {
@@ -240,11 +263,33 @@
   --sr-guide-5: #0369a1;
   --sr-guide-6: #7c3aed;
   --sr-guide-foreground: #ffffff;
+  /* Inline guide notes: a faint guide-1 wash, apart from context lines
+   * (content) and comment threads (window/60). */
+  --sr-guide-note: #f3f2fd;
+  --sr-guide-note-separator: rgb(79 70 229 / 0.16);
+  /* Liquid Glass (guide dock and sheet). The tints, lens and rim layers are
+   * translucent by design; text sits on --sr-glass-label. */
+  --sr-glass-label: #13171d;
+  --sr-glass-tint: rgb(255 255 255 / 0.24);
+  --sr-glass-tint-dense: rgb(252 252 254 / 0.48);
+  --sr-glass-lens: rgb(255 255 255 / 0.58);
+  --sr-glass-rim: rgb(31 35 41 / 0.13);
+  --sr-glass-specular: rgb(255 255 255 / 0.92);
+  --sr-glass-bounce: rgb(255 255 255 / 0.38);
+  /* Frosted fallback where SVG backdrop filters are unsupported, and the
+   * opaque surface under prefers-reduced-transparency. */
+  --sr-glass-frosted: #fcfcfd;
+  --sr-glass-frosted-opacity: 72%;
+  --sr-glass-frosted-filter: blur(22px) saturate(1.9);
+  --sr-glass-solid: #f5f5f7;
   --sr-code-block: #f5f5f7;
   --sr-scrim: rgb(0 0 0 / 0.2);
   --sr-shadow-control: 0 0.5px 1.5px rgb(0 0 0 / 0.12);
   --sr-shadow-popover: 0 6px 20px rgb(0 0 0 / 0.14), 0 0 0 0.5px rgb(0 0 0 / 0.06);
   --sr-shadow-sheet: 0 18px 48px rgb(0 0 0 / 0.24), 0 0 0 0.5px rgb(0 0 0 / 0.08);
+  --sr-shadow-glass:
+    0 10px 28px -6px rgb(15 24 38 / 0.17), 0 2px 8px -2px rgb(18 24 39 / 0.12),
+    0 1px 2px rgb(35 50 84 / 0.08);
   --sr-toolbar-height: 52px;
   /* Measured by the layout; the toolbar alone until then. */
   --sr-content-inset-top: var(--sr-toolbar-height);
@@ -318,11 +363,25 @@
   --sr-guide-5: #38bdf8;
   --sr-guide-6: #a78bfa;
   --sr-guide-foreground: #1d1d1f;
+  --sr-guide-note: #272834;
+  --sr-guide-note-separator: rgb(129 140 248 / 0.2);
+  --sr-glass-label: #f4f6fa;
+  --sr-glass-tint: rgb(24 26 32 / 0.26);
+  --sr-glass-tint-dense: rgb(24 26 34 / 0.48);
+  --sr-glass-lens: rgb(255 255 255 / 0.1);
+  --sr-glass-rim: rgb(0 0 0 / 0.55);
+  --sr-glass-specular: rgb(255 255 255 / 0.36);
+  --sr-glass-bounce: rgb(255 255 255 / 0.12);
+  --sr-glass-frosted: #1e2026;
+  --sr-glass-frosted-opacity: 80%;
+  --sr-glass-solid: #2c2c2e;
   --sr-code-block: #28282b;
   --sr-scrim: rgb(0 0 0 / 0.4);
   --sr-shadow-control: 0 0 0 0 transparent;
   --sr-shadow-popover: 0 6px 20px rgb(0 0 0 / 0.45), 0 0 0 0.5px rgb(0 0 0 / 0.5);
   --sr-shadow-sheet: 0 18px 48px rgb(0 0 0 / 0.55), 0 0 0 0.5px rgb(0 0 0 / 0.6);
+  --sr-shadow-glass:
+    0 14px 36px -4px rgb(0 0 0 / 0.6), 0 4px 12px rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.33);
 
   color-scheme: dark;
 }
@@ -706,6 +765,101 @@
   --tw-prose-invert-pre-bg: var(--sr-code-block);
   --tw-prose-invert-pre-code: var(--sr-label);
   --tw-prose-invert-code: var(--sr-label);
+}
+
+/* Liquid Glass (components/ui/liquid-glass.tsx), the guide dock and sheet.
+ * The component sets `data-glass`: `meniscus` (Chromium: blur, then the SVG
+ * displacement), `frosted` (no SVG backdrop filters) or `solid` (reduced
+ * transparency, or no backdrop filters at all). It also publishes the optic's
+ * filter as `--liquid-glass-filter`, `none` while inactive. The layers stack
+ * behind the content in the surface's own stacking context, each on its own
+ * compositor layer, so the diff scrolling beneath repaints none of them. */
+.self-review .liquid-glass {
+  isolation: isolate;
+  will-change: transform;
+  color: var(--sr-glass-label);
+  box-shadow:
+    0 0 0 0.6px var(--sr-glass-rim),
+    var(--sr-shadow-glass);
+}
+
+/* The dark glass brightens what it refracts. */
+.self-review.dark .liquid-glass {
+  --liquid-glass-lift: 1.06;
+}
+
+.self-review .liquid-glass-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.self-review :is(.liquid-glass-optic, .liquid-glass-tint, .liquid-glass-edge) {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  contain: strict;
+  transform: translateZ(0);
+}
+
+.self-review .liquid-glass-optic {
+  backdrop-filter: var(--liquid-glass-filter, none);
+}
+
+/* No mask pass: the dock's tint fades at its edges through the gradient. */
+.self-review .liquid-glass[data-variant='dock'] > .liquid-glass-tint {
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--sr-glass-tint) 26%,
+    var(--sr-glass-tint) 74%,
+    transparent
+  );
+}
+
+.self-review .liquid-glass[data-variant='sheet'] > .liquid-glass-tint {
+  background: var(--sr-glass-tint-dense);
+}
+
+.self-review .liquid-glass[data-glass='frosted'] > .liquid-glass-tint {
+  background: color-mix(
+    in srgb,
+    var(--sr-glass-frosted) var(--sr-glass-frosted-opacity),
+    transparent
+  );
+}
+
+.self-review .liquid-glass[data-glass='solid'] > .liquid-glass-tint {
+  background: var(--sr-glass-solid);
+}
+
+/* A 0.85px specular rim, brightest at the corner the light comes from.
+ * `--glint` is its angle; the component turns it toward a hovering pointer. */
+.self-review .liquid-glass-edge {
+  --glint: 135deg;
+}
+
+.self-review .liquid-glass-edge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 0.85px;
+  background: linear-gradient(
+    var(--glint),
+    var(--sr-glass-specular) 0%,
+    color-mix(in srgb, var(--sr-glass-specular) 4%, transparent) 28%,
+    color-mix(in srgb, var(--sr-glass-specular) 3%, transparent) 72%,
+    var(--sr-glass-bounce) 100%
+  );
+  mask:
+    linear-gradient(black, black) content-box,
+    linear-gradient(black, black);
+  mask-composite: exclude;
 }
 
 @media (prefers-reduced-motion: reduce) {
