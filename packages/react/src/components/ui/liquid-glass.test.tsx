@@ -195,6 +195,19 @@ describe('LiquidGlass', () => {
     expect(screen.getByRole('button', { name: 'Next' }).closest('nav')).toBe(nav);
   });
 
+  it('paints the underlay first, under the glass layers', () => {
+    emulate({});
+    render(
+      <LiquidGlass as='aside' aria-label='Files' underlay={<div data-testid='light' />}>
+        <p>Content</p>
+      </LiquidGlass>
+    );
+    const layers = [...screen.getByRole('complementary', { name: 'Files' }).children];
+    const order = (selector: string) => layers.findIndex(layer => layer.matches(selector));
+    expect(order('[data-testid="light"]')).toBeLessThan(order('.liquid-glass-optic'));
+    expect(order('.liquid-glass-tint')).toBeLessThan(order('p'));
+  });
+
   it('uses the frosted fallback where SVG backdrop filters do not render', () => {
     emulate({ chromium: false });
     const { container } = render(<LiquidGlass />);

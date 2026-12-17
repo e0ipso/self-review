@@ -206,9 +206,9 @@ graph TD
 - ✔️ Task 3: Floating sidebar pane, ambient chapter light and gutter separator (depends on: 1, 2)
 - ✔️ Task 4: Sidebar contents in the glass idiom (depends on: 1)
 
-### Phase 3: Verification artifacts
+### ✅ Phase 3: Verification artifacts
 **Parallel Tasks:**
-- Task 5: Visual baselines and review screenshots (depends on: 3, 4)
+- ✔️ Task 5: Visual baselines and review screenshots (depends on: 3, 4)
 
 ### Post-phase Actions
 Commit each phase with a conventional commit after its checks pass.

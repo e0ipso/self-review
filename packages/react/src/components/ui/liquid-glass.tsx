@@ -291,6 +291,11 @@ export interface LiquidGlassProps extends React.HTMLAttributes<HTMLElement> {
    * closed or hidden. The displacement map stays, so reactivating it costs no rebuild.
    */
   active?: boolean;
+  /**
+   * A decorative layer under the glass layers, such as a light for the glass to pick up. It
+   * paints first, inside the surface's shape, so the optic filters it and the tint covers it.
+   */
+  underlay?: React.ReactNode;
 }
 
 /**
@@ -300,7 +305,15 @@ export interface LiquidGlassProps extends React.HTMLAttributes<HTMLElement> {
  */
 const LiquidGlass = React.forwardRef<HTMLElement, LiquidGlassProps>(
   (
-    { as: Component = 'div', variant = 'dock', active = true, className, children, ...props },
+    {
+      as: Component = 'div',
+      variant = 'dock',
+      active = true,
+      underlay,
+      className,
+      children,
+      ...props
+    },
     ref
   ) => {
     const surfaceRef = React.useRef<HTMLElement>(null);
@@ -360,6 +373,7 @@ const LiquidGlass = React.forwardRef<HTMLElement, LiquidGlassProps>(
             </filter>
           </svg>
         )}
+        {underlay}
         <div
           className='liquid-glass-optic'
           aria-hidden='true'

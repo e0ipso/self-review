@@ -45,7 +45,7 @@ function pane(): HTMLElement {
   return el;
 }
 
-/** The slot of the sidebar panel: it holds the ambient light and the pane. */
+/** The slot of the sidebar panel: it holds the pane. */
 function sidebar(): HTMLElement {
   const el = pane().parentElement;
   if (!el) throw new Error('sidebar slot not rendered');

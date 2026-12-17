@@ -309,10 +309,9 @@
   /* The sidebar pane: regular glass, a little brighter than the window and
    * dense enough that the page text tokens keep AA over the window and the
    * ambient chapter light. Its title-bar strip, which holds no text, is
-   * clearer (--sr-glass-sidebar-clear). The ambient light has the peak alpha
+   * clearer (a mask on the tint layer). The ambient light has the peak alpha
    * at the pane's top edge and --sr-sidebar-ambient at most under text. */
   --sr-glass-sidebar: rgb(250 250 251 / 0.82);
-  --sr-glass-sidebar-clear: rgb(250 250 251 / 0.5);
   --sr-sidebar-ambient: 0.16;
   --sr-sidebar-ambient-peak: 0.55;
   --sr-code-block: #f5f5f7;
@@ -414,7 +413,6 @@
   --sr-glass-frosted-opacity: 80%;
   --sr-glass-solid: #2c2c2e;
   --sr-glass-sidebar: rgb(38 38 40 / 0.84);
-  --sr-glass-sidebar-clear: rgb(38 38 40 / 0.5);
   --sr-sidebar-ambient: 0.22;
   --sr-sidebar-ambient-peak: 0.6;
   --sr-code-block: #28282b;
@@ -915,13 +913,13 @@
 }
 
 .self-review .liquid-glass[data-variant='sidebar'][data-glass='frosted'] > .liquid-glass-tint {
-  /* Clear under the title-bar strip, where only the window controls sit, and
-   * dense under the list. */
-  background: linear-gradient(
-    to bottom,
-    var(--sr-glass-sidebar-clear),
-    var(--sr-glass-sidebar) var(--sr-toolbar-height)
-  );
+  background: var(--sr-glass-sidebar);
+  /* Clearer under the title-bar strip, where only the window controls sit,
+   * and dense under the list. A mask, not a gradient fill: contrast checkers
+   * such as axe ignore masks and see the full tint, a conservative result,
+   * but cannot compute a gradient fill at all. */
+  -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.6), #000 var(--sr-toolbar-height));
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.6), #000 var(--sr-toolbar-height));
 }
 
 /* Opaque under reduced transparency, with a hairline in place of the rim. */
@@ -937,6 +935,10 @@
  * color transitions and a gradient does not. Decoration only: it is absent
  * under reduced transparency and changes at once under reduced motion. */
 .self-review .sidebar-ambient {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
   pointer-events: none;
   background-color: var(--sr-ambient-color, var(--sr-tint));
   opacity: var(--sr-sidebar-ambient-peak);

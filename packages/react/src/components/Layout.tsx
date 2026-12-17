@@ -102,7 +102,7 @@ function ReviewContent() {
 const NEUTRAL_AMBIENT = 'var(--sr-tint)';
 
 /**
- * A soft light behind the sidebar pane, for the frosted glass to pick up. In Guided mode it
+ * A soft light under the sidebar pane's glass layers, for the frosted glass to pick up. In Guided mode it
  * takes the color of the chapter on stage. It is decoration only: styles.css hides it under
  * reduced transparency and fades its color changes unless the system reduces motion.
  */
@@ -118,7 +118,7 @@ function SidebarAmbientLight() {
   return (
     <div
       aria-hidden='true'
-      className='sidebar-ambient absolute inset-y-2 start-2 end-0 rounded-3xl'
+      className='sidebar-ambient'
       data-testid='sidebar-ambient-light'
       style={{ '--sr-ambient-color': color } as React.CSSProperties}
     />
@@ -233,10 +233,10 @@ function Layout({ toolbar, toolbarAccessory, notices, statusBar, windowControls 
             // inert, and this package supports React 18 hosts.
             inert={fileTreeCollapsed || undefined}
           >
-            <SidebarAmbientLight />
             <LiquidGlass
               as='aside'
               variant='sidebar'
+              underlay={<SidebarAmbientLight />}
               active={!fileTreeCollapsed}
               aria-label={t('Changed files')}
               className='absolute inset-y-2 start-2 end-0 flex flex-col overflow-hidden rounded-3xl'

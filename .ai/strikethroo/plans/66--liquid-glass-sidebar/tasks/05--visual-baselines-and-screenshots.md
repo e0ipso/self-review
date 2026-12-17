@@ -2,7 +2,7 @@
 id: 5
 group: "verification"
 dependencies: [3, 4]
-status: "pending"
+status: "completed"
 created: 2026-12-17
 skills:
   - playwright
