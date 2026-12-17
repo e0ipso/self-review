@@ -16,6 +16,12 @@ export function* projectedLines(
   }
 }
 
+/** One untracked addition's patch, by its literal relative path. */
+export interface SyntheticPatch {
+  path: string;
+  text: string;
+}
+
 export function createFilesEmitter() {
   const files: DiffFile[] = [];
   return {
@@ -56,12 +62,12 @@ export function createFilesEmitter() {
           : [],
       });
     },
-    finish: () => ({ diff: '', files }),
+    finish: () => ({ diff: '', files, patches: [] as SyntheticPatch[] }),
   };
 }
 
 export function createPatchEmitter() {
-  const diffs: string[] = [];
+  const patches: SyntheticPatch[] = [];
   return {
     *emit(
       filePath: string,
@@ -79,16 +85,39 @@ export function createPatchEmitter() {
       const oldHeaderPath = quoteGitPath(`a/${filePath}`);
       const newHeaderPath = quoteGitPath(`b/${filePath}`);
       const header = `diff --git ${oldHeaderPath} ${newHeaderPath}\nnew file mode ${mode}`;
-      diffs.push(
-        text
+      patches.push({
+        path: filePath,
+        text: text
           ? `${header}\n--- /dev/null\n+++ ${newHeaderPath}\n${text.header}\n` +
-              patch.join('\n') +
-              (text.missingNewline ? '\n\\ No newline at end of file' : '')
+            patch.join('\n') +
+            (text.missingNewline ? '\n\\ No newline at end of file' : '')
           : source?.kind === 'binary'
             ? `${header}\nBinary files /dev/null and ${newHeaderPath} differ`
-            : header
-      );
+            : header,
+      });
     },
-    finish: () => ({ diff: diffs.join('\n'), files: [] as DiffFile[] }),
+    finish: () => ({
+      diff: patches.map(patch => patch.text).join('\n'),
+      files: [] as DiffFile[],
+      patches,
+    }),
+  };
+}
+
+/** Both outputs from one projection, so the patch text describes exactly the structured files. */
+export function createFilesAndPatchEmitter() {
+  const files = createFilesEmitter();
+  const patch = createPatchEmitter();
+  return {
+    *emit(
+      filePath: string,
+      source?: EmittedSource,
+      text?: ProjectedText,
+      mode?: string
+    ): Generator<void> {
+      yield* files.emit(filePath, source, text, mode);
+      yield* patch.emit(filePath, source, text, mode);
+    },
+    finish: () => ({ ...patch.finish(), files: files.finish().files }),
   };
 }

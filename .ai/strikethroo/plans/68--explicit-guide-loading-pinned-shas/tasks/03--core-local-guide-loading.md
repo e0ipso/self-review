@@ -2,7 +2,7 @@
 id: 3
 group: "core-guide-mode"
 dependencies: [2]
-status: "pending"
+status: "completed"
 created: 2026-12-17
 skills:
   - typescript

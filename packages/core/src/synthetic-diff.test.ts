@@ -19,6 +19,7 @@ import {
   generateSyntheticDiffs,
   generateSyntheticDiffsAsync,
   loadSyntheticFilesAsync,
+  loadSyntheticFilesWithPatchAsync,
   loadSyntheticFiles,
   quoteGitPath,
   readSyntheticSource,
@@ -105,6 +106,13 @@ describe('generateSyntheticDiffs', () => {
       };
       expect(loadSyntheticFiles(paths, root, { budgets })).toEqual(expected);
       expect(await loadSyntheticFilesAsync(paths, root, { budgets })).toEqual(expected);
+      // One read yields both: the structured files and the exact patch text they project.
+      const combined = await loadSyntheticFilesWithPatchAsync(paths, root, { budgets });
+      expect(combined).toEqual({ ...expected, diff: patch.diff, patches: expect.any(Array) });
+      expect(combined.patches.map(piece => piece.path)).toEqual(
+        combined.files.map(file => file.newPath)
+      );
+      expect(combined.patches.map(piece => piece.text).join('\n')).toBe(patch.diff);
     }
   );
 

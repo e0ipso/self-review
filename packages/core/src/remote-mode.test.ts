@@ -15,7 +15,11 @@ import type {
   MaterializeResult,
 } from './index';
 import { CommandCancelledError, REVIEW_LEVEL_FILE_PATH } from './index';
-import { DEFAULT_GIT_COMMAND_TIMEOUT_MS, materialize } from './materializer';
+import {
+  DEFAULT_GIT_COMMAND_TIMEOUT_MS,
+  materialize,
+  PinnedCommitUnavailableError,
+} from './materializer';
 import { createIgnoreFilter } from './ignore-filter';
 import { mapThreadsToReviewComments } from './thread-mapper';
 import type { AppConfig, DiffFile, ReviewComment, ReviewState } from './types';
@@ -47,6 +51,12 @@ vi.mock('./thread-mapper', async importOriginal => {
 
 const PR_URL = 'https://github.com/octo/repo/pull/42';
 const MR_URL = 'https://gitlab.com/group/proj/-/merge_requests/7';
+// What a PR guide records; materialization returns exactly these.
+const PINNED = { baseSha: 'c'.repeat(40), headSha: 'd'.repeat(40) };
+const PINNED_RESULT: Partial<MaterializeResult> = {
+  baseSha: PINNED.baseSha,
+  headSha: PINNED.headSha,
+};
 
 function makeThread(remoteId: string, filePath = 'src/a.ts'): ForgeThread {
   return {
@@ -320,6 +330,99 @@ describe('startRemoteSession', () => {
     const deps = makeDeps({ createProvider: vi.fn(() => provider) });
     await expect(startRemoteSession(PR_URL, '/cwd', deps)).rejects.toThrow(/PR not found/);
   });
+
+  describe('with pinned SHAs', () => {
+    function pinnedDeps(provider: ForgeProvider): RemoteSessionDeps {
+      return makeDeps({
+        createProvider: vi.fn(() => provider),
+        materialize: vi.fn(async () => makeMaterializeResult(PINNED_RESULT)),
+      });
+    }
+
+    it('diffs the pinned commits and fetches threads for the pinned head, never the live base branch', async () => {
+      const provider = providerFor([makeThread('t1')]);
+      const deps = pinnedDeps(provider);
+
+      const session = await startRemoteSession(PR_URL, '/cwd', deps, { pinned: PINNED });
+
+      expect(provider.fetchBaseBranch).not.toHaveBeenCalled();
+      expect(deps.resolveRemoteDefaultBranch).not.toHaveBeenCalled();
+      expect(deps.detectExistingClone).not.toHaveBeenCalled();
+      expect(deps.materialize).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ forge: 'github', owner: 'octo', repo: 'repo', number: 42 }),
+        PINNED,
+        '/cwd',
+        deps.runner,
+        undefined,
+        { signal: undefined }
+      );
+      expect(provider.fetchThreads).toHaveBeenCalledWith(expect.objectContaining({ number: 42 }), {
+        includeResolved: false,
+        reviewedHeadSha: PINNED.headSha,
+      });
+      expect(session.gitDiffArgs).toEqual([`${PINNED.baseSha}...${PINNED.headSha}`]);
+      expect(session.remote).toEqual({
+        remoteUrl: PR_URL,
+        remoteBaseSha: PINNED.baseSha,
+        remoteHeadSha: PINNED.headSha,
+        remoteForge: 'github',
+        threadSyncAvailable: true,
+        temporaryClone: true,
+      });
+      expect(session.fetchedThreads).toEqual([makeThread('t1')]);
+    });
+
+    it('degrades visibly to no threads when the forge CLI is missing', async () => {
+      const provider: ForgeProvider = {
+        forge: 'github',
+        fetchBaseBranch: vi.fn(cliUnavailable),
+        fetchThreads: vi.fn(cliUnavailable),
+      };
+      const reportDiagnostic = vi.fn();
+      const deps = pinnedDeps(provider);
+
+      const session = await startRemoteSession(PR_URL, '/cwd', deps, {
+        pinned: PINNED,
+        reportDiagnostic,
+      });
+
+      expect(provider.fetchBaseBranch).not.toHaveBeenCalled();
+      expect(deps.materialize).toHaveBeenCalledWith(
+        expect.anything(),
+        PINNED,
+        '/cwd',
+        deps.runner,
+        undefined,
+        expect.anything()
+      );
+      expect(provider.fetchThreads).toHaveBeenCalledTimes(1);
+      expect(session.fetchedThreads).toEqual([]);
+      expect(session.remote.threadSyncAvailable).toBe(false);
+      expect(session.gitDiffArgs).toEqual([`${PINNED.baseSha}...${PINNED.headSha}`]);
+      expect(reportDiagnostic).toHaveBeenCalledWith(
+        expect.stringContaining('thread sync unavailable')
+      );
+    });
+
+    it("fails and releases the clone when threads are 'required' and unavailable", async () => {
+      const cleanup = vi.fn(async () => {});
+      const provider: ForgeProvider = {
+        forge: 'github',
+        fetchBaseBranch: vi.fn(async () => 'main'),
+        fetchThreads: vi.fn(cliUnavailable),
+      };
+      const deps = makeDeps({
+        createProvider: vi.fn(() => provider),
+        materialize: vi.fn(async () => makeMaterializeResult({ ...PINNED_RESULT, cleanup })),
+      });
+
+      await expect(
+        startRemoteSession(PR_URL, '/cwd', deps, { pinned: PINNED, threads: 'required' })
+      ).rejects.toThrow(/gh/);
+      expect(provider.fetchBaseBranch).not.toHaveBeenCalled();
+      expect(cleanup).toHaveBeenCalledTimes(1);
+    });
+  });
 });
 
 describe('bootstrapRemoteDiff', () => {
@@ -433,6 +536,54 @@ describe('bootstrapRemoteDiff', () => {
     expect(provider.fetchThreads).not.toHaveBeenCalled();
     expect(session.fetchedComments).toEqual([]);
     expect(session.remote.threadSyncAvailable).toBe(false);
+  });
+
+  it('loads the pinned range and maps threads against the pinned head', async () => {
+    const suggestion = makeSuggestionThread();
+    const onPinnedHead: ForgeThread = {
+      ...suggestion,
+      anchor: { ...suggestion.anchor!, headSha: PINNED.headSha },
+    };
+    const onNewerHead: ForgeThread = {
+      root: { ...suggestion.root, remoteId: 't2' },
+      replies: [],
+      anchor: { ...suggestion.anchor!, headSha: 'e'.repeat(40) },
+    };
+    const deps = makeDeps({
+      createProvider: vi.fn(() => providerFor([onPinnedHead, onNewerHead])),
+      materialize: vi.fn(async () => makeMaterializeResult(PINNED_RESULT)),
+      loadDiff: vi.fn(async (_args: string[], cwd: string) => ({
+        files: [makeDiffFile('src/a.ts', ['const b = 2;'])],
+        repository: cwd,
+      })),
+    });
+    const range = `${PINNED.baseSha}...${PINNED.headSha}`;
+
+    const { payload, session } = await bootstrapRemoteDiff(PR_URL, '/cwd', [], deps, {
+      pinned: PINNED,
+    });
+
+    expect(deps.materialize).toHaveBeenCalledWith(
+      expect.anything(),
+      PINNED,
+      '/cwd',
+      deps.runner,
+      undefined,
+      expect.anything()
+    );
+    // The lifetime options reach the loader; the pin does not.
+    expect(deps.loadDiff).toHaveBeenCalledWith([range], '/tmp/self-review-clone', {});
+    expect(payload.source).toMatchObject({ type: 'git', gitDiffArgs: range });
+    expect(payload.remote).toMatchObject({
+      remoteBaseSha: PINNED.baseSha,
+      remoteHeadSha: PINNED.headSha,
+    });
+    const [pinnedComment, newerComment] = session.fetchedComments;
+    expect(pinnedComment.suggestion).toEqual({
+      originalCode: 'const b = 2;',
+      proposedCode: 'const b = 22;',
+    });
+    expect(newerComment).toMatchObject({ remoteId: 't2', suggestion: null, lineRange: null });
   });
 
   it('cleans up the materialized clone when diff loading fails', async () => {
@@ -664,6 +815,8 @@ describe('session lifetime', () => {
         case 'fetch':
           if (failAt === 'fetch') throw new Error('fetch exploded');
           return ok();
+        case 'cat-file':
+          return ok();
         default:
           throw new Error(`unexpected git invocation: ${args.join(' ')}`);
       }
@@ -855,6 +1008,69 @@ describe('session lifetime', () => {
     ).rejects.toMatchObject({ name: 'CommandCancelledError', reason: 'aborted' });
 
     expect(fs.existsSync(git.tempDirs[0])).toBe(false);
+  });
+
+  it.each(['clone', 'fetch'] as const)(
+    'leaves no pinned temp clone behind when the %s stage throws',
+    async stage => {
+      const git = scriptedGit(stage);
+
+      await expect(
+        bootstrapRemoteDiff(PR_URL, '/cwd', [], lifetimeDeps(git.runner), { pinned: PINNED })
+      ).rejects.toThrow(`${stage} exploded`);
+
+      expect(git.tempDirs).toHaveLength(1);
+      expect(fs.existsSync(git.tempDirs[0])).toBe(false);
+    }
+  );
+
+  it('fails with a typed error for an unfetchable pinned commit, removing the clone first', async () => {
+    const git = scriptedGit();
+    const provider = providerFor([makeThread('t1')]);
+    const runner: ForgeCommandRunner = (command, args, options) =>
+      args.includes('fetch')
+        ? Promise.resolve({
+            stdout: '',
+            stderr: `fatal: remote error: upload-pack: not our ref ${PINNED.headSha}`,
+            exitCode: 128,
+          })
+        : git.runner(command, args, options);
+    const deps = lifetimeDeps(runner, { createProvider: vi.fn(() => provider) });
+
+    const error = await bootstrapRemoteDiff(PR_URL, '/cwd', [], deps, { pinned: PINNED }).catch(
+      (thrown: unknown) => thrown
+    );
+
+    expect(error).toBeInstanceOf(PinnedCommitUnavailableError);
+    expect(error).toMatchObject({ role: 'head', sha: PINNED.headSha });
+    expect((error as Error).message).toMatch(/force-push or garbage collection/);
+    expect(fs.existsSync(git.tempDirs[0])).toBe(false);
+    expect(provider.fetchThreads).not.toHaveBeenCalled();
+  });
+
+  it('propagates a pinned fetch cancelled mid-flight, removing the clone and fetching no threads', async () => {
+    const controller = new AbortController();
+    const git = scriptedGit();
+    const provider = providerFor([makeThread('t1')]);
+    const runner: ForgeCommandRunner = async (command, args, options) => {
+      if (args.includes('fetch')) {
+        expect(options?.signal).toBe(controller.signal);
+        controller.abort();
+        throw new CommandCancelledError('aborted', 'git', args);
+      }
+      return git.runner(command, args, options);
+    };
+    const deps = lifetimeDeps(runner, { createProvider: vi.fn(() => provider) });
+
+    await expect(
+      bootstrapRemoteDiff(PR_URL, '/cwd', [], deps, {
+        pinned: PINNED,
+        signal: controller.signal,
+      })
+    ).rejects.toMatchObject({ name: 'CommandCancelledError', reason: 'aborted' });
+
+    expect(fs.existsSync(git.tempDirs[0])).toBe(false);
+    expect(provider.fetchThreads).not.toHaveBeenCalled();
   });
 
   it('awaits an asynchronous cleanup before a failure propagates', async () => {
@@ -1221,4 +1437,62 @@ describe('remote diagnostic ownership', () => {
     await session.cleanup();
     expect(session.cleanup).toHaveBeenCalledTimes(1);
   });
+});
+
+// The PR has moved on since the guide was written, and the reviewer is outside any clone.
+it('loads a pinned PR snapshot from a temporary clone made without a checkout (real git)', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sr-pinned-'));
+  const seed = path.join(root, 'seed');
+  const forge = path.join(root, 'forge.git');
+  fs.mkdirSync(seed);
+  const git = (...args: string[]) => gitSync(['-C', seed, ...args]).trim();
+  git('-c', 'init.defaultBranch=main', 'init', '-q');
+  git('config', 'user.name', 'Test');
+  git('config', 'user.email', 'test@example.com');
+  fs.writeFileSync(path.join(seed, 'a.txt'), 'base\n');
+  git('add', 'a.txt');
+  git('commit', '-qm', 'base');
+  const base = git('rev-parse', 'HEAD');
+  git('checkout', '-qb', 'feature');
+  fs.writeFileSync(path.join(seed, 'a.txt'), 'pinned\n');
+  git('commit', '-qam', 'pinned');
+  const pinnedHead = git('rev-parse', 'HEAD');
+  fs.writeFileSync(path.join(seed, 'a.txt'), 'newer\n');
+  git('commit', '-qam', 'newer');
+  gitSync(['clone', '-q', '--bare', seed, forge]);
+  // Point the forge's HTTPS clone URL at the local bare repository.
+  vi.stubEnv('GIT_CONFIG_COUNT', '1');
+  vi.stubEnv('GIT_CONFIG_KEY_0', `url.file://${forge}.insteadOf`);
+  vi.stubEnv('GIT_CONFIG_VALUE_0', 'https://github.com/octo/repo.git');
+  try {
+    const { session, payload, identity } = await bootstrapRemoteDiff(
+      PR_URL,
+      root,
+      [],
+      {
+        createProvider: () => providerFor([]),
+        materialize: (url, target, cwd, runner, _existing, options) =>
+          materialize(url, target, cwd, runner, null, options),
+      },
+      { pinned: { baseSha: base, headSha: pinnedHead }, reportDiagnostic: () => {} }
+    );
+    try {
+      expect(session.mode).toBe('temp-clone');
+      expect(fs.readdirSync(session.repoPath)).toEqual(['.git']);
+      expect(session.gitDiffArgs).toEqual([`${base}...${pinnedHead}`]);
+      expect(payload.files.map(file => file.newPath)).toEqual(['a.txt']);
+      const added = payload.files[0].hunks
+        .flatMap(hunk => hunk.lines)
+        .filter(line => line.type === 'addition')
+        .map(line => line.content);
+      expect(added).toEqual(['pinned']);
+      expect(identity.newSide).toMatchObject({ kind: 'commit', sha: pinnedHead });
+    } finally {
+      await session.cleanup();
+    }
+    expect(fs.existsSync(session.repoPath)).toBe(false);
+  } finally {
+    vi.unstubAllEnvs();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });

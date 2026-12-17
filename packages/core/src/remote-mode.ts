@@ -39,6 +39,8 @@ import type {
   MaterializeMode,
   MaterializeOptions,
   MaterializeResult,
+  MaterializeTarget,
+  PinnedRemoteShas,
 } from './materializer';
 import { mapThreadsToReviewComments } from './thread-mapper';
 import { createIgnoreFilter } from './ignore-filter';
@@ -87,7 +89,7 @@ export interface RemoteSessionDeps {
   createProvider: (forge: ForgeName, runner: ForgeCommandRunner) => ForgeProvider;
   materialize: (
     url: ForgeUrl,
-    baseBranch: string,
+    target: MaterializeTarget,
     cwd: string,
     runner: ForgeCommandRunner,
     existingClone?: ExistingClone | null,
@@ -175,6 +177,11 @@ export interface StartRemoteSessionOptions extends RemoteLifetimeOptions {
    * `'required'` (`fetch-comments`): always attempted, and a failure is fatal.
    */
   threads?: 'optional' | 'required';
+  /**
+   * A PR/MR guide's recorded commits. The session fetches and diffs exactly these, skips the
+   * live base-branch lookup, and maps threads against the pinned head.
+   */
+  pinned?: PinnedRemoteShas;
 }
 
 /**
@@ -183,7 +190,8 @@ export interface StartRemoteSessionOptions extends RemoteLifetimeOptions {
  *
  * Fatal failures (unrecognizable URL, materialization errors, base-branch
  * lookup failures other than a missing CLI) throw — callers surface them
- * like any other startup git error. Forge-CLI unavailability is never
+ * like any other startup git error. A pinned commit that cannot be fetched
+ * throws `PinnedCommitUnavailableError`. Forge-CLI unavailability is never
  * fatal for the base branch (git-only fallback); for threads see
  * {@link StartRemoteSessionOptions.threads}.
  */
@@ -215,27 +223,31 @@ export async function startRemoteSession(
   const provider = d.createProvider(forgeUrl.forge, bindSessionRunner(d.runner, signal));
 
   let cliAvailable = true;
-  let baseBranch: string;
+  let target: MaterializeTarget | undefined = options.pinned;
   let existingClone: ExistingClone | null | undefined;
-  try {
-    baseBranch = await provider.fetchBaseBranch(forgeUrl);
-  } catch (error) {
-    if (!(error instanceof ForgeCliUnavailableError)) {
-      throw error;
+  if (target === undefined) {
+    try {
+      target = await provider.fetchBaseBranch(forgeUrl);
+    } catch (error) {
+      if (!(error instanceof ForgeCliUnavailableError)) {
+        throw error;
+      }
+      cliAvailable = false;
+      reportDiagnostic(
+        `[remote] Forge CLI unavailable (${error.cli}): ${error.message} — ` +
+          'falling back to the remote default branch via git.'
+      );
+      existingClone = await d.detectExistingClone(forgeUrl, cwd, d.runner, lifetime);
+      target = await d.resolveRemoteDefaultBranch(forgeUrl, d.runner, existingClone, lifetime);
     }
-    cliAvailable = false;
-    reportDiagnostic(
-      `[remote] Forge CLI unavailable (${error.cli}): ${error.message} — ` +
-        'falling back to the remote default branch via git.'
-    );
-    existingClone = await d.detectExistingClone(forgeUrl, cwd, d.runner, lifetime);
-    baseBranch = await d.resolveRemoteDefaultBranch(forgeUrl, d.runner, existingClone, lifetime);
+    reportDiagnostic(`[remote] Base branch: ${target}`);
+  } else {
+    reportDiagnostic(`[remote] Pinned commits: base ${target.baseSha}, head ${target.headSha}`);
   }
-  reportDiagnostic(`[remote] Base branch: ${baseBranch}`);
 
   const materialized = await d.materialize(
     forgeUrl,
-    baseBranch,
+    target,
     cwd,
     d.runner,
     existingClone,
@@ -373,6 +385,12 @@ function remoteSourceIdentity(
   return { ...resolved, mode: 'remote', invocationCwd: cwd };
 }
 
+/** The session lifetime plus the optional pin a PR/MR guide supplies. */
+export interface RemoteBootstrapOptions extends RemoteLifetimeOptions {
+  /** See {@link StartRemoteSessionOptions.pinned}. */
+  pinned?: PinnedRemoteShas;
+}
+
 /**
  * Full remote bootstrap for the app: materialize, {@link loadRemoteReview}, and shape
  * the git-mode `DiffLoadPayload`. Thread sync degrades rather than failing.
@@ -382,20 +400,22 @@ export async function bootstrapRemoteDiff(
   cwd: string,
   ignorePatterns: string[],
   deps: Partial<RemoteSessionDeps> = {},
-  options: RemoteLifetimeOptions = {}
+  options: RemoteBootstrapOptions = {}
 ): Promise<RemoteBootstrapResult> {
   const d: RemoteSessionDeps = { ...defaultRemoteSessionDeps, ...deps };
-  const reportDiagnostic = isolatedReporter(options.reportDiagnostic);
+  const { pinned, ...lifetime } = options;
+  const reportDiagnostic = isolatedReporter(lifetime.reportDiagnostic);
   const started = await startRemoteSession(url, cwd, d, {
-    signal: options.signal,
-    temporaryClones: options.temporaryClones,
+    signal: lifetime.signal,
+    temporaryClones: lifetime.temporaryClones,
     reportDiagnostic,
+    pinned,
   });
 
   // The caller gets the cleanup handle only with the result, so any failure before that releases
   // here.
   try {
-    const loaded = await loadRemoteReview(started, ignorePatterns, d.loadDiff, options);
+    const loaded = await loadRemoteReview(started, ignorePatterns, d.loadDiff, lifetime);
     for (const diagnostic of loaded.diagnostics) {
       reportDiagnostic(`[remote] Diff diagnostic: ${diagnostic}`);
     }

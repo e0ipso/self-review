@@ -12,6 +12,7 @@ import {
   type AsyncBoundedReadOptions,
   type BoundedReadResult,
 } from './bounded-read';
+import { FULL_COMMIT_SHA } from './commit-sha';
 import { isCommandCancelled } from './forge-provider';
 import { gitDiffArgsSyntaxError, tokenizeGitDiffArgs } from './git-argument-text';
 import { classifyGitDiffArgs, parseGitDiffArgs } from './git-argument-policy';
@@ -38,7 +39,9 @@ export type GuideModeErrorCode =
   /** The `git-diff-args` label holds a pathspec or a diff option. */
   | 'unsupported-label'
   /** Diff arguments next to a guide path. */
-  | 'extra-arguments';
+  | 'extra-arguments'
+  /** Neither the launch repository nor the `repository` hint holds the pinned commits. */
+  | 'commits-not-found';
 
 /** One actionable line that names the guide; hosts map `code` to their exit status. */
 export class GuideModeError extends Error {
@@ -252,7 +255,6 @@ export async function loadGuideDocument(
   return result.guide;
 }
 
-const COMMIT_SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 const UNCOMMITTED_FLAGS = new Set(['--staged', '--cached']);
 const REGENERATE = 'regenerate the guide with the self-review-guide skill';
@@ -300,8 +302,8 @@ function classifyRemote(provenance: GuideProvenance, guidePath: string): GuideSo
     throw invalidProvenance(guidePath, 'it mixes remote-* with base-sha/head-sha/diff-fingerprint');
   }
   // The XSD types remote SHAs as plain strings, like review XML v3.
-  requireSha(guidePath, 'remote-base-sha', remoteBaseSha, COMMIT_SHA);
-  requireSha(guidePath, 'remote-head-sha', remoteHeadSha, COMMIT_SHA);
+  requireSha(guidePath, 'remote-base-sha', remoteBaseSha, FULL_COMMIT_SHA);
+  requireSha(guidePath, 'remote-head-sha', remoteHeadSha, FULL_COMMIT_SHA);
   return {
     kind: 'remote',
     url: remoteUrl,
@@ -320,13 +322,13 @@ function classifyLocal(provenance: GuideProvenance, guidePath: string): GuideSou
         : 'base-sha';
     throw missingProvenance(guidePath, needs);
   }
-  requireSha(guidePath, 'base-sha', baseSha, COMMIT_SHA);
+  requireSha(guidePath, 'base-sha', baseSha, FULL_COMMIT_SHA);
   if (headSha !== undefined && diffFingerprint !== undefined) {
     throw invalidProvenance(guidePath, 'it has both head-sha and diff-fingerprint');
   }
   const withRepository = repository === undefined ? {} : { repository };
   if (headSha !== undefined) {
-    requireSha(guidePath, 'head-sha', headSha, COMMIT_SHA);
+    requireSha(guidePath, 'head-sha', headSha, FULL_COMMIT_SHA);
     return { kind: 'local-committed', baseSha, headSha, ...withRepository };
   }
   if (diffFingerprint === undefined) {
@@ -368,6 +370,11 @@ function checkLabel(label: string | undefined, guidePath: string): string[] {
     throw refuse('names more than one comparison or a pathspec');
   }
   return flags;
+}
+
+/** Throws `invalid-provenance` unless `value` is a full lowercase commit object name. */
+export function requireCommitSha(guidePath: string, name: string, value: string): void {
+  requireSha(guidePath, name, value, FULL_COMMIT_SHA);
 }
 
 function requireSha(guidePath: string, name: string, value: string, pattern: RegExp): void {

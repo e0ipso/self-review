@@ -249,10 +249,10 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 002: Core guide-mode invocation detection and validation (depends on: 001)
 
-### Phase 3: Core loading
+### ✅ Phase 3: Core loading
 **Parallel Tasks:**
-- Task 003: Core resolution and loading of local guides (depends on: 002)
-- Task 004: Materializer fetch-by-SHA and pinned remote sessions (depends on: 002)
+- ✔️ Task 003: Core resolution and loading of local guides (depends on: 002)
+- ✔️ Task 004: Materializer fetch-by-SHA and pinned remote sessions (depends on: 002)
 
 ### Phase 4: Hosts and skills
 **Parallel Tasks:**

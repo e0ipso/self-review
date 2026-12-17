@@ -299,12 +299,16 @@ export {
   resolveRemoteDefaultBranch,
   defaultGitRunner,
   DEFAULT_GIT_COMMAND_TIMEOUT_MS,
+  PinnedCommitUnavailableError,
 } from './materializer';
 export type {
   ExistingClone,
   MaterializeMode,
   MaterializeOptions,
   MaterializeResult,
+  MaterializeTarget,
+  PinnedRemoteShas,
+  PinnedShaRole,
 } from './materializer';
 
 // Review session orchestration (transport agnostic; each handler takes the
@@ -363,6 +367,21 @@ export type {
   LoadGuideDocumentOptions,
   GuideSource,
 } from './guide-mode';
+export {
+  resolveGuideRepository,
+  computeDiffFingerprint,
+  loadFingerprintedLocalReview,
+  loadGuidedLocalReview,
+  GUIDE_WORKING_TREE_CHANGED,
+} from './guide-local';
+export type {
+  LocalGuideSource,
+  ResolveGuideRepositoryOptions,
+  FingerprintedLocalReview,
+  GuidedLoadOptions,
+  GuidedLocalReviewRequest,
+  LoadedGuidedLocalReview,
+} from './guide-local';
 
 // Startup steps both front ends share
 export {
@@ -390,7 +409,7 @@ export type { LoadGuideOptions } from './guide-loader';
 
 // Git diff loading, staged/untracked defaulting, and argument normalisation
 export { loadGitDiffWithUntracked, dedupeUntrackedByPath } from './git-diff-loader';
-export type { LoadGitDiffOptions, LoadGitDiffResult } from './git-diff-loader';
+export type { LoadGitDiffOptions, LoadGitDiffResult, LoadedDiffText } from './git-diff-loader';
 export { applyStagedUntrackedDefault } from './staged-untracked';
 export {
   normalizeGitDiffArgs,
@@ -422,6 +441,7 @@ export type {
   StartRemoteSessionOptions,
   RemoteReviewLoad,
   RemoteBootstrapResult,
+  RemoteBootstrapOptions,
 } from './remote-mode';
 
 // Headless fetch-comments orchestrator

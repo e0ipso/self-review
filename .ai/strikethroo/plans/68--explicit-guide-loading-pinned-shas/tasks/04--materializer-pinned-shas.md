@@ -2,7 +2,7 @@
 id: 4
 group: "core-remote-guide"
 dependencies: [2]
-status: "pending"
+status: "completed"
 created: 2026-12-17
 skills:
   - typescript
@@ -20,12 +20,12 @@ Let a remote PR/MR guide load the pinned remote snapshot: fetch `remote-base-sha
 TypeScript and git plumbing (blobless clones, fetch by SHA).
 
 ## Acceptance Criteria
-- [ ] `materialize` (or a new option on it) accepts pinned SHAs. It reuses a matching clone from `detectExistingClone` or makes a temporary blobless clone, then fetches each SHA by object id into `refs/self-review/<session>/base|head`. No checkout, no working-tree change.
-- [ ] A SHA that cannot be fetched fails with a typed error whose message says the commit is gone (force-push or GC) and to regenerate the guide or fetch it.
-- [ ] `startRemoteSession` accepts the pinned SHAs (for example `pinned: { baseSha, headSha }`) and diffs `<base>...<head>` with the existing three-dot semantics. Thread sync maps comments on the pinned head, with existing visible degradation when unavailable.
-- [ ] Cleanup, timeout and cancellation behave as for live remote sessions on every exit path, including fetch failure.
-- [ ] Tests in `materializer.test.ts`/`remote-mode.test.ts` with injected git runners cover: fetch-by-SHA argv, existing-clone reuse, temp clone, unfetchable SHA error with cleanup, cancellation.
-- [ ] Verification: `npm run test:unit --workspace @self-review/core` passes; `npm run typecheck:packages` exits 0.
+- [x] `materialize` (or a new option on it) accepts pinned SHAs. It reuses a matching clone from `detectExistingClone` or makes a temporary blobless clone, then fetches each SHA by object id into `refs/self-review/<session>/base|head`. No checkout, no working-tree change.
+- [x] A SHA that cannot be fetched fails with a typed error whose message says the commit is gone (force-push or GC) and to regenerate the guide or fetch it.
+- [x] `startRemoteSession` accepts the pinned SHAs (for example `pinned: { baseSha, headSha }`) and diffs `<base>...<head>` with the existing three-dot semantics. Thread sync maps comments on the pinned head, with existing visible degradation when unavailable.
+- [x] Cleanup, timeout and cancellation behave as for live remote sessions on every exit path, including fetch failure.
+- [x] Tests in `materializer.test.ts`/`remote-mode.test.ts` with injected git runners cover: fetch-by-SHA argv, existing-clone reuse, temp clone, unfetchable SHA error with cleanup, cancellation.
+- [x] Verification: `npm run test:unit --workspace @self-review/core` passes; `npm run typecheck:packages` exits 0.
 
 Use your internal Todo tool to track these and keep on track.
 
