@@ -256,10 +256,10 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 08: Relaxed field-boundary rule and borderless fields (depends on: 02, 03)
 
-### Phase 5: Docs and baselines
+### ✅ Phase 5: Docs and baselines
 **Parallel Tasks:**
-- Task 09: Document the glass commenting and chrome (depends on: 03, 04, 05, 06, 07, 08)
-- Task 10: Refresh visual baselines and capture screenshots (depends on: 03, 04, 05, 06, 07, 08)
+- ✔️ Task 09: Document the glass commenting and chrome (depends on: 03, 04, 05, 06, 07, 08)
+- ✔️ Task 10: Refresh visual baselines and capture screenshots (depends on: 03, 04, 05, 06, 07, 08)
 
 ### Post-phase Actions
 After each phase: run the phase's checks, commit the phase with a conventional commit, and mark the phase ✅ and its tasks ✔️.

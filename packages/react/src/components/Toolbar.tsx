@@ -82,7 +82,7 @@ interface ToolbarMode {
  * Its 24 px buttons and 2 px padding make it as tall as the segmented controls beside it.
  */
 const GLASS_GROUP = [
-  'flex items-center gap-0.5 rounded-full bg-glass-control p-0.5',
+  'flex items-center gap-1 rounded-full bg-glass-control p-0.5',
   '[&>button]:size-6 [&>button]:rounded-full [&>button]:bg-transparent [&>button]:text-label',
   '[&>button:not([aria-pressed=true],[aria-expanded=true]):hover]:bg-glass-control-hover',
   '[&>button:active]:bg-glass-control-pressed [&>button[aria-expanded=true]]:bg-glass-control-pressed',
