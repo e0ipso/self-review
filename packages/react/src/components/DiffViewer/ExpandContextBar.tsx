@@ -34,10 +34,10 @@ export default function ExpandContextBar({
     <Tooltip>
       <TooltipTrigger asChild>
         <Button
-          variant='ghost'
+          variant='glass'
           size={null}
           type='button'
-          className='size-5 rounded-sm text-label-secondary hover:text-label'
+          className='size-5'
           onClick={e => {
             e.stopPropagation();
             onExpand(direction, hunkIndex, position);
@@ -53,7 +53,7 @@ export default function ExpandContextBar({
   );
 
   return (
-    <div className='expand-context-bar flex h-row select-none items-center border-y border-separator bg-diff-hunk text-label-secondary'>
+    <div className='expand-context-bar flex h-row select-none items-center bg-diff-hunk text-label-secondary'>
       {/* Gutter area — matches line number column width */}
       <div className='flex w-10 shrink-0 items-center justify-center gap-0.5'>
         {loading ? (
@@ -74,10 +74,10 @@ export default function ExpandContextBar({
       {/* Label area */}
       <div className='flex-1 px-2'>
         <Button
-          variant='ghost'
+          variant='glass'
           size={null}
           type='button'
-          className='h-5 rounded-sm px-1.5 text-caption text-label-secondary hover:text-label'
+          className='h-5 px-2 text-caption'
           onClick={() => onExpand('all', hunkIndex, position)}
           disabled={loading}
         >

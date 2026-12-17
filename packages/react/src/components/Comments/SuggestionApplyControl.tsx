@@ -81,7 +81,7 @@ function OwnedSuggestionApplyControl({
   if (sessionLoaded && !review.reviewedPaths.has(filePath)) {
     return (
       <div
-        className='flex items-center gap-1.5 border-t border-separator bg-window px-3 py-1.5 text-caption text-label-secondary'
+        className='flex items-center gap-1.5 px-3 py-1.5 text-caption text-label-secondary'
         data-testid='suggestion-apply-unreviewed'
       >
         <CircleAlert className='size-3 shrink-0' aria-hidden='true' />
@@ -170,7 +170,7 @@ function OwnedSuggestionApplyControl({
 
   return (
     <div
-      className='flex min-h-8 items-center justify-between gap-3 border-t border-separator bg-window px-3 py-1 text-caption text-label'
+      className='flex min-h-9 items-center justify-between gap-3 px-3 py-1.5 text-caption text-label'
       data-testid='suggestion-apply'
     >
       {unknown ? (
@@ -194,7 +194,7 @@ function OwnedSuggestionApplyControl({
             {t('I inspected the destination file and confirmed this proposal was not applied.')}
           </label>
           <Button
-            variant='secondary'
+            variant='glass'
             size='sm'
             disabled={!inspected}
             onClick={() => {
@@ -242,7 +242,7 @@ function OwnedSuggestionApplyControl({
       )}
       {!applied && !unknown && (
         <Button
-          variant='secondary'
+          variant='glass'
           size='sm'
           className='shrink-0'
           disabled={isApplying}

@@ -4,7 +4,7 @@
  * The jsdom axe tests disable `color-contrast` because jsdom computes no
  * layout or colors, so this rule runs here, in a real browser.
  */
-import { expect } from '@playwright/test';
+import { expect, type Locator } from '@playwright/test';
 import { createBdd } from 'playwright-bdd';
 import { launchWebapp, getPage, triggerCommentIcon } from './app';
 
@@ -14,65 +14,256 @@ Given('the webapp is loaded for a contrast check with {string}', async ({}, quer
   await launchWebapp(Object.fromEntries(new URLSearchParams(query)));
 });
 
-function contrast(first: string, second: string): number {
-  const luminance = (color: string) => {
-    const [r, g, b] = color
-      .match(/\d+/g)!
-      .map(Number)
-      .slice(0, 3)
-      .map(channel => {
-        const value = channel / 255;
-        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-      });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+interface Rgba {
+  r: number;
+  g: number;
+  b: number;
+  a: number;
+}
+
+/** Parses a computed color. An unknown format fails the test instead of reading as black. */
+function parseColor(color: string): Rgba {
+  const rgb = color.match(/^rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)$/);
+  if (rgb) {
+    const [r, g, b] = rgb.slice(1, 4).map(Number);
+    return { r, g, b, a: rgb[4] === undefined ? 1 : Number(rgb[4]) };
+  }
+  const srgb = color.match(/^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)$/);
+  if (srgb) {
+    const [r, g, b] = srgb.slice(1, 4).map(channel => Number(channel) * 255);
+    return { r, g, b, a: srgb[4] === undefined ? 1 : Number(srgb[4]) };
+  }
+  throw new Error(`Unsupported computed color: ${color}`);
+}
+
+/** Paints `top` over the opaque `bottom`. */
+function over(top: Rgba, bottom: Rgba): Rgba {
+  const mix = (front: number, back: number) => front * top.a + back * (1 - top.a);
+  return { r: mix(top.r, bottom.r), g: mix(top.g, bottom.g), b: mix(top.b, bottom.b), a: 1 };
+}
+
+/** Composites paint layers, listed from the top down, over the white browser canvas. */
+function composite(layers: string[]): Rgba {
+  return layers
+    .map(parseColor)
+    .reverse()
+    .reduce((bottom, top) => over(top, bottom), { r: 255, g: 255, b: 255, a: 1 });
+}
+
+/** WCAG 2 contrast ratio of two opaque colors. */
+function contrast(first: Rgba, second: Rgba): number {
+  const luminance = ({ r, g, b }: Rgba) => {
+    const [red, green, blue] = [r, g, b].map(channel => {
+      const value = channel / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
   };
   const [high, low] = [luminance(first), luminance(second)].sort((a, b) => b - a);
   return (high + 0.05) / (low + 0.05);
 }
 
-Then('the file filter and segment selection have visible control boundaries', async () => {
+interface Paint {
+  /** The paint under the element, from the top down, ending at the first opaque layer. */
+  backdrop: string[];
+  fill: string;
+  border: string;
+  borderWidth: string;
+  outlineStyle: string;
+  outlineWidth: string;
+  outlineColor: string;
+}
+
+/**
+ * Reads an element's own paint and the paint under it. The walk collects each
+ * ancestor's background and, over it, the tint layer of a Liquid Glass
+ * surface, which is a sibling of the content rather than an ancestor. The
+ * chrome over the diff (the toolbar row and the strips under it) lies over
+ * the soft scroll edge, a sibling with a lower `z-index`: there the walk takes
+ * the edge's wash, then the paint under the chrome at the element's center.
+ * Playwright runs this in the page, so it must stay self-contained.
+ */
+function readPaint(element: Element): Paint {
+  const backdrop: string[] = [];
+  const add = (color: string) => {
+    backdrop.push(color);
+    return color.startsWith('rgb(');
+  };
+  const box = element.getBoundingClientRect();
+  const x = box.left + box.width / 2;
+  const y = box.top + box.height / 2;
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    const tint = [...node.children].find(child => child.classList.contains('liquid-glass-tint'));
+    if (tint) backdrop.push(getComputedStyle(tint).backgroundColor);
+    if (add(getComputedStyle(node).backgroundColor)) break;
+    const chrome = node;
+    const edge = [...(chrome.parentElement?.children ?? [])].find(sibling => {
+      const rect = sibling.getBoundingClientRect();
+      return (
+        sibling.classList.contains('scroll-edge-toolbar') &&
+        Number(getComputedStyle(sibling).zIndex) < Number(getComputedStyle(chrome).zIndex) &&
+        x >= rect.left &&
+        x <= rect.right &&
+        y >= rect.top &&
+        y <= rect.bottom
+      );
+    });
+    if (!edge) continue;
+    backdrop.push(getComputedStyle(edge).backgroundColor);
+    // The edge does not take pointer events, so the hits after the chrome are the paint under it.
+    const hits = document.elementsFromPoint(x, y);
+    const start = hits.indexOf(chrome);
+    if (start < 0) throw new Error('The chrome over the scroll edge is not under the element');
+    for (const hit of hits.slice(start + 1)) if (add(getComputedStyle(hit).backgroundColor)) break;
+    break;
+  }
+  const style = getComputedStyle(element);
+  return {
+    backdrop,
+    fill: style.backgroundColor,
+    border: style.borderTopColor,
+    borderWidth: style.borderTopWidth,
+    outlineStyle: style.outlineStyle,
+    outlineWidth: style.outlineWidth,
+    outlineColor: style.outlineColor,
+  };
+}
+
+interface Mark {
+  /** The mark's computed color. */
+  color: string;
+  /** The product of the mark's own `opacity` and that of its ancestors. */
+  opacity: number;
+}
+
+/**
+ * Reads a field's placeholder or leading icon as painted, or null when it is
+ * not visible. A placeholder must have text and show (the field is empty). An
+ * icon must have a size and `visibility: visible`. Both need an opacity
+ * above 0. Playwright runs this in the page, so it must stay self-contained.
+ */
+function readMark(element: Element, kind: 'placeholder' | 'icon'): Mark | null {
+  const style = getComputedStyle(element, kind === 'placeholder' ? '::placeholder' : null);
+  if (kind === 'placeholder') {
+    const text = (element as HTMLInputElement | HTMLTextAreaElement).placeholder ?? '';
+    if (!text.trim() || !element.matches(':placeholder-shown')) return null;
+  } else {
+    const { width, height } = element.getBoundingClientRect();
+    if (width === 0 || height === 0 || style.visibility !== 'visible') return null;
+  }
+  // A placeholder's own opacity is that of ::placeholder, so the field's counts as an ancestor's.
+  let opacity = Number(style.opacity);
+  const first = kind === 'placeholder' ? element : element.parentElement;
+  for (let node = first; node; node = node.parentElement) {
+    opacity *= Number(getComputedStyle(node).opacity);
+  }
+  const color = kind === 'placeholder' ? style.webkitTextFillColor : style.color;
+  return opacity > 0 ? { color, opacity } : null;
+}
+
+interface FieldParts {
+  /** The box with the field's fill, border and focus outline. */
+  box: Locator;
+  /** The focusable element that shows the placeholder. */
+  input: Locator;
+  /** A leading icon, when the field has one. */
+  icon?: Locator;
+}
+
+/**
+ * Checks that a text field is identifiable. It passes when (a) its border
+ * reaches 3:1 against the backdrop and the fill, (b) its fill reaches 3:1
+ * against the backdrop, or (c) its visible leading icon or placeholder reaches
+ * AA text contrast (4.5:1) on the fill and its 2 px focus outline reaches 3:1
+ * against the backdrop. Translucent colors are composited over the paint under
+ * them; a mark's color alpha is multiplied by its opacity first. The input
+ * must have keyboard focus.
+ */
+async function expectIdentifiableField({ box, input, icon }: FieldParts): Promise<void> {
+  const paint = await box.evaluate(readPaint);
+  const backdrop = composite(paint.backdrop);
+  const fill = over(parseColor(paint.fill), backdrop);
+  const border = over(parseColor(paint.border), fill);
+  const hasBorder = parseFloat(paint.borderWidth) > 0 && parseColor(paint.border).a > 0;
+  const borderRatios = [contrast(border, backdrop), contrast(border, fill)];
+  const fillRatio = contrast(fill, backdrop);
+
+  const placeholder = await input.evaluate(readMark, 'placeholder');
+  const iconMark = icon ? await icon.evaluate(readMark, 'icon') : null;
+  const textRatios = [placeholder, iconMark]
+    .filter((mark): mark is Mark => mark !== null)
+    .map(({ color, opacity }) => {
+      const parsed = parseColor(color);
+      return contrast(over({ ...parsed, a: parsed.a * opacity }, fill), fill);
+    });
+  const outline = over(parseColor(paint.outlineColor), backdrop);
+  const outlineRatio = contrast(outline, backdrop);
+
+  const rules = {
+    border: hasBorder && Math.min(...borderRatios) >= 3,
+    fill: fillRatio >= 3,
+    textAndFocus:
+      Math.max(...textRatios) >= 4.5 &&
+      paint.outlineStyle === 'solid' &&
+      paint.outlineWidth === '2px' &&
+      outlineRatio >= 3,
+  };
+  expect(
+    Object.values(rules).some(Boolean),
+    JSON.stringify({
+      paint,
+      placeholder,
+      icon: iconMark,
+      borderRatios,
+      fillRatio,
+      textRatios,
+      outlineRatio,
+    })
+  ).toBe(true);
+}
+
+Then('the file filter is an identifiable field', async () => {
   const page = getPage();
   const search = page.getByTestId('file-search');
   await search.focus();
+  // A key press makes the focus keyboard focus, which shows the focus outline.
   await page.keyboard.press('Tab');
   await page.keyboard.press('Shift+Tab');
   await expect(search).toBeFocused();
-  const field = await search.evaluate(element => {
-    const style = getComputedStyle(element);
-    let surface = element.parentElement!;
-    while (
-      surface.parentElement &&
-      getComputedStyle(surface).backgroundColor === 'rgba(0, 0, 0, 0)'
-    ) {
-      surface = surface.parentElement;
-    }
-    return {
-      backdrop: getComputedStyle(surface).backgroundColor,
-      fill: style.backgroundColor,
-      border: style.borderColor,
-      outline: style.outline,
-      outlineColor: style.outlineColor,
-    };
+  await expectIdentifiableField({
+    box: search,
+    input: search,
+    icon: search.locator('xpath=preceding-sibling::*[local-name()="svg"]'),
   });
-  expect(field.border).toMatch(/^rgb\(/);
-  expect(contrast(field.border, field.backdrop)).toBeGreaterThanOrEqual(3);
-  expect(contrast(field.border, field.fill)).toBeGreaterThanOrEqual(3);
-  expect(field.outline).toBe(`${field.outlineColor} solid 2px`);
-  expect(field.outlineColor).toMatch(/^rgb\(/);
-  expect(contrast(field.outlineColor, field.backdrop)).toBeGreaterThanOrEqual(3);
+});
 
+Then('the comment editor is an identifiable field', async () => {
+  const page = getPage();
+  const input = page.locator('[data-testid="comment-input"] textarea.w-md-editor-text-input');
+  // A text field shows keyboard focus however it gets focus. The editor keeps Tab to indent,
+  // so a Tab press would type into the draft and hide the placeholder.
+  await input.focus();
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue('');
+  await expectIdentifiableField({
+    box: page.locator('[data-testid="comment-input"] .w-md-editor-content'),
+    input,
+  });
+});
+
+Then('the segment selection has a visible boundary', async () => {
+  const page = getPage();
   const split = page.getByTestId('view-mode-split');
   const unified = page.getByTestId('view-mode-unified');
   await expect(split).toHaveAttribute('aria-pressed', 'true');
   await unified.click();
   await expect(unified).toHaveAttribute('aria-pressed', 'true');
   await expect(split).toHaveCSS('border-color', 'rgba(0, 0, 0, 0)');
-  const selected = await unified.evaluate(element => ({
-    border: getComputedStyle(element).borderColor,
-    track: getComputedStyle(element.closest('[role="group"]')!).backgroundColor,
-  }));
-  expect(selected.border).toMatch(/^rgb\(/);
-  expect(contrast(selected.border, selected.track)).toBeGreaterThanOrEqual(3);
+  const border = await unified.evaluate(element => getComputedStyle(element).borderTopColor);
+  const track = await unified.locator('xpath=ancestor::*[@role="group"][1]').evaluate(readPaint);
+  const trackColor = over(parseColor(track.fill), composite(track.backdrop));
+  expect(border).toMatch(/^rgb\(/);
+  expect(contrast(parseColor(border), trackColor)).toBeGreaterThanOrEqual(3);
 });
 
 When(

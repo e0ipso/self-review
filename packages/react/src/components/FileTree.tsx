@@ -92,9 +92,10 @@ function SessionFileTree() {
               if (event.key === 'ArrowDown' && focusSourceList(listRef.current))
                 event.preventDefault();
             }}
-            // A capsule on the control fill, like the search fields of macOS. It keeps its
-            // border: the contrast e2e test requires a 3:1 field boundary.
-            className='rounded-full bg-control ps-7.5'
+            // A borderless glass capsule, like the search fields of macOS. The icon,
+            // the placeholder and the focus ring identify it.
+            variant='glass'
+            className='rounded-full ps-7.5'
             data-testid='file-search'
           />
         </div>

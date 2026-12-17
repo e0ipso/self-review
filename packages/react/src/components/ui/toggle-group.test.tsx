@@ -92,3 +92,39 @@ it('sizes every segment from the group so the control matches push-button height
   expect(screen.getByRole('button', { name: 'One' }).className.split(' ')).toContain('h-6');
   expect(screen.getByRole('button', { name: 'Small' }).className.split(' ')).toContain('h-5');
 });
+it('marks the selected segment of a glass control with the lens and keeps push-button heights', () => {
+  render(
+    <>
+      <ToggleGroup aria-label='Glass' appearance='glass' defaultValue='one'>
+        {items}
+      </ToggleGroup>
+      <ToggleGroup aria-label='Small glass' appearance='glass' size='sm'>
+        <ToggleGroupItem value='small'>Small</ToggleGroupItem>
+      </ToggleGroup>
+    </>
+  );
+  // 2 px padding around 24 px (or 20 px) segments: 28 px (h-7) or 24 px (h-6), with no border.
+  const track = screen.getByRole('group', { name: 'Glass' });
+  expect(track.className.split(' ')).toEqual(
+    expect.arrayContaining(['rounded-full', 'bg-glass-control', 'p-0.5'])
+  );
+  expect(track.className).not.toMatch(/\bborder\b/);
+  const one = screen.getByRole('button', { name: 'One' });
+  const two = screen.getByRole('button', { name: 'Two' });
+  expect(one.className.split(' ')).toEqual(expect.arrayContaining(['glass-lens', 'h-6']));
+  expect(two.className.split(' ')).not.toContain('glass-lens');
+  fireEvent.click(two);
+  expect(two.className.split(' ')).toContain('glass-lens');
+  expect(one.className.split(' ')).not.toContain('glass-lens');
+  expect(screen.getByRole('button', { name: 'Small' }).className.split(' ')).toContain('h-5');
+});
+it('keeps the lens off the outlined control', () => {
+  render(
+    <ToggleGroup aria-label='Outlined' defaultValue='one'>
+      {items}
+    </ToggleGroup>
+  );
+  expect(screen.getByRole('button', { name: 'One' }).className.split(' ')).not.toContain(
+    'glass-lens'
+  );
+});

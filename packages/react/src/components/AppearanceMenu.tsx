@@ -26,11 +26,11 @@ export function AppearanceMenu() {
       <DropdownMenuTrigger
         render={
           <Button
-            variant='ghost'
+            variant='glass'
             size='icon'
             aria-label={t('Appearance')}
             data-testid='appearance-menu-btn'
-            className='text-label-secondary hover:text-label'
+            className='text-glass-label'
           />
         }
       >

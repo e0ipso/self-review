@@ -61,7 +61,7 @@ export default function EmojiAutocomplete({
           id={id}
           role='listbox'
           aria-label={t('Emoji suggestions')}
-          className='absolute z-50 max-h-56 w-64 overflow-y-auto rounded-lg border border-separator bg-popover p-1 text-body text-label shadow-popover'
+          className='absolute z-50 max-h-56 w-64 overflow-y-auto glass-overlay rounded-xl p-1 text-body text-glass-label'
           style={{ top: position.top, left: position.left }}
           data-testid='emoji-autocomplete'
         >
@@ -72,7 +72,7 @@ export default function EmojiAutocomplete({
               role='option'
               aria-label={t('Emoji {name}', { name: emoji.name })}
               aria-selected={index === selectedIndex}
-              className={`flex h-6 items-center gap-2 rounded-sm px-2 ${
+              className={`flex h-6 items-center gap-2 rounded-md px-2 ${
                 index === selectedIndex ? 'bg-selection text-selection-foreground' : ''
               }`}
               onMouseDown={e => {

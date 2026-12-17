@@ -8,7 +8,7 @@ const twMerge = extendTailwindMerge({
     theme: {
       text: ['large-title', 'title-2', 'title', 'headline', 'body', 'callout', 'caption'],
       radius: ['sm', 'md', 'lg', 'xl', '2xl'],
-      shadow: ['control', 'popover', 'sheet'],
+      shadow: ['control', 'popover', 'glass'],
       leading: ['row'],
     },
   },

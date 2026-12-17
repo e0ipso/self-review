@@ -1,7 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { AlertSheet } from './AlertSheet';
+import { AlertSheet, AlertSheetAction } from './AlertSheet';
 import { Button } from './ui/button';
 
 it('stays open on Escape without a Cancel action and closes only through its own buttons', async () => {
@@ -60,4 +60,38 @@ it('runs the Cancel action on Escape', async () => {
   });
   expect(cancel).toHaveBeenCalledOnce();
   await waitFor(() => expect(screen.queryByTestId('sheet')).toBeNull());
+});
+
+it('renders its actions as alert capsules that leave the controlled sheet open', () => {
+  const discard = vi.fn();
+  const cancel = vi.fn();
+  render(
+    <AlertSheet
+      open
+      title='Save outcome unknown'
+      data-testid='sheet'
+      onCancel={cancel}
+      actions={
+        <>
+          <AlertSheetAction variant='destructive' className='me-auto' onClick={discard}>
+            Discard
+          </AlertSheetAction>
+          <AlertSheetAction variant='glass'>Later</AlertSheetAction>
+          <AlertSheetAction>Check</AlertSheetAction>
+        </>
+      }
+    />
+  );
+  const classes = (name: string) => screen.getByRole('button', { name }).className.split(' ');
+  expect(classes('Check')).toEqual(expect.arrayContaining(['bg-tint', 'rounded-full']));
+  expect(classes('Later')).toEqual(
+    expect.arrayContaining(['bg-glass-control', 'text-glass-label', 'rounded-full'])
+  );
+  expect(classes('Discard')).toEqual(
+    expect.arrayContaining(['text-danger', 'rounded-full', 'me-auto'])
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+  expect(discard).toHaveBeenCalledOnce();
+  expect(cancel).not.toHaveBeenCalled();
+  expect(screen.getByTestId('sheet')).toBeTruthy();
 });

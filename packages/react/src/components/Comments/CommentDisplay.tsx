@@ -117,7 +117,11 @@ export default function CommentDisplay({
 
             {/* Keep thread editors and Apply state mounted while disclosure hides the region. */}
             {comment.replies && comment.replies.length > 0 && (
-              <div className='border-t border-separator' data-testid={`thread-${comment.id}`}>
+              // A soft divider inset to the text column, not a full-width hairline.
+              <div
+                className='relative pt-1 before:absolute before:inset-x-3 before:top-0 before:border-t before:border-separator'
+                data-testid={`thread-${comment.id}`}
+              >
                 {comment.replies.map(reply => (
                   <ReplyDisplay key={reply.id} commentId={comment.id} reply={reply} />
                 ))}
@@ -125,7 +129,7 @@ export default function CommentDisplay({
             )}
 
             {isReplying ? (
-              <div className='border-t border-separator p-2'>
+              <div className='px-3 pt-1 pb-3'>
                 <ReplyInput
                   commentId={comment.id}
                   onCancel={finishReplying}
@@ -135,11 +139,10 @@ export default function CommentDisplay({
             ) : (
               <div className='px-2 pb-2'>
                 <Button
-                  variant='ghost'
+                  variant='glass'
                   size='sm'
                   onClick={startReplying}
                   data-testid={`reply-btn-${comment.id}`}
-                  className='text-label-secondary hover:text-label'
                 >
                   <ReplyIcon aria-hidden='true' />
                   {t('Reply')}

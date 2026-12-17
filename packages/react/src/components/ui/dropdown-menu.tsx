@@ -4,9 +4,13 @@ import { Check, ChevronRight, Circle } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { usePortalContainer } from '../../context/ConfigContext';
 
-/** The popup surface every menu shares: dropdown, context and secondary-click menus. */
+/**
+ * The popup surface every menu shares: dropdown, context and secondary-click menus. It is
+ * regular glass over code. Rows sit 4 px inside it, so their 6 px radius is concentric with the
+ * menu's 10 px.
+ */
 export const menuPopupClassName =
-  'z-50 min-w-32 overflow-hidden rounded-lg border border-separator bg-popover p-1 text-label shadow-popover transition-opacity duration-150 ease-out data-[ending-style]:opacity-0 data-[starting-style]:opacity-0';
+  'z-50 min-w-32 overflow-hidden rounded-xl glass-overlay p-1 text-glass-label transition-opacity duration-150 ease-out data-[ending-style]:opacity-0 data-[starting-style]:opacity-0';
 
 const DropdownMenu = MenuPrimitive.Root;
 const DropdownMenuTrigger = MenuPrimitive.Trigger;
@@ -22,7 +26,7 @@ const DropdownMenuSubTrigger = React.forwardRef<
   <MenuPrimitive.SubmenuTrigger
     ref={ref}
     className={cn(
-      'flex h-6 select-none items-center gap-2 rounded-sm px-2 text-body outline-none data-[highlighted]:bg-selection data-[highlighted]:text-selection-foreground data-[popup-open]:bg-selection-unfocused [&_svg]:pointer-events-none [&_svg]:size-3.5 [&_svg]:shrink-0',
+      'flex h-6 select-none items-center gap-2 rounded-md px-2 text-body outline-none data-[highlighted]:bg-selection data-[highlighted]:text-selection-foreground data-[popup-open]:bg-selection-unfocused [&_svg]:pointer-events-none [&_svg]:size-3.5 [&_svg]:shrink-0',
       inset && 'ps-6',
       className
     )}
@@ -79,7 +83,7 @@ const DropdownMenuItem = React.forwardRef<
   <MenuPrimitive.Item
     ref={ref}
     className={cn(
-      'relative flex h-6 select-none items-center gap-2 rounded-sm px-2 text-body outline-none data-[highlighted]:bg-selection data-[highlighted]:text-selection-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&>svg]:size-3.5 [&>svg]:shrink-0',
+      'relative flex h-6 select-none items-center gap-2 rounded-md px-2 text-body outline-none data-[highlighted]:bg-selection data-[highlighted]:text-selection-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&>svg]:size-3.5 [&>svg]:shrink-0',
       inset && 'ps-6',
       destructive && 'text-danger',
       className
@@ -96,7 +100,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
   <MenuPrimitive.CheckboxItem
     ref={ref}
     className={cn(
-      'relative flex h-6 select-none items-center rounded-sm ps-6 pe-2 text-body outline-none data-[highlighted]:bg-selection data-[highlighted]:text-selection-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+      'relative flex h-6 select-none items-center rounded-md ps-6 pe-2 text-body outline-none data-[highlighted]:bg-selection data-[highlighted]:text-selection-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
       className
     )}
     checked={checked}
@@ -119,7 +123,7 @@ const DropdownMenuRadioItem = React.forwardRef<
   <MenuPrimitive.RadioItem
     ref={ref}
     className={cn(
-      'relative flex h-6 select-none items-center rounded-sm ps-6 pe-2 text-body outline-none data-[highlighted]:bg-selection data-[highlighted]:text-selection-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+      'relative flex h-6 select-none items-center rounded-md ps-6 pe-2 text-body outline-none data-[highlighted]:bg-selection data-[highlighted]:text-selection-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
       className
     )}
     {...props}
@@ -140,7 +144,7 @@ const DropdownMenuSeparator = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <MenuPrimitive.Separator
     ref={ref}
-    className={cn('mx-2 my-1 h-px bg-separator', className)}
+    className={cn('mx-2 my-1 h-px bg-glass-label/10', className)}
     {...props}
   />
 ));

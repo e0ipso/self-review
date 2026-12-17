@@ -124,7 +124,7 @@ describe('InlineCommentSlot anchor visibility', () => {
 });
 
 describe('InlineCommentSlot typography', () => {
-  it('stacks threads in the band with hairlines instead of boxing each one', () => {
+  it('insets each thread as a solid rounded card, with no hairlines around the slot', () => {
     const { getByTestId } = render(
       <InlineCommentSlot
         commentsToRender={[makeComment('a'), makeComment('b')]}
@@ -137,9 +137,34 @@ describe('InlineCommentSlot typography', () => {
       />
     );
     for (const id of ['comment-a', 'comment-b']) {
-      expect(getByTestId(id).className).not.toMatch(/\b(border|rounded|shadow)(-|\b)/);
+      const card = getByTestId(id).parentElement as HTMLElement;
+      // The thread surface the guide-note distance check in styles.tokens.test.ts measures.
+      expect(card.className).toMatch(/\brounded-2xl\b/);
+      expect(card.className).toMatch(/\bbg-window\/60\b/);
+      // Threads are content: no outline, no shadow and no glass.
+      expect(card.className).not.toMatch(/\b(border|shadow|backdrop|glass)(-|\b)/);
     }
-    expect(getByTestId('comment-a').parentElement?.className).toContain('divide-separator');
+    const slot = getByTestId('comment-a').closest('.font-sans') as HTMLElement;
+    expect(slot.className).not.toMatch(/\bborder(-|\b)/);
+    expect(slot.className).not.toMatch(/\bdivide-/);
+  });
+
+  it('gives the composer room to float, with no band or hairlines', () => {
+    const { getByTestId } = render(
+      <InlineCommentSlot
+        commentsToRender={[]}
+        showCommentInput
+        commentRange={{ side: 'new', start: 1, end: 1 }}
+        filePath='src/foo.ts'
+        originalCode={undefined}
+        onCancel={() => {}}
+        onSaved={() => {}}
+      />
+    );
+    const slot = getByTestId('comment-input').parentElement as HTMLElement;
+    expect(slot.className).toMatch(/\bpx-3\b/);
+    expect(slot.className).toMatch(/\bpy-2\.5\b/);
+    expect(slot.className).not.toMatch(/\b(border|bg)-/);
   });
 
   it('sets feedback in the system font, not the monospace font of the code around it', () => {

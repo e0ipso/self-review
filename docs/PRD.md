@@ -30,6 +30,7 @@ A single developer working locally with AI coding agents. They are comfortable w
 - **One-shot workflow.** Open → review → close → done. No persistent state, no servers running in the background.
 - **Machine-readable output.** The primary consumer of the review output is an AI agent, not a human. The format must be structured, validated, and self-documenting.
 - **Minimal footprint.** No accounts, no cloud, no telemetry, no auto-updates. A local tool that does one thing well.
+- **One glass material.** The comment composer, the toolbar and status chrome, and the overlays use the same Liquid Glass material as the guide dock and sidebar, with frosted and solid fallbacks.
 
 ---
 

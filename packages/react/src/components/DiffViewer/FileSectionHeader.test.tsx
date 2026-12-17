@@ -100,3 +100,40 @@ it('keeps the viewed toggle name fixed and reports its state with aria-pressed',
   rerender(header(true));
   expect(screen.getByRole('button', { name: 'Done reviewing', pressed: true })).toBe(toggle);
 });
+
+it('draws the header in the glass idiom: no hard border, a tinted chip, capsule hovers', () => {
+  render(
+    <FileSectionHeader
+      file={{
+        oldPath: 'a.ts',
+        newPath: 'a.ts',
+        changeType: 'modified',
+        hunks: [],
+        isBinary: false,
+      }}
+      filePath='a.ts'
+      expanded
+      isViewed={false}
+      isPreviewable={false}
+      renderViewMode='raw'
+      commentCount={0}
+      onToggle={vi.fn()}
+      onViewedToggle={vi.fn()}
+      onAddFileComment={vi.fn()}
+      onRenderViewModeChange={vi.fn()}
+    />
+  );
+  const header = screen.getByTestId('file-header-a.ts');
+  expect(header.className).not.toMatch(/\bborder-b\b/);
+  // Opaque at rest; the glass header material only while stuck over code.
+  expect(header.querySelector('.stuck\\:material-header')).not.toBeNull();
+  const chip = screen.getByText('Modified');
+  expect(chip.className).toMatch(/\btinted-chip\b/);
+  expect(chip.className).toMatch(/\btext-status-modified\b/);
+  expect(chip.className).not.toMatch(/\bbg-/);
+  for (const id of ['copy-file-path-a.ts', 'viewed-a.ts', 'add-file-comment-a.ts']) {
+    const button = screen.getByTestId(id);
+    expect(button.className).toMatch(/\brounded-full\b/);
+    expect(button.className).toMatch(/\bhover:bg-glass-control-hover\b/);
+  }
+});

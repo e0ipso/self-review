@@ -22,6 +22,7 @@ export default function CategorySelector({ value, onChange }: CategorySelectorPr
   return (
     <ToggleGroup
       size='sm'
+      appearance='glass'
       value={value}
       onValueChange={next => {
         if (next && next !== value) onChange(next);

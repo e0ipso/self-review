@@ -16,13 +16,13 @@ import { cn } from '../../lib/utils';
  * surface. The colors and the fallback filter are the `--sr-glass-*` tokens in
  * styles.css.
  *
- * The `sidebar` variant is the regular (frosted) glass. It never refracts: the
- * HIG asks for the regular variant on text-heavy surfaces, the sidebar's
- * backdrop is the flat window, and a displacement map would be rebuilt on every
- * frame of a separator drag.
+ * The `sidebar` and `composer` variants are the regular (frosted) glass. They
+ * never refract: the HIG asks for the regular variant on text-heavy surfaces,
+ * their backdrops are flat (the window, a comment slot), and a displacement
+ * map would be rebuilt on every frame of a separator drag or a growing draft.
  */
 
-export type LiquidGlassVariant = 'dock' | 'sheet' | 'sidebar';
+export type LiquidGlassVariant = 'dock' | 'sheet' | 'sidebar' | 'composer';
 /** What the browser can render behind the surface. */
 export type GlassSupport = 'svg' | 'blur' | 'none';
 export type GlassMode = 'meniscus' | 'frosted' | 'solid';
@@ -40,12 +40,13 @@ export interface GlassProfile {
 export const GLASS_PROFILES: Record<LiquidGlassVariant, GlassProfile> = {
   dock: { bezel: 6.5, depth: 6, blur: 2.2, saturate: 1.85 },
   sheet: { bezel: 8.5, depth: 7.5, blur: 5.5, saturate: 1.8 },
-  // Never refracts, so the bezel and depth are unused.
+  // Never refract, so the bezel and depth are unused.
   sidebar: { bezel: 0, depth: 0, blur: 0, saturate: 1 },
+  composer: { bezel: 0, depth: 0, blur: 0, saturate: 1 },
 };
 
 /** Variants that never refract: they frost where other variants would bend the backdrop. */
-const FROSTED_ONLY: ReadonlySet<LiquidGlassVariant> = new Set(['sidebar']);
+const FROSTED_ONLY: ReadonlySet<LiquidGlassVariant> = new Set(['sidebar', 'composer']);
 
 interface GlassEnvironment {
   css?: { supports(property: string, value: string): boolean };
@@ -283,7 +284,8 @@ export interface LiquidGlassProps extends React.HTMLAttributes<HTMLElement> {
   as?: 'div' | 'nav' | 'section' | 'aside';
   /**
    * `dock`: light tint fading at the top and bottom edges. `sheet`: denser tint, wider bezel.
-   * `sidebar`: dense flat tint, frosted only, never refracts.
+   * `sidebar`: dense flat tint, frosted only, never refracts. `composer`: the comment
+   * composer card, frosted only like `sidebar`, with a lighter tint.
    */
   variant?: LiquidGlassVariant;
   /**

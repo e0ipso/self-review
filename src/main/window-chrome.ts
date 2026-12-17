@@ -4,7 +4,7 @@ import type { MenuPosition, UndoMenuState, WindowChromeState } from '../shared/w
 
 /** Height of the unified toolbar; `--sr-toolbar-height` in the review stylesheet. */
 export const TOOLBAR_HEIGHT = 52;
-/** Linux window controls stop above the toolbar's bottom hairline, so it runs the full width. */
+/** Linux window controls stop one pixel short of the toolbar's bottom edge. */
 export const OVERLAY_HEIGHT = TOOLBAR_HEIGHT - 1;
 /** macOS: the traffic lights sit centered in the toolbar row, over the sidebar. */
 const TRAFFIC_LIGHT_POSITION = { x: 18, y: 19 };

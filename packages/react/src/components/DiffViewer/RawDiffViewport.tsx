@@ -27,7 +27,8 @@ export function RawDiffViewport({ layout, hunks, wordWrap, children }: RawDiffVi
     <div className={`${layout}-view`} {...navigation}>
       {children}
       {!wordWrap && (
-        <div className='sticky bottom-0 z-[1] flex bg-content'>
+        // The rails stick to the bottom of the visible diff, above the status strip.
+        <div className='sticky bottom-(--sr-content-inset-bottom) z-[1] flex bg-content'>
           {panes.map(pane => (
             <div key={pane} className='min-w-0 flex-1'>
               <div

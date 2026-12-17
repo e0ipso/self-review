@@ -8,6 +8,7 @@ import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } f
 import { createRoot } from 'react-dom/client';
 import {
   AlertSheet,
+  AlertSheetAction,
   Button,
   EmptyState,
   InfoBar,
@@ -197,10 +198,10 @@ function UncertainSubmissionSheet({
         onCancel={() => setConfirming(false)}
         actions={
           <>
-            <Button variant='secondary' onClick={() => setConfirming(false)}>
+            <AlertSheetAction variant='glass' onClick={() => setConfirming(false)}>
               {t('Cancel')}
-            </Button>
-            <Button onClick={onAllowRetry}>{t('Allow Retry')}</Button>
+            </AlertSheetAction>
+            <AlertSheetAction onClick={onAllowRetry}>{t('Allow Retry')}</AlertSheetAction>
           </>
         }
       />
@@ -211,9 +212,9 @@ function UncertainSubmissionSheet({
       saveRecovery
       title={t('The save outcome is unknown')}
       actions={
-        <Button onClick={() => setConfirming(true)}>
+        <AlertSheetAction onClick={() => setConfirming(true)}>
           {t('Allow retry after checking output')}
-        </Button>
+        </AlertSheetAction>
       }
     >
       {failure && (

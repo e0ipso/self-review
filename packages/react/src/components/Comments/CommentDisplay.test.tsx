@@ -18,6 +18,7 @@ import CommentDisplay from './CommentDisplay';
 const mocks = vi.hoisted(() => ({
   deleteComment: vi.fn(),
   deleteReply: vi.fn(),
+  categories: [] as Array<{ name: string; description: string; color: string }>,
 }));
 
 vi.mock('../../context/ReviewContext', () => ({
@@ -32,7 +33,7 @@ vi.mock('../../context/ReviewContext', () => ({
 }));
 
 vi.mock('../../context/ConfigContext', () => ({
-  useCategories: () => [],
+  useCategories: () => mocks.categories,
   usePortalContainer: () => document.body,
 }));
 
@@ -255,5 +256,56 @@ describe('CommentDisplay anchor visibility', () => {
   it('shows no marker for a fully visible range', () => {
     const view = render(<CommentDisplay comment={imported} originalCode='visible' />);
     expect(view.queryByTestId('comment-anchor-partial')).toBeNull();
+  });
+});
+
+describe('CommentDisplay glass idiom', () => {
+  const capsule = /\brounded-full\b.*|.*\brounded-full\b/;
+
+  it('shows a configured category as a tinted chip with no outline', () => {
+    mocks.categories = [{ name: 'bug', description: 'A defect', color: '#e5484d' }];
+    try {
+      const { container } = render(<CommentDisplay comment={makeComment()} />);
+      const chip = container.querySelector<HTMLElement>('.category-badge');
+      expect(chip?.className).toMatch(/\btinted-chip\b/);
+      expect(chip?.className).toMatch(/\btext-label\b/);
+      expect(chip?.className).toMatch(/\bborder-transparent\b/);
+      expect(chip?.style.getPropertyValue('--sr-chip-color')).toBe('#e5484d');
+      expect(chip?.style.borderColor).toBe('');
+      expect(chip?.style.backgroundColor).toBe('');
+    } finally {
+      mocks.categories = [];
+    }
+  });
+
+  it('separates replies with space and an inset divider, not full-width hairlines', () => {
+    const { getByTestId } = render(<CommentDisplay comment={makeComment({ replies })} />);
+    expect(getByTestId('thread-c1').className).not.toMatch(/(^|\s)border-t\b/);
+    for (const id of ['reply-r1', 'reply-r2', 'reply-r3']) {
+      expect(getByTestId(id).className).not.toMatch(/\bborder-/);
+    }
+  });
+
+  it('gives the reply composer area no hard border', () => {
+    const { getByTestId } = render(<CommentDisplay comment={makeComment()} />);
+    fireEvent.click(getByTestId('reply-btn-c1'));
+    expect(getByTestId('reply-input').parentElement?.className).not.toMatch(/\bborder-/);
+  });
+
+  it('makes Reply, Edit and Delete glass capsules', () => {
+    const { getByTestId, getByRole } = render(
+      <CommentDisplay comment={makeComment({ replies })} />
+    );
+    for (const button of [
+      getByTestId('reply-btn-c1'),
+      getByRole('button', { name: 'Edit' }),
+      getByRole('button', { name: 'Delete' }),
+      getByTestId('edit-reply-btn-r1'),
+      getByTestId('delete-reply-btn-r1'),
+    ]) {
+      expect(button.className).toMatch(capsule);
+      expect(button.className).toMatch(/\bbg-glass-control\b/);
+      expect(button.className).not.toMatch(/\btext-label-secondary\b/);
+    }
   });
 });

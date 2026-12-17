@@ -567,6 +567,14 @@ it('keeps a void recovery-close request visibly waiting without claiming host ac
   f.replaceAPI({ ...f.api, discardAndQuit });
   fireEvent.click(screen.getByText('Finish'));
   await act(async () => f.publication.reject(new Error('reply lost')));
+  // The recovery sheet's actions are capsules; the destructive one keeps its danger label.
+  const capsule = (name: string) => screen.getByRole('button', { name }).className.split(' ');
+  expect(capsule('Discard & Quit')).toEqual(
+    expect.arrayContaining(['text-danger', 'rounded-full'])
+  );
+  expect(capsule('Check publication status')).toEqual(
+    expect.arrayContaining(['bg-tint', 'rounded-full'])
+  );
   fireEvent.click(screen.getByText('Discard & Quit'));
   expect(discardAndQuit).toHaveBeenCalledOnce();
   expect(screen.getByText(/Close requested. Waiting for the host/)).toBeTruthy();

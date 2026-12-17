@@ -47,12 +47,28 @@
  *   glass-sidebar                           the tint of the floating sidebar
  *                                           pane (regular glass); its text
  *                                           keeps the page text tokens
+ *   glass-overlay                           the tint of `glass-overlay`, the
+ *                                           floating overlays; dense enough
+ *                                           for the glass text over code
+ *   glass-strip                             the tint of `glass-strip`, the
+ *                                           status strip and info bars; dense
+ *                                           enough for their text over code
+ *                                           and rendered images
+ *   glass-composer                          the tint of the comment composer
+ *                                           card; its text keeps the page
+ *                                           text tokens
+ *   glass-control (+glass-control-hover,    the translucent fill of capsule
+ *     glass-control-pressed)                controls on glass and threads;
+ *                                           their text is label (glass-label
+ *                                           on overlays)
  *   code-block, scrim
  *   Text tokens meet WCAG AA on window, content, sidebar and control in both
  *   themes (styles.tokens.test.ts checks the pairs).
  *   `--sr-sidebar-ambient` (a number, not a color) is the alpha of the
  *   ambient chapter light under the sidebar's text, and
  *   `--sr-sidebar-ambient-peak` its alpha at the pane's top edge.
+ *   `--sr-chip-alpha` (a percentage) is the share of the chip color in a
+ *   `tinted-chip`.
  *
  * shadcn names stay as aliases, so existing classes keep working:
  *   background/card → content, foreground → label, primary/ring → tint,
@@ -71,24 +87,40 @@
  *   popovers), xl 10 (sections, sidebar rows), 2xl 12 (sheets), 3xl 16 (the
  *   sidebar pane). Nest concentrically.
  * Control heights: h-7 regular (28), h-6 small (24), h-5.5 mini (22).
- * Shadows: shadow-control (switch thumb), shadow-popover (menus,
- *   popovers, tooltips), shadow-sheet (dialogs), shadow-glass (Liquid Glass
- *   dock and sheet). The sidebar pane uses the quieter
- *   `--sr-shadow-glass-sidebar` through its variant rule. No shadows on
- *   in-flow content.
+ * Shadows: shadow-control (switch thumb), shadow-popover (the hint badges
+ *   and the emoji autocomplete), shadow-glass (Liquid Glass dock and sheet,
+ *   and `glass-overlay`: menus, popovers, tooltips, dialogs and sheets). The
+ *   sidebar pane and the composer card use the quieter
+ *   `--sr-shadow-glass-sidebar` and `--sr-shadow-glass-composer` through
+ *   their variant rules. No shadows on in-flow content.
  * Focus: `focus-ring` (2 px opaque outline, 1 px offset). Do not combine it
  *   with `outline-none`.
- * Materials: translucent fills, one per role: `material-toolbar` (the
- *   toolbar, over the diff) and `material-header` (sticky file headers).
+ * Materials: translucent fills, one per role: `scroll-edge-toolbar` (the
+ *   soft scroll edge under the transparent toolbar and the strips below it,
+ *   fading into the code over 12 px below them; the toolbar row is opaque on
+ *   Linux) and `material-header` (sticky file headers: a
+ *   glass strip with a soft scroll edge below it, no bottom border).
  *   The sidebar is a Liquid Glass pane, not a material. Each material
  *   blurs what scrolls beneath it and turns opaque `--sr-window` under
  *   `prefers-reduced-transparency` and where `backdrop-filter` is
  *   unsupported. `--sr-material-*-opacity` is the share
  *   of the window color in the fill; styles.tokens.test.ts checks text on it
- *   over every diff surface. `bg-sidebar` is opaque. Liquid Glass falls
- *   back to `--sr-glass-frosted` at `--sr-glass-frosted-opacity` with
- *   `--sr-glass-frosted-filter`, then to opaque `--sr-glass-solid`; the
- *   test checks text on both.
+ *   over every diff surface, and the toolbar's text and lens boundary also
+ *   over black and white rendered images. `bg-sidebar` is opaque. Liquid
+ *   Glass falls back to `--sr-glass-frosted` at `--sr-glass-frosted-opacity`
+ *   with `--sr-glass-frosted-filter`, then to opaque `--sr-glass-solid`; the
+ *   test checks text on both. `glass-overlay` is the regular Liquid Glass of
+ *   floating overlays (menus, popovers, tooltips, dialogs, sheets): the
+ *   `--sr-glass-overlay` tint over a frosted backdrop, the glass rim and
+ *   specular edge, `shadow-glass` and glass text. It never refracts, and it
+ *   is opaque `--sr-glass-solid` with a hairline under reduced transparency
+ *   and without `backdrop-filter`. `glass-strip` is the same glass with no
+ *   rim or shadow and the denser `--sr-glass-strip` tint, for the status
+ *   strip and the info bars under the toolbar.
+ * Chips: `tinted-chip` fills a chip with its color at `--sr-chip-alpha`, with
+ *   no outline. The color is the text color (`tinted-chip text-status-added`)
+ *   or `--sr-chip-color`, set inline for a configured category color; such a
+ *   chip keeps `text-label`.
  * Scroll edge: `scroll-edge-soft` fades the top and bottom 12 px of a
  *   scroller under floating chrome. No mask under reduced transparency.
  * Platform: `.self-review[data-platform=darwin|linux|web]`, set by the host.
@@ -97,9 +129,12 @@
  *   below it at `--sr-sheet-top`. The toolbar and the strips under it overlay
  *   the diff, and `--sr-content-inset-top` (set by the layout) is their
  *   combined height: the diff's resting offset, scroll padding and sticky
- *   header position. `titlebar-insets` maps the physical window clearances
- *   to inline start/end for the chrome. `window-drag` marks empty chrome
- *   that moves a desktop window; controls inside it stay clickable.
+ *   header position. The status strip overlays the bottom of the diff, and
+ *   `--sr-content-inset-bottom` is its height: the diff's bottom spacer and
+ *   scroll padding, and the guide dock's offset. `titlebar-insets` maps the
+ *   physical window clearances to inline start/end for the chrome.
+ *   `window-drag` marks empty chrome that moves a desktop window; controls
+ *   inside it stay clickable.
  */
 
 @custom-variant dark (&:is(.dark *));
@@ -178,6 +213,12 @@
   --color-glass-frosted: var(--sr-glass-frosted);
   --color-glass-solid: var(--sr-glass-solid);
   --color-glass-sidebar: var(--sr-glass-sidebar);
+  --color-glass-overlay: var(--sr-glass-overlay);
+  --color-glass-strip: var(--sr-glass-strip);
+  --color-glass-composer: var(--sr-glass-composer);
+  --color-glass-control: var(--sr-glass-control);
+  --color-glass-control-hover: var(--sr-glass-control-hover);
+  --color-glass-control-pressed: var(--sr-glass-control-pressed);
   --color-code-block: var(--sr-code-block);
   --color-scrim: var(--sr-scrim);
 
@@ -229,7 +270,6 @@
   --radius-3xl: 16px;
   --shadow-control: var(--sr-shadow-control);
   --shadow-popover: var(--sr-shadow-popover);
-  --shadow-sheet: var(--sr-shadow-sheet);
   --shadow-glass: var(--sr-shadow-glass);
 }
 
@@ -314,22 +354,41 @@
   --sr-glass-sidebar: rgb(250 250 251 / 0.82);
   --sr-sidebar-ambient: 0.16;
   --sr-sidebar-ambient-peak: 0.55;
+  /* Floating overlays: a frosted tint dense enough that the glass text and
+   * danger keep AA over any code beneath, also under the dialog scrim. */
+  --sr-glass-overlay: rgb(252 252 253 / 0.78);
+  /* The status strip and info bars: the overlay color, dense enough that their
+   * text keeps AA over a black or white rendered image beneath. */
+  --sr-glass-strip: rgb(252 252 253 / 0.945);
+  /* The comment composer card: lighter than the comment slot it floats over. */
+  --sr-glass-composer: rgb(255 255 255 / 0.7);
+  /* Capsule controls: a neutral fill at rest, hovered and pressed. */
+  --sr-glass-control: rgb(19 23 29 / 0.06);
+  --sr-glass-control-hover: rgb(19 23 29 / 0.1);
+  --sr-glass-control-pressed: rgb(19 23 29 / 0.14);
+  /* Tinted chips: the share of the chip color, as in the sidebar badges. */
+  --sr-chip-alpha: 10%;
   --sr-code-block: #f5f5f7;
   --sr-scrim: rgb(0 0 0 / 0.2);
   --sr-shadow-control: 0 0.5px 1.5px rgb(0 0 0 / 0.12);
   --sr-shadow-popover: 0 6px 20px rgb(0 0 0 / 0.14), 0 0 0 0.5px rgb(0 0 0 / 0.06);
-  --sr-shadow-sheet: 0 18px 48px rgb(0 0 0 / 0.24), 0 0 0 0.5px rgb(0 0 0 / 0.08);
   --sr-shadow-glass:
     0 10px 28px -6px rgb(15 24 38 / 0.17), 0 2px 8px -2px rgb(18 24 39 / 0.12),
     0 1px 2px rgb(35 50 84 / 0.08);
   /* Quieter than the dock: the sidebar is a large, always-visible pane. */
   --sr-shadow-glass-sidebar:
     0 6px 20px -6px rgb(15 24 38 / 0.1), 0 1px 4px -1px rgb(18 24 39 / 0.08);
+  /* The composer card sits in the content, close above its slot. */
+  --sr-shadow-glass-composer: 0 4px 14px -4px rgb(15 24 38 / 0.12), 0 1px 3px rgb(18 24 39 / 0.07);
   --sr-toolbar-height: 52px;
   /* Measured by the layout; the toolbar alone until then. */
   --sr-content-inset-top: var(--sr-toolbar-height);
+  /* The status strip over the bottom of the diff, measured by the layout. */
+  --sr-content-inset-bottom: 0px;
   --sr-material-filter: blur(20px) saturate(1.8);
-  --sr-material-toolbar-opacity: 80%;
+  /* Dense enough that the toolbar text and the lens boundary keep their
+   * contrast over a black or white rendered image beneath. */
+  --sr-material-toolbar-opacity: 97%;
   --sr-material-header-opacity: 85%;
   /* Window controls drawn over the toolbar row. The browser host has none. */
   --sr-titlebar-inset-left: 0px;
@@ -415,14 +474,21 @@
   --sr-glass-sidebar: rgb(38 38 40 / 0.84);
   --sr-sidebar-ambient: 0.22;
   --sr-sidebar-ambient-peak: 0.6;
+  --sr-glass-overlay: rgb(30 32 38 / 0.78);
+  --sr-glass-strip: rgb(30 32 38 / 0.9);
+  --sr-glass-composer: rgb(52 52 56 / 0.72);
+  --sr-glass-control: rgb(244 246 250 / 0.1);
+  --sr-glass-control-hover: rgb(244 246 250 / 0.14);
+  --sr-glass-control-pressed: rgb(244 246 250 / 0.2);
   --sr-code-block: #28282b;
   --sr-scrim: rgb(0 0 0 / 0.4);
   --sr-shadow-control: 0 0 0 0 transparent;
   --sr-shadow-popover: 0 6px 20px rgb(0 0 0 / 0.45), 0 0 0 0.5px rgb(0 0 0 / 0.5);
-  --sr-shadow-sheet: 0 18px 48px rgb(0 0 0 / 0.55), 0 0 0 0.5px rgb(0 0 0 / 0.6);
   --sr-shadow-glass:
     0 14px 36px -4px rgb(0 0 0 / 0.6), 0 4px 12px rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.33);
   --sr-shadow-glass-sidebar: 0 10px 28px -6px rgb(0 0 0 / 0.38), 0 2px 6px rgb(0 0 0 / 0.24);
+  --sr-shadow-glass-composer: 0 6px 18px -4px rgb(0 0 0 / 0.4), 0 1px 3px rgb(0 0 0 / 0.28);
+  --sr-material-toolbar-opacity: 95.5%;
 
   color-scheme: dark;
 }
@@ -484,32 +550,62 @@
  * transparency or cannot blur: an unblurred translucent fill would leave the
  * code beneath it legible through the text on top.
  *
- * The toolbar over the diff. Opaque on Linux: the window controls overlay is
- * an opaque rectangle in --sr-window at the toolbar's trailing edge, and a
- * translucent toolbar beside it would show a seam whenever code scrolls
- * beneath. */
-@utility material-toolbar {
+ * The toolbar's soft scroll edge: a layer under the transparent toolbar and
+ * the strips below it (Layout.tsx). The diff blurs beneath it in the toolbar
+ * material, with no hairline, and the layer runs 12 px past the chrome to
+ * fade into the code. A stuck file header (window-colored) covers that fade,
+ * so no sliver of code shows between the toolbar and the header. The toolbar
+ * row itself is opaque on Linux: the window controls overlay is an opaque
+ * rectangle in --sr-window at the toolbar's trailing edge, and a translucent
+ * toolbar beside it would show a seam whenever code scrolls beneath.
+ * Without transparency or blur, the layer is the opaque window and ends at
+ * the chrome. */
+@utility scroll-edge-toolbar {
+  margin-bottom: -12px;
   background-color: color-mix(
     in srgb,
     var(--sr-window) var(--sr-material-toolbar-opacity),
     transparent
   );
   backdrop-filter: var(--sr-material-filter);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 12px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 12px), transparent);
 
-  &:is([data-platform='linux'] *) {
-    background-color: var(--sr-window);
-    backdrop-filter: none;
-  }
   @media (prefers-reduced-transparency: reduce) {
+    margin-bottom: 0;
     background-color: var(--sr-window);
     backdrop-filter: none;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
   @supports not (backdrop-filter: blur(1px)) {
+    margin-bottom: 0;
     background-color: var(--sr-window);
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 }
 
-/* A sticky file header while code scrolls beneath it. */
+/* The status strip and the info bars under the toolbar: the strip tint over
+ * the frosted diff, with no outline or shadow. Their text takes the glass
+ * tokens. */
+@utility glass-strip {
+  background-color: var(--sr-glass-strip);
+  backdrop-filter: var(--sr-glass-frosted-filter);
+
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--sr-glass-solid);
+    backdrop-filter: none;
+  }
+  @supports not (backdrop-filter: blur(1px)) {
+    background-color: var(--sr-glass-solid);
+  }
+}
+
+/* A sticky file header while code scrolls beneath it: a glass strip with the
+ * glass specular edge and no bottom border. Below it, a soft scroll edge
+ * fades the code into the strip over 12 px. Without transparency or blur the
+ * strip is opaque and ends at a hard edge. */
 @utility material-header {
   background-color: color-mix(
     in srgb,
@@ -517,14 +613,77 @@
     transparent
   );
   backdrop-filter: var(--sr-material-filter);
+  box-shadow: inset 0 0.75px 0.5px var(--sr-glass-specular);
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    height: 12px;
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--sr-window) var(--sr-material-header-opacity), transparent),
+      transparent
+    );
+  }
 
   @media (prefers-reduced-transparency: reduce) {
     background-color: var(--sr-window);
     backdrop-filter: none;
+    box-shadow: none;
+    &::after {
+      content: none;
+    }
   }
   @supports not (backdrop-filter: blur(1px)) {
     background-color: var(--sr-window);
+    box-shadow: none;
+    &::after {
+      content: none;
+    }
   }
+}
+
+/* Floating overlays (menus, popovers, tooltips, dialogs, sheets) are regular
+ * Liquid Glass. Portaled popups cannot host the LiquidGlass layers, so this
+ * is pure CSS, and it never refracts. The rim and specular edge match
+ * `.liquid-glass`. Opaque, with a hairline in place of the rim, when the
+ * system asks for less transparency or cannot blur. */
+@utility glass-overlay {
+  color: var(--sr-glass-label);
+  background-color: var(--sr-glass-overlay);
+  backdrop-filter: var(--sr-glass-frosted-filter);
+  box-shadow:
+    0 0 0 0.6px var(--sr-glass-rim),
+    inset 0 0.75px 0.5px var(--sr-glass-specular),
+    inset 0 0 0 0.5px var(--sr-glass-bounce),
+    var(--sr-shadow-glass);
+
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--sr-glass-solid);
+    backdrop-filter: none;
+    box-shadow:
+      0 0 0 1px var(--sr-separator),
+      var(--sr-shadow-glass);
+  }
+  @supports not (backdrop-filter: blur(1px)) {
+    background-color: var(--sr-glass-solid);
+    box-shadow:
+      0 0 0 1px var(--sr-separator),
+      var(--sr-shadow-glass);
+  }
+}
+
+/* A chip tinted with its own color: the text color, or --sr-chip-color for
+ * a color from the configuration. */
+@utility tinted-chip {
+  background-color: color-mix(
+    in srgb,
+    var(--sr-chip-color, currentColor) var(--sr-chip-alpha),
+    transparent
+  );
 }
 
 /* The soft scroll edge: a scroller fades out over its top and bottom 12 px,
@@ -625,15 +784,20 @@
   color: var(--sr-label);
 }
 
-/* MDEditor overrides for CommentInput */
+/* MDEditor overrides for the comment composer (Comments/ComposerCore.tsx).
+ * The editor sits on the composer's glass card: its toolbar is clear, and the
+ * text area is the borderless glass field of `fieldVariants({ variant:
+ * 'glass' })`, a capsule fill identified by its placeholder and the 3:1 focus
+ * ring. The field takes the radius of the composer's editor container. */
 .self-review .md-editor-comment.w-md-editor {
   border: none !important;
   box-shadow: none !important;
   background-color: transparent !important;
+  border-radius: inherit;
 }
 
 .self-review .md-editor-comment .w-md-editor-toolbar {
-  border-bottom: 1px solid var(--sr-separator) !important;
+  border-bottom: none !important;
   background-color: transparent !important;
   padding: 4px !important;
   min-height: auto !important;
@@ -646,6 +810,18 @@
 
 .self-review .md-editor-comment .w-md-editor-content {
   flex: 1 !important;
+  border-radius: inherit;
+  background-color: var(--sr-glass-control);
+}
+
+.self-review .md-editor-comment .w-md-editor-content:has(.w-md-editor-text-input:focus-visible) {
+  outline: 2px solid var(--sr-focus-ring);
+  outline-offset: 1px;
+}
+
+.self-review .md-editor-comment .w-md-editor-text-input::placeholder {
+  color: var(--sr-glass-label-secondary);
+  -webkit-text-fill-color: var(--sr-glass-label-secondary);
 }
 
 .self-review .md-editor-comment .w-md-editor-text {
@@ -687,7 +863,7 @@
   scroll-margin-bottom: var(--sr-guide-dock-inset, 0px);
 }
 
-/* The diff's scroll indicator starts below the chrome over it, as on macOS.
+/* The diff's scroll indicator runs between the chrome over it, as on macOS.
  * Only the -webkit- scrollbar has a track margin, and Chromium ignores it
  * while the standard scrollbar properties are set. */
 @supports selector(::-webkit-scrollbar) {
@@ -697,6 +873,7 @@
   }
   .self-review [data-scroll-container='diff']::-webkit-scrollbar-track {
     margin-top: var(--sr-content-inset-top);
+    margin-bottom: var(--sr-content-inset-bottom);
   }
 }
 
@@ -927,6 +1104,27 @@
   box-shadow:
     0 0 0 0.5px var(--sr-separator),
     var(--sr-shadow-glass-sidebar);
+}
+
+/* The comment composer card is regular glass too: `frosted` or `solid`, never
+ * `meniscus`. It floats over its comment slot, not over code, so its text
+ * keeps the page text tokens. Its tint is lighter than the slot, and its
+ * shadow is quieter than the dock's. */
+.self-review .liquid-glass[data-variant='composer'] {
+  color: var(--sr-label);
+  box-shadow:
+    0 0 0 0.6px var(--sr-glass-rim),
+    var(--sr-shadow-glass-composer);
+}
+
+.self-review .liquid-glass[data-variant='composer'][data-glass='frosted'] > .liquid-glass-tint {
+  background: var(--sr-glass-composer);
+}
+
+.self-review .liquid-glass[data-variant='composer'][data-glass='solid'] {
+  box-shadow:
+    0 0 0 0.5px var(--sr-separator),
+    var(--sr-shadow-glass-composer);
 }
 
 /* The ambient chapter light behind the sidebar pane (Layout.tsx). The layout

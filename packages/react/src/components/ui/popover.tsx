@@ -42,7 +42,7 @@ const PopoverContent = React.forwardRef<
         <PopoverPrimitive.Popup
           ref={ref}
           className={cn(
-            'z-50 rounded-lg border border-separator bg-popover p-3 text-body text-label shadow-popover outline-none transition-opacity duration-150 ease-out data-[ending-style]:opacity-0 data-[starting-style]:opacity-0',
+            'z-50 rounded-xl glass-overlay p-3 text-body text-glass-label outline-none transition-opacity duration-150 ease-out data-[ending-style]:opacity-0 data-[starting-style]:opacity-0',
             className
           )}
           {...props}

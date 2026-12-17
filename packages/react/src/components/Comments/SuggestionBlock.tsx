@@ -80,11 +80,8 @@ export default function SuggestionBlock({
   );
 
   return (
-    <div
-      className='overflow-hidden rounded-md border border-separator'
-      data-testid='suggestion-block'
-    >
-      <div className='flex h-6 items-center border-b border-separator bg-window px-3 text-caption font-semibold text-label-secondary'>
+    <div className='overflow-hidden rounded-xl bg-content' data-testid='suggestion-block'>
+      <div className='flex h-6 items-center px-3 text-caption text-label-secondary'>
         {t('Suggested change')}
       </div>
       {budget.limited && (

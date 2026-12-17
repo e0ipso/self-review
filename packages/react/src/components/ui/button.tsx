@@ -5,6 +5,9 @@ import { cn } from '../../lib/utils';
 // macOS push-button roles. `default` is the one accent-filled button of a
 // view; `secondary` is the plain push button; `destructive` keeps the push
 // button and turns its label red; `ghost` is a borderless toolbar button.
+// On glass and in comment threads, buttons are capsules: `glass` sits on the
+// translucent capsule fill and `prominent` is the one tinted action. Capsule
+// text is `label` (add `text-glass-label` on an overlay), never secondary.
 const buttonVariants = cva(
   'focus-ring inline-flex items-center justify-center gap-1.5 whitespace-nowrap font-medium transition-colors duration-150 ease-out disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',
   {
@@ -17,6 +20,9 @@ const buttonVariants = cva(
           'border border-control-border bg-control text-danger hover:bg-control-hover active:border-danger active:bg-control-hover',
         ghost: 'text-label hover:bg-control-hover active:bg-control-active',
         link: 'cursor-pointer text-link underline-offset-4 hover:underline',
+        glass:
+          'bg-glass-control text-label hover:bg-glass-control-hover active:bg-glass-control-pressed',
+        prominent: 'bg-tint text-tint-foreground active:bg-tint-active',
       },
       size: {
         default: 'h-7 rounded-md px-3 text-body [&_svg]:size-4',
@@ -26,6 +32,8 @@ const buttonVariants = cva(
         'icon-sm': 'size-6 rounded-md [&_svg]:size-3.5',
       },
     },
+    // After the sizes, so that the capsule radius replaces theirs.
+    compoundVariants: [{ variant: ['glass', 'prominent'], className: 'rounded-full' }],
     defaultVariants: {
       variant: 'default',
       size: 'default',

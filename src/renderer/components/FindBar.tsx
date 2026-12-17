@@ -50,7 +50,7 @@ export function FindBar({ isOpen, focusRequest, onClose, api = window.electronAP
       role='search'
       aria-label={t('Find in page')}
       data-testid='find-bar'
-      className='flex h-9 shrink-0 items-center gap-1 border-b border-separator bg-window px-3 text-label'
+      className='glass-strip flex h-9 shrink-0 items-center gap-1 px-3 text-glass-label'
     >
       <div className='relative w-64 min-w-0'>
         <Search

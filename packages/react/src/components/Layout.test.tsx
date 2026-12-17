@@ -1,7 +1,7 @@
 import { ReviewTestProviders } from '../ReviewTestProviders';
 import { testDiffFile } from '../test-helpers';
 import React from 'react';
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import type { DiffFile, GuideLoadPayload } from '@self-review/types';
 
@@ -452,6 +452,77 @@ describe('Layout window chrome', () => {
     } finally {
       rect.mockRestore();
     }
+  });
+
+  /** jsdom performs no layout: the chrome rows get the heights in `rows`, which tests change. */
+  function measureRows(rows: Record<string, number>) {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement
+    ) {
+      const row = Object.keys(rows).find(name => this.classList.contains(name));
+      const height = row ? rows[row] : 0;
+      return { top: 0, bottom: height, left: 0, right: 0, width: 0, height } as DOMRect;
+    });
+    const observers: ResizeObserverCallback[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          observers.push(callback);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      }
+    );
+    return () => act(() => observers.forEach(callback => callback([], {} as ResizeObserver)));
+  }
+
+  function contentPane(): HTMLElement {
+    return document.querySelector<HTMLElement>('[data-scroll-container="diff"]')!.parentElement!
+      .parentElement!;
+  }
+
+  describe('bottom inset', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    });
+
+    it('publishes the height of the status strip over the diff and follows its resizes', () => {
+      const rows = { 'row-start-1': 52, 'row-start-5': 28 };
+      const resize = measureRows(rows);
+      renderWindow();
+      expect(contentPane().style.getPropertyValue('--sr-content-inset-bottom')).toBe('28px');
+
+      rows['row-start-5'] = 44;
+      resize();
+      expect(contentPane().style.getPropertyValue('--sr-content-inset-bottom')).toBe('44px');
+      // The status strip is not chrome over the top of the diff.
+      expect(contentPane().style.getPropertyValue('--sr-content-inset-top')).toBe('52px');
+    });
+
+    it('removes both insets when the layout unmounts', () => {
+      measureRows({ 'row-start-1': 52, 'row-start-5': 28 });
+      const { unmount } = renderWindow();
+      const pane = contentPane();
+      unmount();
+      expect(pane.style.getPropertyValue('--sr-content-inset-bottom')).toBe('');
+      expect(pane.style.getPropertyValue('--sr-content-inset-top')).toBe('');
+    });
+
+    it('extends the diff under the status strip and pads its end by the inset', () => {
+      renderWindow();
+      const scroller = document.querySelector<HTMLElement>('[data-scroll-container="diff"]')!;
+      const status = screen.getByTestId('status-content').parentElement!;
+      // The diff spans every row of the pane, the status strip's included, and the strip
+      // stacks over it.
+      expect(scroller.parentElement!.className).toContain('row-span-full');
+      expect(status.className).toContain('z-20');
+      expect(scroller.className).toContain('scroll-pb-(--sr-content-inset-bottom)');
+      const column = scroller.firstElementChild!;
+      expect(column.lastElementChild!.className).toContain('h-(--sr-content-inset-bottom)');
+    });
   });
 
   it('renders session notices in place without a shell', () => {

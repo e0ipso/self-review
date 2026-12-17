@@ -36,7 +36,7 @@ export default function OutputPathControl() {
   const writable = outputPathInfo.outputPathWritable;
   return (
     <div
-      className='flex min-w-0 items-center gap-1.5 text-caption text-label-secondary'
+      className='flex min-w-0 items-center gap-1.5 text-caption text-glass-label-secondary'
       data-testid='output-path'
     >
       {writable ? (
@@ -65,7 +65,12 @@ export default function OutputPathControl() {
       )}
       {/* Only offered when the host can actually change the path. */}
       {adapter?.changeOutputPath && (
-        <Button variant='secondary' size='sm' className='shrink-0' onClick={handleChangeOutputPath}>
+        <Button
+          variant='glass'
+          size='sm'
+          className='shrink-0 text-glass-label'
+          onClick={handleChangeOutputPath}
+        >
           {t('Change...')}
         </Button>
       )}

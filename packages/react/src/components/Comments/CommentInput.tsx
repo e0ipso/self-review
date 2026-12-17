@@ -5,7 +5,6 @@ import { useReviewCommands } from '../../context/review-session-hooks';
 import { useCategories } from '../../context/ConfigContext';
 import { isUsableCategory } from '../../utils/category-utils';
 import { Button } from '../ui/button';
-import { Separator } from '../ui/separator';
 import { Code2 } from 'lucide-react';
 import { useReviewDraft } from '../../hooks/useReviewDraft';
 import { DraftStatus } from './DraftStatus';
@@ -139,8 +138,6 @@ export default function CommentInput({
         />
       )}
 
-      <Separator />
-
       <ComposerActions
         testId='comment-actions'
         actionsRef={actionsRef}
@@ -163,7 +160,7 @@ export default function CommentInput({
         {suggestionOriginal && (
           <Button
             type='button'
-            variant={showSuggestion ? 'secondary' : 'ghost'}
+            variant='glass'
             size='sm'
             data-testid='add-suggestion-btn'
             onClick={() => {

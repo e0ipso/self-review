@@ -51,15 +51,29 @@ AlertDialogTitle.displayName = 'AlertDialogTitle';
 type AlertDialogButtonProps = WithClassName<Omit<AlertDialogPrimitive.Close.Props, 'render'>> &
   Pick<ButtonProps, 'variant' | 'size'>;
 
+/** Alert buttons are capsules on the glass sheet; a glass capsule takes the glass text. */
+export function alertButtonClassName(
+  variant: ButtonProps['variant'],
+  size: ButtonProps['size'],
+  className?: string
+) {
+  return cn(
+    buttonVariants({ variant, size }),
+    'rounded-full',
+    variant === 'glass' && 'text-glass-label',
+    className
+  );
+}
+
 /**
  * A button that closes the alert after its click handler. The default action is
- * accent-filled; pass `variant='destructive'` for a destructive one.
+ * the prominent capsule; pass `variant='destructive'` for a destructive one.
  */
 const AlertDialogAction = React.forwardRef<HTMLButtonElement, AlertDialogButtonProps>(
-  ({ className, variant, size, ...props }, ref) => (
+  ({ className, variant = 'prominent', size, ...props }, ref) => (
     <AlertDialogPrimitive.Close
       ref={ref}
-      className={cn(buttonVariants({ variant, size }), className)}
+      className={alertButtonClassName(variant, size, className)}
       {...props}
     />
   )
@@ -68,7 +82,7 @@ AlertDialogAction.displayName = 'AlertDialogAction';
 
 /** Closes the alert. It takes the initial focus. */
 const AlertDialogCancel = React.forwardRef<HTMLButtonElement, AlertDialogButtonProps>(
-  ({ className, variant = 'secondary', size, ...props }, forwardedRef) => {
+  ({ className, variant = 'glass', size, ...props }, forwardedRef) => {
     const cancelRef = React.useContext(CancelRefContext);
     const ref = React.useCallback(
       (node: HTMLButtonElement | null) => {
@@ -81,7 +95,7 @@ const AlertDialogCancel = React.forwardRef<HTMLButtonElement, AlertDialogButtonP
     return (
       <AlertDialogPrimitive.Close
         ref={ref}
-        className={cn(buttonVariants({ variant, size }), className)}
+        className={alertButtonClassName(variant, size, className)}
         {...props}
       />
     );
