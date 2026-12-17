@@ -342,6 +342,28 @@ export type {
 export { determineMode, resolveStartupSource, resolveStartupSourceAsync } from './startup-mode';
 export type { StartupSource } from './startup-mode';
 
+// Guide mode: a lone guide path names the diff to review
+export {
+  detectGuideInvocation,
+  detectGuideInvocationInArgs,
+  loadGuideDocument,
+  classifyGuideSource,
+  rootIsInGuideNamespace,
+  GuideModeError,
+  GUIDE_NAMESPACE,
+  GUIDE_SNIFF_BYTES,
+} from './guide-mode';
+export type {
+  GuideModeErrorCode,
+  GuideInvocation,
+  GuidePrefixProbe,
+  GuidePrefixResult,
+  GuideDocumentReader,
+  DetectGuideInvocationOptions,
+  LoadGuideDocumentOptions,
+  GuideSource,
+} from './guide-mode';
+
 // Startup steps both front ends share
 export {
   resolveOutputTarget,

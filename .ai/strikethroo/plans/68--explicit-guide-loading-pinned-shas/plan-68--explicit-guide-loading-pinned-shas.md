@@ -245,9 +245,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 001: Add diff-identity provenance attributes to guide schema v2
 
-### Phase 2: Core detection
+### ✅ Phase 2: Core detection
 **Parallel Tasks:**
-- Task 002: Core guide-mode invocation detection and validation (depends on: 001)
+- ✔️ Task 002: Core guide-mode invocation detection and validation (depends on: 001)
 
 ### Phase 3: Core loading
 **Parallel Tasks:**

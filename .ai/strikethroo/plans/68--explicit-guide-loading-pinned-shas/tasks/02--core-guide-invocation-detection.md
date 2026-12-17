@@ -2,7 +2,7 @@
 id: 2
 group: "core-guide-mode"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-17
 skills:
   - typescript
@@ -19,15 +19,15 @@ Add one shared core procedure that decides whether CLI positionals are a guide i
 TypeScript and Node filesystem APIs.
 
 ## Acceptance Criteria
-- [ ] New module `packages/core/src/guide-mode.ts` (exported from `packages/core/src/index.ts`) provides:
+- [x] New module `packages/core/src/guide-mode.ts` (exported from `packages/core/src/index.ts`) provides:
   - `detectGuideInvocation(positionalsBeforeDashDash, argsAfterDashDash, options)` → `{ kind: 'legacy' } | { kind: 'guide', path }`. Guide mode only when there is exactly one positional before `--`, nothing else, it is an existing regular file, and a bounded sniff shows a root element in `urn:self-review-guide:v2`. A guide-namespaced file after `--` stays legacy. A non-regular file (FIFO, directory) is legacy or refused without blocking.
   - `loadGuideDocument(path, options)` → validated `ReviewGuide` read once with `readFileWithinBudget` and `MAX_GUIDE_BYTES`, then `parseGuideXml`. Invalid, too large or unreadable is a typed `GuideModeError` (hard error).
   - `classifyGuideSource(guide)` → `{ kind: 'local-committed', baseSha, headSha, repository? } | { kind: 'local-uncommitted', baseSha, fingerprint, diffArgs, repository? } | { kind: 'remote', url, forge, baseSha, headSha }`, else a `GuideModeError` naming the missing attributes and telling the user to regenerate the guide.
   - Refusals with clear messages: a `git-diff-args` label containing `--`, a pathspec, or any option except the uncommitted forms the loader already accepts (`--staged`/`--cached`); extra diff args in guide mode.
-- [ ] `GuideModeError` has a stable `code` per refusal (for example `invalid-guide`, `missing-provenance`, `unsupported-label`, `extra-arguments`) so hosts can map it to exit status and messages.
-- [ ] Cancellation through an `AbortSignal` propagates.
-- [ ] Unit tests in `guide-mode.test.ts` with real temp files cover: guide detected; `--` keeps legacy; two positionals stay legacy; non-guide XML stays legacy; invalid namespaced file throws `invalid-guide`; each classification and each refusal.
-- [ ] Verification: `npm run test:unit --workspace @self-review/core` passes and `npm run typecheck:packages` exits 0.
+- [x] `GuideModeError` has a stable `code` per refusal (for example `invalid-guide`, `missing-provenance`, `unsupported-label`, `extra-arguments`) so hosts can map it to exit status and messages.
+- [x] Cancellation through an `AbortSignal` propagates.
+- [x] Unit tests in `guide-mode.test.ts` with real temp files cover: guide detected; `--` keeps legacy; two positionals stay legacy; non-guide XML stays legacy; invalid namespaced file throws `invalid-guide`; each classification and each refusal.
+- [x] Verification: `npm run test:unit --workspace @self-review/core` passes and `npm run typecheck:packages` exits 0.
 
 Use your internal Todo tool to track these and keep on track.
 
