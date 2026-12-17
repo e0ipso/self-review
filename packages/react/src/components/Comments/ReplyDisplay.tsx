@@ -60,7 +60,7 @@ export default function ReplyDisplay({ commentId, reply }: ReplyDisplayProps) {
     <div
       // A *named* group: the comment container above is a bare `group`, so an
       // unnamed group here would reveal every reply's controls at once.
-      className='group/reply border-t border-separator pt-1.5 first:border-t-0'
+      className='group/reply pt-1.5'
       data-testid={`reply-${reply.id}`}
     >
       <div className='flex min-h-6 items-center justify-between gap-2 px-3'>
@@ -77,23 +77,21 @@ export default function ReplyDisplay({ commentId, reply }: ReplyDisplayProps) {
         </span>
         <div className='flex shrink-0 gap-0.5 opacity-0 transition-opacity duration-150 group-hover/reply:opacity-100 focus-within:opacity-100'>
           <Button
-            variant='ghost'
+            variant='glass'
             size='icon-sm'
             onClick={() => setIsEditing(true)}
             data-testid={`edit-reply-btn-${reply.id}`}
-            className='text-label-secondary hover:text-label'
           >
             <Pencil aria-hidden='true' />
             <span className='sr-only'>{t('Edit reply')}</span>
           </Button>
           <Button
-            variant='ghost'
+            variant='glass'
             size='icon-sm'
             onClick={() =>
               undo ? undo.deleteReply(commentId, reply) : deleteReply(commentId, reply.id)
             }
             data-testid={`delete-reply-btn-${reply.id}`}
-            className='text-label-secondary hover:text-danger'
           >
             <Trash2 aria-hidden='true' />
             <span className='sr-only'>{t('Delete reply')}</span>

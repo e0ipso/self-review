@@ -244,7 +244,8 @@ function useScrollerBottomInset(layerRef: RefObject<HTMLElement | null>) {
 
 /**
  * The floating Liquid Glass dock of Guided mode, at the bottom center of the
- * diff: `Journey ^ | ‹ 1 [2 Name] 3 4 ›`, with the Journey sheet above it.
+ * diff and above the status strip (`--sr-content-inset-bottom`):
+ * `Journey ^ | ‹ 1 [2 Name] 3 4 ›`, with the Journey sheet above it.
  * Rendered by the owner of the Chapter Stage, as the stage's last sibling,
  * so its effects run after the stage's.
  */
@@ -321,7 +322,7 @@ export default function GuideDock({ chapters, sections }: GuideDockProps) {
   return (
     <div
       ref={layerRef}
-      className='@container/guide-dock pointer-events-none sticky bottom-0 z-30 mt-auto flex justify-center px-3 pt-4 pb-4.5'
+      className='@container/guide-dock pointer-events-none sticky bottom-(--sr-content-inset-bottom) z-30 mt-auto flex justify-center px-3 pt-4 pb-4.5'
       data-guide-dock-layer=''
       data-testid='guide-dock-layer'
     >

@@ -17,11 +17,11 @@ import { DisclosureChevron } from '../ui/disclosure-chevron';
  */
 const SEVERITY_STYLES: Record<CommentSeverity, { className: string; description: MessageKey }> = {
   critical: {
-    className: 'bg-status-deleted/12 text-status-deleted',
+    className: 'tinted-chip text-status-deleted',
     description: 'Critical: data loss, a security hole, or a crash on a path real usage reaches.',
   },
   major: {
-    className: 'bg-status-modified/12 text-status-modified',
+    className: 'tinted-chip text-status-modified',
     description: 'Major: wrong behaviour or a broken contract on a path real usage reaches.',
   },
   minor: {
@@ -45,7 +45,7 @@ const CONFIDENCE_STYLES: Record<CommentConfidence, { className: string; descript
       description: 'Medium confidence: rests on one assumption the author did not verify.',
     },
     low: {
-      className: 'bg-status-modified/12 text-status-modified',
+      className: 'tinted-chip text-status-modified',
       description: 'Low confidence: speculative. Worth your eyes, not worth acting on unattended.',
     },
   };
@@ -64,8 +64,8 @@ function SignalBadge({
     <Tooltip>
       <TooltipTrigger asChild>
         <Badge
-          variant='secondary'
-          className={styles?.className ?? 'bg-control-active text-label-secondary'}
+          variant={null}
+          className={`border-transparent ${styles?.className ?? 'bg-control-active text-label-secondary'}`}
           data-testid={testId}
         >
           {label}
@@ -75,6 +75,10 @@ function SignalBadge({
     </Tooltip>
   );
 }
+
+/** A tinted chip that keeps the theme text color. `variant={null}` drops the badge fill. */
+const CHIP = 'tinted-chip border-transparent text-label';
+const STATUS_CHIP = 'tinted-chip border-transparent text-status-modified';
 
 type CommentMetadata = Pick<
   ReviewComment,
@@ -144,14 +148,11 @@ export function CommentHeader({
             <Tooltip>
               <TooltipTrigger asChild>
                 <Badge
-                  variant='secondary'
-                  className='category-badge'
-                  style={{
-                    // Category colors come from config, so the text keeps the theme color.
-                    backgroundColor: `${categoryDef.color}20`,
-                    borderColor: categoryDef.color,
-                    borderWidth: '1px',
-                  }}
+                  variant={null}
+                  className={`category-badge ${CHIP}`}
+                  // Category colors come from config and some fail AA as text, so the
+                  // chip text keeps the theme color.
+                  style={{ '--sr-chip-color': categoryDef.color } as React.CSSProperties}
                 >
                   {comment.category}
                 </Badge>
@@ -159,7 +160,7 @@ export function CommentHeader({
               <TooltipContent side='bottom'>{categoryDef.description}</TooltipContent>
             </Tooltip>
           ) : (
-            <Badge variant='secondary' className='category-badge border-separator'>
+            <Badge variant='secondary' className='category-badge'>
               {comment.category}
             </Badge>
           ))}
@@ -186,18 +187,14 @@ export function CommentHeader({
           />
         )}
         {comment.orphaned && (
-          <Badge variant='secondary' className='bg-status-modified/12 text-status-modified'>
+          <Badge variant={null} className={STATUS_CHIP}>
             {t('Orphaned')}
           </Badge>
         )}
         {comment.lineRange && !anchorFullyVisible && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <Badge
-                variant='secondary'
-                className='bg-status-modified/12 text-status-modified'
-                data-testid='comment-anchor-partial'
-              >
+              <Badge variant={null} className={STATUS_CHIP} data-testid='comment-anchor-partial'>
                 {t('Partly hidden')}
               </Badge>
             </TooltipTrigger>
@@ -211,21 +208,15 @@ export function CommentHeader({
       </div>
       {!isCollapsed && (
         <div className='flex shrink-0 gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100'>
-          <Button
-            variant='ghost'
-            size='icon-sm'
-            onClick={onEdit}
-            className='text-label-secondary hover:text-label'
-          >
+          <Button variant='glass' size='icon-sm' onClick={onEdit}>
             <Pencil aria-hidden='true' />
             <span className='sr-only'>{t('Edit')}</span>
           </Button>
           <Button
-            variant='ghost'
+            variant='glass'
             size='icon-sm'
             onClick={onDelete}
             data-hint-action='delete-comment'
-            className='text-label-secondary hover:text-danger'
           >
             <Trash2 aria-hidden='true' />
             <span className='sr-only'>{t('Delete')}</span>

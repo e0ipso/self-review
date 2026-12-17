@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { coveredInDiff, diffViewportTop } from './diff-viewport';
+import { coveredInDiff, diffViewportBottom, diffViewportTop } from './diff-viewport';
 
 // jsdom performs no layout: each element gets the box its role would have in the window.
 function box(element: Element, top: number, height: number) {
@@ -13,10 +13,13 @@ function box(element: Element, top: number, height: number) {
   } as DOMRect);
 }
 
-/** A diff scroller at the window top, under 52 px of chrome, holding one file section. */
+/**
+ * A 700 px diff scroller at the window top, under 52 px of chrome and over a 28 px strip,
+ * holding one file section.
+ */
 function diff() {
   document.body.innerHTML = `
-    <div data-scroll-container="diff" style="scroll-padding-top: 52px">
+    <div data-scroll-container="diff" style="scroll-padding-top: 52px; scroll-padding-bottom: 28px">
       <div data-file-path="a.ts">
         <div data-file-header><button data-hint-action="toggle-viewed"></button></div>
         <div data-line-type="added" data-line-number="1" data-line-side="new"></div>
@@ -43,11 +46,22 @@ describe('diff viewport', () => {
     expect(diffViewportTop(diff().container)).toBe(52);
   });
 
+  it('ends above the chrome given as bottom scroll padding', () => {
+    expect(diffViewportBottom(diff().container)).toBe(672);
+  });
+
   it('covers a line under the chrome', () => {
     const { container, header, line } = diff();
     box(header, -200, 40);
     expect(coveredInDiff(line, 30, container)).toBe(true);
     expect(coveredInDiff(line, 52, container)).toBe(false);
+  });
+
+  it('covers a line that starts under the bottom chrome', () => {
+    const { container, header, line } = diff();
+    box(header, -200, 40);
+    expect(coveredInDiff(line, 650, container)).toBe(false);
+    expect(coveredInDiff(line, 672, container)).toBe(true);
   });
 
   it('covers a line under its own stuck header, but not the header controls', () => {

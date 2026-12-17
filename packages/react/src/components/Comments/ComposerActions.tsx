@@ -21,7 +21,10 @@ export interface ComposerActionsProps {
   submit: ComposerAction & { disabled: boolean };
 }
 
-/** The footer every comment and reply composer shares: tools, Cancel and the default button. */
+/**
+ * The footer every comment and reply composer shares: tools, Cancel and the default button.
+ * On the glass card the buttons are capsules; the default button is the one prominent action.
+ */
 export function ComposerActions({
   testId,
   actionsRef,
@@ -44,7 +47,7 @@ export function ComposerActions({
         <Button
           data-testid={cancel.testId}
           data-hint-action={cancel.hintAction}
-          variant='secondary'
+          variant='glass'
           size='sm'
           onClick={cancel.onClick}
         >
@@ -57,6 +60,7 @@ export function ComposerActions({
               <Button
                 data-testid={submit.testId}
                 data-hint-action={submit.hintAction}
+                variant='prominent'
                 size='sm'
                 onClick={submit.onClick}
                 disabled={submit.disabled}

@@ -5,7 +5,6 @@ import { useLocalization } from '../../localization/LocalizationContext';
 import React, { useState, useEffect, useRef } from 'react';
 import type { DiffFile } from '@self-review/types';
 import { Button } from '../ui/button';
-import { Badge } from '../ui/badge';
 import { Separator } from '../ui/separator';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
 import {
@@ -20,8 +19,22 @@ import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group';
 import { DisclosureChevron } from '../ui/disclosure-chevron';
 import { ContextMenuArea, ContextMenuItem, ContextMenuSeparator } from '../ui/context-menu';
 import { getFileStats, getChangeTypeInfo } from '../../utils/diff-styles';
+import { cn } from '../../lib/utils';
 import type { GuideSplitEntry } from '../../utils/guide-split-file';
 import { SplitFilePeekToggle, SplitFileScope } from './SplitFileControls';
+
+// The change-type chip takes its status color for its text and its tint.
+const CHANGE_CHIP_TEXT: Partial<Record<DiffFile['changeType'], string>> = {
+  added: 'text-status-added',
+  modified: 'text-status-modified',
+  deleted: 'text-status-deleted',
+  renamed: 'text-status-renamed',
+  copied: 'text-status-copied',
+};
+
+// Header actions: clear at rest, a capsule fill on hover.
+const HEADER_ACTION =
+  'rounded-full text-label-secondary hover:bg-glass-control-hover hover:text-label active:bg-glass-control-pressed';
 
 export interface FileSectionHeaderProps {
   bodyId?: string;
@@ -127,14 +140,15 @@ export function FileSectionHeader({
         render={
           // Sticks directly below the toolbar and the strips under it.
           <div
-            className='scroll-state-container sticky top-(--sr-content-inset-top) z-10 flex h-(--sr-file-header-height) select-none items-center gap-2 border-b border-separator ps-2 pe-2'
+            className='scroll-state-container sticky top-(--sr-content-inset-top) z-10 flex h-(--sr-file-header-height) select-none items-center gap-2 ps-2 pe-2'
             data-testid={`file-header-${filePath}`}
             data-file-header=''
             onClick={onToggle}
           />
         }
       >
-        {/* The header's fill: opaque at rest, the header material while stuck over code. */}
+        {/* The header's fill: opaque at rest; while stuck over code, the glass header material with
+            a soft scroll edge below it. */}
         <span
           aria-hidden='true'
           className='pointer-events-none absolute inset-0 -z-10 bg-window stuck:material-header'
@@ -161,14 +175,16 @@ export function FileSectionHeader({
         {split && <SplitFileScope split={split} />}
 
         <span className='flex shrink-0 items-center gap-2'>
-          {/* Change type. The opaque base keeps its tint AA over the stuck header's material. */}
+          {/* Change type. The opaque base keeps the chip AA over the stuck header's material. */}
           <span className='inline-flex rounded-full bg-window'>
-            <Badge
-              variant='secondary'
-              className={`${getChangeTypeInfo(file.changeType).className}`}
+            <span
+              className={cn(
+                'tinted-chip inline-flex items-center rounded-full px-1.5 text-caption font-medium text-label',
+                CHANGE_CHIP_TEXT[file.changeType]
+              )}
             >
               {changeLabel}
-            </Badge>
+            </span>
           </span>
 
           {/* Line stats */}
@@ -180,6 +196,7 @@ export function FileSectionHeader({
           {/* Raw/Rendered toggle for eligible files (markdown, images, SVGs) */}
           {isPreviewable && (
             <ToggleGroup
+              appearance='glass'
               value={renderViewMode}
               onValueChange={v => v && onRenderViewModeChange(v as 'raw' | 'rendered')}
               size='sm'
@@ -218,7 +235,7 @@ export function FileSectionHeader({
                 e.stopPropagation();
                 copyPath();
               }}
-              className='text-label-secondary hover:text-label'
+              className={HEADER_ACTION}
             >
               {copied ? (
                 <Check className='text-success' aria-hidden='true' />
@@ -245,7 +262,7 @@ export function FileSectionHeader({
                 e.stopPropagation();
                 onViewedToggle();
               }}
-              className='text-label-secondary hover:text-label'
+              className={HEADER_ACTION}
             >
               {isViewed ? (
                 <CircleCheck className='text-success' aria-hidden='true' />
@@ -273,7 +290,7 @@ export function FileSectionHeader({
                 e.stopPropagation();
                 onAddFileComment();
               }}
-              className='text-label-secondary hover:text-label'
+              className={HEADER_ACTION}
             >
               <MessageSquarePlus aria-hidden='true' />
               <span className='sr-only'>{t('Add comment')}</span>

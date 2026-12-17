@@ -2,7 +2,7 @@
 id: 3
 group: "commenting"
 dependencies: [2]
-status: "pending"
+status: "completed"
 created: 2026-12-17
 skills:
   - react
@@ -19,14 +19,14 @@ Render the comment composer (new comment, reply, suggestion editing) as a floati
 React components and Tailwind CSS tokens.
 
 ## Acceptance Criteria
-- [ ] `Comments/ComposerCore.tsx` wraps the composer in `LiquidGlass variant='composer'` with a concentric radius (`rounded-2xl` or `rounded-3xl`, inner elements one step smaller). The `border-t border-separator` dividers between the MDEditor toolbar, the editor and the action row are gone, replaced by spacing and quiet fills.
-- [ ] Drag-and-drop state shows as a tint ring on the card (no border swap to `border-tint`).
-- [ ] The editor area is borderless with the glass field style from task 2 and keeps the 3:1 `focus-ring` outline.
-- [ ] `Comments/CategorySelector.tsx` uses the glass segmented appearance (lens selection) and keeps its colored dots and `category-option-*` test ids.
-- [ ] `Comments/ComposerActions.tsx`: Comment / Save is the prominent capsule (`add-comment-btn` test id kept); Cancel, Suggest and Attach are glass capsules.
-- [ ] `Comments/ReplyInput.tsx` and `Comments/SuggestionPanel.tsx` use the same card / field treatment (smaller radius for replies).
-- [ ] In Chromium the composer card has `data-glass='frosted'`; under reduced transparency `data-glass='solid'`.
-- [ ] Behaviour unchanged: shortcuts suppressed while typing, drafts, attachments, emoji autocomplete, suggestion insertion.
+- [x] `Comments/ComposerCore.tsx` wraps the composer in `LiquidGlass variant='composer'` with a concentric radius (`rounded-2xl` or `rounded-3xl`, inner elements one step smaller). The `border-t border-separator` dividers between the MDEditor toolbar, the editor and the action row are gone, replaced by spacing and quiet fills.
+- [x] Drag-and-drop state shows as a tint ring on the card (no border swap to `border-tint`).
+- [x] The editor area is borderless with the glass field style from task 2 and keeps the 3:1 `focus-ring` outline.
+- [x] `Comments/CategorySelector.tsx` uses the glass segmented appearance (lens selection) and keeps its colored dots and `category-option-*` test ids.
+- [x] `Comments/ComposerActions.tsx`: Comment / Save is the prominent capsule (`add-comment-btn` test id kept); Cancel, Suggest and Attach are glass capsules.
+- [x] `Comments/ReplyInput.tsx` and `Comments/SuggestionPanel.tsx` use the same card / field treatment (smaller radius for replies).
+- [x] In Chromium the composer card has `data-glass='frosted'`; under reduced transparency `data-glass='solid'`.
+- [x] Behaviour unchanged: shortcuts suppressed while typing, drafts, attachments, emoji autocomplete, suggestion insertion.
 - [ ] `npx vitest run --config vitest.config.renderer.ts` for the touched Comments tests and `npm run test:unit --workspace @self-review/react` exit 0; tests change only where they assert old classes.
 
 Use your internal Todo tool to track these and keep on track.

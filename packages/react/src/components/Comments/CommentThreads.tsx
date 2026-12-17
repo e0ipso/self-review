@@ -11,21 +11,27 @@ export interface CommentThreadsProps {
   getOriginalCode?: (comment: ReviewComment) => string | undefined;
 }
 
-/** Threads stacked in a comment band, separated by hairlines rather than boxed one by one. */
+/**
+ * Each thread is an inset solid card on the content (no glass: threads are content). The card
+ * surface is the `window/60` that `styles.tokens.test.ts` keeps distinct from guide notes. Hosts
+ * pad the stack; they paint no band or hairlines around it.
+ */
+
 export function CommentThreads({ comments, getOriginalCode }: CommentThreadsProps) {
   return (
-    <div className='divide-y divide-separator'>
+    <div className='space-y-2'>
       {comments.map(comment => {
         const visibleCode = getOriginalCode?.(comment);
         return (
-          <CommentDisplay
-            key={comment.id}
-            comment={comment}
-            originalCode={visibleCode}
-            anchorFullyVisible={
-              !getOriginalCode || comment.lineRange === null || visibleCode !== undefined
-            }
-          />
+          <div key={comment.id} className='comment-thread-card rounded-2xl bg-window/60'>
+            <CommentDisplay
+              comment={comment}
+              originalCode={visibleCode}
+              anchorFullyVisible={
+                !getOriginalCode || comment.lineRange === null || visibleCode !== undefined
+              }
+            />
+          </div>
         );
       })}
     </div>

@@ -4,7 +4,6 @@ import type { Reply } from '@self-review/types';
 import { useReviewCommands } from '../../context/review-session-hooks';
 import { useReviewDraft } from '../../hooks/useReviewDraft';
 import { DraftStatus } from './DraftStatus';
-import { Separator } from '../ui/separator';
 import { ComposerCore, AttachButton } from './ComposerCore';
 import { ComposerActions } from './ComposerActions';
 
@@ -80,9 +79,9 @@ export default function ReplyInput({
       onSubmit={handleSubmit}
       testId='reply-input'
       actionsRef={actionsRef}
+      compact
     >
       <DraftStatus editor={editor} />
-      <Separator />
 
       <ComposerActions
         testId='reply-actions'

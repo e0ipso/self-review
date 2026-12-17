@@ -197,10 +197,12 @@ Then(
   /^the (toolbar|stuck file header) should be (translucent|opaque)$/,
   async ({}, surface, material) => {
     const page = getPage();
+    // The toolbar row is transparent; the soft scroll edge under it carries the material.
     const style =
       surface === 'toolbar'
         ? await toolbarRow(page).evaluate(bar => {
-            const { backdropFilter, backgroundColor: background } = getComputedStyle(bar);
+            const edge = bar.parentElement!.querySelector('.scroll-edge-toolbar')!;
+            const { backdropFilter, backgroundColor: background } = getComputedStyle(edge);
             return { backdropFilter, background };
           })
         : await stuckHeader(page);

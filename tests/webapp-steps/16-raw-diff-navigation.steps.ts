@@ -101,8 +101,9 @@ Then('horizontal scrolling should be keyboard accessible', async () => {
   const oldCode = section.locator('[data-raw-scroll-cell="old"]').first();
   const scrollbar = section.getByRole('region', { name: 'Scroll old lines horizontally' });
   const railBox = (await scrollbar.boundingBox())!;
-  const viewport = (await page.locator(scroller).boundingBox())!;
-  expect(railBox.y + railBox.height).toBeLessThanOrEqual(viewport.y + viewport.height);
+  // The diff scrolls under the status strip; the rail rests above it.
+  const strip = (await page.getByTestId('status-bar').boundingBox())!;
+  expect(railBox.y + railBox.height).toBeLessThanOrEqual(strip.y);
   const before = await scrollLeft(oldCode);
   await section.getByTestId('comment-icon-old-1').focus();
   await page.keyboard.press('Tab');

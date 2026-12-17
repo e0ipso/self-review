@@ -34,7 +34,7 @@ export function ReviewDraftRecovery() {
               <Button
                 variant='ghost'
                 size='mini'
-                className='shrink-0 text-label-secondary hover:text-label'
+                className='shrink-0 rounded-full text-glass-label-secondary hover:bg-glass-control-hover hover:text-glass-label active:bg-glass-control-pressed'
                 data-testid='draft-recovery-btn'
               >
                 <FilePen aria-hidden='true' className='text-warning' />
@@ -42,7 +42,7 @@ export function ReviewDraftRecovery() {
               </Button>
             </PopoverTrigger>
             <PopoverContent side='top' align='start' className='w-80 p-1'>
-              <PopoverTitle className='px-2 pt-1 pb-1.5 text-caption font-semibold text-label-secondary'>
+              <PopoverTitle className='px-2 pt-1 pb-1.5 text-caption font-semibold text-glass-label-secondary'>
                 {t('Unfinished drafts')}
               </PopoverTitle>
               <ul className='max-h-64 overflow-auto'>
@@ -56,8 +56,9 @@ export function ReviewDraftRecovery() {
                     </span>
                     {!drafts.isMounted(draft.key) && (
                       <Button
-                        variant='secondary'
+                        variant='glass'
                         size='mini'
+                        className='text-glass-label'
                         onClick={() => {
                           setListOpen(false);
                           setEditingKey(draft.key);
@@ -66,7 +67,12 @@ export function ReviewDraftRecovery() {
                         {t('Continue draft')}
                       </Button>
                     )}
-                    <Button variant='ghost' size='mini' onClick={() => drafts.cancel(draft)}>
+                    <Button
+                      variant='glass'
+                      size='mini'
+                      className='text-glass-label'
+                      onClick={() => drafts.cancel(draft)}
+                    >
                       {t('Discard draft')}
                     </Button>
                   </li>

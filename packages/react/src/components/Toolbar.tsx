@@ -75,7 +75,21 @@ interface ToolbarMode {
   onValueChange: (value: string) => void;
 }
 
-/** A borderless toolbar toggle: one fixed label, its state shown as a pressed bezel. */
+/**
+ * A glass capsule group of toolbar buttons. It styles each button in it as a round capsule, its
+ * own and those of shared controls (the shortcut toggle, the appearance menu): `label` glyphs,
+ * the capsule hover and pressed fills, and the lens with a 3:1 boundary on a toggled button.
+ * Its 24 px buttons and 2 px padding make it as tall as the segmented controls beside it.
+ */
+const GLASS_GROUP = [
+  'flex items-center gap-0.5 rounded-full bg-glass-control p-0.5',
+  '[&>button]:size-6 [&>button]:rounded-full [&>button]:bg-transparent [&>button]:text-label',
+  '[&>button:not([aria-pressed=true],[aria-expanded=true]):hover]:bg-glass-control-hover',
+  '[&>button:active]:bg-glass-control-pressed [&>button[aria-expanded=true]]:bg-glass-control-pressed',
+  '[&>button[aria-pressed=true]]:border [&>button[aria-pressed=true]]:border-control-border [&>button[aria-pressed=true]]:bg-glass-lens',
+].join(' ');
+
+/** A toolbar toggle in a glass group: one fixed label, its state shown as the lens. */
 function ToolbarToggle({ label, hint, icon: Icon, pressed, onToggle, testId }: ToolbarAction) {
   const { t } = useLocalization();
   return (
@@ -88,7 +102,6 @@ function ToolbarToggle({ label, hint, icon: Icon, pressed, onToggle, testId }: T
           aria-label={t(label)}
           aria-pressed={pressed}
           onClick={onToggle}
-          className='text-label-secondary hover:text-label aria-pressed:bg-control-active aria-pressed:text-label'
         >
           <Icon aria-hidden='true' />
         </Button>
@@ -112,7 +125,7 @@ function ToolbarModeControl({ id, value, options, onValueChange }: ToolbarMode) 
   const { t } = useLocalization();
   const showLabels = id === 'guide-mode';
   return (
-    <ToggleGroup value={value} onValueChange={onValueChange}>
+    <ToggleGroup appearance='glass' value={value} onValueChange={onValueChange}>
       {options.map(({ value, label, hint, icon: Icon }) => (
         <Tooltip key={value}>
           <TooltipTrigger asChild>
@@ -140,11 +153,11 @@ function ToolbarOverflow({ modes, actions }: { modes: ToolbarMode[]; actions: To
       <DropdownMenuTrigger
         render={
           <Button
-            variant='ghost'
+            variant='glass'
             size='icon'
             aria-label={t('More review controls')}
             title={t('More review controls')}
-            className='text-label-secondary hover:text-label'
+            className='aria-expanded:bg-glass-control-pressed'
           />
         }
       >
@@ -212,14 +225,13 @@ function GuideChecksButton() {
     <Tooltip>
       <TooltipTrigger asChild>
         <Button
-          variant='ghost'
-          size='sm'
+          variant='glass'
           data-testid='guide-checks-button'
           aria-label={label}
           aria-expanded={open}
           aria-controls={journeySheetId}
           onClick={() => setJourneyTab(open ? null : 'checks')}
-          className='shrink-0 tabular-nums text-label-secondary hover:text-label aria-expanded:bg-control-active aria-expanded:text-label'
+          className='shrink-0 px-2.5 tabular-nums aria-expanded:bg-glass-control-pressed'
         >
           <ListChecks aria-hidden='true' />
           {checked}/{checks.length}
@@ -241,6 +253,7 @@ function FinishReviewButton({ onFinishReview }: { onFinishReview: () => void }) 
         {/* A disabled button gets no pointer events; the span keeps the reason reachable. */}
         <span className='inline-flex shrink-0'>
           <Button
+            variant='prominent'
             data-testid='finish-review-btn'
             data-hint-action='finish-review'
             onClick={() => onFinishReview()}
@@ -324,7 +337,7 @@ export default function Toolbar({ onFinishReview }: ToolbarProps = {}) {
         {modes.map(mode => (
           <ToolbarModeControl key={mode.id} {...mode} />
         ))}
-        <div className='flex items-center gap-1'>
+        <div className={GLASS_GROUP}>
           {actions.map(action => (
             <ToolbarToggle key={action.label} {...action} />
           ))}

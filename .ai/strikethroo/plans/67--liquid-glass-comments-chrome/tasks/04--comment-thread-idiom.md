@@ -2,7 +2,7 @@
 id: 4
 group: "commenting"
 dependencies: [2]
-status: "pending"
+status: "completed"
 created: 2026-12-17
 skills:
   - react
@@ -19,15 +19,15 @@ Restyle saved comment threads and the inline comment slot so threads stay solid 
 React components and Tailwind CSS tokens.
 
 ## Acceptance Criteria
-- [ ] `DiffViewer/InlineCommentSlot.tsx`: both branches (thread slot and composer slot, lines ~36 and ~43) drop `border-y border-separator`. The slot gives the composer card room to float (inset padding) and renders the thread as an inset solid card with a concentric radius.
-- [ ] The thread card's surface stays distinct from `guide-note` and from context lines; the existing distance check in `styles.tokens.test.ts` passes (update the pair if the thread surface token changes).
-- [ ] Thread cards have `backdrop-filter: none` (no glass in the content layer).
-- [ ] `Comments/CommentDisplay.tsx`, `ReplyDisplay.tsx`: replies separated by space or a soft inset divider, no full-width `border-t border-separator`; the reply composer area (line ~128) has no hard border.
-- [ ] `Comments/CommentHeader.tsx`: category label is a tinted chip (no outline); edit/delete/reply controls are glass capsules from task 2.
-- [ ] `Comments/SuggestionBlock.tsx`: rounded inset (`rounded-xl` or concentric with the card), no `border` outline and no `border-b` header bar; the "Suggested change" label is a quiet caption.
-- [ ] `Comments/SuggestionApplyControl.tsx`: Apply uses the capsule buttons.
-- [ ] All `data-testid`s (`comment-*`, `thread-*`, …), roles and ARIA unchanged.
-- [ ] Touched unit tests and `npm run test:unit --workspace @self-review/react` exit 0.
+- [x] `DiffViewer/InlineCommentSlot.tsx`: both branches (thread slot and composer slot, lines ~36 and ~43) drop `border-y border-separator`. The slot gives the composer card room to float (inset padding) and renders the thread as an inset solid card with a concentric radius.
+- [x] The thread card's surface stays distinct from `guide-note` and from context lines; the existing distance check in `styles.tokens.test.ts` passes (update the pair if the thread surface token changes).
+- [x] Thread cards have `backdrop-filter: none` (no glass in the content layer).
+- [x] `Comments/CommentDisplay.tsx`, `ReplyDisplay.tsx`: replies separated by space or a soft inset divider, no full-width `border-t border-separator`; the reply composer area (line ~128) has no hard border.
+- [x] `Comments/CommentHeader.tsx`: category label is a tinted chip (no outline); edit/delete/reply controls are glass capsules from task 2.
+- [x] `Comments/SuggestionBlock.tsx`: rounded inset (`rounded-xl` or concentric with the card), no `border` outline and no `border-b` header bar; the "Suggested change" label is a quiet caption.
+- [x] `Comments/SuggestionApplyControl.tsx`: Apply uses the capsule buttons.
+- [x] All `data-testid`s (`comment-*`, `thread-*`, …), roles and ARIA unchanged.
+- [x] Touched unit tests and `npm run test:unit --workspace @self-review/react` exit 0.
 
 Use your internal Todo tool to track these and keep on track.
 

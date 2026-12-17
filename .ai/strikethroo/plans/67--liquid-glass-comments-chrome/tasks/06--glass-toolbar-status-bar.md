@@ -2,7 +2,7 @@
 id: 6
 group: "window-chrome"
 dependencies: [2]
-status: "pending"
+status: "completed"
 created: 2026-12-17
 skills:
   - react
@@ -20,14 +20,14 @@ Make the toolbar a transparent strip with a soft scroll edge holding glass capsu
 React (layout, ResizeObserver-published CSS variables) and Tailwind CSS tokens.
 
 ## Acceptance Criteria
-- [ ] `Layout.tsx` toolbar row: no `border-b border-separator`; `material-toolbar` replaced by a transparent strip with a soft scroll edge (fade + blur under the strip) that keeps the title legible over code. On Linux (`linux:` variant) the strip stays opaque beside the window-controls overlay, as `packages/react/AGENTS.md` requires.
-- [ ] `Toolbar.tsx`: icon buttons grouped into glass capsule groups; Guided/Flat and split/unified use the glass segmented appearance from task 2 (test ids `view-mode-split`, `view-mode-unified` and the Guided/Flat ones kept); the checks counter and appearance trigger follow the capsule idiom; Finish Review is the prominent capsule.
-- [ ] Toolbar height unchanged: `--sr-toolbar-height` in `styles.css` still equals the value in `src/main/window-chrome.ts` (`npx vitest run --config vitest.config.main.ts src/main/window-chrome.tokens.test.ts` exits 0).
-- [ ] `StatusBar.tsx`: no `border-t border-separator`, no opaque `bg-window`; a glass strip (regular glass from task 1, `glass-label*` text since it floats over code). `kbd` chips are capsules on the capsule fill.
-- [ ] `Layout.tsx` publishes the status strip height as a bottom content inset (e.g. `--sr-content-inset-bottom`), mirroring the `--sr-content-inset-top` mechanism, and the diff scroller extends under the strip with matching bottom scroll padding so the last rows can scroll fully into view. `--sr-guide-dock-inset` keeps working, and the guide dock sits above the strip.
-- [ ] `InfoBar.tsx` and the other strips under the toolbar: no hard border, glass fill; they still contribute to `--sr-content-inset-top`.
-- [ ] Layout unit tests cover the bottom inset (publish on resize, removed on unmount), written test-first.
-- [ ] `npm run test:unit --workspace @self-review/react`, `npm run typecheck:packages` and `npm run typecheck` exit 0.
+- [x] `Layout.tsx` toolbar row: no `border-b border-separator`; `material-toolbar` replaced by a transparent strip with a soft scroll edge (fade + blur under the strip) that keeps the title legible over code. On Linux (`linux:` variant) the strip stays opaque beside the window-controls overlay, as `packages/react/AGENTS.md` requires.
+- [x] `Toolbar.tsx`: icon buttons grouped into glass capsule groups; Guided/Flat and split/unified use the glass segmented appearance from task 2 (test ids `view-mode-split`, `view-mode-unified` and the Guided/Flat ones kept); the checks counter and appearance trigger follow the capsule idiom; Finish Review is the prominent capsule.
+- [x] Toolbar height unchanged: `--sr-toolbar-height` in `styles.css` still equals the value in `src/main/window-chrome.ts` (`npx vitest run --config vitest.config.main.ts src/main/window-chrome.tokens.test.ts` exits 0).
+- [x] `StatusBar.tsx`: no `border-t border-separator`, no opaque `bg-window`; a glass strip (regular glass from task 1, `glass-label*` text since it floats over code). `kbd` chips are capsules on the capsule fill.
+- [x] `Layout.tsx` publishes the status strip height as a bottom content inset (e.g. `--sr-content-inset-bottom`), mirroring the `--sr-content-inset-top` mechanism, and the diff scroller extends under the strip with matching bottom scroll padding so the last rows can scroll fully into view. `--sr-guide-dock-inset` keeps working, and the guide dock sits above the strip.
+- [x] `InfoBar.tsx` and the other strips under the toolbar: no hard border, glass fill; they still contribute to `--sr-content-inset-top`.
+- [x] Layout unit tests cover the bottom inset (publish on resize, removed on unmount), written test-first.
+- [x] `npm run test:unit --workspace @self-review/react`, `npm run typecheck:packages` and `npm run typecheck` exit 0.
 
 Use your internal Todo tool to track these and keep on track.
 

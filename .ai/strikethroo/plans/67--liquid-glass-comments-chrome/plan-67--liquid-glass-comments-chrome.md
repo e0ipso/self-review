@@ -244,13 +244,13 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 02: Capsule buttons, glass segmented control, borderless glass field (depends on: 01)
 
-### Phase 3: Surfaces
+### ✅ Phase 3: Surfaces
 **Parallel Tasks:**
-- Task 03: Glass comment composer (depends on: 02)
-- Task 04: Comment threads in the glass idiom (depends on: 02)
-- Task 05: Floating overlays on regular glass (depends on: 02)
-- Task 06: Glass toolbar and status bar (depends on: 02)
-- Task 07: File headers and hunk separators (depends on: 02)
+- ✔️ Task 03: Glass comment composer (depends on: 02)
+- ✔️ Task 04: Comment threads in the glass idiom (depends on: 02)
+- ✔️ Task 05: Floating overlays on regular glass (depends on: 02)
+- ✔️ Task 06: Glass toolbar and status bar (depends on: 02)
+- ✔️ Task 07: File headers and hunk separators (depends on: 02)
 
 ### Phase 4: Field rule
 **Parallel Tasks:**

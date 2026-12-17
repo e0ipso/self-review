@@ -79,6 +79,7 @@ it('bounds suggestion highlighting across both sides while retaining all literal
   );
   expect(container.querySelector('img')).toBeNull();
   expect(screen.getByRole('status').textContent).toContain('All code remains available');
+  highlight.mockRestore();
 });
 
 it('never highlights an oversized suggestion line', () => {
@@ -90,6 +91,7 @@ it('never highlights an oversized suggestion line', () => {
   expect(highlight).not.toHaveBeenCalled();
   expect(container.querySelector('script')).toBeNull();
   expect(container.querySelector('.suggestion-addition')?.textContent).toBe(source);
+  highlight.mockRestore();
 });
 
 it("highlights with the language of the comment's file", () => {
@@ -105,4 +107,16 @@ it("highlights with the language of the comment's file", () => {
   } finally {
     highlight.mockRestore();
   }
+});
+
+it('is a rounded inset with a quiet caption, no outline and no header bar', () => {
+  render(<SuggestionBlock suggestion={{ originalCode: 'a', proposedCode: 'b' }} />);
+  const block = screen.getByTestId('suggestion-block');
+  expect(block.className).toMatch(/\brounded-xl\b/);
+  expect(block.className).not.toMatch(/\bborder(-|\b)/);
+  const caption = screen.getByText('Suggested change');
+  expect(caption.className).not.toMatch(/\bborder(-|\b)/);
+  expect(caption.className).not.toMatch(/\bbg-/);
+  expect(caption.className).not.toMatch(/\bfont-semibold\b/);
+  expect(caption.className).toMatch(/\btext-caption\b/);
 });

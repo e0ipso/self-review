@@ -27,7 +27,8 @@ export interface InfoBarProps {
 
 /**
  * A full-width notice under the toolbar: tone glyph, message, optional actions and a
- * dismiss control. Notices stack here instead of above the toolbar.
+ * dismiss control. Notices stack here instead of above the toolbar. Each is a glass strip
+ * that the diff scrolls under, so its text takes the glass colors.
  */
 export function InfoBar({
   tone,
@@ -46,7 +47,7 @@ export function InfoBar({
       role={role}
       data-testid={testId}
       className={cn(
-        'flex shrink-0 items-start gap-2 border-b border-separator bg-window px-3 py-1.5 text-callout text-label',
+        'glass-strip flex shrink-0 items-start gap-2 px-3 py-1.5 text-callout text-glass-label',
         className
       )}
     >
@@ -57,7 +58,7 @@ export function InfoBar({
         <Button
           variant='ghost'
           size='icon-sm'
-          className='shrink-0 text-label-secondary hover:text-label'
+          className='shrink-0 rounded-full text-glass-label-secondary hover:bg-glass-control-hover hover:text-glass-label active:bg-glass-control-pressed'
           onClick={onDismiss}
           data-testid={dismissTestId}
           aria-label={t('Dismiss')}

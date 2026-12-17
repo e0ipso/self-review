@@ -67,27 +67,28 @@ export function DeletionUndoNotice({ inStatusBar = false }: { inStatusBar?: bool
         <div
           className={
             inStatusBar
-              ? 'flex items-center gap-1 text-label'
-              : 'pointer-events-auto flex items-center gap-2 rounded-lg border border-separator bg-popover py-1.5 ps-3 pe-1.5 text-callout text-label shadow-popover'
+              ? 'flex items-center gap-1 text-glass-label'
+              : 'pointer-events-auto flex items-center gap-2 rounded-full glass-overlay py-1.5 ps-3 pe-1.5 text-callout text-glass-label'
           }
         >
           <span>{t(deleted === 'comment' ? 'Comment deleted.' : 'Reply deleted.')}</span>
           <Button
             size='mini'
-            variant={inStatusBar ? 'ghost' : 'secondary'}
+            variant='glass'
+            className='text-glass-label'
             onClick={undo}
             aria-keyshortcuts={mod === '⌘' ? 'Meta+Z' : 'Control+Z'}
             data-testid='deletion-undo-btn'
           >
             {t('Undo')}
-            <kbd aria-hidden='true' className='font-sans text-label-secondary'>
+            <kbd aria-hidden='true' className='font-sans'>
               {shortcut}
             </kbd>
           </Button>
           <Button
             size='icon-sm'
             variant='ghost'
-            className='text-label-secondary hover:text-label'
+            className='rounded-full text-glass-label-secondary hover:bg-glass-control-hover hover:text-glass-label active:bg-glass-control-pressed'
             onClick={dismiss}
             aria-label={t('Dismiss')}
           >

@@ -78,9 +78,9 @@ export function FileSectionBody({
       {orphanedComments.length > 0 && (
         <section
           aria-label={t('Comments outside the current diff')}
-          className='border-b border-separator bg-window/60'
+          className='space-y-2 px-3 py-2'
         >
-          <div className='space-y-0.5 border-b border-separator bg-status-modified/12 px-3 py-2'>
+          <div className='space-y-0.5 rounded-2xl bg-status-modified/12 px-3 py-2'>
             <h3 className='text-headline text-label'>{t('Comments outside the current diff')}</h3>
             <p className='text-callout text-label-secondary'>
               {t(
@@ -93,13 +93,13 @@ export function FileSectionBody({
       )}
 
       {fileComments.length > 0 && (
-        <div className='border-b border-separator bg-window/60'>
+        <div className='px-3 py-2'>
           <CommentThreads comments={fileComments} />
         </div>
       )}
 
       {showingFileComment && (
-        <div className='border-b border-separator bg-window/60 px-3 py-2'>
+        <div className='px-3 py-2.5'>
           <CommentInput
             filePath={filePath}
             lineRange={null}

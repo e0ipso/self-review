@@ -2,7 +2,7 @@
 id: 7
 group: "diff-chrome"
 dependencies: [2]
-status: "pending"
+status: "completed"
 created: 2026-12-17
 skills:
   - react
@@ -19,11 +19,11 @@ Give the sticky file header a glass strip with a soft scroll edge when stuck, ti
 React components and Tailwind CSS tokens.
 
 ## Acceptance Criteria
-- [ ] `DiffViewer/FileSectionHeader.tsx`: when stuck (the existing `stuck:` variant), the header is a glass strip with no hard bottom border (soft scroll edge instead); at rest it keeps a quiet separation from the code above. The `material-header` utility is either restyled to this glass idiom or replaced; if replaced, remove the unused utility and its doc lines.
-- [ ] The change-type badge is a tinted chip; the copy/viewed/comment action buttons have capsule hover fills (task 2 controls).
-- [ ] `DiffViewer/SplitFileControls.tsx`: `Partial file`, `Also in <Chapter>` and `Show full file` controls are capsules.
-- [ ] `DiffViewer/HunkSeparator.tsx` and `DiffViewer/ExpandContextBar.tsx`: no hard borders; quiet band; expand controls are capsules; the `@@` text stays legible (AA in the token test if its fill changes).
-- [ ] Diff rows are unchanged.
+- [x] `DiffViewer/FileSectionHeader.tsx`: when stuck (the existing `stuck:` variant), the header is a glass strip with no hard bottom border (soft scroll edge instead); at rest it keeps a quiet separation from the code above. The `material-header` utility is either restyled to this glass idiom or replaced; if replaced, remove the unused utility and its doc lines.
+- [x] The change-type badge is a tinted chip; the copy/viewed/comment action buttons have capsule hover fills (task 2 controls).
+- [x] `DiffViewer/SplitFileControls.tsx`: `Partial file`, `Also in <Chapter>` and `Show full file` controls are capsules.
+- [x] `DiffViewer/HunkSeparator.tsx` and `DiffViewer/ExpandContextBar.tsx`: no hard borders; quiet band; expand controls are capsules; the `@@` text stays legible (AA in the token test if its fill changes).
+- [x] Diff rows are unchanged.
 - [ ] Test ids, roles, ARIA unchanged; touched unit tests and `npm run test:unit --workspace @self-review/react` exit 0.
 
 Use your internal Todo tool to track these and keep on track.

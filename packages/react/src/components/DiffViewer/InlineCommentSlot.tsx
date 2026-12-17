@@ -32,15 +32,14 @@ export function InlineCommentSlot({
   return (
     <>
       {commentsToRender.length > 0 && (
-        <div
-          className={`border-y border-separator bg-window/60 font-sans text-body${indentClass ? ` ${indentClass}` : ''}`}
-        >
+        <div className={`px-3 py-2 font-sans text-body${indentClass ? ` ${indentClass}` : ''}`}>
           <CommentThreads comments={commentsToRender} getOriginalCode={getOriginalCodeForComment} />
         </div>
       )}
       {showCommentInput && commentRange && (
         <div
-          className={`border-y border-separator bg-window/60 px-3 py-2 font-sans text-body${indentClass ? ` ${indentClass}` : ''}`}
+          // Room around the glass composer card, which floats over the content.
+          className={`px-3 py-2.5 font-sans text-body${indentClass ? ` ${indentClass}` : ''}`}
         >
           <CommentInput
             filePath={filePath}

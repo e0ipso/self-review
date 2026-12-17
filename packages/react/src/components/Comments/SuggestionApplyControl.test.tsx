@@ -115,6 +115,15 @@ describe('SuggestionApplyControl', () => {
     expect(screen.getByTestId('suggestion-apply-button').textContent).toContain('Apply');
   });
 
+  it('offers Apply as a glass capsule on a row with no header bar', () => {
+    renderControl({ ...noopAdapter, applySuggestion: vi.fn() });
+
+    const button = screen.getByTestId('suggestion-apply-button');
+    expect(button.className).toMatch(/\brounded-full\b/);
+    expect(button.className).toMatch(/\bbg-glass-control\b/);
+    expect(screen.getByTestId('suggestion-apply').className).not.toMatch(/\b(border|bg)-/);
+  });
+
   it('reports an applied outcome and retires the button', async () => {
     const applySuggestion = vi.fn(
       async (): Promise<SuggestionApplyOutcome> => ({
@@ -281,6 +290,7 @@ describe('SuggestionApplyControl: reviewed-path gating', () => {
 
     const control = await screen.findByTestId('suggestion-apply-unreviewed');
     expect(control.textContent).toContain('not in the reviewed diff');
+    expect(control.className).not.toMatch(/\b(border|bg)-/);
     expect(screen.queryByTestId('suggestion-apply-button')).toBeNull();
     expect(screen.queryByTestId('suggestion-apply-choose-destination')).toBeNull();
     expect(applySuggestion).not.toHaveBeenCalled();

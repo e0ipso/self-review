@@ -1,7 +1,7 @@
 import { useLocalization } from '../../localization/LocalizationContext';
 import React, { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { reviewElement, reviewElements } from '../../utils/review-root';
-import { diffViewportTop } from '../../utils/diff-viewport';
+import { diffViewportBottom, diffViewportTop } from '../../utils/diff-viewport';
 import { useReviewExpansion } from '../../context/ReviewDisplayContext';
 import { useDiffReview } from '../../context/ReviewContext';
 import { useAppearance, usePortalContainer } from '../../context/ConfigContext';
@@ -70,7 +70,7 @@ export default function DiffViewer() {
         );
         if (scrollContainer) {
           const viewportTop = diffViewportTop(scrollContainer);
-          const viewportBottom = scrollContainer.getBoundingClientRect().bottom;
+          const viewportBottom = diffViewportBottom(scrollContainer);
           const candidates =
             origin && scrollContainer.contains(origin)
               ? [origin]

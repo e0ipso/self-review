@@ -4,6 +4,8 @@ import MDEditor, { commands, type ICommand } from '@uiw/react-md-editor';
 import type { Attachment } from '@self-review/types';
 import { useResolvedTheme } from '../../context/ConfigContext';
 import { Button } from '../ui/button';
+import { LiquidGlass } from '../ui/liquid-glass';
+import { cn } from '../../lib/utils';
 import { Paperclip } from 'lucide-react';
 import EmojiAutocomplete from './EmojiAutocomplete';
 import AttachmentThumbnail from './AttachmentThumbnail';
@@ -70,6 +72,8 @@ export interface ComposerCoreProps {
   actionsRef?: React.RefObject<HTMLElement | null>;
   /** Rendered inside the wrapper, below the attachment strip. */
   children?: React.ReactNode;
+  /** A smaller card for replies; its radii stay concentric. */
+  compact?: boolean;
 }
 
 export function ComposerCore({
@@ -88,6 +92,7 @@ export function ComposerCore({
   testId,
   actionsRef,
   children,
+  compact = false,
 }: ComposerCoreProps) {
   const { t } = useLocalization();
   const editorCommands = useMemo(
@@ -140,16 +145,31 @@ export function ComposerCore({
 
   return (
     <AttachmentProcessingContext.Provider value={ingestion}>
-      <div
-        className={`relative overflow-hidden rounded-lg border bg-content font-sans text-body text-label ${isDragging ? 'border-tint ring-1 ring-tint' : 'border-separator'}`}
+      {/* A frosted glass card. Space and the field fill separate its parts; a
+          drag shows as a tint ring, because the glass rule owns the box shadow. */}
+      <LiquidGlass
+        variant='composer'
+        className={cn(
+          'overflow-hidden font-sans text-body text-label',
+          compact ? 'rounded-xl' : 'rounded-2xl',
+          isDragging && 'outline-2 outline-tint'
+        )}
         data-testid={testId}
+        data-dragging={isDragging ? 'true' : undefined}
       >
         <AttachmentDropZone
           onAttach={handleAttach}
           isDragging={isDragging}
           onDragChange={setIsDragging}
         >
-          <div className='p-1 relative' data-color-mode={resolvedTheme} ref={editorContainerRef}>
+          {/* The editor field (the `.md-editor-comment` rules) inherits this radius,
+              one step smaller than the card's. */}
+          <div
+            className={cn('relative px-2 pt-1', compact ? 'rounded-lg' : 'rounded-xl')}
+            data-color-mode={resolvedTheme}
+            data-testid='composer-editor'
+            ref={editorContainerRef}
+          >
             <MDEditor
               value={body}
               onChange={val => onBodyChange(val || '')}
@@ -210,7 +230,7 @@ export function ComposerCore({
         </AttachmentDropZone>
 
         {attachments.length > 0 && (
-          <div className='flex flex-wrap gap-2 border-t border-separator px-3 py-2'>
+          <div className='flex flex-wrap gap-2 px-2 py-1.5'>
             {attachments.map(att => (
               <AttachmentThumbnail
                 key={att.id}
@@ -226,7 +246,7 @@ export function ComposerCore({
 
         <AttachmentProcessingStatus ingestion={ingestion} />
         {children}
-      </div>
+      </LiquidGlass>
     </AttachmentProcessingContext.Provider>
   );
 }
@@ -251,7 +271,7 @@ export function AttachButton({ setAttachments }: AttachButtonProps) {
 
   return (
     <>
-      <Button type='button' variant='ghost' size='sm' onClick={() => fileInputRef.current?.click()}>
+      <Button type='button' variant='glass' size='sm' onClick={() => fileInputRef.current?.click()}>
         <Paperclip aria-hidden='true' />
         {t('Attach')}
       </Button>

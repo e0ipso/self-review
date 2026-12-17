@@ -211,7 +211,9 @@ function SaveRecoverySheet({ control }: { control: SaveControl }) {
               {t(status === 'closing' ? 'Request close again' : 'Discard & Quit')}
             </Button>
           )}
-          <Button onClick={control.check}>{t('Check publication status')}</Button>
+          <Button variant='prominent' onClick={control.check}>
+            {t('Check publication status')}
+          </Button>
         </>
       }
     >

@@ -6,7 +6,7 @@ import { Button } from '../ui/button';
 
 const stop = (event: React.MouseEvent) => event.stopPropagation();
 
-/** `Partial file · Also in <Chapter> ↗`: the scope of a file split across chapters. */
+/** `Partial file` `Also in <Chapter> ↗`: the scope of a file split across chapters, as capsules. */
 export function SplitFileScope({ split }: { split: GuideSplitEntry }) {
   const { t } = useLocalization();
   return (
@@ -14,15 +14,16 @@ export function SplitFileScope({ split }: { split: GuideSplitEntry }) {
       className='flex min-w-0 shrink items-center gap-1.5 overflow-hidden text-callout text-label-secondary'
       data-testid='split-file-scope'
     >
-      <span className='shrink-0'>{t(split.peeked ? 'Full file' : 'Partial file')}</span>
+      <span className='inline-flex h-5 shrink-0 items-center rounded-full bg-glass-control px-2 text-label'>
+        {t(split.peeked ? 'Full file' : 'Partial file')}
+      </span>
       {split.links.map(link => (
         <React.Fragment key={link.chapterIndex}>
-          <span aria-hidden='true'>·</span>
           <Button
             type='button'
-            variant='link'
+            variant='glass'
             size='sm'
-            className='h-auto min-w-0 gap-0.5 px-0'
+            className='min-w-0 gap-0.5'
             onClick={event => {
               stop(event);
               split.onJump(link);
@@ -43,10 +44,12 @@ export function SplitFilePeekToggle({ split }: { split: GuideSplitEntry }) {
   return (
     <Button
       type='button'
-      variant='ghost'
+      variant='glass'
       size='sm'
       aria-pressed={split.peeked}
-      className={split.peeked ? 'text-link' : 'text-label-secondary hover:text-label'}
+      className={
+        split.peeked ? 'bg-glass-control-pressed hover:bg-glass-control-pressed' : undefined
+      }
       onClick={event => {
         stop(event);
         split.onTogglePeek();

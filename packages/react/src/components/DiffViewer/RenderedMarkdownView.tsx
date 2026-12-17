@@ -76,10 +76,7 @@ export default function RenderedMarkdownView({
         </ReviewedMedia>
       </div>
       {(comments.length > 0 || commentRange) && (
-        <section
-          aria-label={t('Comments on source lines')}
-          className='border-t border-separator bg-window/60'
-        >
+        <section aria-label={t('Comments on source lines')} className='space-y-2 px-3 py-2'>
           {/* Each thread header names its line range. */}
           <CommentThreads
             comments={comments}
@@ -88,7 +85,7 @@ export default function RenderedMarkdownView({
             }
           />
           {commentRange && (
-            <div className={`px-3 py-2${comments.length ? ' border-t border-separator' : ''}`}>
+            <div className='py-0.5'>
               <CommentInput
                 filePath={filePath}
                 lineRange={commentRange}

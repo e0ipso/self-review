@@ -11,6 +11,10 @@ import OutputPathControl from './OutputPathControl';
 import { useStatusAreaRef } from '../context/ReviewNoticeContext';
 import { DeletionUndoNotice } from './DeletionUndoNotice';
 
+/** A borderless capsule button on the glass strip, for the strip's popover triggers. */
+const STRIP_BUTTON =
+  'rounded-full text-glass-label-secondary hover:bg-glass-control-hover hover:text-glass-label active:bg-glass-control-pressed';
+
 function DiffStats() {
   const { t, number } = useLocalization();
   const { diffFiles, diffSource } = useDiffReview();
@@ -45,7 +49,7 @@ function KeyboardShortcutsHelp() {
           size='icon-sm'
           aria-label={t('Show keyboard shortcuts')}
           data-testid='keyboard-shortcuts-btn'
-          className='text-label-secondary hover:text-label'
+          className={STRIP_BUTTON}
         >
           <CircleHelp aria-hidden='true' />
         </Button>
@@ -55,9 +59,9 @@ function KeyboardShortcutsHelp() {
         <dl className='grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-callout'>
           {shortcuts.map(([label, keys]) => (
             <React.Fragment key={label}>
-              <dt className='text-label-secondary'>{t(label)}</dt>
+              <dt className='text-glass-label-secondary'>{t(label)}</dt>
               <dd>
-                <kbd className='rounded-sm border border-control-border bg-control px-1.5 font-mono text-caption'>
+                <kbd className='rounded-full bg-glass-control px-1.5 font-mono text-caption'>
                   {keys}
                 </kbd>
               </dd>
@@ -87,7 +91,7 @@ function ReviewSummary() {
               variant='ghost'
               size='icon-sm'
               aria-label={t('Review summary')}
-              className='text-label-secondary hover:text-label'
+              className={STRIP_BUTTON}
             >
               <ListChecks aria-hidden='true' />
             </Button>
@@ -107,12 +111,15 @@ export interface StatusBarProps {
   saveStatus?: ReactNode;
 }
 
-/** Passive review status along the bottom of the content pane. */
+/**
+ * Passive review status along the bottom of the content pane: a glass strip that the diff
+ * scrolls under, so its text takes the glass colors.
+ */
 export default function StatusBar({ saveStatus }: StatusBarProps) {
   const statusAreaRef = useStatusAreaRef();
   return (
     <div
-      className='@container/review-status h-7 shrink-0 border-t border-separator bg-window text-caption text-label-secondary'
+      className='@container/review-status glass-strip h-7 shrink-0 text-caption text-glass-label-secondary'
       data-testid='status-bar'
     >
       <div className='flex h-full items-center gap-2 overflow-hidden ps-3 pe-1 @[46rem]/review-status:gap-4'>

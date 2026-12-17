@@ -13,7 +13,10 @@ export interface AlertSheetProps {
   title: ReactNode;
   description?: ReactNode;
   children?: ReactNode;
-  /** Footer buttons: a destructive action first, with `me-auto`; the default action last. */
+  /**
+   * Footer buttons, as capsules on the glass sheet: a destructive action first, with `me-auto`;
+   * the default action last, `variant='prominent'`; others `variant='glass'`.
+   */
   actions: ReactNode;
   /** The sheet's Cancel action, also run by Escape. Without it, Escape leaves the sheet open. */
   onCancel?: () => void;
