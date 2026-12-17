@@ -13,8 +13,7 @@ import {
   useReviewSnapshotId,
 } from '../../packages/react/src';
 import type { DesktopBridge } from '../shared/types';
-import { Button } from '../../packages/react/src/components/ui/button';
-import { AlertSheet } from '../../packages/react/src/components/AlertSheet';
+import { AlertSheet, AlertSheetAction } from '../../packages/react/src/components/AlertSheet';
 import { InfoBar } from '../../packages/react/src/components/InfoBar';
 import {
   SaveStatusIndicator,
@@ -207,13 +206,17 @@ function SaveRecoverySheet({ control }: { control: SaveControl }) {
       actions={
         <>
           {control.requestClose && (
-            <Button variant='destructive' className='me-auto' onClick={control.requestClose}>
+            <AlertSheetAction
+              variant='destructive'
+              className='me-auto'
+              onClick={control.requestClose}
+            >
               {t(status === 'closing' ? 'Request close again' : 'Discard & Quit')}
-            </Button>
+            </AlertSheetAction>
           )}
-          <Button variant='prominent' onClick={control.check}>
+          <AlertSheetAction onClick={control.check}>
             {t('Check publication status')}
-          </Button>
+          </AlertSheetAction>
         </>
       }
     >

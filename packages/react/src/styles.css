@@ -50,6 +50,10 @@
  *   glass-overlay                           the tint of `glass-overlay`, the
  *                                           floating overlays; dense enough
  *                                           for the glass text over code
+ *   glass-strip                             the tint of `glass-strip`, the
+ *                                           status strip and info bars; dense
+ *                                           enough for their text over code
+ *                                           and rendered images
  *   glass-composer                          the tint of the comment composer
  *                                           card; its text keeps the page
  *                                           text tokens
@@ -101,16 +105,18 @@
  *   `prefers-reduced-transparency` and where `backdrop-filter` is
  *   unsupported. `--sr-material-*-opacity` is the share
  *   of the window color in the fill; styles.tokens.test.ts checks text on it
- *   over every diff surface. `bg-sidebar` is opaque. Liquid Glass falls
- *   back to `--sr-glass-frosted` at `--sr-glass-frosted-opacity` with
- *   `--sr-glass-frosted-filter`, then to opaque `--sr-glass-solid`; the
+ *   over every diff surface, and the toolbar's text and lens boundary also
+ *   over black and white rendered images. `bg-sidebar` is opaque. Liquid
+ *   Glass falls back to `--sr-glass-frosted` at `--sr-glass-frosted-opacity`
+ *   with `--sr-glass-frosted-filter`, then to opaque `--sr-glass-solid`; the
  *   test checks text on both. `glass-overlay` is the regular Liquid Glass of
  *   floating overlays (menus, popovers, tooltips, dialogs, sheets): the
  *   `--sr-glass-overlay` tint over a frosted backdrop, the glass rim and
  *   specular edge, `shadow-glass` and glass text. It never refracts, and it
  *   is opaque `--sr-glass-solid` with a hairline under reduced transparency
- *   and without `backdrop-filter`. `glass-strip` is the same tint with no
- *   rim or shadow, for the status strip and the info bars under the toolbar.
+ *   and without `backdrop-filter`. `glass-strip` is the same glass with no
+ *   rim or shadow and the denser `--sr-glass-strip` tint, for the status
+ *   strip and the info bars under the toolbar.
  * Chips: `tinted-chip` fills a chip with its color at `--sr-chip-alpha`, with
  *   no outline. The color is the text color (`tinted-chip text-status-added`)
  *   or `--sr-chip-color`, set inline for a configured category color; such a
@@ -208,6 +214,7 @@
   --color-glass-solid: var(--sr-glass-solid);
   --color-glass-sidebar: var(--sr-glass-sidebar);
   --color-glass-overlay: var(--sr-glass-overlay);
+  --color-glass-strip: var(--sr-glass-strip);
   --color-glass-composer: var(--sr-glass-composer);
   --color-glass-control: var(--sr-glass-control);
   --color-glass-control-hover: var(--sr-glass-control-hover);
@@ -350,6 +357,9 @@
   /* Floating overlays: a frosted tint dense enough that the glass text and
    * danger keep AA over any code beneath, also under the dialog scrim. */
   --sr-glass-overlay: rgb(252 252 253 / 0.78);
+  /* The status strip and info bars: the overlay color, dense enough that their
+   * text keeps AA over a black or white rendered image beneath. */
+  --sr-glass-strip: rgb(252 252 253 / 0.945);
   /* The comment composer card: lighter than the comment slot it floats over. */
   --sr-glass-composer: rgb(255 255 255 / 0.7);
   /* Capsule controls: a neutral fill at rest, hovered and pressed. */
@@ -376,7 +386,9 @@
   /* The status strip over the bottom of the diff, measured by the layout. */
   --sr-content-inset-bottom: 0px;
   --sr-material-filter: blur(20px) saturate(1.8);
-  --sr-material-toolbar-opacity: 80%;
+  /* Dense enough that the toolbar text and the lens boundary keep their
+   * contrast over a black or white rendered image beneath. */
+  --sr-material-toolbar-opacity: 97%;
   --sr-material-header-opacity: 85%;
   /* Window controls drawn over the toolbar row. The browser host has none. */
   --sr-titlebar-inset-left: 0px;
@@ -463,6 +475,7 @@
   --sr-sidebar-ambient: 0.22;
   --sr-sidebar-ambient-peak: 0.6;
   --sr-glass-overlay: rgb(30 32 38 / 0.78);
+  --sr-glass-strip: rgb(30 32 38 / 0.9);
   --sr-glass-composer: rgb(52 52 56 / 0.72);
   --sr-glass-control: rgb(244 246 250 / 0.1);
   --sr-glass-control-hover: rgb(244 246 250 / 0.14);
@@ -475,6 +488,7 @@
     0 14px 36px -4px rgb(0 0 0 / 0.6), 0 4px 12px rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.33);
   --sr-shadow-glass-sidebar: 0 10px 28px -6px rgb(0 0 0 / 0.38), 0 2px 6px rgb(0 0 0 / 0.24);
   --sr-shadow-glass-composer: 0 6px 18px -4px rgb(0 0 0 / 0.4), 0 1px 3px rgb(0 0 0 / 0.28);
+  --sr-material-toolbar-opacity: 95.5%;
 
   color-scheme: dark;
 }
@@ -572,11 +586,11 @@
   }
 }
 
-/* The status strip and the info bars under the toolbar: the overlay tint over
+/* The status strip and the info bars under the toolbar: the strip tint over
  * the frosted diff, with no outline or shadow. Their text takes the glass
  * tokens. */
 @utility glass-strip {
-  background-color: var(--sr-glass-overlay);
+  background-color: var(--sr-glass-strip);
   backdrop-filter: var(--sr-glass-frosted-filter);
 
   @media (prefers-reduced-transparency: reduce) {

@@ -121,7 +121,7 @@ export { EmptyState, LoadingState } from './components/EmptyState';
 export type { EmptyStateProps } from './components/EmptyState';
 export { ReviewNotice } from './context/ReviewNoticeContext';
 export { ReviewSurface } from './components/ReviewSurface';
-export { AlertSheet } from './components/AlertSheet';
+export { AlertSheet, AlertSheetAction } from './components/AlertSheet';
 export type { AlertSheetProps } from './components/AlertSheet';
 export { SaveStatusIndicator } from './components/SaveStatusIndicator';
 export type { SaveIndicatorState } from './components/SaveStatusIndicator';

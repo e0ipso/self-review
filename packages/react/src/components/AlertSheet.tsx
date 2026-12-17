@@ -6,7 +6,9 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  alertButtonClassName,
 } from './ui/alert-dialog';
+import type { ButtonProps } from './ui/button';
 
 export interface AlertSheetProps {
   open: boolean;
@@ -14,8 +16,8 @@ export interface AlertSheetProps {
   description?: ReactNode;
   children?: ReactNode;
   /**
-   * Footer buttons, as capsules on the glass sheet: a destructive action first, with `me-auto`;
-   * the default action last, `variant='prominent'`; others `variant='glass'`.
+   * Footer buttons, `AlertSheetAction` capsules on the glass sheet: a destructive action first,
+   * `variant='destructive'` with `me-auto`; others `variant='glass'`; the default action last.
    */
   actions: ReactNode;
   /** The sheet's Cancel action, also run by Escape. Without it, Escape leaves the sheet open. */
@@ -24,6 +26,17 @@ export interface AlertSheetProps {
   saveRecovery?: boolean;
   'data-testid'?: string;
 }
+
+/**
+ * A footer action of an `AlertSheet`: the alert capsule of `AlertDialogAction`, prominent by
+ * default. It only runs its handler: the sheet is controlled, so its host decides when it closes.
+ */
+export const AlertSheetAction = React.forwardRef<HTMLButtonElement, ButtonProps>(
+  ({ className, variant = 'prominent', size, ...props }, ref) => (
+    <button ref={ref} className={alertButtonClassName(variant, size, className)} {...props} />
+  )
+);
+AlertSheetAction.displayName = 'AlertSheetAction';
 
 /**
  * A blocking decision attached under the toolbar. It is controlled: outside presses never

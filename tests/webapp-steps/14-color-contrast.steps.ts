@@ -77,17 +77,45 @@ interface Paint {
 /**
  * Reads an element's own paint and the paint under it. The walk collects each
  * ancestor's background and, over it, the tint layer of a Liquid Glass
- * surface, which is a sibling of the content rather than an ancestor.
+ * surface, which is a sibling of the content rather than an ancestor. The
+ * chrome over the diff (the toolbar row and the strips under it) lies over
+ * the soft scroll edge, a sibling with a lower `z-index`: there the walk takes
+ * the edge's wash, then the paint under the chrome at the element's center.
  * Playwright runs this in the page, so it must stay self-contained.
  */
 function readPaint(element: Element): Paint {
   const backdrop: string[] = [];
+  const add = (color: string) => {
+    backdrop.push(color);
+    return color.startsWith('rgb(');
+  };
+  const box = element.getBoundingClientRect();
+  const x = box.left + box.width / 2;
+  const y = box.top + box.height / 2;
   for (let node = element.parentElement; node; node = node.parentElement) {
     const tint = [...node.children].find(child => child.classList.contains('liquid-glass-tint'));
     if (tint) backdrop.push(getComputedStyle(tint).backgroundColor);
-    const background = getComputedStyle(node).backgroundColor;
-    backdrop.push(background);
-    if (background.startsWith('rgb(')) break;
+    if (add(getComputedStyle(node).backgroundColor)) break;
+    const chrome = node;
+    const edge = [...(chrome.parentElement?.children ?? [])].find(sibling => {
+      const rect = sibling.getBoundingClientRect();
+      return (
+        sibling.classList.contains('scroll-edge-toolbar') &&
+        Number(getComputedStyle(sibling).zIndex) < Number(getComputedStyle(chrome).zIndex) &&
+        x >= rect.left &&
+        x <= rect.right &&
+        y >= rect.top &&
+        y <= rect.bottom
+      );
+    });
+    if (!edge) continue;
+    backdrop.push(getComputedStyle(edge).backgroundColor);
+    // The edge does not take pointer events, so the hits after the chrome are the paint under it.
+    const hits = document.elementsFromPoint(x, y);
+    const start = hits.indexOf(chrome);
+    if (start < 0) throw new Error('The chrome over the scroll edge is not under the element');
+    for (const hit of hits.slice(start + 1)) if (add(getComputedStyle(hit).backgroundColor)) break;
+    break;
   }
   const style = getComputedStyle(element);
   return {
@@ -99,6 +127,38 @@ function readPaint(element: Element): Paint {
     outlineWidth: style.outlineWidth,
     outlineColor: style.outlineColor,
   };
+}
+
+interface Mark {
+  /** The mark's computed color. */
+  color: string;
+  /** The product of the mark's own `opacity` and that of its ancestors. */
+  opacity: number;
+}
+
+/**
+ * Reads a field's placeholder or leading icon as painted, or null when it is
+ * not visible. A placeholder must have text and show (the field is empty). An
+ * icon must have a size and `visibility: visible`. Both need an opacity
+ * above 0. Playwright runs this in the page, so it must stay self-contained.
+ */
+function readMark(element: Element, kind: 'placeholder' | 'icon'): Mark | null {
+  const style = getComputedStyle(element, kind === 'placeholder' ? '::placeholder' : null);
+  if (kind === 'placeholder') {
+    const text = (element as HTMLInputElement | HTMLTextAreaElement).placeholder ?? '';
+    if (!text.trim() || !element.matches(':placeholder-shown')) return null;
+  } else {
+    const { width, height } = element.getBoundingClientRect();
+    if (width === 0 || height === 0 || style.visibility !== 'visible') return null;
+  }
+  // A placeholder's own opacity is that of ::placeholder, so the field's counts as an ancestor's.
+  let opacity = Number(style.opacity);
+  const first = kind === 'placeholder' ? element : element.parentElement;
+  for (let node = first; node; node = node.parentElement) {
+    opacity *= Number(getComputedStyle(node).opacity);
+  }
+  const color = kind === 'placeholder' ? style.webkitTextFillColor : style.color;
+  return opacity > 0 ? { color, opacity } : null;
 }
 
 interface FieldParts {
@@ -113,10 +173,11 @@ interface FieldParts {
 /**
  * Checks that a text field is identifiable. It passes when (a) its border
  * reaches 3:1 against the backdrop and the fill, (b) its fill reaches 3:1
- * against the backdrop, or (c) its leading icon or placeholder reaches AA text
- * contrast (4.5:1) on the fill and its 2 px focus outline reaches 3:1 against
- * the backdrop. Translucent colors are composited over the paint under them.
- * The input must have keyboard focus.
+ * against the backdrop, or (c) its visible leading icon or placeholder reaches
+ * AA text contrast (4.5:1) on the fill and its 2 px focus outline reaches 3:1
+ * against the backdrop. Translucent colors are composited over the paint under
+ * them; a mark's color alpha is multiplied by its opacity first. The input
+ * must have keyboard focus.
  */
 async function expectIdentifiableField({ box, input, icon }: FieldParts): Promise<void> {
   const paint = await box.evaluate(readPaint);
@@ -127,13 +188,14 @@ async function expectIdentifiableField({ box, input, icon }: FieldParts): Promis
   const borderRatios = [contrast(border, backdrop), contrast(border, fill)];
   const fillRatio = contrast(fill, backdrop);
 
-  const placeholder = await input.evaluate(
-    element => getComputedStyle(element, '::placeholder').webkitTextFillColor
-  );
-  const iconColor = icon ? await icon.evaluate(element => getComputedStyle(element).color) : null;
-  const textRatios = [placeholder, iconColor]
-    .filter((color): color is string => color !== null)
-    .map(color => contrast(over(parseColor(color), fill), fill));
+  const placeholder = await input.evaluate(readMark, 'placeholder');
+  const iconMark = icon ? await icon.evaluate(readMark, 'icon') : null;
+  const textRatios = [placeholder, iconMark]
+    .filter((mark): mark is Mark => mark !== null)
+    .map(({ color, opacity }) => {
+      const parsed = parseColor(color);
+      return contrast(over({ ...parsed, a: parsed.a * opacity }, fill), fill);
+    });
   const outline = over(parseColor(paint.outlineColor), backdrop);
   const outlineRatio = contrast(outline, backdrop);
 
@@ -151,7 +213,7 @@ async function expectIdentifiableField({ box, input, icon }: FieldParts): Promis
     JSON.stringify({
       paint,
       placeholder,
-      iconColor,
+      icon: iconMark,
       borderRatios,
       fillRatio,
       textRatios,
@@ -178,10 +240,11 @@ Then('the file filter is an identifiable field', async () => {
 Then('the comment editor is an identifiable field', async () => {
   const page = getPage();
   const input = page.locator('[data-testid="comment-input"] textarea.w-md-editor-text-input');
+  // A text field shows keyboard focus however it gets focus. The editor keeps Tab to indent,
+  // so a Tab press would type into the draft and hide the placeholder.
   await input.focus();
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Shift+Tab');
   await expect(input).toBeFocused();
+  await expect(input).toHaveValue('');
   await expectIdentifiableField({
     box: page.locator('[data-testid="comment-input"] .w-md-editor-content'),
     input,

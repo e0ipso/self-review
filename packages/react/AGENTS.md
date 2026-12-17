@@ -185,12 +185,12 @@ The UI follows the macOS desktop idiom. The token contract is documented at the 
   `--sr-chip-color` inline and keep `text-label`.
 - The pane's rows use translucent fills: hover is `bg-current/6`, and the change-type badges are
   their status color at 10 %. The search field (`file-search`) is a borderless glass capsule. The
-  contrast e2e test accepts a field with a 3:1 border, or a 3:1 composited fill, or an AA
-  placeholder or leading icon plus the 3:1 focus outline. The `glass-lens` marks the selected file
-  row, focused or not; it is the list's one "you are here" mark, so no other row takes it. The
-  chapter on stage shows its guide color instead: a halo on its station (`GuideAccent.halo`) and a
-  solid stretch of route line. Rows in a chapter start clear of the route line. The token test
-  checks the text on each of these fills.
+  contrast e2e test accepts a field with a 3:1 border, or a 3:1 composited fill, or an AA shown
+  placeholder or visible leading icon (at its opacity) plus the 3:1 focus outline. The `glass-lens`
+  marks the selected file row, focused or not; it is the list's one "you are here" mark, so no other
+  row takes it. The chapter on stage shows its guide color instead: a halo on its station
+  (`GuideAccent.halo`) and a solid stretch of route line. Rows in a chapter start clear of the route
+  line. The token test checks the text on each of these fills.
 - `scroll-edge-soft` fades the top and bottom 12 px of a scroller under floating chrome (the soft
   scroll edge). Pad the scroller so that no row is faded at rest. It has no mask under reduced
   transparency.
@@ -198,12 +198,16 @@ The UI follows the macOS desktop idiom. The token contract is documented at the 
   `--sr-content-inset-top`, which sets the diff's resting offset, its `scroll-padding-top` and the
   sticky header position. The status bar overlays the bottom of the diff the same way: `Layout`
   publishes its height as `--sr-content-inset-bottom`, the diff's bottom spacer and scroll padding.
-  The status bar, `InfoBar` and the desktop `FindBar` are `glass-strip` (the overlay tint, no rim or
-  shadow). Code that measures the visible diff uses `utils/diff-viewport.ts` (`diffViewportBottom()`
-  for the bottom edge). In Guided mode the guide dock (`GuideDock.tsx`) floats over the bottom of
-  the diff, sticky at that bottom inset, and publishes its row height as `--sr-guide-dock-inset`,
-  the bottom scroll margin of focusable diff content. It is not a scroll padding: that would also
-  cover the sticky dock, and focusing a dock control would scroll the diff.
+  The status bar, `InfoBar` and the desktop `FindBar` are `glass-strip`: the overlay glass with no
+  rim or shadow and the denser `--sr-glass-strip` tint. A rendered image can scroll under the strip
+  and the toolbar, so `styles.tokens.test.ts` checks their text, and the toolbar's lens boundary,
+  over black and white too; `--sr-glass-strip` and `--sr-material-toolbar-opacity` are as
+  translucent as those pairs allow. Code that measures the visible diff uses
+  `utils/diff-viewport.ts` (`diffViewportBottom()` for the bottom edge). In Guided mode the guide
+  dock (`GuideDock.tsx`) floats over the bottom of the diff, sticky at that bottom inset, and
+  publishes its row height as `--sr-guide-dock-inset`, the bottom scroll margin of focusable diff
+  content. It is not a scroll padding: that would also cover the sticky dock, and focusing a dock
+  control would scroll the diff.
 - `cn()` knows the type ramp, so `cn('text-body', 'text-label')` keeps both classes. Add new
   `text-*` sizes there too.
 - `styles.tokens.test.ts` checks AA contrast for the documented text/background pairs in both

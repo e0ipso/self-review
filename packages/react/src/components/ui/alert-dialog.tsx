@@ -52,7 +52,7 @@ type AlertDialogButtonProps = WithClassName<Omit<AlertDialogPrimitive.Close.Prop
   Pick<ButtonProps, 'variant' | 'size'>;
 
 /** Alert buttons are capsules on the glass sheet; a glass capsule takes the glass text. */
-function alertButtonClassName(
+export function alertButtonClassName(
   variant: ButtonProps['variant'],
   size: ButtonProps['size'],
   className?: string

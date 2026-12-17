@@ -120,6 +120,12 @@ const diffBackdrops = [
   'selection-unfocused',
   ...diffRows,
 ];
+// A rendered image preview can put any color beneath the window chrome. Blur and saturation
+// leave a wide black or white area unchanged, so these are the extremes.
+const imageBackdrops: Array<[string, Rgb]> = [
+  ['a black image', [0, 0, 0]],
+  ['a white image', [255, 255, 255]],
+];
 
 // Glass text: primary, secondary and links on the dock and sheet.
 const glassTexts = ['glass-label', 'glass-label-secondary', 'glass-link'];
@@ -182,18 +188,30 @@ describe.each(Object.entries(themes))('%s theme tokens', (_theme, palette) => {
     }
   );
 
+  const diffSurfaces = diffBackdrops.map((backdrop): [string, Rgb] => [
+    backdrop,
+    rgb(backdrop, palette),
+  ]);
+  // What scrolls beneath the toolbar and the status strip: the diff and rendered images.
+  const underChrome = [...diffSurfaces, ...imageBackdrops];
+
   // Materials: the toolbar and stuck file headers are a translucent window fill over the blurred
   // diff. Blur averages glyphs into their row, so the surfaces of the diff are what remains
   // beneath; their saturation is boosted first, as `--sr-material-filter` does. Change-type
   // badges keep an opaque window base in the header, covered by the badge pairs above.
-  describe.each([
-    ['toolbar', ['label', 'label-secondary']],
-    ['header', ['label', 'label-secondary', 'status-added', 'status-deleted', 'success']],
-  ] as const)('%s material', (role, texts) => {
+  const materials: Array<[string, string[], Array<[string, Rgb]>]> = [
+    ['toolbar', ['label', 'label-secondary'], underChrome],
+    [
+      'header',
+      ['label', 'label-secondary', 'status-added', 'status-deleted', 'success'],
+      diffSurfaces,
+    ],
+  ];
+  describe.each(materials)('%s material', (role, texts, backdrops) => {
     const share = percentage(palette[`material-${role}-opacity`]);
     const boost = saturation(palette['material-filter']);
-    const fills = diffBackdrops.map(backdrop => {
-      const beneath = saturate(rgb(backdrop, palette), boost);
+    const fills = backdrops.map(([backdrop, color]) => {
+      const beneath = saturate(color, boost);
       return [backdrop, mix(rgb('window', palette), beneath, share)] as const;
     });
 
@@ -340,19 +358,30 @@ describe.each(Object.entries(themes))('%s theme tokens', (_theme, palette) => {
     });
   });
 
-  // The glass strip (`glass-strip`: the status strip and the info bars under the toolbar) is the
-  // overlay tint over the frosted diff, never under the scrim, or opaque `glass-solid`. Its own
-  // text takes the glass tokens; the review progress, save state, diff totals, notice links and
-  // tone glyphs it holds keep their page colors, which stay AA there.
+  // The glass strip (`glass-strip`: the status strip and the info bars under the toolbar) is its
+  // own tint (`--sr-glass-strip`) over the frosted diff or a rendered image, never under the
+  // scrim, or opaque `glass-solid`. Its own text takes the glass tokens; the review progress,
+  // save state, diff totals, notice links and tone glyphs it holds keep their page colors, which
+  // stay AA there. Its capsule buttons (Change, Undo) and hovered buttons hold `glass-label`.
   describe('glass strip', () => {
-    const [tint, alpha] = rgba(palette['glass-overlay']);
+    const [tint, alpha] = rgba(palette['glass-strip']);
     const fills: Array<[string, Rgb]> = [
-      ...diffBackdrops.map((backdrop): [string, Rgb] => [
+      ...underChrome.map(([backdrop, color]): [string, Rgb] => [
         backdrop,
-        mix(tint, saturate(rgb(backdrop, palette), frostedBoost), alpha),
+        mix(tint, saturate(color, frostedBoost), alpha),
       ]),
       ['glass-solid', rgb('glass-solid', palette)],
     ];
+    it.each(
+      ['glass-control', 'glass-control-hover', 'glass-control-pressed'].flatMap(capsule => {
+        const [color, capsuleAlpha] = rgba(palette[capsule]);
+        return fills.map(
+          ([over, fill]) => [capsule, over, mix(color, fill, capsuleAlpha)] as const
+        );
+      })
+    )('glass-label text is AA on %s over %s', (_capsule, _over, fill) => {
+      expect(contrast(rgb('glass-label', palette), fill)).toBeGreaterThanOrEqual(4.5);
+    });
     const texts = [
       ...glassTexts,
       'label-secondary',
@@ -371,9 +400,10 @@ describe.each(Object.entries(themes))('%s theme tokens', (_theme, palette) => {
   });
 
   // The toolbar strip is transparent over the soft scroll edge (`scroll-edge-toolbar`), which
-  // paints the toolbar material over the diff (checked above). Its controls sit in glass capsule
-  // groups: the capsule fill as the track, and a hovered or pressed capsule on it. The lens, with
-  // a `control-border` boundary, marks the selected segment and a toggled button.
+  // paints the toolbar material over the diff or a rendered image (checked above). Its controls
+  // sit in glass capsule groups: the capsule fill as the track, and a hovered or pressed capsule
+  // on it. The lens, with a `control-border` boundary, marks the selected segment and a toggled
+  // button.
   describe('toolbar glass groups', () => {
     const share = percentage(palette['material-toolbar-opacity']);
     const boost = saturation(palette['material-filter']);
@@ -381,8 +411,8 @@ describe.each(Object.entries(themes))('%s theme tokens', (_theme, palette) => {
       const [color, layerAlpha] = rgba(palette[layer]);
       return mix(color, fill, layerAlpha);
     };
-    const tracks = diffBackdrops.map((backdrop): [string, Rgb] => {
-      const edge = mix(rgb('window', palette), saturate(rgb(backdrop, palette), boost), share);
+    const tracks = underChrome.map(([backdrop, color]): [string, Rgb] => {
+      const edge = mix(rgb('window', palette), saturate(color, boost), share);
       return [backdrop, over('glass-control', edge)];
     });
 
@@ -457,18 +487,25 @@ describe.each(Object.entries(themes))('%s theme tokens', (_theme, palette) => {
   });
 
   // The glass segmented control (`ToggleGroup appearance='glass'`): a capsule track on the
-  // capsule fill, on the window, in the comment slot and on the composer card. The lens marks the
-  // selected segment, and its `control-border` keeps a 3:1 boundary against the track. A
-  // borderless glass field (`Input`/`Textarea` `variant='glass'`) lies on the same fill, and its
-  // placeholder identifies it, so the placeholder (`glass-label-secondary`) is AA there.
+  // capsule fill, on the window, in the comment slot and on the composer card (the category
+  // selector). The lens marks the selected segment, its label stays `label`, and its
+  // `control-border` keeps a 3:1 boundary against the track. A borderless glass field
+  // (`Input`/`Textarea` `variant='glass'`) lies on the same fill, and its placeholder identifies
+  // it, so the placeholder (`glass-label-secondary`) is AA there.
   describe('glass segmented control and glass field', () => {
     const [capsule, alpha] = rgba(palette['glass-control']);
+    const [lens, lensAlpha] = rgba(palette['glass-lens']);
     const tracks = [...slots, ...composerFills].map(([over, fill]): [string, Rgb] => [
       over,
       mix(capsule, fill, alpha),
     ]);
     it.each(tracks)('the selected segment boundary is 3:1 on a track over %s', (_over, track) => {
       expect(contrast(rgb('control-border', palette), track)).toBeGreaterThanOrEqual(3);
+    });
+    it.each(tracks)('label text is AA on the selected segment lens over %s', (_over, track) => {
+      expect(contrast(rgb('label', palette), mix(lens, track, lensAlpha))).toBeGreaterThanOrEqual(
+        4.5
+      );
     });
     it.each([...slots, ...composerFills])(
       'the glass field placeholder is AA over %s',
@@ -639,11 +676,11 @@ it('tinted-chip mixes its color at --sr-chip-alpha', () => {
 });
 
 // The window chrome over the diff paints with the tokens its pairs composite: the toolbar's
-// scroll edge with the toolbar material, the glass strip with the overlay tint.
+// scroll edge with the toolbar material, the glass strip with the strip tint.
 it.each([
   ['@utility scroll-edge-toolbar', 'background-color', 'var(--sr-material-toolbar-opacity)'],
   ['@utility scroll-edge-toolbar', 'backdrop-filter', 'var(--sr-material-filter)'],
-  ['@utility glass-strip', 'background-color', 'var(--sr-glass-overlay)'],
+  ['@utility glass-strip', 'background-color', 'var(--sr-glass-strip)'],
   ['@utility glass-strip', 'backdrop-filter', 'var(--sr-glass-frosted-filter)'],
 ])('%s paints %s with %s', (selector, property, value) => {
   expect(declaration(ruleBody(selector), property)).toContain(value);

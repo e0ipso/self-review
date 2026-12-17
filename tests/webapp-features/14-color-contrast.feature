@@ -8,9 +8,9 @@ Feature: Webapp color contrast
 
   # A text field is identifiable when its border reaches 3:1 against the
   # backdrop and the fill, when its fill reaches 3:1 against the backdrop, or
-  # when its leading icon or placeholder reaches 4.5:1 and its 2 px focus
-  # outline reaches 3:1 against the backdrop. Translucent colors are
-  # composited over the paint under them.
+  # when its visible leading icon or shown placeholder reaches 4.5:1 and its
+  # 2 px focus outline reaches 3:1 against the backdrop. Translucent colors,
+  # and marks at their opacity, are composited over the paint under them.
 
   Scenario Outline: File filter and segmented controls in the <theme> theme
     Given the webapp is loaded for a contrast check with "theme=<theme>&view=split"
