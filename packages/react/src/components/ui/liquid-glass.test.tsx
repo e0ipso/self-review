@@ -195,6 +195,19 @@ describe('LiquidGlass', () => {
     expect(screen.getByRole('button', { name: 'Next' }).closest('nav')).toBe(nav);
   });
 
+  it('paints the underlay first, under the glass layers', () => {
+    emulate({});
+    render(
+      <LiquidGlass as='aside' aria-label='Files' underlay={<div data-testid='light' />}>
+        <p>Content</p>
+      </LiquidGlass>
+    );
+    const layers = [...screen.getByRole('complementary', { name: 'Files' }).children];
+    const order = (selector: string) => layers.findIndex(layer => layer.matches(selector));
+    expect(order('[data-testid="light"]')).toBeLessThan(order('.liquid-glass-optic'));
+    expect(order('.liquid-glass-tint')).toBeLessThan(order('p'));
+  });
+
   it('uses the frosted fallback where SVG backdrop filters do not render', () => {
     emulate({ chromium: false });
     const { container } = render(<LiquidGlass />);
@@ -299,6 +312,44 @@ describe('LiquidGlass', () => {
     emulate({ chromium: false });
     const { container } = render(<LiquidGlass active={false} />);
     expect(opticFilter(layers(container).optic)).toBe('none');
+  });
+
+  describe("variant='sidebar'", () => {
+    it('frosts instead of refracting where SVG backdrop filters render, and builds no map', () => {
+      emulate({ chromium: true });
+      const { getContext } = emulateCanvas();
+      const { container } = render(<LiquidGlass variant='sidebar' as='aside' />);
+      const { glass, optic, filter } = layers(container);
+      expect(glass.dataset.variant).toBe('sidebar');
+      expect(glass.dataset.glass).toBe('frosted');
+      expect(opticFilter(optic)).toBe('var(--sr-glass-frosted-filter)');
+      expect(filter).toBeNull();
+      expect(container.querySelector('.liquid-glass-defs')).toBeNull();
+      expect(getContext).not.toHaveBeenCalled();
+    });
+
+    it('frosts where only a blur renders', () => {
+      emulate({ chromium: false });
+      const { container } = render(<LiquidGlass variant='sidebar' />);
+      expect(layers(container).glass.dataset.glass).toBe('frosted');
+    });
+
+    it('is opaque under reduced transparency', () => {
+      emulate({ chromium: true, reducedTransparency: true });
+      const { getContext } = emulateCanvas();
+      const { container } = render(<LiquidGlass variant='sidebar' />);
+      const { glass, optic, filter } = layers(container);
+      expect(glass.dataset.glass).toBe('solid');
+      expect(opticFilter(optic)).toBe('none');
+      expect(filter).toBeNull();
+      expect(getContext).not.toHaveBeenCalled();
+    });
+
+    it('is opaque where backdrop filters are unsupported', () => {
+      emulate({ chromium: true, backdropFilter: false });
+      const { container } = render(<LiquidGlass variant='sidebar' />);
+      expect(layers(container).glass.dataset.glass).toBe('solid');
+    });
   });
 
   describe('pointer glint', () => {

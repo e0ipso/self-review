@@ -391,7 +391,7 @@ export default function GuideDock({ chapters, sections }: GuideDockProps) {
                 ref={lensRef}
                 aria-hidden='true'
                 data-guide-dock-lens=''
-                className='guide-dock-lens pointer-events-none absolute inset-y-0 left-0 my-auto h-10 origin-left rounded-full'
+                className='glass-lens pointer-events-none absolute inset-y-0 left-0 my-auto h-10 origin-left rounded-full'
               />
               {dockStepWindow(count, active, VISIBLE_STEPS).map(index => (
                 <DockStep

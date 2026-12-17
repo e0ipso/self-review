@@ -15,9 +15,14 @@ import { cn } from '../../lib/utils';
  * it, and get the frosted fallback; reduced transparency gets an opaque
  * surface. The colors and the fallback filter are the `--sr-glass-*` tokens in
  * styles.css.
+ *
+ * The `sidebar` variant is the regular (frosted) glass. It never refracts: the
+ * HIG asks for the regular variant on text-heavy surfaces, the sidebar's
+ * backdrop is the flat window, and a displacement map would be rebuilt on every
+ * frame of a separator drag.
  */
 
-export type LiquidGlassVariant = 'dock' | 'sheet';
+export type LiquidGlassVariant = 'dock' | 'sheet' | 'sidebar';
 /** What the browser can render behind the surface. */
 export type GlassSupport = 'svg' | 'blur' | 'none';
 export type GlassMode = 'meniscus' | 'frosted' | 'solid';
@@ -35,7 +40,12 @@ export interface GlassProfile {
 export const GLASS_PROFILES: Record<LiquidGlassVariant, GlassProfile> = {
   dock: { bezel: 6.5, depth: 6, blur: 2.2, saturate: 1.85 },
   sheet: { bezel: 8.5, depth: 7.5, blur: 5.5, saturate: 1.8 },
+  // Never refracts, so the bezel and depth are unused.
+  sidebar: { bezel: 0, depth: 0, blur: 0, saturate: 1 },
 };
+
+/** Variants that never refract: they frost where other variants would bend the backdrop. */
+const FROSTED_ONLY: ReadonlySet<LiquidGlassVariant> = new Set(['sidebar']);
 
 interface GlassEnvironment {
   css?: { supports(property: string, value: string): boolean };
@@ -271,13 +281,21 @@ function opticFilter(
 export interface LiquidGlassProps extends React.HTMLAttributes<HTMLElement> {
   /** The element to render, for its landmark role. */
   as?: 'div' | 'nav' | 'section' | 'aside';
-  /** `dock`: light tint fading at the top and bottom edges. `sheet`: denser tint, wider bezel. */
+  /**
+   * `dock`: light tint fading at the top and bottom edges. `sheet`: denser tint, wider bezel.
+   * `sidebar`: dense flat tint, frosted only, never refracts.
+   */
   variant?: LiquidGlassVariant;
   /**
    * False removes the backdrop filter and keeps the tint and rim, for a surface that is
    * closed or hidden. The displacement map stays, so reactivating it costs no rebuild.
    */
   active?: boolean;
+  /**
+   * A decorative layer under the glass layers, such as a light for the glass to pick up. It
+   * paints first, inside the surface's shape, so the optic filters it and the tint covers it.
+   */
+  underlay?: React.ReactNode;
 }
 
 /**
@@ -287,7 +305,15 @@ export interface LiquidGlassProps extends React.HTMLAttributes<HTMLElement> {
  */
 const LiquidGlass = React.forwardRef<HTMLElement, LiquidGlassProps>(
   (
-    { as: Component = 'div', variant = 'dock', active = true, className, children, ...props },
+    {
+      as: Component = 'div',
+      variant = 'dock',
+      active = true,
+      underlay,
+      className,
+      children,
+      ...props
+    },
     ref
   ) => {
     const surfaceRef = React.useRef<HTMLElement>(null);
@@ -296,7 +322,9 @@ const LiquidGlass = React.forwardRef<HTMLElement, LiquidGlassProps>(
     const edgeRef = React.useRef<HTMLDivElement>(null);
     React.useImperativeHandle(ref, () => surfaceRef.current as HTMLElement, []);
 
-    const [detected] = React.useState(detectGlassSupport);
+    const [detectedSupport] = React.useState(detectGlassSupport);
+    const detected =
+      FROSTED_ONLY.has(variant) && detectedSupport === 'svg' ? 'blur' : detectedSupport;
     const reducedTransparency = useMediaQuery('(prefers-reduced-transparency: reduce)');
     const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
     const profile = GLASS_PROFILES[variant];
@@ -345,6 +373,7 @@ const LiquidGlass = React.forwardRef<HTMLElement, LiquidGlassProps>(
             </filter>
           </svg>
         )}
+        {underlay}
         <div
           className='liquid-glass-optic'
           aria-hidden='true'

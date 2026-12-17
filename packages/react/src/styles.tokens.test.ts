@@ -232,6 +232,77 @@ describe.each(Object.entries(themes))('%s theme tokens', (_theme, palette) => {
     });
   });
 
+  // The sidebar pane floats over the window, not over code, so its text keeps the page tokens.
+  // Behind it, the ambient chapter light is a guide accent (Flat mode: `tint`) at
+  // `--sr-sidebar-ambient` alpha over the window. The frosted pane is the sidebar tint over that
+  // light, saturated by the frosted filter; under reduced transparency it is opaque
+  // `glass-solid`. Every ambient color is tested, so the worst one decides.
+  describe('sidebar pane', () => {
+    const boost = saturation(palette['glass-frosted-filter']);
+    const [tint, tintAlpha] = rgba(palette['glass-sidebar']);
+    const ambientAlpha = Number(palette['sidebar-ambient']);
+    const ambients = ['tint', ...guideLines];
+    const fills: Array<[string, Rgb]> = [
+      ...ambients.map((ambient): [string, Rgb] => {
+        const light = mix(rgb(ambient, palette), rgb('window', palette), ambientAlpha);
+        return [`the ${ambient} light`, mix(tint, saturate(light, boost), tintAlpha)];
+      }),
+      ['glass-solid', rgb('glass-solid', palette)],
+    ];
+    const pane = (texts: string[]) =>
+      texts.flatMap(text => fills.map(([over, fill]): [string, string, Rgb] => [text, over, fill]));
+
+    it('has an ambient light alpha between 0 and 1', () => {
+      expect(ambientAlpha).toBeGreaterThan(0);
+      expect(ambientAlpha).toBeLessThan(1);
+    });
+
+    // The light is strongest at the pane's top edge and fades out over the mask radius. The
+    // first text row starts below the title-bar strip and the search field: there the light
+    // must not exceed the alpha that the pairs below test.
+    it('keeps the ambient light under text within the tested alpha', () => {
+      const firstTextOffset = 92;
+      const peak = Number(palette['sidebar-ambient-peak']);
+      const rule = css.slice(css.indexOf('.self-review .sidebar-ambient {'));
+      const radius = Number(/mask-image: radial-gradient\([^)]*? (\d+)px at /.exec(rule)?.[1]);
+      expect(radius).toBeGreaterThan(firstTextOffset);
+      expect(peak * (1 - firstTextOffset / radius)).toBeLessThanOrEqual(ambientAlpha);
+    });
+
+    it.each(pane(['label', 'label-secondary', 'success', 'danger', ...guideLines]))(
+      '%s text is AA over %s',
+      (text, _over, fill) => {
+        expect(contrast(rgb(text, palette), fill)).toBeGreaterThanOrEqual(4.5);
+      }
+    );
+
+    it.each(pane(['label-tertiary']))('%s glyphs reach 3:1 over %s', (text, _over, fill) => {
+      expect(contrast(rgb(text, palette), fill)).toBeGreaterThanOrEqual(3);
+    });
+
+    // Fills that the list content lays on the pane: the lens of the selected row (all its
+    // text takes `label`) and the tinted change-type badges.
+    const over = (layer: string, texts: string[]) => {
+      const [color, alpha] = rgba(palette[layer]);
+      return texts.flatMap(text =>
+        fills.map(([under, fill]): [string, string, Rgb] => [text, under, mix(color, fill, alpha)])
+      );
+    };
+
+    it.each(over('glass-lens', ['label']))(
+      '%s text is AA on the selection lens over %s',
+      (text, _over, fill) => {
+        expect(contrast(rgb(text, palette), fill)).toBeGreaterThanOrEqual(4.5);
+      }
+    );
+
+    it.each(pane(statuses))('%s badge text is AA on its 10% tint over %s', (text, _over, fill) => {
+      expect(
+        contrast(rgb(text, palette), mix(rgb(text, palette), fill, 0.1))
+      ).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+
   // Inline notes must not read as context lines (`bg-content`) or as comment threads
   // (`bg-window/60` over the content). Distance is Euclidean in sRGB channels.
   it.each([
@@ -273,10 +344,12 @@ describe.each(Object.entries(themes))('%s theme tokens', (_theme, palette) => {
   );
 });
 
-// Rules that style text inside the Journey sheet must use the glass tokens checked above.
+// Rules that style text inside the Journey sheet must use the glass tokens checked above. The
+// sidebar pane keeps the page label, checked over the pane above.
 it.each([
   ['.self-review .guide-file-reference', 'glass-link'],
   ['.self-review .guide-overview-prose > p:first-of-type', 'glass-label'],
+  [".self-review .liquid-glass[data-variant='sidebar']", 'label'],
 ])('%s text uses --sr-%s', (selector, token) => {
   const start = css.indexOf(`\n${selector} {`);
   expect(start).toBeGreaterThanOrEqual(0);

@@ -3,7 +3,7 @@ import { testDiffFile } from '../test-helpers';
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act, within } from '@testing-library/react';
-import type { DiffFile } from '@self-review/types';
+import type { DiffFile, GuideLoadPayload } from '@self-review/types';
 
 import Layout from './Layout';
 import { KeyboardNavigationManager } from './KeyboardNavigationManager';
@@ -11,6 +11,7 @@ import { DiffNavigationProvider } from '../context/DiffNavigationContext';
 import { ReviewShortcutToggle } from './ReviewShortcutToggle';
 import { ReviewNotice, ReviewNoticeAreaProvider } from '../context/ReviewNoticeContext';
 import { useFileTreeCollapsed, useFileTreeExpansion } from '../context/FileTreeExpansionContext';
+import { GuideProvider, useGuide } from '../context/GuideContext';
 
 const file: DiffFile = testDiffFile('src/foo.ts');
 
@@ -38,9 +39,16 @@ function fileTreePanel(): HTMLElement {
   return panel;
 }
 
+function pane(): HTMLElement {
+  const el = fileTreePanel().querySelector<HTMLElement>('[data-variant="sidebar"]');
+  if (!el) throw new Error('sidebar pane not rendered');
+  return el;
+}
+
+/** The slot of the sidebar panel: it holds the pane. */
 function sidebar(): HTMLElement {
-  const el = fileTreePanel().querySelector<HTMLElement>('.bg-sidebar');
-  if (!el) throw new Error('sidebar wrapper not rendered');
+  const el = pane().parentElement;
+  if (!el) throw new Error('sidebar slot not rendered');
   return el;
 }
 
@@ -472,10 +480,96 @@ describe('Layout window chrome', () => {
     expect(collapsed).toBe(false);
   });
 
-  it('divides the panes with a hairline separator and no grip', () => {
+  it('divides the panes with a transparent gutter that shows a grabber only on hover or drag', () => {
     renderLayout();
-    const separator = document.querySelector('[data-separator]')!;
-    expect(separator.className).toContain('w-px');
+    const separator = document.querySelector<HTMLElement>('[data-separator]')!;
+    const classes = separator.className.split(/\s+/);
+    expect(classes).toContain('w-2');
+    expect(classes).toContain('focus-ring');
+    // No permanent line: the gutter itself has no fill.
+    expect(classes.some(name => /^bg-/.test(name))).toBe(false);
+    expect(classes).toContain('data-[separator=hover]:after:bg-label-tertiary');
+    expect(classes).toContain('data-[separator=active]:after:bg-tint');
     expect(separator.querySelector('svg')).toBeNull();
+  });
+
+  it('closes the gutter while the sidebar is hidden, so the content meets the window edge', () => {
+    renderLayout();
+    fireEvent.click(screen.getByTestId('file-tree-toggle'));
+    const classes = document.querySelector('[data-separator]')!.className.split(/\s+/);
+    expect(classes).toContain('w-0');
+    expect(classes).not.toContain('w-2');
+  });
+});
+
+describe('Layout sidebar pane', () => {
+  const files = [testDiffFile('src/core.ts'), testDiffFile('src/core.test.ts')];
+  const guide: GuideLoadPayload = {
+    groups: [
+      { name: 'Core', implicit: false, slices: [{ path: 'src/core.ts', notes: [] }] },
+      { name: 'Tests', implicit: false, slices: [{ path: 'src/core.test.ts', notes: [] }] },
+    ],
+  };
+
+  let current: ReturnType<typeof useGuide>;
+  function CaptureGuide() {
+    current = useGuide();
+    return null;
+  }
+
+  function renderGuided() {
+    return render(
+      <ReviewTestProviders initialFiles={files}>
+        <GuideProvider initialGuide={guide}>
+          <DiffNavigationProvider>
+            <Layout />
+            <CaptureGuide />
+          </DiffNavigationProvider>
+        </GuideProvider>
+      </ReviewTestProviders>
+    );
+  }
+
+  function ambientColor(): string {
+    const light = sidebar().querySelector<HTMLElement>('[data-testid="sidebar-ambient-light"]');
+    if (!light) throw new Error('ambient light not rendered');
+    expect(light.getAttribute('aria-hidden')).toBe('true');
+    return light.style.getPropertyValue('--sr-ambient-color');
+  }
+
+  it('floats the file tree in a named Liquid Glass pane inside the sidebar panel', () => {
+    renderLayout();
+    const glass = pane();
+    expect(glass.tagName).toBe('ASIDE');
+    expect(glass.getAttribute('aria-label')).toBe('Changed files');
+    expect(glass.className).toContain('rounded-3xl');
+    expect(glass.contains(screen.getByTestId('file-tree'))).toBe(true);
+    expect(fileTreePanel().contains(glass)).toBe(true);
+  });
+
+  it('turns the pane glass off while the sidebar is collapsed', () => {
+    renderLayout();
+    expect(pane().dataset.active).toBe('true');
+    fireEvent.click(screen.getByTestId('file-tree-toggle'));
+    expect(pane().dataset.active).toBe('false');
+  });
+
+  it('lights the pane in the color of the chapter on stage in Guided mode', () => {
+    renderGuided();
+    expect(ambientColor()).toBe('var(--sr-guide-1)');
+
+    act(() => current.setActiveChapterKey(1));
+    expect(ambientColor()).toBe('var(--sr-guide-2)');
+  });
+
+  it('lights the pane in the neutral tint in Flat mode', () => {
+    renderGuided();
+    act(() => current.setMode('flat'));
+    expect(ambientColor()).toBe('var(--sr-tint)');
+  });
+
+  it('lights the pane in the neutral tint without a guide', () => {
+    renderLayout();
+    expect(ambientColor()).toBe('var(--sr-tint)');
   });
 });

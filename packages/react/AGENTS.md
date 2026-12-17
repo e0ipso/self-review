@@ -125,26 +125,53 @@ The UI follows the macOS desktop idiom. The token contract is documented at the 
   guide tokens to the class strings of each route line.
 - Type: `text-large-title`, `text-title-2` (18 px, the guide chapter heading), `text-title`,
   `text-headline`, `text-body` (13 px, the default), `text-callout`, `text-caption`; never
-  `text-xs`/`text-sm` or `text-[…]`. Radii `rounded-sm|md|lg|xl|2xl` are 4/6/8/10/12 px. Controls
-  are `h-7`, `h-6` or `h-5.5`; the segmented control (`ui/toggle-group.tsx`) matches them, 28 px
-  regular and 24 px small. Shadows (`shadow-control`, `shadow-popover`, `shadow-sheet`) belong to
-  controls and floating surfaces only.
+  `text-xs`/`text-sm` or `text-[…]`. Radii `rounded-sm|md|lg|xl|2xl|3xl` are 4/6/8/10/12/16 px;
+  `rounded-3xl` is the sidebar pane and its rows use `rounded-xl`. Controls are `h-7`, `h-6` or
+  `h-5.5`; the segmented control (`ui/toggle-group.tsx`) matches them, 28 px regular and 24 px
+  small. Shadows (`shadow-control`, `shadow-popover`, `shadow-sheet`) belong to controls and
+  floating surfaces only.
 - Focus: add `focus-ring` to interactive elements, never with `outline-none`. Translucency: use the
-  material utilities, one per role: `material` (sidebar), `material-toolbar` and `material-header`
-  (stuck file headers, through the `stuck:` variant). Each has the reduced-transparency and
-  no-`backdrop-filter` fallbacks; the toolbar is opaque on Linux, beside the window controls
-  overlay. `styles.tokens.test.ts` checks text on each fill over every diff surface.
+  material utilities, one per role: `material-toolbar` and `material-header` (stuck file headers,
+  through the `stuck:` variant). The sidebar is not a material but a Liquid Glass pane (below). Each
+  has the reduced-transparency and no-`backdrop-filter` fallbacks; the toolbar is opaque on Linux,
+  beside the window controls overlay. `styles.tokens.test.ts` checks text on each fill over every
+  diff surface.
 - Inline guide notes use `bg-guide-note` with `border-guide-note-separator` hairlines. The surface
   must stay distinct from context lines (`content`) and comment threads (`window/60`);
   `styles.tokens.test.ts` checks the distance and text contrast on it.
 - Liquid Glass (guide dock and sheet) uses the `glass-*` tokens: `glass-label` for text,
   `glass-label-secondary` and `glass-link` for secondary text and links (never the page's
   `label-secondary` or `link`, which drop below AA over some code), `glass-tint` (dock),
-  `glass-tint-dense` (sheet), `glass-lens` (active chapter), `glass-rim`, `glass-specular` and
+  `glass-tint-dense` (sheet), `glass-lens` (the current item), `glass-rim`, `glass-specular` and
   `glass-bounce` (rim highlight), and `shadow-glass`. Without SVG backdrop filters it falls back to
   `glass-frosted` at `--sr-glass-frosted-opacity` with `--sr-glass-frosted-filter`; under reduced
   transparency it is opaque `glass-solid`. The test checks text on the live sheet and both
   fallbacks.
+- The sidebar pane is `LiquidGlass` with `variant='sidebar'`: regular glass that never refracts. It
+  renders `data-glass='frosted'` where backdrop filters work, even in Chromium, and `solid` under
+  reduced transparency or without `backdrop-filter`. It builds no displacement map. Its tint is
+  `glass-sidebar` (`bg-glass-sidebar`), clearer under the title-bar strip (a mask on the tint
+  layer), which holds no text. Its shadow is the quieter `--sr-shadow-glass-sidebar`, and its solid
+  fallback is `glass-solid` with a hairline. Exception to the glass text rule: the pane floats over
+  the window, not over code, so text in it keeps the page tokens (`label`, `label-secondary`,
+  `label-tertiary`, `success`, `danger`, `guide-*`). The ambient chapter light (`sidebar-ambient` in
+  `Layout.tsx`) is the pane's `underlay`: it paints under the glass layers. Its color is
+  `--sr-ambient-color`: the guide color of the chapter on stage in Guided mode
+  (`getGuideAccentColor`), else `tint`. It falls from the pane's top edge at
+  `--sr-sidebar-ambient-peak` alpha and fades out over a 120 px mask, so under the first text row it
+  stays within `--sr-sidebar-ambient`. `styles.tokens.test.ts` checks that bound, and the page text
+  over the pane tint on each ambient color at `--sr-sidebar-ambient` and over `glass-solid`. If you
+  add a text color to the pane, add it there.
+- The pane's rows use translucent fills: hover is `bg-current/6`, and the change-type badges are
+  their status color at 10 %. The search field is a capsule that keeps its `control-border`: the
+  contrast e2e test requires a 3:1 field boundary. The `glass-lens` marks the selected file row,
+  focused or not; it is the list's one "you are here" mark, so no other row takes it. The chapter on
+  stage shows its guide color instead: a halo on its station (`GuideAccent.halo`) and a solid
+  stretch of route line. Rows in a chapter start clear of the route line. The token test checks the
+  text on each of these fills.
+- `scroll-edge-soft` fades the top and bottom 12 px of a scroller under floating chrome (the soft
+  scroll edge). Pad the scroller so that no row is faded at rest. It has no mask under reduced
+  transparency.
 - The toolbar and the strips under it overlay the diff scroller. `Layout` publishes their height as
   `--sr-content-inset-top`, which sets the diff's resting offset, its `scroll-padding-top` and the
   sticky header position. Code that measures the visible diff uses `utils/diff-viewport.ts`. In

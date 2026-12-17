@@ -3,10 +3,11 @@ import { testDiffFile } from '../test-helpers';
 import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import type { DiffFile } from '@self-review/types';
+import type { DiffFile, GuideLoadPayload } from '@self-review/types';
 
 import FileTree from './FileTree';
 import { DiffNavigationProvider } from '../context/DiffNavigationContext';
+import { GuideProvider } from '../context/GuideContext';
 
 const file: DiffFile = testDiffFile('src/foo.ts');
 
@@ -113,5 +114,60 @@ describe('FileTree source list', () => {
     expect(count.textContent).toBe('1 of 3');
     fireEvent.change(screen.getByTestId('file-search'), { target: { value: '' } });
     expect(count.textContent).toBe('3');
+  });
+});
+
+describe('FileTree guide chapters', () => {
+  const guide: GuideLoadPayload = {
+    overview: 'Two chapters.',
+    groups: [
+      {
+        name: 'Core',
+        implicit: false,
+        slices: [{ path: 'a.ts', notes: [] }],
+      },
+      {
+        name: 'Docs',
+        implicit: false,
+        slices: [{ path: 'b.ts', notes: [] }],
+      },
+    ],
+  };
+
+  function renderGuided() {
+    render(
+      <GuideProvider initialGuide={guide}>
+        <ReviewTestProviders initialFiles={['a.ts', 'b.ts'].map(path => testDiffFile(path))}>
+          <DiffNavigationProvider>
+            <FileTree />
+          </DiffNavigationProvider>
+        </ReviewTestProviders>
+      </GuideProvider>
+    );
+  }
+
+  /** The chapter on stage rings its station with a halo in its color. */
+  function hasHalo(name: string): boolean {
+    const group = screen.getByTestId(`guide-group-${name}`);
+    return group.querySelector('[class*="outline-guide-"]') !== null;
+  }
+
+  it('marks the chapter on stage with a halo and moves it with the stage', () => {
+    renderGuided();
+    expect([hasHalo('Core'), hasHalo('Docs')]).toEqual([true, false]);
+    expect(screen.getByTestId('guide-group-Core').getAttribute('aria-current')).toBe('step');
+
+    fireEvent.click(screen.getByText('Docs'));
+
+    expect([hasHalo('Core'), hasHalo('Docs')]).toEqual([false, true]);
+    expect(screen.getByTestId('guide-group-Docs').getAttribute('aria-current')).toBe('step');
+    // The old accent bar is gone.
+    expect(document.querySelector('[class*="before:bg-tint"]')).toBeNull();
+  });
+
+  it('keeps the lens off the chapter headers', () => {
+    renderGuided();
+    // No file is selected yet, so nothing in the list carries the lens.
+    expect(document.querySelectorAll('.glass-lens')).toHaveLength(0);
   });
 });
