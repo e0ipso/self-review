@@ -1,1 +1,5 @@
-npm run test:unit
+(
+  # Tests create their own repositories; git's hook environment overrides their cwd.
+  unset $(git rev-parse --local-env-vars)
+  npm run test:unit
+)
