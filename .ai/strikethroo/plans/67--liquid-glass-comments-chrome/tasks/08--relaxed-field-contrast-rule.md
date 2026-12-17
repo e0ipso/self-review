@@ -2,7 +2,7 @@
 id: 8
 group: "contrast-rule"
 dependencies: [2, 3]
-status: "pending"
+status: "completed"
 created: 2026-12-17
 skills:
   - playwright
@@ -19,12 +19,12 @@ Encode the user's relaxed field rule in the contrast e2e test, make the sidebar 
 Playwright/Cucumber e2e and React.
 
 ## Acceptance Criteria
-- [ ] `tests/webapp-steps/14-color-contrast.steps.ts`: a field passes when (a) its border reaches 3:1 against the backdrop and the fill, or (b) its fill composited over the backdrop reaches 3:1, or (c) it has a leading icon or placeholder at AA text contrast (4.5:1, composited) AND a 2 px focus outline at 3:1 against the backdrop. Translucent colors (`rgba(...)`) are composited over their backdrop before comparing; the `contrast()` helper no longer silently drops alpha.
-- [ ] The selected-segment assertion (3:1 selected boundary vs track, unselected border transparent) is kept and still passes with the glass segmented control.
-- [ ] The step text and `tests/webapp-features/14-color-contrast.feature` wording match the new rule (rename the step if needed) and a scenario (both themes) checks the composer editor field after opening a draft.
-- [ ] `packages/react/src/components/FileTree.tsx`: the search field (`file-search`) is borderless with the glass field style from task 2 and passes rule (c).
-- [ ] `npx bddgen && npx playwright test --project webapp tests/webapp-features/14-color-contrast.feature` (or the equivalent grep; check `playwright.config.ts` for the project name and generated paths) exits 0 in both themes.
-- [ ] `npm run typecheck:tests` exits 0.
+- [x] `tests/webapp-steps/14-color-contrast.steps.ts`: a field passes when (a) its border reaches 3:1 against the backdrop and the fill, or (b) its fill composited over the backdrop reaches 3:1, or (c) it has a leading icon or placeholder at AA text contrast (4.5:1, composited) AND a 2 px focus outline at 3:1 against the backdrop. Translucent colors (`rgba(...)`) are composited over their backdrop before comparing; the `contrast()` helper no longer silently drops alpha.
+- [x] The selected-segment assertion (3:1 selected boundary vs track, unselected border transparent) is kept and still passes with the glass segmented control.
+- [x] The step text and `tests/webapp-features/14-color-contrast.feature` wording match the new rule (rename the step if needed) and a scenario (both themes) checks the composer editor field after opening a draft.
+- [x] `packages/react/src/components/FileTree.tsx`: the search field (`file-search`) is borderless with the glass field style from task 2 and passes rule (c).
+- [x] `npx bddgen && npx playwright test --project webapp tests/webapp-features/14-color-contrast.feature` (or the equivalent grep; check `playwright.config.ts` for the project name and generated paths) exits 0 in both themes.
+- [x] `npm run typecheck:tests` exits 0.
 
 Use your internal Todo tool to track these and keep on track.
 

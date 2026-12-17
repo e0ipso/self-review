@@ -6,9 +6,26 @@ Feature: Webapp color contrast
   # axe judges only text that is on screen, so the check first makes the
   # viewport as tall as the page.
 
+  # A text field is identifiable when its border reaches 3:1 against the
+  # backdrop and the fill, when its fill reaches 3:1 against the backdrop, or
+  # when its leading icon or placeholder reaches 4.5:1 and its 2 px focus
+  # outline reaches 3:1 against the backdrop. Translucent colors are
+  # composited over the paint under them.
+
   Scenario Outline: File filter and segmented controls in the <theme> theme
     Given the webapp is loaded for a contrast check with "theme=<theme>&view=split"
-    Then the file filter and segment selection have visible control boundaries
+    Then the file filter is an identifiable field
+    And the segment selection has a visible boundary
+
+    Examples:
+      | theme |
+      | light |
+      | dark  |
+
+  Scenario Outline: Comment editor field in the <theme> theme
+    Given the webapp is loaded for a contrast check with "theme=<theme>&view=split"
+    When I open a comment draft on new line 7 of "src/auth/login.ts"
+    Then the comment editor is an identifiable field
 
     Examples:
       | theme |

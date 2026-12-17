@@ -252,9 +252,9 @@ graph TD
 - ✔️ Task 06: Glass toolbar and status bar (depends on: 02)
 - ✔️ Task 07: File headers and hunk separators (depends on: 02)
 
-### Phase 4: Field rule
+### ✅ Phase 4: Field rule
 **Parallel Tasks:**
-- Task 08: Relaxed field-boundary rule and borderless fields (depends on: 02, 03)
+- ✔️ Task 08: Relaxed field-boundary rule and borderless fields (depends on: 02, 03)
 
 ### Phase 5: Docs and baselines
 **Parallel Tasks:**
