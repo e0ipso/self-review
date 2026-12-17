@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_CATEGORIES } from './config-defaults';
 
 // Axe checks contrast only on surfaces the webapp e2e scenario renders. This
 // test checks every documented text/background pair of the token sheet, in
@@ -8,12 +9,16 @@ import { describe, expect, it } from 'vitest';
 
 const css = readFileSync(resolve(__dirname, 'styles.css'), 'utf8');
 
-function tokenBlock(selector: string): Record<string, string> {
+/** The declarations of a top-level rule or `@utility`, nested blocks included. */
+function ruleBody(selector: string): string {
   const start = css.indexOf(`\n${selector} {`);
-  if (start < 0) throw new Error(`No ${selector} block`);
-  const body = css.slice(start, css.indexOf('\n}', start));
+  if (start < 0) throw new Error(`No ${selector} rule`);
+  return css.slice(start, css.indexOf('\n}', start));
+}
+
+function tokenBlock(selector: string): Record<string, string> {
   const tokens: Record<string, string> = {};
-  for (const [, name, value] of body.matchAll(/--sr-([a-z0-9-]+):\s*([^;]+);/g)) {
+  for (const [, name, value] of ruleBody(selector).matchAll(/--sr-([a-z0-9-]+):\s*([^;]+);/g)) {
     tokens[name] = value.trim();
   }
   return tokens;
@@ -24,12 +29,14 @@ const themes = { light, dark: { ...light, ...tokenBlock('.self-review.dark') } }
 
 type Rgb = [number, number, number];
 
-function rgb(token: string, palette: Record<string, string>): Rgb {
-  const value = palette[token];
+function hex(value: string | undefined, name: string): Rgb {
   const match = /^#([0-9a-f]{6})$/i.exec(value ?? '');
-  if (!match) throw new Error(`--sr-${token} must be an opaque #rrggbb color, got ${value}`);
-  const hex = match[1];
-  return [0, 2, 4].map(offset => parseInt(hex.slice(offset, offset + 2), 16)) as Rgb;
+  if (!match) throw new Error(`${name} must be an opaque #rrggbb color, got ${value}`);
+  return [0, 2, 4].map(offset => parseInt(match[1].slice(offset, offset + 2), 16)) as Rgb;
+}
+
+function rgb(token: string, palette: Record<string, string>): Rgb {
+  return hex(palette[token], `--sr-${token}`);
 }
 
 function mix(top: Rgb, bottom: Rgb, alpha: number): Rgb {
@@ -303,11 +310,119 @@ describe.each(Object.entries(themes))('%s theme tokens', (_theme, palette) => {
     });
   });
 
+  // The overlay material (`glass-overlay`: menus, popovers, tooltips, dialogs and sheets) floats
+  // over code, so its text takes the glass tokens; destructive menu items keep `danger`. Its tint
+  // lies over the diff, saturated by the frosted filter. Under reduced transparency, or without
+  // backdrop filters, it is opaque `glass-solid`.
+  const frostedBoost = saturation(palette['glass-frosted-filter']);
+  const overlayFills = ((): Array<[string, Rgb]> => {
+    const [tint, alpha] = rgba(palette['glass-overlay']);
+    return [
+      ...diffBackdrops.map((backdrop): [string, Rgb] => [
+        backdrop,
+        mix(tint, saturate(rgb(backdrop, palette), frostedBoost), alpha),
+      ]),
+      ['glass-solid', rgb('glass-solid', palette)],
+    ];
+  })();
+
+  describe('glass overlay', () => {
+    const pairs = [...glassTexts, 'danger'].flatMap(text =>
+      overlayFills.map(([over, fill]): [string, string, Rgb] => [text, over, fill])
+    );
+    it.each(pairs)('%s text is AA over %s', (text, _over, fill) => {
+      expect(contrast(rgb(text, palette), fill)).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+
+  // The comment slot: comment threads and the composer lie on `bg-window/60` over the content.
+  const commentSlot = mix(rgb('window', palette), rgb('content', palette), 0.6);
+  const slots: Array<[string, Rgb]> = [
+    ['content', rgb('content', palette)],
+    ['window', rgb('window', palette)],
+    ['the comment slot', commentSlot],
+  ];
+
+  // The composer card (`LiquidGlass variant='composer'`) floats over its slot, not over code, so
+  // its text keeps the page tokens. Frosted, its tint lies over the slot; solid, it is
+  // `glass-solid`.
+  const composerFills = ((): Array<[string, Rgb]> => {
+    const [tint, alpha] = rgba(palette['glass-composer']);
+    return [
+      ...slots.map(([slot, surface]): [string, Rgb] => [
+        `the composer over ${slot}`,
+        mix(tint, saturate(surface, frostedBoost), alpha),
+      ]),
+      ['glass-solid', rgb('glass-solid', palette)],
+    ];
+  })();
+
+  describe('composer card', () => {
+    const pairs = ['label', 'label-secondary', 'link'].flatMap(text =>
+      composerFills.map(([over, fill]): [string, string, Rgb] => [text, over, fill])
+    );
+    it.each(pairs)('%s text is AA on %s', (text, _over, fill) => {
+      expect(contrast(rgb(text, palette), fill)).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+
+  // Capsule controls: a translucent fill at rest, hovered and pressed. On the composer and on
+  // solid threads their text is the page `label`; on the overlay it is `glass-label`.
+  describe('capsule controls', () => {
+    const capsules = ['glass-control', 'glass-control-hover', 'glass-control-pressed'];
+    const onCapsules = (text: string, fills: Array<[string, Rgb]>) =>
+      capsules.flatMap(capsule => {
+        const [color, alpha] = rgba(palette[capsule]);
+        return fills.map(([over, fill]): [string, string, string, Rgb] => [
+          text,
+          capsule,
+          over,
+          mix(color, fill, alpha),
+        ]);
+      });
+    it.each([
+      ...onCapsules('label', [...slots, ...composerFills]),
+      ...onCapsules('glass-label', overlayFills),
+    ])('%s text is AA on %s over %s', (text, _capsule, _over, fill) => {
+      expect(contrast(rgb(text, palette), fill)).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+
+  // Tinted chips (`tinted-chip`): the chip color at `--sr-chip-alpha` over the surface, in
+  // threads, file headers and solid fallbacks. Change-type chips take the status color for
+  // their text. Category colors come from the configuration and are not tokens, so category
+  // chips keep `label` text; each default category is checked.
+  describe('tinted chips', () => {
+    const chipAlpha = percentage(palette['chip-alpha']);
+    const surfaces: Array<[string, Rgb]> = [...slots, ['glass-solid', rgb('glass-solid', palette)]];
+
+    it.each(
+      statuses.flatMap(status =>
+        surfaces.map(([over, surface]): [string, string, Rgb] => [status, over, surface])
+      )
+    )('%s text is AA on its own chip over %s', (status, _over, surface) => {
+      const color = rgb(status, palette);
+      expect(contrast(color, mix(color, surface, chipAlpha))).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it.each(
+      DEFAULT_CATEGORIES.flatMap(({ name, color }) =>
+        surfaces.map(([over, surface]): [string, string, Rgb] => [
+          name,
+          over,
+          mix(hex(color, `the ${name} category color`), surface, chipAlpha),
+        ])
+      )
+    )('label text is AA on the %s category chip over %s', (_name, _over, chip) => {
+      expect(contrast(rgb('label', palette), chip)).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+
   // Inline notes must not read as context lines (`bg-content`) or as comment threads
   // (`bg-window/60` over the content). Distance is Euclidean in sRGB channels.
   it.each([
     ['context lines', rgb('content', palette)],
-    ['comment threads', mix(rgb('window', palette), rgb('content', palette), 0.6)],
+    ['comment threads', commentSlot],
   ] as const)('the guide note surface is distinct from %s', (_name, surface) => {
     const note = rgb('guide-note', palette);
     const distance = Math.hypot(...note.map((channel, index) => channel - surface[index]));
@@ -344,15 +459,51 @@ describe.each(Object.entries(themes))('%s theme tokens', (_theme, palette) => {
   );
 });
 
-// Rules that style text inside the Journey sheet must use the glass tokens checked above. The
-// sidebar pane keeps the page label, checked over the pane above.
+/** The first value of a property in a rule body; `color` does not match `background-color`. */
+function declaration(body: string, property: string): string | undefined {
+  return new RegExp(`\\s${property}:\\s*([^;]+);`).exec(body)?.[1].trim();
+}
+
+// Rules that style text inside the Journey sheet and the overlay must use the glass tokens
+// checked above. The sidebar pane and the composer card keep the page label, checked over them
+// above.
 it.each([
   ['.self-review .guide-file-reference', 'glass-link'],
   ['.self-review .guide-overview-prose > p:first-of-type', 'glass-label'],
   [".self-review .liquid-glass[data-variant='sidebar']", 'label'],
+  [".self-review .liquid-glass[data-variant='composer']", 'label'],
+  ['@utility glass-overlay', 'glass-label'],
 ])('%s text uses --sr-%s', (selector, token) => {
-  const start = css.indexOf(`\n${selector} {`);
+  expect(declaration(ruleBody(selector), 'color')).toBe(`var(--sr-${token})`);
+});
+
+// The pairs above composite these tokens; the rules must paint with them.
+it.each([
+  ['@utility glass-overlay', 'background-color', 'var(--sr-glass-overlay)'],
+  ['@utility glass-overlay', 'backdrop-filter', 'var(--sr-glass-frosted-filter)'],
+  [
+    ".self-review .liquid-glass[data-variant='composer'][data-glass='frosted'] > .liquid-glass-tint",
+    'background',
+    'var(--sr-glass-composer)',
+  ],
+])('%s paints %s with %s', (selector, property, value) => {
+  expect(declaration(ruleBody(selector), property)).toBe(value);
+});
+
+it.each([
+  '@media (prefers-reduced-transparency: reduce)',
+  '@supports not (backdrop-filter: blur(1px))',
+])('glass-overlay is opaque glass-solid with a hairline under %s', condition => {
+  const body = ruleBody('@utility glass-overlay');
+  const start = body.indexOf(`${condition} {`);
   expect(start).toBeGreaterThanOrEqual(0);
-  const body = css.slice(start, css.indexOf('\n}', start));
-  expect(/\scolor:\s*([^;]+);/.exec(body)?.[1].trim()).toBe(`var(--sr-${token})`);
+  const fallback = body.slice(start, body.indexOf('}', start));
+  expect(declaration(fallback, 'background-color')).toBe('var(--sr-glass-solid)');
+  expect(declaration(fallback, 'box-shadow')).toContain('var(--sr-separator)');
+});
+
+it('tinted-chip mixes its color at --sr-chip-alpha', () => {
+  expect(declaration(ruleBody('@utility tinted-chip'), 'background-color')).toContain(
+    'var(--sr-chip-alpha)'
+  );
 });

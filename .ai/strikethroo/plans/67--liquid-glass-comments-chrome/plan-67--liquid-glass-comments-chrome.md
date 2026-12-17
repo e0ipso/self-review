@@ -236,9 +236,9 @@ graph TD
 **Validation Gates:**
 - Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
 
-### Phase 1: Glass foundations
+### ✅ Phase 1: Glass foundations
 **Parallel Tasks:**
-- Task 01: Overlay material, idiom tokens and the composer variant
+- ✔️ Task 01: Overlay material, idiom tokens and the composer variant
 
 ### Phase 2: Shared controls
 **Parallel Tasks:**

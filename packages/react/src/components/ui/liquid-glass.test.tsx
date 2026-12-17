@@ -352,6 +352,36 @@ describe('LiquidGlass', () => {
     });
   });
 
+  describe("variant='composer'", () => {
+    it('frosts instead of refracting where SVG backdrop filters render, and builds no map', () => {
+      emulate({ chromium: true });
+      const { getContext } = emulateCanvas();
+      const { container } = render(<LiquidGlass variant='composer' />);
+      const { glass, optic, filter } = layers(container);
+      expect(glass.dataset.variant).toBe('composer');
+      expect(glass.dataset.glass).toBe('frosted');
+      expect(opticFilter(optic)).toBe('var(--sr-glass-frosted-filter)');
+      expect(filter).toBeNull();
+      expect(getContext).not.toHaveBeenCalled();
+    });
+
+    it('is opaque under reduced transparency', () => {
+      emulate({ chromium: true, reducedTransparency: true });
+      const { getContext } = emulateCanvas();
+      const { container } = render(<LiquidGlass variant='composer' />);
+      const { glass, optic } = layers(container);
+      expect(glass.dataset.glass).toBe('solid');
+      expect(opticFilter(optic)).toBe('none');
+      expect(getContext).not.toHaveBeenCalled();
+    });
+
+    it('is opaque where backdrop filters are unsupported', () => {
+      emulate({ chromium: true, backdropFilter: false });
+      const { container } = render(<LiquidGlass variant='composer' />);
+      expect(layers(container).glass.dataset.glass).toBe('solid');
+    });
+  });
+
   describe('pointer glint', () => {
     function hover(glass: HTMLElement, clientX: number, clientY: number) {
       glass.dispatchEvent(new MouseEvent('pointermove', { clientX, clientY, bubbles: true }));
