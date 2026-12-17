@@ -30,5 +30,6 @@ export default defineConfig({
     // Server suites run in Node; the client suite opts into jsdom with a docblock.
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}'],
+    setupFiles: ['./vitest.setup.ts'],
   },
 });

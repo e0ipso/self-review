@@ -1,5 +1,4 @@
 import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest';
-import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -16,6 +15,7 @@ import { resolveSession } from './startup';
 import { createStartupHost } from './startup-composition';
 import { Worker } from 'node:worker_threads';
 import { buildResumeTestWorker } from './test-support/resume-worker';
+import { gitSync } from '../../core/src/test-support/git-env';
 
 vi.mock('./resume-document-loader', async importOriginal => {
   const original = await importOriginal<typeof import('./resume-document-loader')>();
@@ -50,7 +50,7 @@ const GUIDE_XML = [
 ].join('\n');
 
 function git(...args: string[]): void {
-  execFileSync('git', args, { cwd: repo, stdio: 'ignore' });
+  gitSync(args, { cwd: repo });
 }
 
 beforeAll(async () => {
