@@ -22,8 +22,11 @@ export const GUIDE_XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
 
     Key concepts:
     - A <guide> is a read-only orientation aid generated BEFORE a review
-      starts. It lives next to the review output file and is discovered by
-      convention; it is never written by the review UI.
+      starts. Guide mode loads it only from a path the reviewer names
+      explicitly, and the review UI never writes one.
+    - The root's diff-identity attributes (base-sha, head-sha,
+      diff-fingerprint, or the remote-* attributes) pin the exact diff the
+      guide describes, and guide mode loads that diff. See GuideType.
     - The optional <overview> is short Markdown prose shown before the
       first chapter, orienting the reviewer to the change as a whole.
     - Each <group> is one chapter of the walkthrough. It names a set of
@@ -83,11 +86,14 @@ export const GUIDE_XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
       visible in an implicit trailing "Everything else" group; slices
       whose path matches nothing in the diff are silently ignored.
 
-    Tolerance:
-    - A missing, stale, or invalid guide degrades the consumer to its
-      normal ungrouped view. A guide can therefore never block or fail a
-      review, but an invalid guide is silently useless, so authors should
-      validate against this schema before writing the file.
+    Validation and tolerance:
+    - In guide mode, a guide that fails validation against this schema,
+      or lacks the diff-identity attributes its source type needs, is a
+      hard error: the review does not start. Authors must validate
+      against this schema before writing the file.
+    - Reconciliation of a valid guide's contents with the diff stays
+      tolerant: unmatched slices are ignored, unclaimed hunks stay
+      visible, and unmatched note anchors move as described above.
   -->
 
   <!-- ===== Root element ===== -->
@@ -117,16 +123,72 @@ export const GUIDE_XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
     </xs:restriction>
   </xs:simpleType>
 
+  <xs:simpleType name="CommitShaType">
+    <xs:annotation>
+      <xs:documentation>
+        A full git object name in lowercase hex: 40 characters for a SHA-1
+        repository, 64 for a SHA-256 repository. Abbreviated SHAs and
+        revision names such as "HEAD" are not allowed.
+      </xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9a-f]{40}|[0-9a-f]{64}" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Sha256HexType">
+    <xs:annotation>
+      <xs:documentation>
+        A sha256 digest as 64 lowercase hex characters.
+      </xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9a-f]{64}" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="RemoteForgeType">
+    <xs:annotation>
+      <xs:documentation>
+        The forge hosting a remote pull/merge request. Same values as
+        RemoteForgeEnum in the review schema.
+      </xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="github">
+        <xs:annotation>
+          <xs:documentation>A GitHub pull request.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="gitlab">
+        <xs:annotation>
+          <xs:documentation>A GitLab merge request.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+
   <!-- ===== Complex types ===== -->
 
   <xs:complexType name="GuideType">
     <xs:annotation>
       <xs:documentation>
-        The whole walkthrough guide. The optional metadata attributes
-        mirror the review schema's provenance attributes so a consumer can
-        sanity-check that the guide was generated for the diff it is being
-        shown next to; none of them are required and none affect
-        presentation.
+        The whole walkthrough guide. The optional root attributes record
+        the diff the guide describes; none affect presentation.
+
+        Diff identity: guide mode loads the diff these attributes pin, and
+        the source type follows from which ones are present:
+        - remote-url, remote-forge, remote-base-sha and remote-head-sha:
+          a remote pull/merge request.
+        - base-sha and head-sha: a local committed diff,
+          "git diff base-sha head-sha", with file content from head-sha.
+        - base-sha and diff-fingerprint, without head-sha: a local
+          uncommitted diff. A fingerprint mismatch is a warning, not an
+          error.
+        Guide mode refuses any other combination. XSD 1.0 cannot express
+        these combinations, so the consumer enforces them; the schema only
+        types each attribute. A guide without diff-identity attributes is
+        still valid against this schema, but guide mode cannot load it.
       </xs:documentation>
     </xs:annotation>
     <xs:sequence>
@@ -163,9 +225,12 @@ export const GUIDE_XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
     <xs:attribute name="git-diff-args" type="xs:string" use="optional">
       <xs:annotation>
         <xs:documentation>
-          The git diff arguments the guide was generated against.
-          Example: "--staged", "main..feature-branch", "HEAD~3".
-          Present only when the guide describes a git diff.
+          The git diff arguments the guide was generated against, as a
+          display label only. Example: "--staged", "main..feature-branch",
+          "HEAD~3". Symbolic revisions resolve differently over time, so
+          the committed diff is defined by base-sha and head-sha, never by
+          this label. Write plain revisions only: no pathspecs and no diff
+          options. Present only when the guide describes a git diff.
         </xs:documentation>
       </xs:annotation>
     </xs:attribute>
@@ -173,7 +238,70 @@ export const GUIDE_XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
       <xs:annotation>
         <xs:documentation>
           Absolute path to the repository root the guide was generated in.
+          A location hint only: a consumer uses it when the launch
+          directory's repository does not hold the pinned commits.
           Present only when the guide describes a git diff.
+        </xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="base-sha" type="sg:CommitShaType" use="optional">
+      <xs:annotation>
+        <xs:documentation>
+          Commit the diff starts from. For a range, the merge-base of its
+          two ends, including a typed two-dot range "A..B". Required for
+          every local git diff guide.
+        </xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="head-sha" type="sg:CommitShaType" use="optional">
+      <xs:annotation>
+        <xs:documentation>
+          Commit the diff ends at; file content comes from this commit.
+          Absent for an uncommitted diff (staged or working-tree changes).
+        </xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="diff-fingerprint" type="sg:Sha256HexType" use="optional">
+      <xs:annotation>
+        <xs:documentation>
+          sha256, in hex, of the exact diff text the loader parses,
+          including any synthetic diffs for untracked files. Present only
+          for an uncommitted diff, together with base-sha.
+        </xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="remote-url" type="xs:string" use="optional">
+      <xs:annotation>
+        <xs:documentation>
+          URL of the remote pull/merge request the guide describes.
+          Example: "https://github.com/owner/repo/pull/42".
+          Present only for a remote PR/MR guide.
+        </xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="remote-forge" type="sg:RemoteForgeType" use="optional">
+      <xs:annotation>
+        <xs:documentation>
+          Which forge hosts the remote PR/MR.
+          Present only for a remote PR/MR guide.
+        </xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="remote-base-sha" type="xs:string" use="optional">
+      <xs:annotation>
+        <xs:documentation>
+          Commit SHA of the PR/MR base when the guide was generated.
+          Together with remote-head-sha it pins the snapshot the guide
+          describes, so the consumer loads that snapshot even after the
+          remote branch moves. Present only for a remote PR/MR guide.
+        </xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="remote-head-sha" type="xs:string" use="optional">
+      <xs:annotation>
+        <xs:documentation>
+          Commit SHA of the PR/MR head when the guide was generated. See
+          remote-base-sha. Present only for a remote PR/MR guide.
         </xs:documentation>
       </xs:annotation>
     </xs:attribute>
@@ -227,8 +355,7 @@ export const GUIDE_XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
       <xs:documentation>
         One file, or part of one file, in a group. The path must match a
         file in the diff being reviewed; slices whose path matches nothing
-        in the diff are silently dropped by the consumer, so a stale guide
-        degrades instead of erroring. Without line attributes the slice
+        in the diff are silently dropped by the consumer. Without line attributes the slice
         covers the whole file. With a range it claims the hunks whose span
         on that side intersects the range. Give both bounds of a side or
         neither.

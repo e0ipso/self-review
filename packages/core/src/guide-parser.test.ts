@@ -456,6 +456,65 @@ describe('parseGuideXml', () => {
     });
   });
 
+  it('reads every diff-identity attribute on the root into provenance', async () => {
+    const base = '1'.repeat(40);
+    const head = '2'.repeat(40);
+    const fingerprint = 'f'.repeat(64);
+    const result = await parseGuideXml(
+      [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        `<guide xmlns="urn:self-review-guide:v2" timestamp="2026-08-01T10:30:00Z"`,
+        `  git-diff-args="main..feature" repository="/repo &amp; co"`,
+        `  base-sha="${base}" head-sha="${head}" diff-fingerprint="${fingerprint}"`,
+        `  remote-url="https://gitlab.com/o/r/-/merge_requests/7" remote-forge="gitlab"`,
+        `  remote-base-sha="${base}" remote-head-sha="${head}" />`,
+      ].join('\n')
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      guide: {
+        groups: [],
+        provenance: {
+          gitDiffArgs: 'main..feature',
+          repository: '/repo & co',
+          baseSha: base,
+          headSha: head,
+          diffFingerprint: fingerprint,
+          remoteUrl: 'https://gitlab.com/o/r/-/merge_requests/7',
+          remoteForge: 'gitlab',
+          remoteBaseSha: base,
+          remoteHeadSha: head,
+        },
+      },
+    });
+  });
+
+  it('records only the provenance attributes present', async () => {
+    const result = await parseGuideXml(
+      guideXml('').replace('<guide ', `<guide base-sha="${'a'.repeat(64)}" `)
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      guide: { groups: [], provenance: { baseSha: 'a'.repeat(64) } },
+    });
+  });
+
+  it('leaves provenance out of an older v2 guide that has none', async () => {
+    const result = await parseGuideXml(
+      guideXml('').replace('<guide ', '<guide timestamp="2026-08-01T10:30:00Z" ')
+    );
+
+    expect(result).toEqual({ ok: true, guide: { groups: [] } });
+  });
+
+  it('returns a failure value for a malformed commit SHA', async () => {
+    const result = await parseGuideXml(guideXml('').replace('<guide ', '<guide head-sha="HEAD" '));
+
+    expect(result.ok).toBe(false);
+  });
+
   it('returns a failure value for a document in the wrong namespace', async () => {
     const result = await parseGuideXml(
       '<?xml version="1.0" encoding="UTF-8"?>\n<guide xmlns="urn:self-review:v2" />'

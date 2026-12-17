@@ -35,6 +35,7 @@ export type {
   ReviewSourceMode,
   ReviewSourceSide,
   ReviewGuide,
+  GuideProvenance,
   GuideGroup,
   GuideSlice,
   GuideNote,

@@ -336,6 +336,35 @@ export interface ReviewGuide {
   overview?: string;
   /** Ordered reading groups. Array position is reading order. */
   groups: GuideGroup[];
+  /** The diff the guide describes; absent when the root carries none of it. */
+  provenance?: GuideProvenance;
+}
+
+/**
+ * The diff a guide describes, read from the guide root's attributes. Each
+ * field is present only when the guide gives that attribute; the
+ * combination that makes a loadable source is checked by guide mode, not
+ * here. See GuideType in self-review-guide-v2.xsd.
+ */
+export interface GuideProvenance {
+  /** The git diff arguments the guide was written for. Display label only. */
+  gitDiffArgs?: string;
+  /** Repository root the guide was written in. A location hint only. */
+  repository?: string;
+  /** Commit the diff starts from; the merge-base for a range. */
+  baseSha?: string;
+  /** Commit the diff ends at. Absent for an uncommitted diff. */
+  headSha?: string;
+  /** sha256 hex of the exact diff text the loader parses (uncommitted diffs). */
+  diffFingerprint?: string;
+  /** URL of the remote pull/merge request. */
+  remoteUrl?: string;
+  /** Which forge hosts the remote PR/MR. */
+  remoteForge?: RemoteForge;
+  /** PR/MR base commit the guide was written against. */
+  remoteBaseSha?: string;
+  /** PR/MR head commit the guide was written against. */
+  remoteHeadSha?: string;
 }
 
 /**
