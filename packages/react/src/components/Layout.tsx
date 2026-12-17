@@ -102,9 +102,10 @@ function ReviewContent() {
 const NEUTRAL_AMBIENT = 'var(--sr-tint)';
 
 /**
- * A soft light under the sidebar pane's glass layers, for the frosted glass to pick up. In Guided mode it
- * takes the color of the chapter on stage. It is decoration only: styles.css hides it under
- * reduced transparency and fades its color changes unless the system reduces motion.
+ * A soft light under the sidebar pane's glass layers, for the frosted glass to pick up. In
+ * Guided mode it takes the color of the chapter on stage. It is decoration only: styles.css
+ * hides it under reduced transparency and fades its color changes unless the system reduces
+ * motion.
  */
 function SidebarAmbientLight() {
   const { mode } = useGuide();

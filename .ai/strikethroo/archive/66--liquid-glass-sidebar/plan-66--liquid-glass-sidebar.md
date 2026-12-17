@@ -216,3 +216,34 @@ Commit each phase with a conventional commit after its checks pass.
 ### Execution Summary
 - Total Phases: 3
 - Total Tasks: 5
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-17
+
+### Results
+
+The sidebar is a floating pane of regular Liquid Glass. It is inset 8 px from the window's top, leading and bottom edges, with a 16 px radius, the specular rim and a quieter glass shadow. It uses `LiquidGlass` with the new `sidebar` variant, which frosts and never refracts (`data-glass` is `frosted`, or `solid` under reduced transparency; no displacement filter). An ambient light in the guide color of the chapter on stage (the tint in Flat mode) falls from the pane's top edge, under its clearer title-bar strip. The search field is a capsule, rows are concentric `rounded-xl` rows, the active chapter shows the dock's lens, the list has a soft scroll edge, and the separator is a gutter with a capsule grabber. The macOS window is opaque and no longer uses the native `sidebar` vibrancy.
+
+Evidence:
+
+- Lint, format check and the five type checks exit 0. The pre-commit hook ran the five unit suites green on every commit.
+- `npm run test:e2e`: 121 passed. `npm run test:e2e:serve`: 9 passed, 1 skipped (desktop equivalence without a packaged app).
+- `npm run test:visual:update` in Docker changed the 32 baselines that show the sidebar; each was inspected in both themes. `npm run test:visual`: 30 passed.
+- Self Validation: light and dark screenshots of Guided chapter 1 and 2, Flat with a selection, the collapsed sidebar and reduced transparency are in [assets/](assets/). In the same sessions the pane reported `frosted` (and `solid` under emulated reduced transparency) with no `feDisplacementMap`. A separator drag widened the pane from 252 to 328 px; collapse gave 0, restore gave 328, and the search text `auth` was kept.
+
+### Noteworthy Events
+
+- The work started while PR #219 (plan 65) waited for CI, on a worktree at its head. After the merge the branch was rebased onto `main` (the squash commit had the same tree) and the review base commit was captured again.
+- `create-feature-branch.cjs` skipped branch creation on the detached worktree HEAD, so the branch `feature/66--liquid-glass-sidebar` was created by hand with the script's naming.
+- The repository's commitlint refuses AI attribution trailers, so the commits have none.
+- The first phase 1 commit was killed (exit 137) during the pre-commit unit run while other jobs shared the memory cap. Nothing was committed; the retry passed.
+- First screenshots showed the ambient light invisible through the dense tint (about 3 % net). The light now falls from the pane's top edge at a peak alpha and fades out over 120 px, under a clearer title-bar strip; `styles.tokens.test.ts` checks that under the first text row it stays within the alpha the contrast pairs test.
+- The webapp contrast feature (axe) failed 20 scenarios on the "Changed files" label. axe ignores masks, cannot read gradient fills and did not stack the pane's glass layers over a sibling light. The tint became a solid color with a mask, and the light became the pane's `underlay`, painted under the glass layers; axe then reported no violations and the suite passed.
+- Phase 3 ran in the orchestrator session, not in a subagent: it was test runs and image inspection that the orchestrator had to verify itself.
+- Code review gate result: `{"kind":"skipped","reason":"review-disabled","detail":"Code review is disabled. Set code_review.enabled to true in config/config.yaml or select Enable code review in Customize to opt in.","action":"continue","codeReview":"Skipped; Code review is disabled. Set code_review.enabled to true in config/config.yaml or select Enable code review in Customize to opt in."}`. No findings to act on. The orchestrator read the cumulative diff instead and rewrapped one comment.
+
+### Necessary follow-ups
+
+- Check the opaque window and the pane on a Mac: the macOS window change is covered by unit tests only, and the traffic lights should sit in the pane's top strip.
