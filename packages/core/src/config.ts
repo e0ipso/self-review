@@ -66,8 +66,6 @@ export function loadConfigWithProvenance(options: LoadConfigOptions = {}): Loade
     keyof AppConfig,
     ConfigValueOrigin
   >;
-  // `guideFile` has no default, so it is missing from CONFIG_KEYS.
-  provenance.guideFile = 'default';
   const sources: ConfigSource[] = [];
 
   const files: ConfigSource[] = [
@@ -252,12 +250,10 @@ function loadYamlConfig(
     config.outputFile = raw['output-file'];
   }
 
-  if (
-    'guide-file' in raw &&
-    typeof raw['guide-file'] === 'string' &&
-    raw['guide-file'].length > 0
-  ) {
-    config.guideFile = raw['guide-file'];
+  if ('guide-file' in raw) {
+    reportDiagnostic(
+      `Warning: Ignoring guide-file in ${path}: guides load only from an explicit path (self-review <guide.xml>)`
+    );
   }
 
   return config;

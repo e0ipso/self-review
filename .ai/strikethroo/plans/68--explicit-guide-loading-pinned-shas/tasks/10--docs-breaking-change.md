@@ -1,7 +1,7 @@
 ---
 id: 10
 group: "docs"
-dependencies: [7, 8, 9]
+dependencies: [7, 8, 9, 11]
 status: "pending"
 created: 2026-12-17
 skills:

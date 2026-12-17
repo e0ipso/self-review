@@ -403,13 +403,9 @@ export {
 } from './cli-options';
 export type { ApplicationOptionsSpec, ExtractedApplicationOptions } from './cli-options';
 
-// Walkthrough guide sidecar discovery and tolerant loading
-export { deriveGuidePath, resolveGuidePath, loadGuide } from './guide-loader';
-export type { LoadGuideOptions } from './guide-loader';
-
 // Git diff loading, staged/untracked defaulting, and argument normalisation
 export { loadGitDiffWithUntracked, dedupeUntrackedByPath } from './git-diff-loader';
-export type { LoadGitDiffOptions, LoadGitDiffResult, LoadedDiffText } from './git-diff-loader';
+export type { LoadGitDiffOptions, LoadGitDiffResult } from './git-diff-loader';
 export { applyStagedUntrackedDefault } from './staged-untracked';
 export {
   normalizeGitDiffArgs,

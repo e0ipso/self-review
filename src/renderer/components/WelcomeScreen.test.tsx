@@ -11,6 +11,8 @@ function installElectronApiStub(overrides: Partial<ElectronAPI> = {}) {
     discardAndQuit: vi.fn(),
     pickDirectory: vi.fn(async () => null),
     startDirectoryReview: vi.fn(async () => {}),
+    pickGuideFile: vi.fn(async () => null),
+    openGuide: vi.fn(async () => ({ ok: true as const })),
     openRemoteUrl: vi.fn(async () => ({ ok: true as const })),
     showApplicationMenu: vi.fn(),
     ...overrides,
@@ -47,7 +49,7 @@ it('groups the three launch modes under one main list with named headings', () =
     within(list)
       .getAllByRole('listitem')
       .map(row => within(row).getByRole('heading', { level: 2 }).textContent)
-  ).toEqual(['Git Mode', 'Remote Mode', 'Directory Mode']);
+  ).toEqual(['Walkthrough Guide', 'Remote Mode', 'Directory Mode']);
 });
 
 describe('WelcomeScreen remote URL entry', () => {

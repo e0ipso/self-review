@@ -212,7 +212,7 @@ test('Record Self Review Guide across a stack', async () => {
     buildRetryStack(repo);
     const policy = await record(
       repo,
-      ['-o', 'policy.review.xml', 'main..orders-stack/01-policy'],
+      ['policy.review.guide.xml', '-o', 'policy.review.xml'],
       async page => {
         const dock = page.getByRole('navigation', { name: 'Chapter navigation' });
         await page.getByTestId('guide-chapter-stage').waitFor();
@@ -239,7 +239,7 @@ test('Record Self Review Guide across a stack', async () => {
     );
     const client = await record(
       repo,
-      ['-o', 'client.review.xml', 'orders-stack/01-policy..orders-stack/02-client'],
+      ['client.review.guide.xml', '-o', 'client.review.xml'],
       async page => {
         await page.getByTestId('guide-chapter-stage').waitFor();
         await pause(page, 1800);

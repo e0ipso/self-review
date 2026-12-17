@@ -6,12 +6,14 @@
 import { createHash } from 'node:crypto';
 import { realpath, stat } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
+import { CommandOutputLimitError, runBufferedCommand } from './command-runner';
 import { isolatedReporter } from './effect-diagnostics';
 import { executeGit, GitCommandError, stripTrailingNewline } from './git';
 import type { GitExecutionOptions } from './git';
 import { GuideModeError, requireCommitSha } from './guide-mode';
 import type { GuideSource } from './guide-mode';
 import { guidePayloadForFiles } from './guide-parser';
+import { MAX_GIT_DIFF_OUTPUT_BYTES } from './input-budgets';
 import { checkLoadingCancelled } from './local-loading-lifetime';
 import { applyStagedUntrackedDefault } from './staged-untracked';
 import { loadLocalReview } from './startup';
@@ -104,15 +106,15 @@ async function holdsCommits(
   return true;
 }
 
-/** sha256 hex over the UTF-8 encoding of `diffText`. */
-export function computeDiffFingerprint(diffText: string): string {
-  return createHash('sha256').update(diffText, 'utf8').digest('hex');
+/** sha256 hex over `diff`; a string is hashed as UTF-8. */
+export function computeDiffFingerprint(diff: string | Buffer): string {
+  return createHash('sha256').update(diff).digest('hex');
 }
 
 export interface FingerprintedLocalReview extends LoadedLocalReview {
   /** The input configuration with the staged-mode untracked default applied. */
   config: AppConfig;
-  /** Null when the loader read no diff text, for example output over the byte budget. */
+  /** Null when git could not produce the fingerprinted output, for example over the byte budget. */
   fingerprint: string | null;
 }
 
@@ -124,17 +126,7 @@ export interface GuidedLoadOptions extends LocalReviewLoadOptions {
   fingerprintExclusions?: readonly string[];
 }
 
-/**
- * Loads a local git review and fingerprints what the loader read. Startup and the guide skill both
- * call this, so they hash the same bytes. The fingerprint is sha256 hex over the UTF-8 encoding of:
- *
- * 1. the `git diff` text the loader parsed (parser-compatible flags, run in the repository), then
- * 2. if the effective `showUntracked` is on, the synthetic patch of each untracked file the loader
- *    loaded, in load order and joined with `\n`, without the files in `fingerprintExclusions`.
- *
- * The skill excludes the guide and output paths it will write. Hosts exclude the guide, output and
- * resume paths.
- */
+/** Loads a local git review and computes its {@link computeGuideFingerprint}. */
 export async function loadFingerprintedLocalReview(
   gitDiffArgs: readonly string[],
   config: AppConfig,
@@ -145,29 +137,111 @@ export async function loadFingerprintedLocalReview(
 ): Promise<FingerprintedLocalReview> {
   const { fingerprintExclusions = [], ...loadOptions } = options;
   const effective = applyStagedUntrackedDefault(config, [...gitDiffArgs]);
-  const excluded = new Set(await Promise.all(fingerprintExclusions.map(physicalPath)));
-  const text: { tracked?: string; untracked: string[] } = { untracked: [] };
   const loaded = await loadLocalReview(
     { mode: 'git' },
     gitDiffArgs,
     effective,
     repository,
     log,
-    {
-      ...loadOptions,
-      // The definition includes untracked additions, so the loader must always read them.
-      includeUntracked: true,
-      onDiffText: part => {
-        if (part.kind === 'tracked') text.tracked = part.text;
-        else if (!excluded.has(part.path)) text.untracked.push(part.text);
-      },
-    },
+    loadOptions,
     dependencies
   );
-  const untracked = effective.showUntracked ? text.untracked.join('\n') : '';
-  const fingerprint =
-    text.tracked === undefined ? null : computeDiffFingerprint(text.tracked + untracked);
+  const fingerprint = await computeGuideFingerprint(
+    gitDiffArgs,
+    repository,
+    fingerprintExclusions,
+    loadOptions
+  );
   return { ...loaded, config: effective, fingerprint };
+}
+
+const FINGERPRINT_DIFF = [
+  '-c',
+  'core.quotePath=true',
+  'diff',
+  '--no-color',
+  '--no-ext-diff',
+  '--no-textconv',
+  '--binary',
+  '--full-index',
+  '--no-renames',
+  '--diff-algorithm=myers',
+  '-U3',
+  '--src-prefix=a/',
+  '--dst-prefix=b/',
+];
+const HASH_OBJECT_BATCH = 256;
+
+/**
+ * The uncommitted-guide fingerprint, over plain git output so the guide skill reproduces it with
+ * the `guide-fingerprint` one-liner in its SKILL.md. It is sha256 hex of the raw bytes of
+ * `git diff <FINGERPRINT_DIFF flags> <diffArgs>`, then, unless `diffArgs` has `--staged` or
+ * `--cached`, one `<blob-sha> <path>\n` line per `git ls-files --others --exclude-standard` path
+ * not in `exclusions`. Configuration does not affect it. Run in the repository root.
+ */
+export async function computeGuideFingerprint(
+  diffArgs: readonly string[],
+  repository: string,
+  exclusions: readonly string[],
+  options: GitExecutionOptions = {}
+): Promise<string | null> {
+  try {
+    const parts = [await gitBytes([...FINGERPRINT_DIFF, ...diffArgs], repository, options)];
+    if (!diffArgs.some(arg => arg === '--staged' || arg === '--cached')) {
+      const excluded = new Set(await Promise.all(exclusions.map(physicalPath)));
+      const listed = await gitBytes(
+        ['ls-files', '--others', '--exclude-standard', '-z'],
+        repository,
+        options
+      );
+      const paths = splitNul(listed).filter(
+        path => !excluded.has(join(repository, path.toString('utf-8')))
+      );
+      for (let i = 0; i < paths.length; i += HASH_OBJECT_BATCH) {
+        const batch = paths.slice(i, i + HASH_OBJECT_BATCH);
+        const names = batch.map(path => path.toString('utf-8'));
+        const shas = (await gitBytes(['hash-object', '--', ...names], repository, options))
+          .toString('utf-8')
+          .split('\n');
+        batch.forEach((path, j) => parts.push(Buffer.from(`${shas[j]} `), path, NEWLINE));
+      }
+    }
+    return computeDiffFingerprint(Buffer.concat(parts));
+  } catch (error) {
+    // No comparable fingerprint (oversized diff, unhashable path): skip the check, not the load.
+    if (error instanceof GitCommandError || error instanceof CommandOutputLimitError) return null;
+    throw error;
+  }
+}
+
+const NEWLINE = Buffer.from('\n');
+
+async function gitBytes(
+  args: string[],
+  repository: string,
+  options: GitExecutionOptions
+): Promise<Buffer> {
+  const result = await runBufferedCommand('git', args, {
+    cwd: repository,
+    signal: options.signal,
+    timeoutMs: options.timeoutMs,
+    maxOutputBytes: MAX_GIT_DIFF_OUTPUT_BYTES,
+  });
+  if (result.exitCode !== 0) {
+    throw new GitCommandError(args, result.exitCode, result.stderr.toString('utf-8'));
+  }
+  return result.stdout;
+}
+
+function splitNul(bytes: Buffer): Buffer[] {
+  const parts: Buffer[] = [];
+  for (let start = 0; start < bytes.length; ) {
+    const end = bytes.indexOf(0, start);
+    const stop = end === -1 ? bytes.length : end;
+    parts.push(bytes.subarray(start, stop));
+    start = stop + 1;
+  }
+  return parts;
 }
 
 /** Git reports untracked files under the physical repository root, so match them there. */

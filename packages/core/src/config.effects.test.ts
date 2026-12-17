@@ -157,7 +157,7 @@ describe('finite YAML font sizes', () => {
   );
 
   it('normalizes an older engine config without mutating it or losing unrelated fields', () => {
-    const legacy = { ...createDefaultConfig(), fontSize: Infinity, guideFile: 'guide.xml' };
+    const legacy = { ...createDefaultConfig(), fontSize: Infinity, retiredSetting: 'kept' };
     const normalized = normalizeConfigFontSize(legacy);
     expect(normalized.config).toEqual({ ...legacy, fontSize: createDefaultConfig().fontSize });
     expect(normalized.diagnostic).toContain('Invalid font-size');

@@ -68,7 +68,6 @@ export const DEFAULT_FONT_SIZE = 14;
 export const DEFAULT_MAX_FILES = 500;
 export const DEFAULT_MAX_TOTAL_LINES = 100000;
 
-/** `guideFile` is absent on purpose: the loader derives it from the output path. */
 const configTemplate = Object.freeze({
   theme: 'system',
   diffView: 'split',

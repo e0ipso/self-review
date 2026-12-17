@@ -113,6 +113,13 @@ Then('the welcome screen should describe directory mode', async () => {
   await expect(welcome).toContainText('Directory Mode');
 });
 
+Then('the welcome screen should offer a guide card with a Browse button', async () => {
+  const welcome = getPage().getByTestId('welcome-screen');
+  await expect(welcome.getByRole('heading', { name: 'Walkthrough Guide' })).toBeVisible();
+  await expect(welcome.getByTestId('guide-browse-button')).toHaveText('Browse...');
+  await expect(welcome.getByText('Git Mode')).toHaveCount(0);
+});
+
 Then('the welcome screen should associate the validation error with the URL field', async () => {
   const page = getPage();
   const alert = page.getByRole('alert');

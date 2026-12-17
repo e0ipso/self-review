@@ -6,7 +6,6 @@ import { gitSync, GIT_REPO_ENV_VARS } from '../../packages/core/src/test-support
 const calls = vi.hoisted(() => ({
   source: vi.fn(),
   load: vi.fn(),
-  config: {} as { guideFile?: string },
   outputPath: null as string | null,
   guidePath: null as string | null,
   resumeFrom: null as string | null,
@@ -15,7 +14,7 @@ vi.mock('../../packages/core/src/config', async () => {
   const { DEFAULT_CONFIG } = await import('../../packages/react/src/config-defaults');
   return {
     loadConfigWithProvenance: () => ({
-      config: { ...DEFAULT_CONFIG, ...calls.config },
+      config: { ...DEFAULT_CONFIG },
       provenance: Object.fromEntries(Object.keys(DEFAULT_CONFIG).map(key => [key, 'default'])),
       sources: [],
     }),
@@ -83,12 +82,10 @@ it('does not commit a completed local load after startup cancellation', async ()
   expect(desktop.review.diffData).toBeNull();
 });
 
-it('loads no guide in legacy mode, even with guide-file or a sidecar next to the output', async () => {
+it('loads no guide in legacy mode, even with a sidecar next to the output', async () => {
   const root = await mkdtemp(join(tmpdir(), 'desktop-guide-cwd-'));
   try {
-    calls.config.guideFile = 'orientation.xml';
-    for (const name of ['orientation.xml', 'review.guide.xml'])
-      await writeFile(join(root, name), GUIDE);
+    await writeFile(join(root, 'review.guide.xml'), GUIDE);
     calls.source.mockResolvedValue({ mode: 'directory', path: root });
     calls.load.mockResolvedValue({
       payload: {
@@ -104,7 +101,6 @@ it('loads no guide in legacy mode, even with guide-file or a sidecar next to the
     expect(desktop.review.diffData?.files).toHaveLength(1);
     expect(desktop.review.guideData).toBeNull();
   } finally {
-    delete calls.config.guideFile;
     await rm(root, { recursive: true, force: true });
   }
 });

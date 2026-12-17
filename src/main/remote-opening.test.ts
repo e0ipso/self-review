@@ -5,7 +5,7 @@ import { bindRemoteOpening } from './remote-opening-binding';
 import { commitDiffData } from '../../packages/core/src/review-handlers';
 import { parseForgeUrl } from '../../packages/core/src/forge-provider';
 import type { RemoteBootstrapResult } from '../../packages/core/src/remote-mode';
-import type { DiffLoadPayload, GuideLoadPayload, ResumeLoadPayload } from '../shared/types';
+import type { ResumeLoadPayload } from '../shared/types';
 import { IPC } from '../shared/ipc-channels';
 import { MAX_CONTENT_TEXT_BYTES } from './content-budget';
 import { registerRemoteOpenHandler } from './remote-open-handler';
@@ -55,23 +55,16 @@ function fixture() {
   const welcome = { source: { type: 'welcome' as const }, files: [] };
   desktop.review.diffData = welcome;
   const acquired = result();
-  const acquire = vi.fn(async () => acquired);
-  const guide = vi.fn<
-    (payload: DiffLoadPayload, signal: AbortSignal) => Promise<GuideLoadPayload | null>
-  >(async () => null);
-  const adopt = vi.fn(
-    (loaded: RemoteBootstrapResult, guide: GuideLoadPayload | null, resume: ResumeLoadPayload) => {
-      commitDiffData(desktop.review, loaded.payload, loaded.identity);
-      desktop.review.guideData = guide;
-      desktop.review.resumeComments = resume.comments;
-      desktop.remoteInfo = loaded.session.remote;
-    }
-  );
+  const acquire = vi.fn(async (_url: string, _signal: AbortSignal) => acquired);
+  const adopt = vi.fn((loaded: RemoteBootstrapResult, resume: ResumeLoadPayload) => {
+    commitDiffData(desktop.review, loaded.payload, loaded.identity);
+    desktop.review.resumeComments = resume.comments;
+    desktop.remoteInfo = loaded.session.remote;
+  });
   const open = createRemoteOpeningOperation({
     remote: desktop.remote,
     transition: desktop.transition,
     acquire,
-    loadGuide: guide,
     adopt,
   });
   const abort = new AbortController();
@@ -81,11 +74,11 @@ function fixture() {
     confirm: vi.fn(async () => true),
     send: vi.fn(),
   };
-  return { desktop, welcome, acquired, acquire, guide, adopt, open, abort, owner };
+  return { desktop, welcome, acquired, acquire, adopt, open, abort, owner };
 }
 afterEach(() => vi.useRealTimers());
 
-it.each(['diff', 'guide', 'resume'] as const)(
+it.each(['diff', 'resume'] as const)(
   'rejects oversized %s before adopting or sending a replacement',
   async piece => {
     const f = fixture();
@@ -104,7 +97,6 @@ it.each(['diff', 'guide', 'resume'] as const)(
     const identity = f.desktop.review.sourceIdentity;
     const membership = f.desktop.review.reviewedPaths;
     if (piece === 'diff') f.acquired.payload.diagnostics = [huge];
-    if (piece === 'guide') f.guide.mockResolvedValue({ overview: huge, groups: [] });
     if (piece === 'resume') f.acquired.session.fetchedComments = [{ ...comments[0], body: huge }];
     await expect(f.open(url, f.owner)).rejects.toThrow(/delivery limits/);
     expect(f.desktop.review.diffData).toBe(f.welcome);
@@ -138,7 +130,6 @@ it('validates the real lazy projection and preserves mutable host aliases', asyn
   f.acquired.payload.files = [
     { oldPath: '', newPath: 'a.ts', changeType: 'added', isBinary: false, hunks },
   ];
-  f.guide.mockResolvedValue({ overview: 'guide', groups: [] });
   try {
     expect(await f.open(url, f.owner)).toBe(true);
     expect(f.desktop.review.diffData).toBe(f.acquired.payload);
@@ -146,13 +137,12 @@ it('validates the real lazy projection and preserves mutable host aliases', asyn
     expect(f.acquired.payload.files[0].hunks).toBe(hunks);
     expect(f.owner.send.mock.calls.map(([channel]) => channel)).toEqual([
       IPC.DIFF_LOAD,
-      IPC.GUIDE_LOAD,
       IPC.RESUME_LOAD,
     ]);
     expect(f.owner.send.mock.calls[0][1]).toMatchObject({
       files: [{ hunks: [], contentLoaded: false }],
     });
-    expect(f.owner.send.mock.calls[2][1]).toEqual({ comments: [], viewedFiles: [] });
+    expect(f.owner.send.mock.calls[1][1]).toEqual({ comments: [], viewedFiles: [] });
     expect(f.acquired.session.cleanup).not.toHaveBeenCalled();
   } finally {
     await f.desktop.remote.dispose('test finished');
@@ -184,13 +174,13 @@ it.each(['cancel', 'peer', 'transition', 'decline'] as const)(
 it('a stale failed opening never releases a newer remote owner', async () => {
   const f = fixture();
   const newer = result();
-  f.guide.mockImplementation(async () => {
+  f.owner.confirm.mockImplementation(async () => {
     await f.desktop.remote.cancelOpen();
     await f.desktop.remote.open(async () => newer);
     f.owner.assertCurrent.mockImplementation(() => {
       throw new Error('peer replaced');
     });
-    return null;
+    return true;
   });
   try {
     await expect(f.open(url, f.owner)).rejects.toThrow(/peer replaced/);
@@ -220,22 +210,21 @@ it('does not release an adopted remote or send readiness when its peer is lost d
   }
 });
 
-it('retains remote and transition admission until deadline-cancelled guide work settles', async () => {
+it('retains remote and transition admission until a deadline-cancelled confirmation settles', async () => {
   vi.useFakeTimers();
   const f = fixture();
   let release!: () => void;
-  let guideSignal!: AbortSignal;
-  f.guide.mockImplementation((_payload, signal) => {
-    guideSignal = signal;
-    return new Promise(resolve => {
-      release = () => resolve(null);
-    });
-  });
+  f.owner.confirm.mockImplementation(
+    () =>
+      new Promise(resolve => {
+        release = () => resolve(true);
+      })
+  );
   const opening = f.open(url, f.owner);
   const rejected = expect(opening).rejects.toThrow(/longer than 10 minutes/);
   for (let i = 0; i < 15; i++) await Promise.resolve();
   await vi.advanceTimersByTimeAsync(REMOTE_OPEN_TIMEOUT_MS);
-  expect(guideSignal.aborted).toBe(true);
+  expect(f.acquire.mock.calls[0][1].aborted).toBe(true);
   expect(f.acquired.session.cleanup).not.toHaveBeenCalled();
   await expect(f.open(url, f.owner)).rejects.toThrow(/already being opened/);
   release();

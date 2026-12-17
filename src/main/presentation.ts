@@ -65,6 +65,20 @@ export function createReviewPresentation(
   };
 }
 
+/** Native open dialog for the Welcome guide card, limited to XML files. */
+export async function pickGuideFile(
+  window: BrowserWindow,
+  messages = createDesktopLocalization()
+): Promise<string | null> {
+  const result = await dialog.showOpenDialog(window, {
+    title: messages.t('Open Walkthrough Guide'),
+    properties: ['openFile'],
+    filters: [{ name: messages.t('XML Files'), extensions: ['xml'] }],
+    defaultPath: app.getPath('home'),
+  });
+  return result.canceled ? null : (result.filePaths[0] ?? null);
+}
+
 export function createLifecyclePresentation(
   messages = createDesktopLocalization()
 ): LifecyclePresentation {

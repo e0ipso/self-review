@@ -139,6 +139,10 @@ export interface ElectronAPI {
   discardAndQuit: () => void;
   pickDirectory: () => Promise<string | null>;
   startDirectoryReview: (path: string) => Promise<void>;
+  /** Native open dialog for a walkthrough guide; only its result can be opened. */
+  pickGuideFile: () => Promise<string | null>;
+  /** Open the guide `pickGuideFile` returned and load the diff it pins. */
+  openGuide: (path: string) => Promise<RemoteOpenUrlResult>;
   expandContext: (request: ExpandContextRequest) => Promise<ExpandContextResponse | null>;
   changeOutputPath: () => Promise<OutputPathInfo | null>;
   onOutputPathChanged: (callback: (info: OutputPathInfo) => void) => () => void;

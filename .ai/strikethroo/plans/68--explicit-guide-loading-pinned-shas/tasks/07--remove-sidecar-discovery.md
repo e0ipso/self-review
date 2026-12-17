@@ -2,7 +2,7 @@
 id: 7
 group: "removal"
 dependencies: [5, 6]
-status: "pending"
+status: "completed"
 created: 2026-12-17
 skills:
   - typescript

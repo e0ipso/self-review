@@ -1,5 +1,5 @@
 import type { RemoteBootstrapResult } from '../../packages/core/src/remote-mode';
-import type { DiffLoadPayload, GuideLoadPayload, ResumeLoadPayload } from '../shared/types';
+import type { DiffLoadPayload, ResumeLoadPayload } from '../shared/types';
 import type { RemoteLifetime } from './remote-lifetime';
 import type { ReviewTransition } from './review-transition';
 import { replaceReviewAsync } from './replacement-delivery';
@@ -10,16 +10,12 @@ interface RemoteOpeningDependencies {
   remote: Pick<RemoteLifetime, 'open' | 'cancelOwnedOpen' | 'ownsOpen' | 'closed'>;
   transition: Pick<ReviewTransition, 'begin'>;
   acquire: (url: string, signal: AbortSignal) => Promise<RemoteBootstrapResult>;
-  loadGuide: (payload: DiffLoadPayload, signal: AbortSignal) => Promise<GuideLoadPayload | null>;
-  adopt: (
-    result: RemoteBootstrapResult,
-    guide: GuideLoadPayload | null,
-    resume: ResumeLoadPayload
-  ) => void;
+  /** A remote opened by URL carries no guide; the host clears any previous one. */
+  adopt: (result: RemoteBootstrapResult, resume: ResumeLoadPayload) => void;
 }
 
-/** Owns acquisition through adoption, including confirmation and guide settlement. A cancelled
- * guide must settle before its remote is released; abort never detaches admitted work. */
+/** Owns acquisition through adoption, including confirmation. Pending work must settle before its
+ * remote is released; abort never detaches admitted work. */
 export function createRemoteOpeningOperation(deps: RemoteOpeningDependencies) {
   return async (
     url: string,
@@ -56,18 +52,16 @@ export function createRemoteOpeningOperation(deps: RemoteOpeningDependencies) {
       current();
       if (!(await owner.confirm(acquired.payload))) return false;
       current();
-      const guide = await deps.loadGuide(acquired.payload, signal);
-      current();
       const resume: ResumeLoadPayload = {
         comments: acquired.session.fetchedComments,
         viewedFiles: [],
       };
       await replaceReviewAsync(
-        { payload: acquired.payload, guide, resume },
+        { payload: acquired.payload, guide: null, resume },
         { ...owner, signal },
         () => {
           current();
-          deps.adopt(acquired!, guide, resume);
+          deps.adopt(acquired!, resume);
           adopted = true;
         },
         current

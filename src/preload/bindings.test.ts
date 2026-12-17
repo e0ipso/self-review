@@ -65,6 +65,8 @@ interface OriginalElectronAPI {
   discardAndQuit: () => void;
   pickDirectory: () => Promise<string | null>;
   startDirectoryReview: (path: string) => Promise<void>;
+  pickGuideFile: () => Promise<string | null>;
+  openGuide: (path: string) => Promise<RemoteOpenUrlResult>;
   expandContext: (request: ExpandContextRequest) => Promise<ExpandContextResponse | null>;
   changeOutputPath: () => Promise<OutputPathInfo | null>;
   onOutputPathChanged: (callback: (info: OutputPathInfo) => void) => () => void;

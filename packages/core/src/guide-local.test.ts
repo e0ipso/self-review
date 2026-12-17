@@ -1,5 +1,5 @@
 // Guide-pinned local loading against real repositories: the repository choice, the SHA checks,
-// the fingerprint over the loader's own text and head-sha content are the behavior under test.
+// the git-only fingerprint and head-sha content are the behavior under test.
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createHash } from 'crypto';
@@ -10,7 +10,6 @@ import { createDefaultConfig } from '../../config/src/index';
 import { defaultGitRunner } from './command-runner';
 import type { ForgeCommandRunner } from './forge-provider';
 import { isCommandCancelled } from './forge-provider';
-import { PARSER_COMPATIBLE_GIT_CONFIG, withParserCompatibleDiffArgs } from './git';
 import { GuideModeError } from './guide-mode';
 import {
   computeDiffFingerprint,
@@ -22,7 +21,6 @@ import {
 import type { LocalGuideSource } from './guide-local';
 import { commitDiffData, commitLoadedReview, createReviewSession } from './review-session';
 import { readReviewedContent } from './snapshot-reader';
-import { generateSyntheticDiffs } from './synthetic-diff';
 import { gitSync } from './test-support/git-env';
 import type { GuideProvenance, ReviewGuide } from './types';
 
@@ -140,11 +138,14 @@ function request(source: LocalGuideSource) {
   return { guide: guideWith(provenance), guidePath: GUIDE_PATH, source };
 }
 
-/** The tracked text the loader parses, run here through git directly as an independent oracle. */
+/** The fingerprinted tracked diff, run here through git directly as an independent oracle. */
 function trackedDiffText(args: string[]): string {
-  return gitSync([...PARSER_COMPATIBLE_GIT_CONFIG, 'diff', ...withParserCompatibleDiffArgs(args)], {
-    cwd: repo,
-  });
+  const flags = '--no-color --no-ext-diff --no-textconv --binary --full-index --no-renames';
+  const format = '--diff-algorithm=myers -U3 --src-prefix=a/ --dst-prefix=b/';
+  return gitSync(
+    ['-c', 'core.quotePath=true', 'diff', ...`${flags} ${format}`.split(' '), ...args],
+    { cwd: repo }
+  );
 }
 
 function sha256(text: string): string {
@@ -342,7 +343,7 @@ describe('loadGuidedLocalReview: committed guides', () => {
 });
 
 describe('loadGuidedLocalReview: uncommitted guides', () => {
-  it('fingerprints the staged diff without untracked files when show-untracked is off', async () => {
+  it('fingerprints the staged diff without untracked files', async () => {
     write(repo, 'a.txt', 'staged\n');
     git(repo, 'add', 'a.txt');
     const args = ['--staged', base];
@@ -369,19 +370,19 @@ describe('loadGuidedLocalReview: uncommitted guides', () => {
     ]);
   });
 
-  it('fingerprints the tracked text then the synthetic untracked patch when show-untracked is on', async () => {
+  it('fingerprints the tracked diff then untracked blob lines, whatever the config', async () => {
     const args = [base];
-    const untracked = generateSyntheticDiffs(['untracked.txt'], repo, { followSymlinks: false });
-    const fingerprint = sha256(trackedDiffText(args) + untracked.diff);
+    const blob = git(repo, 'hash-object', '--', 'untracked.txt');
+    const fingerprint = sha256(`${trackedDiffText(args)}${blob} untracked.txt\n`);
+    const config = { ...createDefaultConfig(), showUntracked: false, ignore: ['*.txt'] };
 
     const loaded = await loadGuidedLocalReview(
       request(uncommitted(args, fingerprint)),
-      createDefaultConfig(),
+      config,
       repo,
       silent
     );
 
-    expect(loaded.config.showUntracked).toBe(true);
     expect(loaded.payload.diagnostics).toBeUndefined();
   });
 

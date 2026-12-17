@@ -17,7 +17,6 @@ import { IPC } from '../shared/ipc-channels';
 import { DEFAULT_CONFIG } from '../../packages/react/src/config-defaults';
 import { bindDesktopReviewOperations } from './review-operations';
 import { MAX_CONTENT_TEXT_BYTES } from './content-budget';
-import { loadGuide } from '../../packages/core/src/guide-loader';
 import type { ReviewAdapter } from '../../packages/react/src/adapter';
 import {
   createReviewSession,
@@ -33,7 +32,6 @@ import {
 import { parseForgeUrl } from '../../packages/core/src/forge-provider';
 
 vi.mock('../../packages/core/src/remote-mode', () => ({ bootstrapRemoteDiff: vi.fn() }));
-vi.mock('../../packages/core/src/guide-loader', () => ({ loadGuide: vi.fn(async () => null) }));
 const url = 'https://github.com/owner/repo/pull/1';
 const flush = async () => {
   for (let i = 0; i < 24; i++) await Promise.resolve();
@@ -202,7 +200,7 @@ it.each(['directory', 'empty remote', 'populated remote'] as const)(
   }
 );
 
-it.each(['diff', 'guide', 'resume'] as const)(
+it.each(['diff', 'resume'] as const)(
   'refuses an oversized replacement remote %s before adoption or a successful handshake',
   async piece => {
     const f = fixture();
@@ -213,8 +211,6 @@ it.each(['diff', 'guide', 'resume'] as const)(
       const incoming = remoteResult(true);
       const huge = 'x'.repeat(MAX_CONTENT_TEXT_BYTES / 2 + 1);
       if (piece === 'diff') incoming.payload.diagnostics = [huge];
-      if (piece === 'guide')
-        vi.mocked(loadGuide).mockResolvedValueOnce({ overview: huge, groups: [] });
       if (piece === 'resume') incoming.session.fetchedComments[0].body = huge;
       vi.mocked(bootstrapRemoteDiff).mockResolvedValue(incoming);
       f.sender.send.mockClear();
@@ -309,11 +305,11 @@ it('a stale remote registrar continuation cannot clean the newer remote owner', 
   try {
     await flush();
     vi.mocked(bootstrapRemoteDiff).mockResolvedValue(old);
-    vi.mocked(loadGuide).mockImplementationOnce(async () => {
+    f.presentation.confirmPayload.mockImplementationOnce(async () => {
       await f.desktop.remote.cancelOpen();
       await f.desktop.remote.open(async () => newer);
       f.replacePeer();
-      return null;
+      return true;
     });
     f.sender.send.mockClear();
     expect(await f.invoke(IPC.REMOTE_OPEN_URL, url)).toMatchObject({ ok: false });

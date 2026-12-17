@@ -2,7 +2,7 @@
 id: 8
 group: "desktop"
 dependencies: [5]
-status: "pending"
+status: "completed"
 created: 2026-12-17
 skills:
   - react

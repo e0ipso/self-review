@@ -145,17 +145,21 @@ git rev-parse --verify '<b>^{commit}'
 
 ### Uncommitted: the working tree or the index
 
-Run the fingerprint helper from `<root>`. Use the Bash tool to run:
-```bash
-node <skill-dir>/scripts/fingerprint.cjs [--staged] [<rev>] --guide "<guide path>" [--output "<review path>"]
+From `<root>`, set the first line's variables, then run the block with the Bash tool:
+
+<!-- guide-fingerprint -->
+```sh
+rev=HEAD flags= guide=review.guide.xml output=review.xml
+base=$(git rev-parse --verify "$rev^{commit}") && echo "base-sha $base" && { git -c core.quotePath=true diff --no-color --no-ext-diff --no-textconv --binary --full-index --no-renames --diff-algorithm=myers -U3 --src-prefix=a/ --dst-prefix=b/ $flags "$base"; [ -n "$flags" ] || git ls-files --others --exclude-standard -z -- . ":(exclude,literal)$guide" ":(exclude,literal)$output" | while IFS= read -r -d '' p; do printf '%s %s\n' "$(git hash-object -- "$p")" "$p"; done; } | shasum -a 256 | cut -d' ' -f1 | sed 's/^/diff-fingerprint /'
 ```
 
-- Pass `--staged` or `--cached` and `<rev>` only when the user gave them.
-- Pass `--output` only when `--review-output` was given. Without it, the helper uses the
-  configured `output-file`.
-- The helper prints two lines, `base-sha <sha>` and `diff-fingerprint <sha256>`. Copy both
-  values into the guide exactly.
-- Exit status 1 means the helper refused. Report its message and stop.
+- `rev` is the user's `<rev>`, or `HEAD` when they gave none.
+- `flags` is `--staged` or `--cached` when the user gave it. Otherwise leave it empty.
+- `guide` is the guide path and `output` is the review output path (`--review-output`, else the
+  configured `output-file`), both relative to `<root>`. Quote a value that has spaces.
+- The block prints two lines, `base-sha <sha>` and `diff-fingerprint <sha256>`. Copy both values
+  into the guide exactly. If it prints no `base-sha` line, `rev` is not a commit: report the
+  error and stop.
 
 self-review loads the guide's diff with the base pinned: `git diff <base-sha>` for the working
 tree, `git diff --staged <base-sha>` for the index. Read the diff with that same command. Note
@@ -166,7 +170,7 @@ changes too. Untracked files are part of the diff as well when self-review shows
 
 The fingerprint is a hash of that diff, so the reviewer must open the guide before the files
 change. If they change, self-review still loads the guide and shows "Working tree changed since
-the guide was written." Never edit files between running the helper and finishing the guide.
+the guide was written." Never edit files between running the block and finishing the guide.
 
 `git-diff-args` is `--staged`, `--cached`, `<rev>`, `--staged <rev>`, or an empty string for
 the plain working tree.

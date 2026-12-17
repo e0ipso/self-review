@@ -428,12 +428,6 @@ export interface AppConfig {
   wordWrap: boolean;
   maxFiles: number;
   maxTotalLines: number;
-  /**
-   * Path to the walkthrough guide sidecar (`guide-file` YAML key). When
-   * unset, the guide path is derived from the resolved output path as
-   * `<output-basename>.guide.xml`.
-   */
-  guideFile?: string;
 }
 
 // ===== IPC Payload Types =====

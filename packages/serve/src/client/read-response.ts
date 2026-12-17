@@ -144,10 +144,8 @@ const configFields: Record<keyof AppConfig, Check> = {
   wordWrap: boolean,
   maxFiles: number,
   maxTotalLines: number,
-  guideFile: string,
 };
-const { guideFile: optionalGuideFile, ...requiredConfig } = configFields;
-const config = fields(requiredConfig, { guideFile: optionalGuideFile });
+const config = fields(configFields);
 const resumed = fields(
   { comments: array(comment) },
   {

@@ -141,11 +141,11 @@ export const SPANISH_SHELL = {
   'Failed to start review': 'No se pudo iniciar la revisión',
   'GitHub-style PR review UI for local git diffs. Designed for solo developers reviewing AI-generated code.':
     'Interfaz de revisión al estilo de GitHub para diferencias locales de git. Diseñada para desarrolladores que revisan por su cuenta código generado por IA.',
-  'Git Mode': 'Modo git',
-  'Runs git diff to show actual changes in your repository':
-    'Ejecuta git diff para mostrar los cambios del repositorio',
-  'Launch from the CLI with diff arguments to use this mode.':
-    'Inicia desde la línea de comandos con argumentos de diff para usar este modo.',
+  'Walkthrough Guide': 'Guía de revisión',
+  'Open a guide file to review the exact diff it was written for':
+    'Abre un archivo de guía para revisar exactamente la diferencia para la que se escribió',
+  'Open Walkthrough Guide': 'Abrir guía de revisión',
+  'Failed to open the guide': 'No se pudo abrir la guía',
   'Remote Mode': 'Modo remoto',
   'Review a GitHub pull request or GitLab merge request by URL':
     'Revisa un pull request de GitHub o un merge request de GitLab mediante su URL',

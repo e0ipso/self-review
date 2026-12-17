@@ -41,6 +41,8 @@ export const IPC_BINDINGS = {
   discardAndQuit: ['send', IPC.APP_DISCARD_AND_QUIT],
   pickDirectory: ['invoke', IPC.DIALOG_PICK_DIRECTORY],
   startDirectoryReview: ['invoke', IPC.REVIEW_START_DIRECTORY],
+  pickGuideFile: ['invoke', IPC.DIALOG_PICK_GUIDE],
+  openGuide: ['invoke', IPC.REVIEW_START_GUIDE],
   expandContext: ['invoke', IPC.DIFF_EXPAND_CONTEXT],
   changeOutputPath: ['invoke', IPC.OUTPUT_PATH_CHANGE],
   onOutputPathChanged: ['subscribe', IPC.OUTPUT_PATH_CHANGED],

@@ -17,6 +17,7 @@ const applicationMessages = new Set([
   'The review session has changed.',
   'The review is finishing.',
   'Review content exceeds desktop delivery limits.',
+  'Failed to open the guide',
 ]);
 const cancellation = 'Opening the PR/MR was cancelled: ';
 

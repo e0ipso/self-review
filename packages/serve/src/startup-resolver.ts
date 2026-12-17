@@ -55,8 +55,6 @@ export interface StartupOperations {
   loadResumeDocument: typeof core.loadResumeDocument;
   /** First-party cancellable parsing. Omitted by original injected operation sets. */
   loadResumeDocumentAsync?: typeof loadResumeDocumentAsync;
-  /** Sidecar discovery; startup no longer calls it. */
-  loadGuide: typeof core.loadGuide;
   loadGuideDocument: typeof core.loadGuideDocument;
   loadGuidedLocalReview: typeof core.loadGuidedLocalReview;
 }

@@ -147,7 +147,6 @@ function writeUserConfig(yaml: string): void {
 describe('resolveSession', () => {
   it('uses the supplied launch directory for configuration, output and source, and loads no guide in legacy mode', async () => {
     const cwd = process.cwd();
-    fs.writeFileSync(path.join(repo, '.self-review.yaml'), 'guide-file: review.guide.xml\n');
     const report = vi.fn();
     const { session, output } = await resolveSession(
       parseServeArgs([]),
@@ -162,7 +161,7 @@ describe('resolveSession', () => {
       origin: 'inherited',
       baseDir: repo,
     });
-    // Neither the configured guide-file nor the sidecar next to the output is read.
+    // The sidecar next to the output is not read.
     expect(session.guideData).toBeNull();
     expect(report).toHaveBeenCalledWith('[serve] Startup mode: git');
     expect(report.mock.calls.some(([message]) => String(message).startsWith('[guide]'))).toBe(

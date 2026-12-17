@@ -554,54 +554,20 @@ categories:
       expect(config.outputFile).toBe('./review.xml');
     });
 
-    it('leaves guide-file unset by default (derived at discovery time)', () => {
-      vi.mocked(configExists).mockReturnValue(false);
-
-      const config = loadConfig();
-
-      expect(config.guideFile).toBeUndefined();
-    });
-
-    it('loads guide-file from config', () => {
-      const mockYaml = `guide-file: './walkthrough.guide.xml'`;
+    it('reports a leftover guide-file key once and otherwise ignores it', () => {
       vi.mocked(configExists).mockReturnValue(true);
-      vi.mocked(readConfig).mockReturnValue({
+      vi.mocked(readConfig).mockImplementation(filepath => ({
         kind: 'ok',
-        content: Buffer.from(mockYaml),
-      });
+        content: Buffer.from(
+          String(filepath).includes('.config/self-review') ? '' : `guide-file: ./guide.xml\n`
+        ),
+      }));
+      const reportDiagnostic = vi.fn();
 
-      const config = loadConfig();
-
-      expect(config.guideFile).toBe('./walkthrough.guide.xml');
-    });
-
-    it('project config guide-file takes precedence over user config', () => {
-      const userYaml = `guide-file: './user.guide.xml'`;
-      const projectYaml = `guide-file: './project.guide.xml'`;
-      vi.mocked(configExists).mockReturnValue(true);
-      vi.mocked(readConfig).mockImplementation(filepath => {
-        if (String(filepath).includes('.config/self-review')) {
-          return { kind: 'ok', content: Buffer.from(userYaml) };
-        }
-        return { kind: 'ok', content: Buffer.from(projectYaml) };
-      });
-
-      const config = loadConfig();
-
-      expect(config.guideFile).toBe('./project.guide.xml');
-    });
-
-    it('ignores empty guide-file and leaves it unset', () => {
-      const mockYaml = `guide-file: ''`;
-      vi.mocked(configExists).mockReturnValue(true);
-      vi.mocked(readConfig).mockReturnValue({
-        kind: 'ok',
-        content: Buffer.from(mockYaml),
-      });
-
-      const config = loadConfig();
-
-      expect(config.guideFile).toBeUndefined();
+      expect(loadConfig({ reportDiagnostic })).toEqual(DEFAULT_CONFIG);
+      expect(reportDiagnostic).toHaveBeenCalledExactlyOnceWith(
+        `Warning: Ignoring guide-file in ${mockCwd}/.self-review.yaml: guides load only from an explicit path (self-review <guide.xml>)`
+      );
     });
   });
 

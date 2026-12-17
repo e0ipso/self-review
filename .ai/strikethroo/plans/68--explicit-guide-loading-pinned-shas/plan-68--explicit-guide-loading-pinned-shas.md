@@ -234,6 +234,9 @@ graph TD
     007 --> 010[Task 10: Docs]
     008 --> 010
     009 --> 010
+    003 --> 011[Task 11: Git-only fingerprint]
+    009 --> 011
+    011 --> 010
 ```
 
 ## Execution Blueprint
@@ -260,17 +263,18 @@ graph TD
 - ✔️ Task 006: Serve CLI guide mode (depends on: 003)
 - ✔️ Task 009: Guide and stack skills write provenance (depends on: 001, 003)
 
-### Phase 5: Removal and Welcome card
+### ✅ Phase 5: Removal and Welcome card
 **Parallel Tasks:**
-- Task 007: Remove sidecar discovery and guide-file (depends on: 005, 006)
-- Task 008: Welcome screen guide card (depends on: 005)
+- ✔️ Task 007: Remove sidecar discovery and guide-file (depends on: 005, 006)
+- ✔️ Task 008: Welcome screen guide card (depends on: 005)
+- ✔️ Task 011: Replace the bundled fingerprint helper with a git-only fingerprint (depends on: 003, 009)
 
 ### Phase 6: Documentation
 **Parallel Tasks:**
-- Task 010: Documentation and breaking-change note (depends on: 007, 008, 009)
+- Task 010: Documentation and breaking-change note (depends on: 007, 008, 009, 011)
 
 ### Post-phase Actions
 
 ### Execution Summary
 - Total Phases: 6
-- Total Tasks: 10
+- Total Tasks: 11

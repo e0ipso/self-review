@@ -136,6 +136,9 @@ const originalBindings = [
   ['discardAndQuit', 'send', 'app:discard-and-quit'],
   ['pickDirectory', 'invoke', 'dialog:pick-directory'],
   ['startDirectoryReview', 'invoke', 'review:start-directory'],
+  // Additive Welcome guide card members.
+  ['pickGuideFile', 'invoke', 'dialog:pick-guide'],
+  ['openGuide', 'invoke', 'review:start-guide'],
   ['expandContext', 'invoke', 'diff:expand-context'],
   ['changeOutputPath', 'invoke', 'output-path:change'],
   ['onOutputPathChanged', 'subscribe', 'output-path:changed'],
@@ -191,6 +194,7 @@ const originalArguments: Partial<{
   acknowledgeReviewSave: ['receipt-1'],
   readAttachment: ['.self-review-assets/image.png'],
   startDirectoryReview: ['/review/source'],
+  openGuide: ['/review/review.guide.xml'],
   expandContext: [{ filePath: 'src/a.ts', contextLines: 20 }],
   findInPage: [{ text: 'word', forward: true, findNext: false }],
   stopFindInPage: ['keepSelection'],

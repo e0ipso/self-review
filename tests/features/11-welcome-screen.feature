@@ -9,6 +9,7 @@ Feature: Welcome Screen and Directory Mode
     Then the welcome screen should be visible
     And the welcome screen should show the app title "self-review"
     And the welcome screen should describe directory mode
+    And the welcome screen should offer a guide card with a Browse button
 
   Scenario: Enter submits the Welcome remote URL field
     Given I am in a directory that is not a git repository

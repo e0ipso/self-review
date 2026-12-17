@@ -1,4 +1,3 @@
-import { join } from 'path';
 import type { SourceReadFsLayer } from './scan-fs';
 import type { LocalSourcePaths } from './source-identity';
 import type { DiffFile, ReviewSourceIdentity } from './types';
@@ -11,7 +10,7 @@ import {
 } from './git';
 import { parseDiffWithDiagnosticsAsync } from './diff-parser-async';
 import { findUnsupportedGitDiffOptions } from './git-diff-args';
-import { loadSyntheticFilesAsync, loadSyntheticFilesWithPatchAsync } from './synthetic-diff';
+import { loadSyntheticFilesAsync } from './synthetic-diff';
 import { formatBytes, resolveSourceBudgets, type SourceBudgets } from './input-budgets';
 import { isCommandCancelled } from './forge-provider';
 import { checkLoadingCancelled } from './local-loading-lifetime';
@@ -31,21 +30,7 @@ export interface LoadGitDiffOptions extends GitExecutionOptions {
   budgets?: Partial<SourceBudgets>;
   /** Effective application ignore filter, in the same namespace as tracked diff paths. */
   shouldKeep?: (path: string) => boolean;
-  /**
-   * Receives the text this load read, for fingerprinting, in load order: the `git diff` output it
-   * parsed, then one synthetic patch per untracked addition. Not called for text the load did not
-   * read in full.
-   */
-  onDiffText?: (part: LoadedDiffText) => void;
 }
-
-/**
- * `path` is the untracked file's absolute path under the repository root. Joined with `\n`, the
- * untracked texts are the patch `generateSyntheticDiffs` prints for the same paths.
- */
-export type LoadedDiffText =
-  | { kind: 'tracked'; text: string }
-  | { kind: 'untracked'; path: string; text: string };
 
 export interface LoadGitDiffResult {
   files: DiffFile[];
@@ -133,7 +118,6 @@ export async function loadGitDiffWithUntracked(
     budgets,
   });
   checkLoadingCancelled(options.signal);
-  options.onDiffText?.({ kind: 'tracked', text: rawDiff });
 
   if (!includeUntracked) {
     return { files, repository, identity, diagnostics };
@@ -176,7 +160,7 @@ export async function loadGitDiffWithUntracked(
   if (untrackedPaths.length > 0) {
     if (options.sourcePaths && !options.readFs)
       throw new TypeError('The supplied git source needs a SourceReadFsLayer for untracked reads');
-    const syntheticOptions = {
+    const untracked = await loadSyntheticFilesAsync(untrackedPaths, repository, {
       followSymlinks: false,
       readFs: options.readFs,
       budgets: {
@@ -193,19 +177,8 @@ export async function loadGitDiffWithUntracked(
         ),
       },
       signal: options.signal,
-    };
-    // The patch text costs a second copy of the content, so only a fingerprinting caller gets it.
-    const untracked = options.onDiffText
-      ? await loadSyntheticFilesWithPatchAsync(untrackedPaths, repository, syntheticOptions)
-      : {
-          ...(await loadSyntheticFilesAsync(untrackedPaths, repository, syntheticOptions)),
-          patches: [],
-        };
+    });
     diagnostics.push(...untracked.diagnostics);
-    for (const patch of untracked.patches) {
-      const path = join(repository, patch.path);
-      options.onDiffText?.({ kind: 'untracked', path, text: patch.text });
-    }
     for (const file of untracked.files) {
       if (file.newPath) file.newPath = reviewPath(file.newPath);
       if (file.oldPath) file.oldPath = reviewPath(file.oldPath);

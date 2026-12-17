@@ -6,12 +6,7 @@
 // content and an `omittedReason`, and named in the diagnostics.
 
 import { createSourceAccounting, type EmittedSource } from './synthetic-accounting';
-import {
-  createFilesAndPatchEmitter,
-  createFilesEmitter,
-  createPatchEmitter,
-  type SyntheticPatch,
-} from './synthetic-emitter';
+import { createFilesEmitter, createPatchEmitter } from './synthetic-emitter';
 import { projectText } from './synthetic-text';
 import { createSeparatorDiagnostics } from './synthetic-diagnostics';
 export { quoteGitPath } from './git-path-quote';
@@ -32,8 +27,6 @@ import {
   type SourceBudgets,
   type ResolvedSourceBudgets,
 } from './input-budgets';
-
-type ProjectionOutput = 'patch' | 'files' | 'files+patch';
 
 export interface SyntheticDiffOptions {
   /**
@@ -126,7 +119,7 @@ async function projectSourcesAsync(
   paths: string[],
   rootDir: string,
   options: AsyncSyntheticDiffOptions,
-  output: ProjectionOutput
+  output: 'patch' | 'files'
 ) {
   checkLoadingCancelled(options.signal);
   const budgets = resolveSourceBudgets(options.budgets);
@@ -194,14 +187,9 @@ function syntheticRoot(rootDir: string): string {
 }
 
 /** Coordinate shared accounting and one output emitter, without source I/O. */
-function createProjection(budgets: ResolvedSourceBudgets, output: ProjectionOutput) {
+function createProjection(budgets: ResolvedSourceBudgets, output: 'patch' | 'files') {
   const accounting = createSourceAccounting(budgets);
-  const emitter =
-    output === 'files'
-      ? createFilesEmitter()
-      : output === 'patch'
-        ? createPatchEmitter()
-        : createFilesAndPatchEmitter();
+  const emitter = output === 'files' ? createFilesEmitter() : createPatchEmitter();
   const separators = createSeparatorDiagnostics(budgets.maxDiagnostics);
 
   function* emit(filePath: string, source?: EmittedSource, mode?: string): Generator<void> {
@@ -240,7 +228,7 @@ function createProjection(budgets: ResolvedSourceBudgets, output: ProjectionOutp
       return {
         ...result,
         omitted: accounting.omitted,
-        diagnostics: output === 'patch' ? diagnostics : [...diagnostics, ...separators.diagnostics],
+        diagnostics: output === 'files' ? [...diagnostics, ...separators.diagnostics] : diagnostics,
       };
     },
   };
@@ -264,27 +252,4 @@ export async function loadSyntheticFilesAsync(
 ): Promise<{ files: DiffFile[]; diagnostics: string[] }> {
   const { files, diagnostics } = await projectSourcesAsync(paths, rootDir, options, 'files');
   return { files, diagnostics };
-}
-
-/**
- * {@link loadSyntheticFilesAsync} plus the patch text {@link generateSyntheticDiffsAsync} prints for
- * the same paths, whole and per file, from one read of each source.
- */
-export async function loadSyntheticFilesWithPatchAsync(
-  paths: string[],
-  rootDir: string,
-  options: AsyncSyntheticDiffOptions = {}
-): Promise<{
-  files: DiffFile[];
-  diff: string;
-  patches: SyntheticPatch[];
-  diagnostics: string[];
-}> {
-  const { files, diff, patches, diagnostics } = await projectSourcesAsync(
-    paths,
-    rootDir,
-    options,
-    'files+patch'
-  );
-  return { files, diff, patches, diagnostics };
 }
