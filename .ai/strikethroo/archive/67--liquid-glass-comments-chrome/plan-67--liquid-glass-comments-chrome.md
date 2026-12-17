@@ -267,3 +267,46 @@ After each phase: run the phase's checks, commit the phase with a conventional c
 ### Execution Summary
 - Total Phases: 5
 - Total Tasks: 10
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-17
+
+### Results
+All 10 tasks in 5 phases are complete on `feature/67--liquid-glass-comments-chrome`, stacked on PR #221 (base `2e0a663`).
+- The comment composer is a frosted `LiquidGlass` card (`variant='composer'`) with a glass category picker, capsule actions and a borderless editor field.
+- Comment threads are solid inset cards everywhere (inline, file-level, orphaned, markdown preview), with tinted chips, capsule actions and no hairlines.
+- Menus, context menus, popovers, tooltips, dialogs, the alert sheet, the undo notice, the draft list and the emoji picker use the `glass-overlay` material.
+- The toolbar is a transparent row with a soft scroll edge, glass capsule groups and glass segmented controls. The status bar is a `glass-strip` that the diff scrolls under, through `--sr-content-inset-bottom`.
+- Stuck file headers, hunk bands and expand bars use the glass idiom.
+- The contrast e2e feature implements the user's relaxed field rule. The sidebar search and the composer editor are borderless.
+- Final gates (run after the review fixes): `format:check`, `lint` and the five type checks exit 0. Webapp e2e: 123 passed. Serve e2e: 10 passed. Visual (Docker): 30 passed. The unit suite passed in every commit hook.
+
+### Noteworthy Events
+- The branch script creates branches only from `main`. The work had to stack on PR #221, so the orchestrator created `feature/67--liquid-glass-comments-chrome` from `feature/66--liquid-glass-sidebar` with the name the script would use.
+- The first plan commit failed. Commitlint rejects any `Co-authored-by` trailer, and the unit hook flaked once under load (load average ~21). The commit was retried without the trailer and passed.
+- Tasks 03, 05 and 07 marked themselves `failed` on `npm run test:unit --workspace @self-review/react`. The failures predate this plan: plan 66's sidebar tests failed the same way. They came from the react package's vitest config, which did not reset mocks. Task 04 added `mockReset`/`restoreMocks`. The orchestrator then confirmed that the package suite passes (164 files, 3301 tests) and set the three tasks to `completed`.
+- The orchestrator fixed gaps that the parallel tasks left:
+  - `CommentThreads` kept a dual `band`/`cards` layout. File-level comments, orphaned comments and markdown-preview comments still used hairline bands. It is now cards only.
+  - The emoji autocomplete moved to `glass-overlay`.
+  - "Check publication status" became prominent.
+  - The stale `sheet` entry was removed from the `cn()` shadow group.
+- After reviewing the baselines, the orchestrator widened the toolbar group gap from 2 to 4 px, because pressed toggle rings touched. The baselines were then regenerated in Docker.
+- Code review gate result:
+  `{"kind":"reviewed","harness":"codex","baseCommit":"2e0a6634761e93815720edca95ee8bc56e65cb72","reviewFile":"/home/e0ipso/workspace/apps/self-review/.ai/strikethroo/plans/67--liquid-glass-comments-chrome/review/review.xml","verdict":{"kind":"review-recorded"},"counts":{"total":6,"critical":0,"major":2,"minor":4,"info":0,"unlabelled":0},"detail":"The reviewer raised 6 finding(s) (2 major, 4 minor). They are recorded, not applied: read them and decide which to act on. See /home/e0ipso/workspace/apps/self-review/.ai/strikethroo/plans/67--liquid-glass-comments-chrome/review/findings.json.","action":"continue","codeReview":"Address; Harness: codex; model: CLI-selected (exact model unknown). Findings: 6."}`
+  - Acted on (commit `d503ff1`):
+    - Alert sheet actions are capsules (new `AlertSheetAction`, used by the serve and desktop recovery flows).
+    - Status strip text and toolbar text and segment boundary are AA / 3:1 over black and white image backdrops. The strip gets its own `--sr-glass-strip` at 0.945 light / 0.90 dark. `--sr-material-toolbar-opacity` goes to 97 % light / 95.5 % dark.
+    - The e2e `readPaint` composites the toolbar track over the real scroll edge.
+    - The field rule requires a visible placeholder or icon. This also fixed a step that typed tabs into the editor.
+    - A contrast pair covers the composer category label on the lens.
+  - Ignored: the discard-dialog screenshot finding. The webapp harness has no AlertSheet (it is Electron only), and the alert-dialog glass is covered by `alert-dialog.test.tsx` and `AlertSheet.test.tsx`.
+  - After the fixes, POST_EXECUTION was re-run in full and passed.
+
+### Necessary follow-ups
+- Over extreme image backdrops, the stuck file header (`--sr-material-header-opacity` 85 %, a material from before this plan) and `glass-overlay` (menus, popovers) still fall below AA for some text. Examples: light `danger` on an overlay over black is ~3.1:1, and the header text in dark over white is ~3.4:1. Fixing this the same way as the strip would make them nearly opaque. That is a design decision for the user.
+- The review fixes made the toolbar and status strip nearly opaque. The user should confirm that this trade-off is acceptable.
+- `assets/scrolled-under-chrome-*.png` were captured before the density increase, so they show the older, more transparent chrome.
+- Rebase onto `main` after PR #221 merges. macOS window chrome was not checked on a Mac.
+- Visual flake to watch: `guide-journey-sheet-light` timed out once during the baseline update.
