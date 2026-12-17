@@ -388,6 +388,30 @@ describe.each(Object.entries(themes))('%s theme tokens', (_theme, palette) => {
     });
   });
 
+  // The glass segmented control (`ToggleGroup appearance='glass'`): a capsule track on the
+  // capsule fill, on the window, in the comment slot and on the composer card. The lens marks the
+  // selected segment, and its `control-border` keeps a 3:1 boundary against the track. A
+  // borderless glass field (`Input`/`Textarea` `variant='glass'`) lies on the same fill, and its
+  // placeholder identifies it, so the placeholder (`glass-label-secondary`) is AA there.
+  describe('glass segmented control and glass field', () => {
+    const [capsule, alpha] = rgba(palette['glass-control']);
+    const tracks = [...slots, ...composerFills].map(([over, fill]): [string, Rgb] => [
+      over,
+      mix(capsule, fill, alpha),
+    ]);
+    it.each(tracks)('the selected segment boundary is 3:1 on a track over %s', (_over, track) => {
+      expect(contrast(rgb('control-border', palette), track)).toBeGreaterThanOrEqual(3);
+    });
+    it.each([...slots, ...composerFills])(
+      'the glass field placeholder is AA over %s',
+      (_over, fill) => {
+        expect(
+          contrast(rgb('glass-label-secondary', palette), mix(capsule, fill, alpha))
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    );
+  });
+
   // Tinted chips (`tinted-chip`): the chip color at `--sr-chip-alpha` over the surface, in
   // threads, file headers and solid fallbacks. Change-type chips take the status color for
   // their text. Category colors come from the configuration and are not tokens, so category

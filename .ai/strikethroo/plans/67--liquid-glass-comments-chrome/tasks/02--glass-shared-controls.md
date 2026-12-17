@@ -2,7 +2,7 @@
 id: 2
 group: "glass-foundations"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-17
 skills:
   - react
@@ -19,12 +19,12 @@ Give the shared shadcn/ui primitives the glass idiom so that the composer, toolb
 React (shadcn/ui primitives with CVA variants) and Tailwind CSS v4 tokens.
 
 ## Acceptance Criteria
-- [ ] `packages/react/src/components/ui/button.tsx` has a capsule glass variant (`rounded-full`, the capsule control fill from task 1 with hover/pressed fills, no border) and a prominent capsule variant (`rounded-full`, `bg-tint`, existing tint hover/active tokens). Existing variants keep working for callers not yet migrated.
-- [ ] `packages/react/src/components/ui/toggle-group.tsx` has a glass appearance: capsule track on the capsule fill, selected item uses `glass-lens` with a selected boundary that keeps ≥ 3:1 against the track (the contrast e2e test asserts the selected item's `border-color` vs the `[role="group"]` background), unselected items have no border (`border-color` transparent). Sizes stay 28 px / 24 px.
-- [ ] `ui/input.tsx` and `ui/textarea.tsx` support a borderless glass field style (quiet translucent fill, no border, `focus-ring` with its 3:1 outline).
-- [ ] Every `data-testid`, role, `aria-*` attribute and keyboard behaviour is unchanged.
-- [ ] `packages/react/src/components/ui/toggle-group.test.tsx` passes, updated only where it asserts changed classes; add one test that the glass appearance marks the selected item with the lens class.
-- [ ] `npm run test:unit --workspace @self-review/react` (or the config these tests run under) exits 0, and `npm run typecheck:packages` exits 0.
+- [x] `packages/react/src/components/ui/button.tsx` has a capsule glass variant (`rounded-full`, the capsule control fill from task 1 with hover/pressed fills, no border) and a prominent capsule variant (`rounded-full`, `bg-tint`, existing tint hover/active tokens). Existing variants keep working for callers not yet migrated.
+- [x] `packages/react/src/components/ui/toggle-group.tsx` has a glass appearance: capsule track on the capsule fill, selected item uses `glass-lens` with a selected boundary that keeps ≥ 3:1 against the track (the contrast e2e test asserts the selected item's `border-color` vs the `[role="group"]` background), unselected items have no border (`border-color` transparent). Sizes stay 28 px / 24 px.
+- [x] `ui/input.tsx` and `ui/textarea.tsx` support a borderless glass field style (quiet translucent fill, no border, `focus-ring` with its 3:1 outline).
+- [x] Every `data-testid`, role, `aria-*` attribute and keyboard behaviour is unchanged.
+- [x] `packages/react/src/components/ui/toggle-group.test.tsx` passes, updated only where it asserts changed classes; add one test that the glass appearance marks the selected item with the lens class.
+- [x] `npm run test:unit --workspace @self-review/react` (or the config these tests run under) exits 0, and `npm run typecheck:packages` exits 0.
 
 Use your internal Todo tool to track these and keep on track.
 

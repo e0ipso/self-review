@@ -240,9 +240,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 01: Overlay material, idiom tokens and the composer variant
 
-### Phase 2: Shared controls
+### ✅ Phase 2: Shared controls
 **Parallel Tasks:**
-- Task 02: Capsule buttons, glass segmented control, borderless glass field (depends on: 01)
+- ✔️ Task 02: Capsule buttons, glass segmented control, borderless glass field (depends on: 01)
 
 ### Phase 3: Surfaces
 **Parallel Tasks:**
