@@ -279,6 +279,28 @@ describe.each(Object.entries(themes))('%s theme tokens', (_theme, palette) => {
     it.each(pane(['label-tertiary']))('%s glyphs reach 3:1 over %s', (text, _over, fill) => {
       expect(contrast(rgb(text, palette), fill)).toBeGreaterThanOrEqual(3);
     });
+
+    // Fills that the list content lays on the pane: the lens of the selected row (all its
+    // text takes `label`) and the tinted change-type badges.
+    const over = (layer: string, texts: string[]) => {
+      const [color, alpha] = rgba(palette[layer]);
+      return texts.flatMap(text =>
+        fills.map(([under, fill]): [string, string, Rgb] => [text, under, mix(color, fill, alpha)])
+      );
+    };
+
+    it.each(over('glass-lens', ['label']))(
+      '%s text is AA on the selection lens over %s',
+      (text, _over, fill) => {
+        expect(contrast(rgb(text, palette), fill)).toBeGreaterThanOrEqual(4.5);
+      }
+    );
+
+    it.each(pane(statuses))('%s badge text is AA on its 10% tint over %s', (text, _over, fill) => {
+      expect(
+        contrast(rgb(text, palette), mix(rgb(text, palette), fill, 0.1))
+      ).toBeGreaterThanOrEqual(4.5);
+    });
   });
 
   // Inline notes must not read as context lines (`bg-content`) or as comment threads

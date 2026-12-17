@@ -28,7 +28,7 @@ export interface FileTreeEntryProps {
 }
 
 // Selected rows take the row's color for every part, so all text keeps AA on
-// the accent fill (list focused) and on the gray fill (list not focused).
+// the glass lens that marks the selection.
 const ON_SELECTION = 'group-aria-selected/row:text-inherit';
 
 /** Full path on hover, only when the sidebar cuts it off. */
@@ -93,8 +93,10 @@ export const FileTreeEntry = React.memo(function FileTreeEntry({
       className={cn(
         // Inset 6 px in the 16 px pane, so the 10 px radius is concentric with it.
         'group/row focus-ring mx-1.5 flex min-h-7 cursor-default select-none flex-col justify-center rounded-xl px-1.5 py-1 text-label',
-        'hover:not-aria-selected:bg-control-hover aria-selected:bg-selection-unfocused',
-        'group-focus-within/tree:aria-selected:bg-selection group-focus-within/tree:aria-selected:text-selection-foreground',
+        // A translucent hover over the glass; the selection is the dock's lens, the one
+        // "you are here" mark of the list, focused or not.
+        'hover:not-aria-selected:bg-current/6',
+        isActive && 'glass-lens',
         'data-[menu-target]:outline-2 data-[menu-target]:-outline-offset-2 data-[menu-target]:outline-tint'
       )}
     >
@@ -102,9 +104,11 @@ export const FileTreeEntry = React.memo(function FileTreeEntry({
         <span
           aria-hidden='true'
           className={cn(
-            'change-type-badge inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-caption font-semibold leading-none ring-1 ring-inset ring-current/30',
+            // A tinted fill, like the status capsules of the diff headers, at 10 % so the
+            // letter keeps AA over every ambient light of the pane.
+            'change-type-badge inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-caption font-semibold leading-none',
             changeType.className,
-            'bg-transparent',
+            'bg-current/10',
             ON_SELECTION
           )}
         >

@@ -62,15 +62,19 @@ export function FileTreeGuideSection({
       data-testid={`guide-group-${header.name}`}
     >
       {/* Route line: adjacent sections butt together so the line reads as one route.
-          It ends at the last stop's marker. The ungrouped files join dashed. */}
+          It ends at the last stop's marker. The ungrouped files join dashed. The
+          chapter on stage draws its stretch solid. */}
       {!(isFirst && isLast) && (
         <div
           className={cn(
-            // Above the lens, so the route stays one unbroken line.
             'pointer-events-none absolute start-5.5 z-1 w-0.5',
             isFirst ? 'top-5.75' : 'top-0',
             isLast ? 'h-5.75' : 'bottom-0',
-            header.implicit ? 'guide-route-dashed-v' : getGuideAccent(accentIndex).segment
+            header.implicit
+              ? 'guide-route-dashed-v'
+              : active
+                ? getGuideAccent(accentIndex).dot
+                : getGuideAccent(accentIndex).segment
           )}
           aria-hidden='true'
         />
@@ -81,9 +85,9 @@ export function FileTreeGuideSection({
           className={cn(
             // The 6 px inset plus 6 px keeps the station on the route line.
             'relative cursor-default rounded-xl ps-1.5 pe-2 py-1',
-            // The chapter on stage gets the dock's lens. The station and the route line
-            // carry its color.
-            active && 'glass-lens'
+            // The lens marks only the selected file. The chapter on stage shows its color:
+            // a halo on its station and a solid stretch of route.
+            !active && 'hover:bg-current/6'
           )}
         >
           <div className='flex items-start gap-2'>
@@ -93,7 +97,10 @@ export function FileTreeGuideSection({
               implicit={header.implicit}
               complete={totalCount > 0 && viewedCount === totalCount}
               surfaceClassName='bg-sidebar'
-              className='relative z-10'
+              className={cn(
+                'relative z-10',
+                active && getGuideAccent(accentIndex, header.implicit).halo
+              )}
             />
             <span
               id={`${id}-name`}
@@ -117,7 +124,8 @@ export function FileTreeGuideSection({
           </div>
         </div>
       </div>
-      <div role='group' className='ps-4'>
+      {/* The rows start clear of the route line, so their rounded corners show. */}
+      <div role='group' className='ps-6'>
         {children}
       </div>
     </div>

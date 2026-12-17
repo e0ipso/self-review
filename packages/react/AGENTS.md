@@ -142,7 +142,7 @@ The UI follows the macOS desktop idiom. The token contract is documented at the 
 - Liquid Glass (guide dock and sheet) uses the `glass-*` tokens: `glass-label` for text,
   `glass-label-secondary` and `glass-link` for secondary text and links (never the page's
   `label-secondary` or `link`, which drop below AA over some code), `glass-tint` (dock),
-  `glass-tint-dense` (sheet), `glass-lens` (active chapter), `glass-rim`, `glass-specular` and
+  `glass-tint-dense` (sheet), `glass-lens` (the current item), `glass-rim`, `glass-specular` and
   `glass-bounce` (rim highlight), and `shadow-glass`. Without SVG backdrop filters it falls back to
   `glass-frosted` at `--sr-glass-frosted-opacity` with `--sr-glass-frosted-filter`; under reduced
   transparency it is opaque `glass-solid`. The test checks text on the live sheet and both
@@ -162,6 +162,13 @@ The UI follows the macOS desktop idiom. The token contract is documented at the 
   stays within `--sr-sidebar-ambient`. `styles.tokens.test.ts` checks that bound, and the page text
   over the pane tint on each ambient color at `--sr-sidebar-ambient` and over `glass-solid`. If you
   add a text color to the pane, add it there.
+- The pane's rows use translucent fills: hover is `bg-current/6`, and the change-type badges are
+  their status color at 10 %. The search field is a capsule that keeps its `control-border`: the
+  contrast e2e test requires a 3:1 field boundary. The `glass-lens` marks the selected file row,
+  focused or not; it is the list's one "you are here" mark, so no other row takes it. The chapter on
+  stage shows its guide color instead: a halo on its station (`GuideAccent.halo`) and a solid
+  stretch of route line. Rows in a chapter start clear of the route line. The token test checks the
+  text on each of these fills.
 - `scroll-edge-soft` fades the top and bottom 12 px of a scroller under floating chrome (the soft
   scroll edge). Pad the scroller so that no row is faded at rest. It has no mask under reduced
   transparency.

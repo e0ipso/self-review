@@ -92,14 +92,16 @@ function SessionFileTree() {
               if (event.key === 'ArrowDown' && focusSourceList(listRef.current))
                 event.preventDefault();
             }}
-            // A capsule on the control fill, like the search fields of macOS.
+            // A capsule on the control fill, like the search fields of macOS. It keeps its
+            // border: the contrast e2e test requires a 3:1 field boundary.
             className='rounded-full bg-control ps-7.5'
             data-testid='file-search'
           />
         </div>
       </div>
 
-      <div className='flex min-h-7 items-center gap-1.5 ps-4 pe-2.5'>
+      {/* The heading starts on the rows' badge column, like a source-list section title. */}
+      <div className='flex min-h-7 items-center gap-1.5 ps-3 pe-2.5'>
         <span id={headingId} className='text-caption font-semibold text-label-secondary'>
           {t('Changed files')}
         </span>

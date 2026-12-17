@@ -146,21 +146,28 @@ describe('FileTree guide chapters', () => {
     );
   }
 
-  /** The header row of a chapter carries the lens when the chapter is on stage. */
-  function hasLens(name: string): boolean {
-    return screen.getByText(name).closest('.glass-lens') !== null;
+  /** The chapter on stage rings its station with a halo in its color. */
+  function hasHalo(name: string): boolean {
+    const group = screen.getByTestId(`guide-group-${name}`);
+    return group.querySelector('[class*="outline-guide-"]') !== null;
   }
 
-  it('puts the lens on the chapter on stage and moves it with the stage', () => {
+  it('marks the chapter on stage with a halo and moves it with the stage', () => {
     renderGuided();
-    expect([hasLens('Core'), hasLens('Docs')]).toEqual([true, false]);
+    expect([hasHalo('Core'), hasHalo('Docs')]).toEqual([true, false]);
     expect(screen.getByTestId('guide-group-Core').getAttribute('aria-current')).toBe('step');
 
     fireEvent.click(screen.getByText('Docs'));
 
-    expect([hasLens('Core'), hasLens('Docs')]).toEqual([false, true]);
+    expect([hasHalo('Core'), hasHalo('Docs')]).toEqual([false, true]);
     expect(screen.getByTestId('guide-group-Docs').getAttribute('aria-current')).toBe('step');
-    // The lens replaces the old accent bar.
+    // The old accent bar is gone.
     expect(document.querySelector('[class*="before:bg-tint"]')).toBeNull();
+  });
+
+  it('keeps the lens off the chapter headers', () => {
+    renderGuided();
+    // No file is selected yet, so nothing in the list carries the lens.
+    expect(document.querySelectorAll('.glass-lens')).toHaveLength(0);
   });
 });
