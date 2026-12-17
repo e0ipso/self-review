@@ -1,5 +1,8 @@
-import { describe, it, expect } from 'vitest';
-import { parseServeArgs } from './args';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { detectServeInvocation, parseServeArgs } from './args';
 import { INVALID_CLI_VALUE_CASES, SHARED_CLI_CASES } from '../../core/src/test-support/cli-cases';
 
 describe('parseServeArgs', () => {
@@ -40,5 +43,41 @@ describe('parseServeArgs', () => {
     expect(parseServeArgs(['--version']).version).toBe(true);
     expect(parseServeArgs(['-v']).version).toBe(true);
     expect(parseServeArgs(['--staged']).help).toBe(false);
+  });
+});
+
+describe('detectServeInvocation', () => {
+  let dir: string;
+  beforeAll(() => {
+    dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'serve-args-')));
+    fs.writeFileSync(
+      path.join(dir, 'review.guide.xml'),
+      '<?xml version="1.0"?>\n<guide xmlns="urn:self-review-guide:v2"></guide>\n'
+    );
+    fs.writeFileSync(path.join(dir, 'other.xml'), '<review xmlns="urn:self-review:v3"/>\n');
+  });
+  afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  const detect = (argv: string[]) => detectServeInvocation(parseServeArgs(argv), dir);
+
+  it('selects guide mode for a lone guide path, resolved against the launch directory', async () => {
+    await expect(detect(['review.guide.xml', '-o', 'out.xml'])).resolves.toEqual({
+      kind: 'guide',
+      path: path.join(dir, 'review.guide.xml'),
+    });
+  });
+
+  it.each([[[]], [['--staged']], [['--', 'review.guide.xml']], [['other.xml']]])(
+    'keeps %j in legacy mode',
+    async argv => {
+      await expect(detect(argv)).resolves.toEqual({ kind: 'legacy' });
+    }
+  );
+
+  it('refuses diff arguments next to a guide path', async () => {
+    await expect(detect(['review.guide.xml', '--', 'src'])).rejects.toMatchObject({
+      name: 'GuideModeError',
+      code: 'extra-arguments',
+    });
   });
 });

@@ -32,6 +32,8 @@ export function createStartupHost(
       commitLoadedReview: installedServeEngine.commitLoadedReview,
       loadResumeDocument: core.loadResumeDocument,
       loadResumeDocumentAsync,
+      loadGuideDocument: core.loadGuideDocument,
+      loadGuidedLocalReview: core.loadGuidedLocalReview,
       loadGuide: (output, config, files, options) =>
         // Core 2.0.4 ignores the fourth argument. Resolve the configured path here
         // as well, so that peer still reads the host's guide without changing cwd.

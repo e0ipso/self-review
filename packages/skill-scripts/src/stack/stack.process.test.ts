@@ -348,20 +348,22 @@ describe('stack.cjs build', () => {
     const result = stack(repo, 'build', spec);
     expect(result.status).toBe(0);
     const rendered = result.stdout
-      .split("Diff args for each step's guide and server:\n")[1]
+      .split("Diff args for each step's guide:\n")[1]
       .trim()
       .split('\n')[0];
     const base = git(repo, 'rev-parse', '--short', 'main^');
     const range = `${base}..${prefix}/01-cleanup`;
-    const expected = ['-I', option, '-I', quotedOption, range];
-    expect(rendered).toBe(`-I 'left|right' -I 'one'\\''two' '${range}'`);
-    expect(tokenizeGitDiffArgs(rendered)).toEqual(expected);
+    expect(rendered).toBe(`'${range}'`);
+    expect(tokenizeGitDiffArgs(rendered)).toEqual([range]);
     const shell = spawnSync('sh', ['-c', `set -- ${rendered}\nprintf '%s\\0' "$@"`], {
       encoding: 'utf8',
       env: { ...process.env, STACK_QUOTE_TEST: 'expanded' },
     });
     expect(shell.status).toBe(0);
-    expect(shell.stdout.split('\0')).toEqual([...expected, '']);
+    expect(shell.stdout.split('\0')).toEqual([range, '']);
+    expect(result.stdout).toContain(
+      "Guide mode shows each step without: -I 'left|right' -I 'one'\\''two'\n"
+    );
   });
 
   it('builds a stack that reproduces the diff and touches nothing else', () => {
@@ -395,9 +397,10 @@ describe('stack.cjs build', () => {
     expect(result.stdout).toContain('The stack reproduces the diff:');
     expect(result.stdout).toContain(
       [
-        `  -w ${short}..feature-stack/01-cleanup`,
-        '  -w feature-stack/01-cleanup..feature-stack/02-code',
-        '  -w feature-stack/02-code..feature-stack/03-text',
+        `  ${short}..feature-stack/01-cleanup`,
+        '  feature-stack/01-cleanup..feature-stack/02-code',
+        '  feature-stack/02-code..feature-stack/03-text',
+        'Guide mode shows each step without: -w',
       ].join('\n')
     );
 

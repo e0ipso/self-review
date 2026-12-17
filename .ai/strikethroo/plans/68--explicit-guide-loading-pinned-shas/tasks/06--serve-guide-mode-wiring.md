@@ -2,7 +2,7 @@
 id: 6
 group: "serve"
 dependencies: [3]
-status: "pending"
+status: "completed"
 created: 2026-12-17
 skills:
   - typescript
@@ -19,13 +19,13 @@ Make `self-review-serve <guide.xml>` load exactly the pinned local diff through 
 TypeScript (Node HTTP CLI) and Playwright for serve e2e.
 
 ## Acceptance Criteria
-- [ ] `packages/serve/src/args.ts` uses `detectGuideInvocation`; `-- file` stays legacy.
-- [ ] `packages/serve/src/startup-resolver.ts` in guide mode calls `loadGuidedLocalReview` before the listener opens and stores the guide on the session; legacy mode loads no guide. Remote guides fail with a typed message ("PR/MR guides are supported only in the desktop app"), non-zero exit, no listener, no output.
-- [ ] Fingerprint warnings appear in the `/api/diff` diff payload diagnostics.
-- [ ] Serve usage text documents guide mode.
-- [ ] `tests/serve/serve-review.spec.ts` launches with the explicit guide path (no sidecar) and adds a case proving the loaded files equal `git diff <base> <head>` in a repo with a later commit and a dirty working tree.
-- [ ] Serve unit tests (`startup.test.ts`, `server.test.ts`) updated for guide mode and the remote refusal.
-- [ ] Verification: `npm run test:unit --workspace @self-review/serve` and `npm run test:e2e:serve` pass; `npm run typecheck:packages` exits 0.
+- [x] `packages/serve/src/args.ts` uses `detectGuideInvocation`; `-- file` stays legacy.
+- [x] `packages/serve/src/startup-resolver.ts` in guide mode calls `loadGuidedLocalReview` before the listener opens and stores the guide on the session; legacy mode loads no guide. Remote guides fail with a typed message ("PR/MR guides are supported only in the desktop app"), non-zero exit, no listener, no output.
+- [x] Fingerprint warnings appear in the `/api/diff` diff payload diagnostics.
+- [x] Serve usage text documents guide mode.
+- [x] `tests/serve/serve-review.spec.ts` launches with the explicit guide path (no sidecar) and adds a case proving the loaded files equal `git diff <base> <head>` in a repo with a later commit and a dirty working tree.
+- [x] Serve unit tests (`startup.test.ts`, `server.test.ts`) updated for guide mode and the remote refusal.
+- [x] Verification: `npm run test:unit --workspace @self-review/serve` and `npm run test:e2e:serve` pass; `npm run typecheck:packages` exits 0.
 
 Use your internal Todo tool to track these and keep on track.
 

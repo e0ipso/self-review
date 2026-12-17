@@ -9,6 +9,7 @@
  * recoverable-submission.spec.ts for what happens when publishing fails.
  */
 import { test, expect } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -102,11 +103,22 @@ test('a review completed in the browser is written to the output file', async ({
   expect(validation.valid).toBe(true);
 });
 
-/** A v2 guide sidecar for the fixture diff, with one note that carries a check. */
+function git(cwd: string, ...args: string[]): string {
+  return execFileSync('git', args, { cwd, encoding: 'utf-8' }).trim();
+}
+
+/** Commits the fixture's working-tree changes and returns the pinned pair. */
+function commitFixtureChanges(repo: string): { baseSha: string; headSha: string } {
+  git(repo, 'add', '-A');
+  git(repo, 'commit', '-qm', 'Feature');
+  return { baseSha: git(repo, 'rev-parse', 'HEAD~1'), headSha: git(repo, 'rev-parse', 'HEAD') };
+}
+
+/** A v2 guide for the fixture diff, with one note that carries a check. */
 const CHECK_TEXT = 'Confirm every caller handles a null result';
 const NOTE_TEXT = 'Failed lookups now return null instead of throwing.';
-const GUIDE_XML = `<?xml version="1.0" encoding="UTF-8"?>
-<guide xmlns="urn:self-review-guide:v2">
+const guideXml = (baseSha: string, headSha: string) => `<?xml version="1.0" encoding="UTF-8"?>
+<guide xmlns="urn:self-review-guide:v2" base-sha="${baseSha}" head-sha="${headSha}">
   <group name="Core change">
     <rationale>The login flow the rest of the change depends on.</rationale>
     <slice path="${COMMENTED_FILE}">
@@ -124,10 +136,12 @@ test('a ticked guide check is never written to the output file', async ({ page }
   repoDir = createTestRepo();
   outputDir = mkdtempSync(join(tmpdir(), 'self-review-serve-out-'));
   const outputPath = join(outputDir, 'review.xml');
-  // Discovered by convention next to the output file.
-  writeFileSync(join(outputDir, 'review.guide.xml'), GUIDE_XML);
+  const { baseSha, headSha } = commitFixtureChanges(repoDir);
+  // Named explicitly: a guide is never discovered next to the output file.
+  const guidePath = join(outputDir, 'review.guide.xml');
+  writeFileSync(guidePath, guideXml(baseSha, headSha));
 
-  serve = await startServe(['--output', outputPath], repoDir);
+  serve = await startServe([guidePath, '--output', outputPath], repoDir);
   await page.goto(serve.url);
 
   const stage = page.getByTestId('guide-chapter-stage');
@@ -155,4 +169,63 @@ test('a ticked guide check is never written to the output file', async ({ page }
   const validation = await validateAgainstV3Xsd(outputPath);
   expect(validation.errors).toEqual([]);
   expect(validation.valid).toBe(true);
+});
+
+test('a guide loads exactly the diff it pins, not later commits or working-tree edits', async ({
+  request,
+}) => {
+  repoDir = createTestRepo();
+  outputDir = mkdtempSync(join(tmpdir(), 'self-review-serve-out-'));
+  const { baseSha, headSha } = commitFixtureChanges(repoDir);
+  const guidePath = join(outputDir, 'review.guide.xml');
+  writeFileSync(guidePath, guideXml(baseSha, headSha));
+  // After the guide: a later commit and a dirty, partly untracked working tree.
+  writeFileSync(join(repoDir, 'src', 'later.ts'), 'export const later = true;\n');
+  git(repoDir, 'add', '-A');
+  git(repoDir, 'commit', '-qm', 'Later');
+  writeFileSync(join(repoDir, COMMENTED_FILE), 'export const dirty = true;\n');
+  writeFileSync(join(repoDir, 'scratch.txt'), 'untracked\n');
+
+  serve = await startServe([guidePath, '--output', join(outputDir, 'review.xml')], repoDir);
+  const response = await request.get(`${serve.origin}/api/diff`, {
+    headers: { authorization: `Bearer ${serve.capability}` },
+  });
+  expect(response.status()).toBe(200);
+  const body = (await response.json()) as {
+    diff: {
+      files: { newPath: string; oldPath: string; hunks: { lines: { content: string }[] }[] }[];
+    };
+    guide: { groups: { name: string }[] } | null;
+  };
+
+  const expected = git(repoDir, 'diff', '--name-only', baseSha, headSha).split('\n').sort();
+  expect(body.diff.files.map(file => file.newPath || file.oldPath).sort()).toEqual(expected);
+  expect(expected).toHaveLength(FIXTURE_FILE_COUNT);
+  // Content comes from the pinned head, not the edited working tree.
+  const login = body.diff.files.find(file => file.newPath === COMMENTED_FILE);
+  const lines = login?.hunks.flatMap(hunk => hunk.lines.map(line => line.content)) ?? [];
+  expect(lines.length).toBeGreaterThan(0);
+  expect(lines.join('\n')).not.toContain('dirty');
+  expect(body.guide?.groups.map(group => group.name)).toContain('Core change');
+});
+
+test('a PR/MR guide is refused before the listener opens', async () => {
+  repoDir = createTestRepo();
+  outputDir = mkdtempSync(join(tmpdir(), 'self-review-serve-out-'));
+  const head = git(repoDir, 'rev-parse', 'HEAD');
+  const guidePath = join(outputDir, 'remote.guide.xml');
+  const outputPath = join(outputDir, 'review.xml');
+  writeFileSync(
+    guidePath,
+    guideXml(head, head).replace(
+      `base-sha="${head}" head-sha="${head}"`,
+      `remote-url="https://github.com/acme/widgets/pull/7" remote-forge="github" ` +
+        `remote-base-sha="${head}" remote-head-sha="${head}"`
+    )
+  );
+
+  await expect(startServe([guidePath, '--output', outputPath], repoDir)).rejects.toThrow(
+    /exited with code 1 before serving[\s\S]*PR\/MR guides are supported only in the desktop app/
+  );
+  expect(existsSync(outputPath)).toBe(false);
 });

@@ -8,8 +8,10 @@
 
 import { validateXML } from 'xmllint-wasm';
 import type {
+  DiffFile,
   GuideGroup,
   GuideLineRange,
+  GuideLoadPayload,
   GuideNote,
   GuideProvenance,
   GuideSide,
@@ -246,4 +248,19 @@ export function reconcileGuide(guide: ReviewGuide, diffFilePaths: string[]): Res
   }
 
   return resolved;
+}
+
+/** The display payload for a validated guide reconciled against the loaded diff files. */
+export function guidePayloadForFiles(
+  guide: ReviewGuide,
+  files: readonly DiffFile[]
+): GuideLoadPayload {
+  const payload: GuideLoadPayload = {
+    groups: reconcileGuide(
+      guide,
+      files.map(file => file.newPath || file.oldPath)
+    ),
+  };
+  if (guide.overview !== undefined) payload.overview = guide.overview;
+  return payload;
 }

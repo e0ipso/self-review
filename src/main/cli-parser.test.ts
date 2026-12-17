@@ -1,6 +1,9 @@
-import { expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { INVALID_CLI_VALUE_CASES } from '../../packages/core/src/test-support/cli-cases';
-import { extractDesktopArgs, parseAppArgs, parseEarlyExit } from './cli-parser';
+import { extractDesktopArgs, parseAppArgs, parseAppInvocation, parseEarlyExit } from './cli-parser';
 const url = 'https://github.com/o/r/pull/42';
 it('parses supplied argv through Finder, Chromium and development launch forms', () => {
   const argv = [
@@ -86,4 +89,79 @@ it('uses the output path in remote review and leaves fetch-comments operands alo
 it('skips the output flag and its value when looking for early-exit flags', () => {
   expect(parseEarlyExit(['-o', 'x.xml', '--help'])).toBe('help');
   expect(parseEarlyExit(['-o', '--help'])).toBeNull();
+});
+
+describe('guide mode detection', () => {
+  const GUIDE = `<?xml version="1.0" encoding="UTF-8"?>
+<guide xmlns="urn:self-review-guide:v2"><group name="Source"><slice path="a.ts"/></group></guide>`;
+  let dir: string;
+  beforeEach(async () => {
+    dir = await realpath(await mkdtemp(join(tmpdir(), 'desktop-guide-args-')));
+    await writeFile(join(dir, 'step.guide.xml'), GUIDE);
+    await writeFile(join(dir, 'plain.xml'), '<review xmlns="urn:self-review:v3"/>');
+  });
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it('carries a lone guide path, resolved against the launch directory, with -o and --resume-from', async () => {
+    const result = await parseAppInvocation(
+      ['step.guide.xml', '-o', 'out.xml', '--resume-from', 'r.xml'],
+      { cwd: dir }
+    );
+    expect(result).toEqual({
+      args: {
+        resumeFrom: 'r.xml',
+        outputPath: 'out.xml',
+        gitDiffArgs: [],
+        subcommand: null,
+        remoteUrl: null,
+        allThreads: false,
+        guidePath: join(dir, 'step.guide.xml'),
+      },
+      diagnostics: [],
+      exitCode: null,
+    });
+  });
+
+  it.each([
+    ['a guide after --', ['--', 'step.guide.xml']],
+    ['a guide named as a pathspec after a revision', ['HEAD', 'step.guide.xml']],
+    ['an XML file outside the guide namespace', ['plain.xml']],
+    ['a missing path', ['missing.guide.xml']],
+    ['revisions', ['main..feature']],
+    ['no arguments', []],
+  ])('keeps %s in git-diff mode', async (_name, args) => {
+    const result = await parseAppInvocation(args, { cwd: dir });
+    expect(result.args.guidePath).toBeNull();
+    expect(result.args.gitDiffArgs).toEqual(args);
+    expect(result.exitCode).toBeNull();
+  });
+
+  it('refuses a guide with other review arguments as a parse failure', async () => {
+    const result = await parseAppInvocation(['--staged', 'step.guide.xml'], { cwd: dir });
+    expect(result.exitCode).toBe(1);
+    expect(result.args.guidePath).toBeNull();
+    expect(result.diagnostics).toHaveLength(1);
+    expect(result.diagnostics[0]).toMatch(
+      /^Error: Refusing guide .*step\.guide\.xml: .*only argument/
+    );
+  });
+
+  it('never probes for a guide behind a remote URL, a subcommand or an option error', async () => {
+    const probe = { readPrefix: vi.fn() };
+    for (const args of [[url], ['fetch-comments', url], ['--resume-from']]) {
+      const result = await parseAppInvocation(args, { cwd: dir, probe });
+      expect(result.args.guidePath).toBeNull();
+    }
+    expect(probe.readPrefix).not.toHaveBeenCalled();
+  });
+
+  it('propagates cancellation instead of falling back to git-diff mode', async () => {
+    const abort = new AbortController();
+    abort.abort(new Error('startup closed'));
+    await expect(
+      parseAppInvocation(['step.guide.xml'], { cwd: dir, signal: abort.signal })
+    ).rejects.toThrow();
+  });
 });

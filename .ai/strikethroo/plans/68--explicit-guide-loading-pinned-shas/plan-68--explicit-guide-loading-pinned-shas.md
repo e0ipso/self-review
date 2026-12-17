@@ -254,11 +254,11 @@ graph TD
 - ✔️ Task 003: Core resolution and loading of local guides (depends on: 002)
 - ✔️ Task 004: Materializer fetch-by-SHA and pinned remote sessions (depends on: 002)
 
-### Phase 4: Hosts and skills
+### ✅ Phase 4: Hosts and skills
 **Parallel Tasks:**
-- Task 005: Desktop CLI guide mode (depends on: 003, 004)
-- Task 006: Serve CLI guide mode (depends on: 003)
-- Task 009: Guide and stack skills write provenance (depends on: 001, 003)
+- ✔️ Task 005: Desktop CLI guide mode (depends on: 003, 004)
+- ✔️ Task 006: Serve CLI guide mode (depends on: 003)
+- ✔️ Task 009: Guide and stack skills write provenance (depends on: 001, 003)
 
 ### Phase 5: Removal and Welcome card
 **Parallel Tasks:**

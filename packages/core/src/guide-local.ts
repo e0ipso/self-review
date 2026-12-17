@@ -11,12 +11,12 @@ import { executeGit, GitCommandError, stripTrailingNewline } from './git';
 import type { GitExecutionOptions } from './git';
 import { GuideModeError, requireCommitSha } from './guide-mode';
 import type { GuideSource } from './guide-mode';
-import { reconcileGuide } from './guide-parser';
+import { guidePayloadForFiles } from './guide-parser';
 import { checkLoadingCancelled } from './local-loading-lifetime';
 import { applyStagedUntrackedDefault } from './staged-untracked';
 import { loadLocalReview } from './startup';
 import type { LoadedLocalReview, LocalReviewDependencies, LocalReviewLoadOptions } from './startup';
-import type { AppConfig, DiffFile, GuideLoadPayload, ReviewGuide } from './types';
+import type { AppConfig, GuideLoadPayload, ReviewGuide } from './types';
 
 export type LocalGuideSource = Extract<
   GuideSource,
@@ -265,20 +265,9 @@ export async function loadGuidedLocalReview(
 
   return {
     ...review,
-    guide: reconciledGuide(guide, review.payload.files),
+    guide: guidePayloadForFiles(guide, review.payload.files),
     repository,
     gitDiffArgs,
     config: effective,
   };
-}
-
-function reconciledGuide(guide: ReviewGuide, files: readonly DiffFile[]): GuideLoadPayload {
-  const payload: GuideLoadPayload = {
-    groups: reconcileGuide(
-      guide,
-      files.map(file => file.newPath || file.oldPath)
-    ),
-  };
-  if (guide.overview !== undefined) payload.overview = guide.overview;
-  return payload;
 }

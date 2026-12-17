@@ -2,7 +2,7 @@
 id: 5
 group: "desktop"
 dependencies: [3, 4]
-status: "pending"
+status: "completed"
 created: 2026-12-17
 skills:
   - typescript
@@ -19,13 +19,13 @@ Make `self-review <guide.xml> [--resume-from r.xml] [-o out.xml]` in the desktop
 TypeScript and Electron main-process startup.
 
 ## Acceptance Criteria
-- [ ] `src/main/cli-parser.ts` `parseAppArgs` calls `detectGuideInvocation`; guide mode is carried on the parsed result. `self-review -- foo.guide.xml` stays git-diff mode.
-- [ ] `src/main/startup-operations.ts`/`startup-policy.ts` in guide mode: load and classify the guide, run `loadGuidedLocalReview` for local guides or the pinned remote session (task 4) for remote guides, set `review.guideData` from the validated guide, keep `-o`/config `output-file`/`./review.xml` output resolution against the launch cwd and `--resume-from` behavior unchanged.
-- [ ] Any `GuideModeError` is a startup failure: clear message on stderr, non-zero exit, no review XML written.
-- [ ] A fingerprint mismatch warning reaches the renderer through the existing diff payload diagnostics.
-- [ ] `src/main/cli.ts` help text documents guide mode and `--` disambiguation and no longer mentions sidecar discovery.
-- [ ] Desktop unit tests (`src/main/startup.test.ts`, `cli-parser` tests) cover guide detection, local load, remote dispatch, refusal exit, and `-- file` legacy.
-- [ ] Verification: `npx vitest run --config vitest.config.main.ts src/main` passes; `npm run typecheck` exits 0.
+- [x] `src/main/cli-parser.ts` `parseAppArgs` calls `detectGuideInvocation`; guide mode is carried on the parsed result. `self-review -- foo.guide.xml` stays git-diff mode. (Done in the async `parseAppInvocation`, which wraps `parseAppArgs`; `parseAppArgs` stays synchronous because `cli-dispatch` needs it before Electron loads.)
+- [x] `src/main/startup-operations.ts`/`startup-policy.ts` in guide mode: load and classify the guide, run `loadGuidedLocalReview` for local guides or the pinned remote session (task 4) for remote guides, set `review.guideData` from the validated guide, keep `-o`/config `output-file`/`./review.xml` output resolution against the launch cwd and `--resume-from` behavior unchanged.
+- [x] Any `GuideModeError` is a startup failure: clear message on stderr, non-zero exit, no review XML written.
+- [x] A fingerprint mismatch warning reaches the renderer through the existing diff payload diagnostics.
+- [x] `src/main/cli.ts` help text documents guide mode and `--` disambiguation and no longer mentions sidecar discovery.
+- [x] Desktop unit tests (`src/main/startup.test.ts`, `cli-parser` tests) cover guide detection, local load, remote dispatch, refusal exit, and `-- file` legacy.
+- [x] Verification: `npx vitest run --config vitest.config.main.ts src/main` passes; `npm run typecheck` exits 0.
 
 Use your internal Todo tool to track these and keep on track.
 

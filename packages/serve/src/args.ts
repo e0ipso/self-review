@@ -1,4 +1,9 @@
-import { extractApplicationOptions, REVIEW_CLI_OPTIONS } from '@self-review/core';
+import {
+  detectGuideInvocationInArgs,
+  extractApplicationOptions,
+  REVIEW_CLI_OPTIONS,
+} from '@self-review/core';
+import type { GuideInvocation } from '@self-review/core';
 
 export interface ServeArgs {
   /** Arguments passed through to `git diff`, in the order given. */
@@ -25,4 +30,16 @@ export function parseServeArgs(argv: string[]): ServeArgs {
     help: flags.help,
     version: flags.version,
   };
+}
+
+/**
+ * Guide mode when the lone positional before `--` names a guide; `-- <file>` stays legacy. Throws
+ * a GuideModeError when a guide comes with other diff arguments.
+ */
+export function detectServeInvocation(
+  args: Pick<ServeArgs, 'gitDiffArgs'>,
+  cwd: string,
+  options: { signal?: AbortSignal } = {}
+): Promise<GuideInvocation> {
+  return detectGuideInvocationInArgs(args.gitDiffArgs, { cwd, signal: options.signal });
 }

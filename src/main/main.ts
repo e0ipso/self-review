@@ -9,6 +9,7 @@ import { createDesktopLocalization, resolveApplicationLocale } from '../shared/l
 import { createReviewWindow, observeRendererHealth } from './desktop-window';
 import { initializeSuppliedSession } from './startup-policy';
 import { createDesktopStartupOperations } from './startup-operations';
+import { startupFailureReport } from './startup-failure';
 import { QuitController } from './quit-controller';
 import { bindDesktopReviewOperations } from './review-operations';
 import { registerIpcHandlers } from './ipc-handlers';
@@ -234,7 +235,7 @@ void app
         })
         .catch(() => {});
     } catch (error) {
-      console.error('[main] Initialization error:', error);
+      console.error(...startupFailureReport(error));
       await shutdown(1, 'initialization failed');
     } finally {
       clearTimeout(timeout);

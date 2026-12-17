@@ -24,6 +24,7 @@ Technical writing in Markdown.
 - [ ] `packages/config/src/index.ts` comment no longer mentions `guideFile` (code change already in task 7; fix any leftover comment).
 - [ ] `AGENTS.md`: rewrite "Keep guides optional, read-only, and separate from review output…" so guides stay read-only and separate from review output but guide mode can block startup.
 - [ ] Kenkeep: update `.ai/kenkeep/nodes/app/config/map-self-review-yaml-configuration-options.md` and any guide/startup node describing sidecar discovery (`rg -l "sidecar|guide-file" .ai/kenkeep`).
+- [ ] `.agents/skills/self-review-critique/SKILL.md` no longer describes sidecar discovery; it launches with the guide path when a guide exists and passes the review output path to the guide skill's fingerprint helper (`--output`).
 - [ ] Verification: `rg -n "guide-file|sidecar" README.md docs packages/*/README.md AGENTS.md .ai/kenkeep` shows only breaking-change notes; `npx prettier --check` on changed files that are not in `.prettierignore` passes.
 
 Use your internal Todo tool to track these and keep on track.

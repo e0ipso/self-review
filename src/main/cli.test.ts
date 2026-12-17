@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { parseCliArgs, checkEarlyExit } from './cli';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { parseCliArgs, parseCliInvocation, checkEarlyExit } from './cli';
 import { SHARED_CLI_CASES } from '../../packages/core/src/test-support/cli-cases';
 
 describe('cli', () => {
@@ -459,7 +462,43 @@ describe('cli', () => {
     });
   });
 
+  describe('parseCliInvocation', () => {
+    const guide = '<guide xmlns="urn:self-review-guide:v2"><group name="G"/></guide>';
+
+    it('returns the guide path and reports a guide with extra arguments as exit 1', async () => {
+      const dir = await mkdtemp(join(tmpdir(), 'desktop-cli-guide-'));
+      try {
+        await writeFile(join(dir, 'step.guide.xml'), guide);
+        (process as any).defaultApp = false;
+        process.argv = ['/path/to/app', 'step.guide.xml', '-o', 'out.xml'];
+        const args = await parseCliInvocation({ cwd: dir });
+        expect(args.guidePath).toBe(join(dir, 'step.guide.xml'));
+        expect(args.outputPath).toBe('out.xml');
+        expect(process.exit).not.toHaveBeenCalled();
+
+        process.argv = ['/path/to/app', '--staged', 'step.guide.xml'];
+        await parseCliInvocation({ cwd: dir });
+        expect(console.error).toHaveBeenCalledWith(
+          expect.stringMatching(/^Error: Refusing guide .*step\.guide\.xml/)
+        );
+        expect(process.exit).toHaveBeenCalledWith(1);
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+    });
+  });
+
   describe('checkEarlyExit', () => {
+    it('documents guide mode and -- disambiguation, not sidecar discovery', () => {
+      (process as any).defaultApp = false;
+      process.argv = ['/path/to/app', '--help'];
+      checkEarlyExit();
+      const help = String(vi.mocked(console.error).mock.calls[0][0]);
+      expect(help).toContain('self-review <guide.xml> [--resume-from <file>] [-o <file>]');
+      expect(help).toContain('self-review -- review.guide.xml');
+      expect(help).not.toMatch(/next to that path|picked up at startup/);
+    });
+
     it('detects --help flag', () => {
       (process as any).defaultApp = false;
       process.argv = ['/path/to/app', '--help'];

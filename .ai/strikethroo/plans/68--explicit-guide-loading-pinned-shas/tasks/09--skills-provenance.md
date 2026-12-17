@@ -2,7 +2,7 @@
 id: 9
 group: "skills"
 dependencies: [1, 3]
-status: "pending"
+status: "completed"
 created: 2026-12-17
 skills:
   - technical-writing

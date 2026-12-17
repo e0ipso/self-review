@@ -259,6 +259,14 @@ describe('GET /api/diff', () => {
     expect(body.guide).toEqual({ overview: 'Start with the entry point.', groups: [] });
     expect(vi.mocked(operations.getDiffLoad)).toHaveBeenCalledWith();
   });
+
+  it('carries guide-mode load warnings in the diff diagnostics', async () => {
+    session.diffData!.diagnostics = [core.GUIDE_WORKING_TREE_CHANGED];
+    const res = await apiFetch(`${base}/api/diff`);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.diff.diagnostics).toEqual([core.GUIDE_WORKING_TREE_CHANGED]);
+  });
 });
 
 describe('GET /api/config', () => {

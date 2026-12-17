@@ -24,7 +24,8 @@ import { formatLaunchUrl } from './protocol';
 const HELP = `
 self-review-serve - Serve the self-review interface over HTTP
 
-Usage: self-review-serve [options] [<git-diff-args>...]
+Usage: self-review-serve [options] <guide.xml>
+       self-review-serve [options] [<git-diff-args>...]
 
 Options:
   -o, --output <file>     Write the review to <file> (default: ./review.xml, or
@@ -33,6 +34,16 @@ Options:
   -h, --help              Show this help message
   -v, --version           Show version number
 
+Guide mode: when the only argument names a walkthrough guide (an XML file in
+the urn:self-review-guide:v2 namespace), the guide defines the diff. A
+committed guide loads exactly git diff <base-sha> <head-sha>, with file
+content from the pinned head; an uncommitted guide warns when the working
+tree changed since the guide was written. The guide's commits must be in the
+current repository or in the repository it names. An invalid guide stops
+startup. PR/MR guides are supported only in the desktop app. Put the path
+after -- (self-review-serve -- guide.xml) to review the file itself. Without a
+guide path, no guide is loaded.
+
 All other arguments are passed to git diff. With none, the unstaged working
 tree changes are reviewed. Outside a git repository, pass a directory or file.
 
@@ -40,6 +51,7 @@ Examples:
   self-review-serve                             # unstaged changes
   self-review-serve --staged
   self-review-serve main..feature-branch
+  self-review-serve review.guide.xml            # the diff the guide pins
   self-review-serve --resume-from review.xml    # resume a previous review
 
 The URL is printed to stderr on start. Open exactly that URL: the part after

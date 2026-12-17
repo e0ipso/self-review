@@ -183,6 +183,20 @@ describe('desktop composition', () => {
     await vi.waitFor(() => expect(process.exit).toHaveBeenCalledExactlyOnceWith(0));
   });
 
+  it('exits 1 on a guide refusal with its one-line message and opens no window', async () => {
+    const { GuideModeError } = await import('../../packages/core/src/guide-mode');
+    const stderr = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const message = 'Cannot load guide /g.xml: guide commits not found in this repository.';
+    harness.initialize.mockRejectedValue(
+      new GuideModeError('commits-not-found', '/g.xml', message)
+    );
+    await import('./main');
+    await vi.waitFor(() => expect(process.exit).toHaveBeenCalledExactlyOnceWith(1));
+    expect(stderr).toHaveBeenCalledWith(`[main] ${message}`);
+    expect(harness.createWindow).not.toHaveBeenCalled();
+    expect(harness.remote.dispose).toHaveBeenCalledOnce();
+  });
+
   it('ignores activation until deferred initialization completes and creates one window', async () => {
     const startup = deferred<boolean>();
     harness.initialize.mockReturnValue(startup.promise);

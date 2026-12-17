@@ -1,7 +1,8 @@
 // Environment and engine selection for desktop startup, bound by main.
-import { parseCliArgs } from './cli';
+import { parseCliInvocation } from './cli';
 import { loadConfigWithProvenance } from '../../packages/core/src/config';
 import { resolveStartupSourceAsync } from '../../packages/core/src/startup-mode';
+import type { StartupSource } from '../../packages/core/src/startup-mode';
 import {
   loadLocalReview,
   loadResumeDocument,
@@ -9,31 +10,53 @@ import {
   resolveStartupDiffArgs,
 } from '../../packages/core/src/startup';
 import { bootstrapRemoteDiff } from '../../packages/core/src/remote-mode';
-import { loadGuide } from '../../packages/core/src/guide-loader';
 import type { inspectOutputPath } from '../../packages/core/src/review-publisher';
 import { inspectDesktopOutput } from './desktop-session';
 import type { ReviewOutputTarget } from '../../packages/core/src/review-publisher';
 import type { ReviewSession } from '../../packages/core/src/review-session';
+import type { AppConfig } from '../shared/types';
 import { loadResumeDocumentAsync } from './resume-document-loader';
+import { openGuideReview } from './guide-opening';
 
-async function prepare(cwd: string, signal: AbortSignal) {
-  const cli = parseCliArgs();
+/** A local source, a PR/MR URL (`remoteUrl`), or the guide named as the only argument. */
+export type StartupPlanSource =
+  | StartupSource
+  | { mode: 'remote' }
+  | { mode: 'guide'; path: string };
+
+export interface StartupPlan {
+  config: AppConfig;
+  /** Empty in guide mode: the guide pins its diff. */
+  gitDiffArgs: string[];
+  source: StartupPlanSource;
+  output: ReviewOutputTarget;
+  remoteUrl: string | null;
+  resumeFrom: string | null;
+}
+
+async function prepare(cwd: string, signal: AbortSignal): Promise<StartupPlan> {
+  const cli = await parseCliInvocation({ cwd, signal });
   const loadedConfig = loadConfigWithProvenance({ cwd });
   const output = resolveOutputTarget(cli.outputPath, loadedConfig, cwd);
+  const resumeFrom = cli.resumeFrom;
+  if (cli.guidePath !== null) {
+    // The guide pins its own diff, so default-diff-args and the source probe do not apply.
+    const source = { mode: 'guide' as const, path: cli.guidePath };
+    return {
+      config: loadedConfig.config,
+      gitDiffArgs: [],
+      source,
+      output,
+      remoteUrl: null,
+      resumeFrom,
+    };
+  }
   const { config, gitDiffArgs } = resolveStartupDiffArgs(cli.gitDiffArgs, loadedConfig, cwd);
   const source = cli.remoteUrl
     ? { mode: 'remote' as const }
     : await resolveStartupSourceAsync(gitDiffArgs, cwd, { signal, timeoutMs: 30_000 });
-  return {
-    config,
-    gitDiffArgs,
-    source,
-    output,
-    remoteUrl: cli.remoteUrl,
-    resumeFrom: cli.resumeFrom,
-  };
+  return { config, gitDiffArgs, source, output, remoteUrl: cli.remoteUrl, resumeFrom };
 }
-export type StartupPlan = Awaited<ReturnType<typeof prepare>>;
 export interface StartupOperations {
   prepare: typeof prepare;
   /** Advisory only. Old providers may omit inspection; supplied effects never fall back to disk. */
@@ -61,7 +84,8 @@ export interface StartupOperations {
     path: string,
     signal?: AbortSignal
   ) => ReturnType<typeof loadResumeDocument> | Promise<ReturnType<typeof loadResumeDocument>>;
-  guide: typeof loadGuide;
+  /** Guide mode: validate the guide and load the diff it pins. Commits nothing. */
+  openGuide: typeof openGuideReview;
   reportDiagnostic: (message: string) => void;
 }
 export const defaultStartupOperations: StartupOperations = {
@@ -70,6 +94,7 @@ export const defaultStartupOperations: StartupOperations = {
   loadLocal: (plan, cwd, signal) => {
     if (plan.source.mode === 'remote')
       throw new Error('Remote startup requires its lifetime owner.');
+    if (plan.source.mode === 'guide') throw new Error('Guide startup loads through openGuide.');
     return loadLocalReview(
       plan.source,
       plan.gitDiffArgs,
@@ -81,7 +106,7 @@ export const defaultStartupOperations: StartupOperations = {
   },
   loadRemote: (url, cwd, ignore, signal) => bootstrapRemoteDiff(url, cwd, ignore, {}, { signal }),
   resume: loadResumeDocument,
-  guide: loadGuide,
+  openGuide: openGuideReview,
   reportDiagnostic: message => console.error(message),
 };
 
