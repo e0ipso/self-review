@@ -30,7 +30,7 @@ A single developer working locally with AI coding agents. They are comfortable w
 - **One-shot workflow.** Open → review → close → done. No persistent state, no servers running in the background.
 - **Machine-readable output.** The primary consumer of the review output is an AI agent, not a human. The format must be structured, validated, and self-documenting.
 - **Minimal footprint.** No accounts, no cloud, no telemetry, no auto-updates. A local tool that does one thing well.
-- **One glass material.** The comment composer, the toolbar and status chrome, and the overlays use the same Liquid Glass material as the guide dock and sidebar, with frosted and solid fallbacks.
+- **One glass material.** The comment composer, the toolbar and status chrome, and the overlays use the same Liquid Glass material as the guide dock and sidebar, with frosted and solid fallbacks. The default and prominent buttons are tinted glass capsules: the tint at 95% in light mode, a darkened tint at 88% in dark mode, and a solid tint under reduced transparency or increased contrast. "Finish Review" drops to plain glass while a comment composer is shown or a dialog is open.
 
 ---
 
@@ -222,7 +222,7 @@ The app reviews GitHub pull requests and GitLab merge requests directly from the
 
 **Materialization (always clone-backed):** The reviewed diff is materialized through local git, so everything downstream — diff parsing, expand-context, blob previews — is the existing local machinery at full fidelity; there is no degraded mode. If the working directory is inside a clone whose remote matches the URL, the base branch and the PR/MR head ref (`refs/pull/N/head` / `refs/merge-requests/N/head`) are fetched into namespaced local refs with no working-tree changes. Otherwise a temporary blobless clone (`--filter=blob:none`) is created under the OS temp directory and removed on exit. Git's own credential machinery handles all transport and auth for cloning and fetching.
 
-**Discussion threads:** Existing forge discussion threads are fetched through the `gh`/`glab` CLIs (base-branch lookup and thread fetch only) and mapped deterministically to comment threads, with forge usernames as `author` and forge ids as `remote-id`. GitLab fetches unresolved threads by default; `--all-threads` includes resolved ones. When the forge CLI is absent or unauthenticated, the review itself is unaffected (the base branch falls back to `git ls-remote`) and thread sync reports as unavailable on stderr.
+**Discussion threads:** Existing forge discussion threads are fetched through the `gh`/`glab` CLIs (base-branch lookup and thread fetch only) and mapped deterministically to comment threads, with forge usernames as `author` and forge ids as `remote-id`. A thread with no file anchor (a GitLab non-diff discussion) becomes a review-level comment. GitLab fetches unresolved threads by default; `--all-threads` includes resolved ones. When the forge CLI is absent or unauthenticated, the review itself is unaffected (the base branch falls back to `git ls-remote`) and thread sync reports as unavailable on stderr.
 
 **`fetch-comments` subcommand:** `self-review fetch-comments <URL> [--all-threads]` runs the same fetch-and-map flow headlessly and writes a v3 `review.xml` with remote provenance (`remote-url`, `remote-base-sha`, `remote-head-sha`, `remote-forge`) and per-thread `remote-id`s, suitable for `--resume-from` or unattended consumers. It honors the `output-file` config and logs to stderr only.
 
@@ -360,6 +360,13 @@ The commenting system is the core interaction of the application. It closely mir
 - **Activation:** A "Add file comment" button in each file section header.
 - **Display:** File-level comments appear at the top of the file's diff section, above the code.
 
+#### 5.4.3.1 Review-Level Comments
+
+- **Purpose:** Feedback about the change as a whole, or about code the diff does not touch. A review-level comment has no file or line anchor and no suggestion. To point outside the diff, write the location in the body (e.g., `utils/retry.ts:40`).
+- **Dock:** An always-present Liquid Glass dock at the bottom of the viewport holds a "Review comments" pill showing the comment total. In Guided mode the same pill is a separate button next to Journey.
+- **Comments sheet:** The pill opens a Liquid Glass sheet with two parts. The Review part lists review-level threads, with "Add review comment", reply, edit and delete. The Inline part lists file and line comments grouped by file, with links that jump to the line.
+- **Counts:** The pill and the status bar show the same total: review-level threads plus inline threads on visible files.
+
 #### 5.4.4 Suggestions (Code Replacement Proposals)
 
 GitHub-style suggestions allow the reviewer to propose literal code replacements:
@@ -477,6 +484,12 @@ The following is the target structure. The exact XSD will be generated as part o
   <!-- In directory mode, git-diff-args and repository are absent; source-path is used instead:
        <review ... source-path="/path/to/directory"> -->
 
+  <!-- Review-level comment: before every <file>; no line attributes, no suggestion -->
+  <comment>
+    <body>Retries are unbounded. utils/retry.ts:40 never gives up.</body>
+    <category>bug</category>
+  </comment>
+
   <file path="src/auth/login.ts" change-type="modified" viewed="true">
     <!-- File-level comment: no line attributes -->
     <comment>
@@ -550,14 +563,15 @@ conversation order — there is no timestamp and no identifier to sort by.
 - **Suggestions** include both the original code (from the diff) and the proposed replacement, as literal text. The AI agent can apply the suggestion by performing a text replacement.
 - **Categories** are required on every comment. The first configured category is selected by default.
 - **Severity and confidence are optional and independent.** `severity` says how consequential a finding is if real (`critical`, `major`, `minor`, `info`); `confidence` says how sure the author is that it is real (`high`, `medium`, `low`). They exist so an unattended consumer can threshold on findings instead of applying all or none. Neither carries a schema default: an absent attribute means the author took no position and must be read as below every threshold floor. Comments authored by a human in the UI normally carry neither.
-- **No wrapper elements.** `<file>` elements are direct children of `<review>`. No `<files>` or `<summary>` wrappers.
+- **Review-level comments are unified too.** A `<comment>` directly under `<review>`, before every `<file>`, is a review-level comment. It has no line attributes and no `<suggestion>`; the other comment fields (body, category, attachments, replies, `author`, `severity`, `confidence`, `remote-id`) are the same. An off-diff location goes in the body as plain text.
+- **No wrapper elements.** `<comment>` and `<file>` elements are direct children of `<review>`, comments first. No `<files>` or `<summary>` wrappers.
 - **Source attributes are mode-dependent.** In git mode, the `<review>` element carries `git-diff-args` and `repository` attributes. In directory mode, it carries a `source-path` attribute (the absolute path to the scanned directory) and omits `git-diff-args` and `repository`. All three attributes are optional in the XSD.
 
 ### 6.4 XSD Schema File
 
 The XSD schema file (`self-review-v3.xsd`) is bundled with the application and with the `self-review-apply` skill. The application does not write it alongside the XML output. The schema is versioned in both its namespace URI and its filename to allow future evolution without breaking existing consumers.
 
-`v3` added the optional, ordered `<reply>` list on `<comment>` (see Threaded Replies above). `v2` added the optional `severity` and `confidence` attributes on `<comment>`. Both previous schemas are kept on disk, as `self-review-v1.xsd` and `self-review-v2.xsd`, so consumers holding older documents retain a validator. The application emits v3 and validates against v3; the `--resume-from` parser is namespace-agnostic and still reads v1 and v2 documents, but re-saving one writes it back as v3.
+`v3` added the optional, ordered `<reply>` list on `<comment>` (see Threaded Replies above). The v3 schema was later amended in place with the optional review-level `<comment>` elements under `<review>`; it is purely additive, so existing v3 documents stay valid. `v2` added the optional `severity` and `confidence` attributes on `<comment>`. Both previous schemas are kept on disk, as `self-review-v1.xsd` and `self-review-v2.xsd`, so consumers holding older documents retain a validator. The application emits v3 and validates against v3; the `--resume-from` parser is namespace-agnostic and still reads v1 and v2 documents, but re-saving one writes it back as v3.
 
 ---
 
@@ -691,6 +705,7 @@ If the diff has changed since the prior review (e.g., the developer made additio
 
 - **Exact anchor matching:** Place prior comments inline when their recorded range endpoints exist on the recorded old or new side. Do not remap line numbers heuristically.
 - **Orphaned comments:** Comments whose recorded range endpoints are absent from the loaded diff appear in a labeled section above the relevant file diff. Files absent from the current diff retain a reviewable section. Saving preserves the original anchors and comment data in XML v3.
+- **Review-level comments:** They have no file or anchor, so they always resume into the comments sheet.
 - **No silent data loss:** Prior comments are never silently dropped.
 - **Lossless text:** Text survives the round trip byte for byte. Values such as `007` or `1e3`, CRLF line endings, tabs and newlines in attributes, and literal text that looks like an entity reference are neither coerced nor decoded twice, so a suggestion's recorded original code still matches the file it was taken from.
 - **Unusable anchors are downgraded, not dropped:** A comment whose line range is not a real anchor (non-positive or non-integer numbers, both sides at once, start after end), and a suggestion the app cannot apply (no anchor, missing code), is kept as file-level feedback with the suggestion text folded into the body, and a non-blocking banner lists what was changed.

@@ -334,8 +334,8 @@ The skill follows these steps.
 1. Read your review XML and validate it against the bundled XSD with `xmllint`
 2. Load the reviewed diff or files for context
 3. Apply `--min-severity` / `--min-confidence` floors when given, parking the comments below them
-4. Create one task per file with comments and work on independent files in parallel, applying
-   suggestions first, then addressing open-ended feedback
+4. Create one task per file with comments, plus one for the review-level comments, and work on
+   independent files in parallel, applying suggestions first, then addressing open-ended feedback
 5. Summarize the applied changes, answers, and parked comments
 
 </details>

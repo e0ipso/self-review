@@ -18,6 +18,10 @@ Non-obvious semantics (keep in sync with `../self-review-apply/assets/self-revie
 - **Line number pairing:** A comment has exactly one pair, `new-line-start`/`new-line-end` (for
   added/context lines) OR `old-line-start`/`old-line-end` (for deleted lines). Never both. If
   neither pair is present, it's a file-level comment.
+- **Review-level comments:** A `<comment>` directly under `<review>`, before every `<file>`, holds a
+  concern about the change as a whole or about code the diff does not touch. It has no line
+  attributes and no `<suggestion>`. Name an off-diff location in the body, for example
+  `utils/retry.ts:40`. Everything else matches a file comment.
 - **`viewed` attribute:** Set to `true` for all files (the AI "viewed" them all).
 - **`path` on renames:** For renamed files (`change-type="renamed"`), `path` is the **new** path.
 - **`change-type` values:** `added`, `modified`, `deleted`, `renamed`, `copied`. For copied
@@ -169,6 +173,8 @@ Evidenced but unconfirmed is a downgrade, not a deletion: keep it at `confidence
   consequence.
 - Use file-level comments (no line attributes) for architectural or design concerns that span
   the whole file.
+- Use review-level comments for cross-cutting concerns that span several files, or that point at
+  code outside the diff. Do not repeat the same concern on each file.
 
 ## Replying to an existing review
 
@@ -184,6 +190,8 @@ starting one.
   words.
 - A reply carries no `<suggestion>` and no `severity`/`confidence`/`<category>`. If you want to
   propose concrete code, put it in the reply body as a fenced code block.
+- Review-level threads work the same way: reply to a review-level comment instead of raising it
+  again.
 - Replies go at the end of the comment's children, after any `<attachment>`, and in the order the
   conversation happened.
 - **A human reply that refutes your finding is evidence your finding was wrong.** Read it as
@@ -205,6 +213,10 @@ Construct the XML using the Write tool. Here is a minimal example for reference:
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <review xmlns="urn:self-review:v3" timestamp="2026-02-28T14:30:00.000Z" git-diff-args="--staged" repository="/absolute/path/to/repo">
+  <comment author="Claude Sonnet 4.6" severity="minor" confidence="medium">
+    <body>No caller of `average` handles the new early return. `utils/stats.ts:12` still assumes a non-empty list.</body>
+    <category>bug</category>
+  </comment>
   <file path="src/utils.ts" change-type="modified" viewed="true">
     <comment new-line-start="42" new-line-end="42" author="Claude Sonnet 4.6" severity="major" confidence="high">
       <body>Division by zero when input is empty.</body>

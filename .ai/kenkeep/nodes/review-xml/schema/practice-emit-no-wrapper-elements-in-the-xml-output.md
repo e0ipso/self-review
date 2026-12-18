@@ -16,9 +16,9 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-The XML schema is intentionally flat. `<file>` elements are direct children of `<review>`. Do not emit `<files>`, `<comments>`, or `<summary>` wrappers.
+The XML schema is intentionally flat. `<comment>` (review-level) and `<file>` elements are direct children of `<review>`, comments first. Do not emit `<files>`, `<comments>`, or `<summary>` wrappers.
 
-A `<comment>` with no line attributes is a file-level comment; a `<comment>` with line attributes is a line or multi-line comment. There is no separate element for file-level comments.
+A `<comment>` with no line attributes is a file-level comment; a `<comment>` with line attributes is a line or multi-line comment. There is no separate element for file-level comments. A `<comment>` directly under `<review>` is review-level: no line attributes and no `<suggestion>`.
 
 <!-- kk:citations:start -->
 # Citations

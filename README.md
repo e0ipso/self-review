@@ -19,10 +19,10 @@ Run this in a Git repository to review staged changes in your browser.
 npx @self-review/serve --staged
 ```
 
-Open the URL printed in your terminal. Leave a comment or suggest replacement code, then click
-**Finish Review**. Your feedback lands in `review.xml`, complete with file paths, line numbers, and
-proposed edits. Give it to your agent or use
-[`/self-review-apply review.xml`](.agents/skills/self-review-apply/SKILL.md).
+Open the URL printed in your terminal. Leave a comment or suggest replacement code, or open the
+**Review comments** pill for notes on the whole change, then click **Finish Review**. Your feedback
+lands in `review.xml`, complete with file paths, line numbers, and proposed edits. Give it to your
+agent or use [`/self-review-apply review.xml`](.agents/skills/self-review-apply/SKILL.md).
 
 Prefer a desktop window? [Install with Homebrew](docs/user-guide.md#installation) or
 [download a release](https://github.com/e0ipso/self-review/releases).
@@ -67,6 +67,9 @@ untouched.
   [`/self-review-critique`](.agents/skills/self-review-critique/SKILL.md).
   [Read the findings](docs/screenshots/uc4-ai-comments.png), edit or discard them, and
   [add your own feedback](docs/screenshots/uc4-mixed-comments.png).
+- **Comment on the whole change** from the **Review comments** pill at the bottom of the window. The
+  sheet also lists your inline comments, with links that jump to each line. Agents read these
+  review-level comments from `/self-review-apply` and write them with `/self-review-critique`.
 - **Review a [GitHub PR or GitLab MR](docs/user-guide.md#reviewing-a-remote-prmr)** with its
   discussion alongside the diff. Your comments stay local until you choose to share them.
 

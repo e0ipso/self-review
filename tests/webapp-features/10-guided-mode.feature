@@ -222,3 +222,4 @@ Feature: Guided Walkthrough Mode
     And I click "Comment"
     Then the comment should show "Guided mode comment"
     And the file tree entry for "src/auth/login.ts" should show comment count 1
+    And the review comments button should show 1

@@ -23,7 +23,7 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-Use `new-line-start`/`new-line-end` for comments on added or context lines (post-change line numbers), and `old-line-start`/`old-line-end` for comments on deleted lines (pre-change line numbers). A line comment carries exactly one complete pair, never both. A file-level comment carries neither. For a single-line comment, start equals end.
+Use `new-line-start`/`new-line-end` for comments on added or context lines (post-change line numbers), and `old-line-start`/`old-line-end` for comments on deleted lines (pre-change line numbers). A line comment carries exactly one complete pair, never both. A file-level comment carries neither. A review-level comment (directly under `<review>`) has no line attributes at all; the XSD does not allow them. For a single-line comment, start equals end.
 
 XSD 1.0 cannot express the mutual exclusion, so the application enforces it:
 
