@@ -73,8 +73,8 @@ it('adds a review-level comment from the sheet with no line or suggestion', asyn
   const composer = within(part).getByTestId('review-comments-sheet-composer');
   // The composer is the one tinted action while it is open.
   expect(finishReviewVariant()).toBe('glass');
-  expect(within(composer).queryByTestId('add-suggestion-btn')).toBeNull();
-  expect(within(composer).getByTestId('category-selector')).toBeTruthy();
+  expect(within(composer).queryByTestId('sheet-add-suggestion-btn')).toBeNull();
+  expect(within(composer).getByTestId('sheet-category-selector')).toBeTruthy();
   expect(within(composer).getByRole('button', { name: 'Attach' })).toBeTruthy();
   expect(within(composer).queryByText(/^Comment on line/)).toBeNull();
   expect(within(part).queryByTestId('review-comments-sheet-empty')).toBeNull();
@@ -82,7 +82,7 @@ it('adds a review-level comment from the sheet with no line or suggestion', asyn
   fireEvent.change(within(composer).getByRole('textbox'), {
     target: { value: 'Overall the retry policy is sound.' },
   });
-  fireEvent.click(within(composer).getByTestId('add-comment-btn'));
+  fireEvent.click(within(composer).getByTestId('sheet-add-comment-btn'));
 
   expect(probe.reviewLevel).toHaveLength(1);
   expect(probe.reviewLevel[0]).toMatchObject({
@@ -92,7 +92,7 @@ it('adds a review-level comment from the sheet with no line or suggestion', asyn
     suggestion: null,
   });
   expect(probe.reviewLevel[0].category).not.toBe('');
-  const thread = within(part).getByTestId(`comment-${probe.reviewLevel[0].id}`);
+  const thread = within(part).getByTestId(`sheet-comment-${probe.reviewLevel[0].id}`);
   expect(thread.textContent).toContain('Overall the retry policy is sound.');
   expect(within(part).queryByTestId('review-comments-sheet-composer')).toBeNull();
   expect(within(part).queryByTestId('review-comments-sheet-empty')).toBeNull();
@@ -110,35 +110,35 @@ it('replies to, edits and deletes a review-level thread in the sheet, with undo'
   const part = openSheet();
   const id = probe.reviewLevel[0].id;
 
-  fireEvent.click(within(part).getByTestId(`reply-btn-${id}`));
+  fireEvent.click(within(part).getByTestId(`sheet-reply-btn-${id}`));
   expect(finishReviewVariant()).toBe('glass');
-  const reply = within(part).getByTestId('reply-input');
+  const reply = within(part).getByTestId('sheet-reply-input');
   fireEvent.change(within(reply).getByRole('textbox'), { target: { value: 'Agreed' } });
-  fireEvent.click(within(reply).getByTestId('add-reply-btn'));
+  fireEvent.click(within(reply).getByTestId('sheet-add-reply-btn'));
   expect(probe.reviewLevel[0].replies?.map(r => r.body)).toEqual(['Agreed']);
-  expect(within(part).getByTestId(`thread-${id}`).textContent).toContain('Agreed');
+  expect(within(part).getByTestId(`sheet-thread-${id}`).textContent).toContain('Agreed');
 
-  fireEvent.click(within(within(part).getByTestId(`comment-${id}`)).getByText('Edit'));
-  const editor = within(part).getByTestId('comment-input');
+  fireEvent.click(within(within(part).getByTestId(`sheet-comment-${id}`)).getByText('Edit'));
+  const editor = within(part).getByTestId('sheet-comment-input');
   fireEvent.change(within(editor).getByRole('textbox'), { target: { value: 'Second pass' } });
-  fireEvent.click(within(editor).getByTestId('add-comment-btn'));
+  fireEvent.click(within(editor).getByTestId('sheet-add-comment-btn'));
   expect(probe.reviewLevel[0].body).toBe('Second pass');
   expect(probe.reviewLevel[0].replies).toHaveLength(1);
 
-  fireEvent.click(within(within(part).getByTestId(`comment-${id}`)).getByText('Delete'));
+  fireEvent.click(within(within(part).getByTestId(`sheet-comment-${id}`)).getByText('Delete'));
   expect(probe.reviewLevel).toHaveLength(0);
   expect(within(part).getByTestId('review-comments-sheet-empty')).toBeTruthy();
 
   fireEvent.click(screen.getByTestId('deletion-undo-btn'));
   expect(probe.reviewLevel.map(c => c.body)).toEqual(['Second pass']);
-  expect(within(part).getByTestId(`comment-${id}`)).toBeTruthy();
+  expect(within(part).getByTestId(`sheet-comment-${id}`)).toBeTruthy();
 });
 
 it('counts a reply composer in the closed sheet as hidden', async () => {
   const probe = await renderReview();
   act(() => probe.commands.addComment('', null, 'Thread', 'note', null));
   const part = openSheet();
-  fireEvent.click(within(part).getByTestId(`reply-btn-${probe.reviewLevel[0].id}`));
+  fireEvent.click(within(part).getByTestId(`sheet-reply-btn-${probe.reviewLevel[0].id}`));
   expect(finishReviewVariant()).toBe('glass');
 
   closeSheet();
@@ -154,7 +154,7 @@ it('keeps the dock and the sheet reachable when the diff is empty', async () => 
   fireEvent.click(within(part).getByTestId('review-comments-sheet-add-btn'));
   const composer = within(part).getByTestId('review-comments-sheet-composer');
   fireEvent.change(within(composer).getByRole('textbox'), { target: { value: 'Nothing changed' } });
-  fireEvent.click(within(composer).getByTestId('add-comment-btn'));
+  fireEvent.click(within(composer).getByTestId('sheet-add-comment-btn'));
   expect(probe.reviewLevel.map(c => c.body)).toEqual(['Nothing changed']);
 });
 

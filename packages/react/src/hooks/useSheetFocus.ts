@@ -57,3 +57,8 @@ export function useSheetFocus(
     target?.focus({ preventScroll: true });
   }, [shown, sheetRef, fallbackRef, takePendingFocus]);
 }
+
+/** The header toggle of a file section: the first control after a jump from a sheet. */
+export function fileHeaderControl(section: HTMLElement | null): HTMLElement | null {
+  return section?.querySelector<HTMLElement>('[aria-controls]') ?? section;
+}

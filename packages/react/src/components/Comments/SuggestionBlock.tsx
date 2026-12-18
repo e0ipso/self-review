@@ -5,6 +5,7 @@ import type { LineRange, Suggestion } from '@self-review/types';
 import SuggestionApplyControl from './SuggestionApplyControl';
 import Prism from '../../utils/prism-languages';
 import { getLanguageFromPath } from '../../utils/file-type-utils';
+import { useCommentSurface, useSurfaceTestId } from '../../context/CommentSurfaceContext';
 
 export interface SuggestionBlockProps {
   suggestion: Suggestion;
@@ -28,6 +29,9 @@ export default function SuggestionBlock({
 }: SuggestionBlockProps) {
   const language = languageOverride ?? (filePath ? getLanguageFromPath(filePath) : 'plaintext');
   const { t } = useLocalization();
+  const testId = useSurfaceTestId();
+  // Apply writes reviewed source, so only the diff, next to that source, offers it.
+  const canApply = useCommentSurface() === 'diff' && filePath !== undefined;
   const budget = createHighlightBudget();
   const highlightCode = (code: string, lang: string): string | null => {
     if (!budget.admit(code)) return null;
@@ -80,7 +84,7 @@ export default function SuggestionBlock({
   );
 
   return (
-    <div className='overflow-hidden rounded-xl bg-content' data-testid='suggestion-block'>
+    <div className='overflow-hidden rounded-xl bg-content' data-testid={testId('suggestion-block')}>
       <div className='flex h-6 items-center px-3 text-caption text-label-secondary'>
         {t('Suggested change')}
       </div>
@@ -95,7 +99,7 @@ export default function SuggestionBlock({
           {proposedLines.map((line, idx) => row('addition', line, idx))}
         </div>
       </div>
-      {filePath !== undefined && (
+      {canApply && (
         <SuggestionApplyControl filePath={filePath} lineRange={lineRange} suggestion={suggestion} />
       )}
     </div>

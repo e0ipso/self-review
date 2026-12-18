@@ -205,8 +205,14 @@ it('leaves review shortcuts and Escape to a text field in the sheet', async () =
 });
 
 it('has no accessibility violations with the comments sheet open', async () => {
-  await renderReview(true);
+  const commands = await renderReview(true);
+  act(() =>
+    commands().addComment('src/retry.ts', { side: 'new', start: 7, end: 7 }, 'Check', 'note', null)
+  );
   fireEvent.click(commentsButton());
+  expect(
+    within(commentsSheet()!).getByRole('button', { name: 'Go to line 7 in src/retry.ts' })
+  ).toBeTruthy();
   const { violations } = await axe.run(document.body, {
     rules: { 'color-contrast': { enabled: false }, region: { enabled: false } },
   });

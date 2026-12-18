@@ -31,7 +31,7 @@ export function DockLayer({
   return (
     <div
       ref={layerRef}
-      className='@container/dock pointer-events-none sticky bottom-(--sr-content-inset-bottom) z-30 mt-auto flex justify-center px-3 pt-4 pb-4.5'
+      className='@container/dock pointer-events-none sticky bottom-(--sr-content-inset-bottom) z-30 mt-auto flex justify-center px-3 pt-4 pb-1.5'
       data-dock-layer=''
       data-testid={testId}
     >

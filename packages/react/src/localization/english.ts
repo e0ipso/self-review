@@ -373,7 +373,12 @@ export const ENGLISH = {
     'Inline',
     'Add review comment',
     'Review comment',
-    'No review comments yet.'
+    'No review comments yet.',
+    'No inline comments yet.',
+    'file',
+    'Go to file {path}',
+    'Go to line {line} in {path}',
+    'Go to lines {start}\u2013{end} in {path}'
   ),
   'review comments total': {
     plural: 'count',

@@ -14,6 +14,7 @@ import type { GuideHunkPart } from '../../utils/guide-chapters';
 import { chapterRunStarts, type GuideSplitEntry } from '../../utils/guide-split-file';
 import { GuideChapterMarker } from './GuideChapterMarker';
 import { useGuideNoteRevealIn, type GuideNoteReveal } from './guide-note-reveal';
+import { useLineRevealFocus, useLineRevealIn, type LineReveal } from './line-reveal';
 import { SplitFileShownAbove } from './SplitFileControls';
 import { useFileSectionExpansion } from './useFileSectionExpansion';
 import { FileSectionHeader } from './FileSectionHeader';
@@ -86,12 +87,13 @@ function FileSection({
   const { renderViewMode, setRenderViewMode } = useFilePreviewMode(file, preview);
 
   const filePath = diffFilePath(file);
-  // A guide note jump needs the raw lines, the only view with note rows. Once per jump,
-  // so the reader can switch back.
-  const noteReveal = useGuideNoteRevealIn(filePath);
-  const [shownReveal, setShownReveal] = useState<GuideNoteReveal | null>(null);
-  if (noteReveal && noteReveal !== shownReveal) {
-    setShownReveal(noteReveal);
+  // A jump to a guide note or a comment's line needs the raw lines, the only view with note
+  // and line rows. Once per jump, so the reader can switch back.
+  const lineReveal = useLineRevealIn(filePath, entryKey);
+  const reveal = useGuideNoteRevealIn(filePath) ?? lineReveal;
+  const [shownReveal, setShownReveal] = useState<GuideNoteReveal | LineReveal | null>(null);
+  if (reveal && reveal !== shownReveal) {
+    setShownReveal(reveal);
     if (renderViewMode !== 'raw') setRenderViewMode('raw');
   }
   const comments = fileState?.comments ?? [];
@@ -122,6 +124,13 @@ function FileSection({
     filePath,
     expanded,
   });
+  useLineRevealFocus(
+    lineReveal,
+    sectionRef,
+    expanded &&
+      renderViewMode === 'raw' &&
+      (file.contentLoaded !== false || contentLoad.kind === 'error')
+  );
 
   // Expand context state
   const isExpandable = diffSource.type === 'git' && !file.isUntracked && !file.isBinary;

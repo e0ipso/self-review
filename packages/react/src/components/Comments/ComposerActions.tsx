@@ -1,6 +1,7 @@
 import React from 'react';
 import { useLocalization } from '../../localization/LocalizationContext';
 import { modKeyLabel, usePlatform } from '../../context/PlatformContext';
+import { useSurfaceTestId } from '../../context/CommentSurfaceContext';
 import { Button } from '../ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
 
@@ -34,10 +35,11 @@ export function ComposerActions({
 }: ComposerActionsProps) {
   const { t } = useLocalization();
   const modKey = modKeyLabel(usePlatform());
+  const scopeTestId = useSurfaceTestId();
   return (
     <div
       className='flex flex-wrap items-center justify-between gap-2 px-2 py-1.5 outline-none'
-      data-testid={testId}
+      data-testid={scopeTestId(testId)}
       tabIndex={-1}
       ref={actionsRef}
     >
@@ -45,7 +47,7 @@ export function ComposerActions({
 
       <div className='ms-auto flex items-center gap-1.5'>
         <Button
-          data-testid={cancel.testId}
+          data-testid={scopeTestId(cancel.testId)}
           data-hint-action={cancel.hintAction}
           variant='glass'
           size='sm'
@@ -58,7 +60,7 @@ export function ComposerActions({
           <TooltipTrigger asChild>
             <span className='inline-flex'>
               <Button
-                data-testid={submit.testId}
+                data-testid={scopeTestId(submit.testId)}
                 data-hint-action={submit.hintAction}
                 variant='prominent'
                 size='sm'

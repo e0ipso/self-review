@@ -6,6 +6,7 @@ import { LiquidGlass } from './ui/liquid-glass';
 import { DockLayer, DOCK_SHEET_PLACEMENT } from './DockLayer';
 import { ReviewCommentsButton } from './ReviewCommentsButton';
 import { ReviewCommentsSheet } from './ReviewCommentsSheet';
+import { useCommentJump } from './useCommentJump';
 
 /**
  * The dock of Flat mode: a "Review comments" pill under the comments sheet.
@@ -16,8 +17,13 @@ export default function ReviewDock() {
   const sheetRef = useRef<HTMLElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => setCommentsSheetOpen(false), [setCommentsSheetOpen]);
+  const { jumpToComment, takePendingFocus } = useCommentJump();
 
-  useSheetFocus(open ? 'comments' : null, { sheet: sheetRef, fallback: buttonRef });
+  useSheetFocus(
+    open ? 'comments' : null,
+    { sheet: sheetRef, fallback: buttonRef },
+    takePendingFocus
+  );
   useDockKeys({ open, onEscape: close });
   // The sheet belongs to this dock: leaving Flat mode closes it.
   useEffect(() => close, [close]);
@@ -28,7 +34,12 @@ export default function ReviewDock() {
       onDismiss={close}
       data-testid='review-dock-layer'
       sheets={
-        <ReviewCommentsSheet ref={sheetRef} className={DOCK_SHEET_PLACEMENT} onClose={close} />
+        <ReviewCommentsSheet
+          ref={sheetRef}
+          className={DOCK_SHEET_PLACEMENT}
+          onClose={close}
+          onJumpToComment={jumpToComment}
+        />
       }
     >
       <LiquidGlass

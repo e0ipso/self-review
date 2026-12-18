@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import type { Reply } from '@self-review/types';
 import { useReviewCommands } from '../../context/ReviewContext';
 import { useOptionalDeletionUndo } from '../../context/DeletionUndoContext';
+import { useSurfaceTestId } from '../../context/CommentSurfaceContext';
 import { Button } from '../ui/button';
 import { Pencil, Trash2, Bot, User } from 'lucide-react';
 import ReplyInput from './ReplyInput';
@@ -41,6 +42,7 @@ export interface ReplyDisplayProps {
  */
 export default function ReplyDisplay({ commentId, reply }: ReplyDisplayProps) {
   const { t } = useLocalization();
+  const testId = useSurfaceTestId();
   const { deleteReply } = useReviewCommands();
   const undo = useOptionalDeletionUndo();
   const [isEditing, setIsEditing] = useState(false);
@@ -61,7 +63,7 @@ export default function ReplyDisplay({ commentId, reply }: ReplyDisplayProps) {
       // A *named* group: the comment container above is a bare `group`, so an
       // unnamed group here would reveal every reply's controls at once.
       className='group/reply pt-1.5'
-      data-testid={`reply-${reply.id}`}
+      data-testid={testId(`reply-${reply.id}`)}
     >
       <div className='flex min-h-6 items-center justify-between gap-2 px-3'>
         <span
@@ -80,7 +82,7 @@ export default function ReplyDisplay({ commentId, reply }: ReplyDisplayProps) {
             variant='glass'
             size='icon-sm'
             onClick={() => setIsEditing(true)}
-            data-testid={`edit-reply-btn-${reply.id}`}
+            data-testid={testId(`edit-reply-btn-${reply.id}`)}
           >
             <Pencil aria-hidden='true' />
             <span className='sr-only'>{t('Edit reply')}</span>
@@ -91,7 +93,7 @@ export default function ReplyDisplay({ commentId, reply }: ReplyDisplayProps) {
             onClick={() =>
               undo ? undo.deleteReply(commentId, reply) : deleteReply(commentId, reply.id)
             }
-            data-testid={`delete-reply-btn-${reply.id}`}
+            data-testid={testId(`delete-reply-btn-${reply.id}`)}
           >
             <Trash2 aria-hidden='true' />
             <span className='sr-only'>{t('Delete reply')}</span>

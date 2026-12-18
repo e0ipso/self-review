@@ -15,6 +15,7 @@ import { EmptyDiffMessage } from './EmptyDiffMessage';
 import { DiffDiagnostics } from './DiffDiagnostics';
 import GuideChapterStage, { type GuideStageEntry } from './GuideChapterStage';
 import { GuideNoteRevealProvider } from './guide-note-reveal';
+import { LineRevealProvider } from './line-reveal';
 import GuideDock from '../GuideDock';
 import ReviewDock from '../ReviewDock';
 import type { GuideSplitEntry } from '../../utils/guide-split-file';
@@ -141,33 +142,35 @@ export default function DiffViewer() {
   return (
     // A column, so the dock row sits at the bottom of a short diff.
     <div className='flex flex-1 flex-col' data-testid='diff-viewer' data-diff-viewer>
-      {diagnostics.length > 0 && (
-        <div className='px-4 pt-4'>
-          <DiffDiagnostics
-            diagnostics={diagnostics}
-            title={t('Part of this diff could not be reviewed')}
-          />
-        </div>
-      )}
-      {guided ? (
-        <GuideNoteRevealProvider>
-          <div inert={covered || undefined}>
-            <GuideChapterStage
-              chapters={chapters}
-              sections={displaySections}
-              renderEntry={renderEntry}
+      <LineRevealProvider>
+        {diagnostics.length > 0 && (
+          <div className='px-4 pt-4'>
+            <DiffDiagnostics
+              diagnostics={diagnostics}
+              title={t('Part of this diff could not be reviewed')}
             />
           </div>
-          <GuideDock chapters={chapters} sections={displaySections} />
-        </GuideNoteRevealProvider>
-      ) : (
-        <>
-          <div inert={covered || undefined}>
-            {displaySections.flatMap(section => section.entries.map(entry => renderEntry(entry)))}
-          </div>
-          <ReviewDock />
-        </>
-      )}
+        )}
+        {guided ? (
+          <GuideNoteRevealProvider>
+            <div inert={covered || undefined}>
+              <GuideChapterStage
+                chapters={chapters}
+                sections={displaySections}
+                renderEntry={renderEntry}
+              />
+            </div>
+            <GuideDock chapters={chapters} sections={displaySections} />
+          </GuideNoteRevealProvider>
+        ) : (
+          <>
+            <div inert={covered || undefined}>
+              {displaySections.flatMap(section => section.entries.map(entry => renderEntry(entry)))}
+            </div>
+            <ReviewDock />
+          </>
+        )}
+      </LineRevealProvider>
     </div>
   );
 }

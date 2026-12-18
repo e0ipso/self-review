@@ -9,7 +9,7 @@ import { useChapterChecks } from '../hooks/useGuideChecks';
 import { useChapterText } from '../hooks/useChapterText';
 import { isTextInputFocused } from '../hooks/useKeyboardNavigation';
 import { useDockKeys } from '../hooks/useDockKeys';
-import { useSheetFocus } from '../hooks/useSheetFocus';
+import { fileHeaderControl, useSheetFocus } from '../hooks/useSheetFocus';
 import { diffFilePath } from '../utils/diff-path';
 import type { keyDiffEntries } from '../utils/diff-entry-keys';
 import type { GuideChapter } from '../utils/guide-chapters';
@@ -27,6 +27,7 @@ import { DockLayer, DOCK_SHEET_PLACEMENT } from './DockLayer';
 import { GuideJourneySheet } from './GuideJourneySheet';
 import { ReviewCommentsButton } from './ReviewCommentsButton';
 import { ReviewCommentsSheet } from './ReviewCommentsSheet';
+import { useCommentJump } from './useCommentJump';
 import { useRevealGuideNote } from './DiffViewer/guide-note-reveal';
 import type { GuideEntryDestination } from './DiffViewer/GuideOverviewContent';
 
@@ -64,11 +65,6 @@ function noteTargetOf(sections: KeyedSection[], check: GuideCheck): FocusTarget 
     }
   }
   return null;
-}
-
-/** The header toggle of a file section: the first control after a jump. */
-function fileHeaderControl(section: HTMLElement | null): HTMLElement | null {
-  return section?.querySelector<HTMLElement>('[aria-controls]') ?? section;
 }
 
 function prefersReducedMotion(): boolean {
@@ -169,6 +165,7 @@ export default function GuideDock({ chapters, sections }: GuideDockProps) {
   const { setExpanded } = useReviewExpansion();
   const revealNote = useRevealGuideNote();
   const { checks, checked } = useChapterChecks(chapters);
+  const commentJump = useCommentJump(sections);
   const count = chapters.length;
   const open = journeyTab !== null || commentsSheetOpen;
 
@@ -202,10 +199,11 @@ export default function GuideDock({ chapters, sections }: GuideDockProps) {
 
   useLens(active, { steps: stepsRef, lens: lensRef });
   useSheetFocus(journeyTab, { sheet: sheetRef, fallback: journeyRef }, takePendingFocus);
-  useSheetFocus(commentsSheetOpen ? 'comments' : null, {
-    sheet: commentsSheetRef,
-    fallback: commentsRef,
-  });
+  useSheetFocus(
+    commentsSheetOpen ? 'comments' : null,
+    { sheet: commentsSheetRef, fallback: commentsRef },
+    commentJump.takePendingFocus
+  );
   // The sheets belong to this dock: leaving Guided mode closes them.
   useEffect(() => close, [close]);
 
@@ -261,6 +259,7 @@ export default function GuideDock({ chapters, sections }: GuideDockProps) {
             ref={commentsSheetRef}
             className={DOCK_SHEET_PLACEMENT}
             onClose={close}
+            onJumpToComment={commentJump.jumpToComment}
           />
         </>
       }

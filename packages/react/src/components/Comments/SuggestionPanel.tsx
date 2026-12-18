@@ -1,5 +1,6 @@
 import React, { useId } from 'react';
 import { useLocalization } from '../../localization/LocalizationContext';
+import { useSurfaceTestId } from '../../context/CommentSurfaceContext';
 import { Textarea } from '../ui/textarea';
 
 export interface SuggestionPanelProps {
@@ -17,9 +18,10 @@ export function SuggestionPanel({
 }: SuggestionPanelProps) {
   const { t } = useLocalization();
   const id = useId();
+  const testId = useSurfaceTestId();
   return (
     <div className='space-y-2 px-2 py-1.5'>
-      <div data-testid='suggestion-original'>
+      <div data-testid={testId('suggestion-original')}>
         <label
           htmlFor={`${id}-original`}
           className='mb-1 block text-caption font-semibold text-label-secondary'
@@ -35,7 +37,7 @@ export function SuggestionPanel({
           rows={3}
         />
       </div>
-      <div data-testid='suggestion-proposed'>
+      <div data-testid={testId('suggestion-proposed')}>
         <label
           htmlFor={`${id}-proposed`}
           className='mb-1 block text-caption font-semibold text-label-secondary'

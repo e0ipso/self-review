@@ -3,6 +3,7 @@ import React, { useRef } from 'react';
 import type { LineRange, ReviewComment, Suggestion } from '@self-review/types';
 import { useReviewCommands } from '../../context/review-session-hooks';
 import { useCategories } from '../../context/ConfigContext';
+import { useSurfaceTestId } from '../../context/CommentSurfaceContext';
 import { isUsableCategory } from '../../utils/category-utils';
 import { Button } from '../ui/button';
 import { Code2 } from 'lucide-react';
@@ -31,6 +32,7 @@ export default function CommentInput({
   originalCode,
 }: CommentInputProps) {
   const { t } = useLocalization();
+  const testId = useSurfaceTestId();
   const { addComment, editComment } = useReviewCommands();
   const categories = useCategories();
   const defaultCategory = categories?.find(isUsableCategory)?.name ?? '';
@@ -162,7 +164,7 @@ export default function CommentInput({
             type='button'
             variant='glass'
             size='sm'
-            data-testid='add-suggestion-btn'
+            data-testid={testId('add-suggestion-btn')}
             onClick={() => {
               if (!showSuggestion && proposedCode.length === 0) {
                 setProposedCode(suggestionOriginal);

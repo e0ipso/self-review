@@ -9,7 +9,7 @@ import { Button } from './ui/button';
 
 /**
  * The Review part of the comments sheet: the review-level threads, then a composer for a new
- * one or the action that opens it. These threads show nowhere else, so their test ids are unique.
+ * one or the action that opens it.
  */
 export function ReviewLevelCommentsPart() {
   const { t } = useLocalization();

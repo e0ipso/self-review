@@ -486,6 +486,11 @@ export const SPANISH_REVIEW = {
   'Add review comment': 'Añadir comentario de la revisión',
   'Review comment': 'Comentario de la revisión',
   'No review comments yet.': 'Aún no hay comentarios de la revisión.',
+  'No inline comments yet.': 'Aún no hay comentarios en el código.',
+  file: 'archivo',
+  'Go to file {path}': 'Ir al archivo {path}',
+  'Go to line {line} in {path}': 'Ir a la línea {line} de {path}',
+  'Go to lines {start}–{end} in {path}': 'Ir a las líneas {start}–{end} de {path}',
   'review comments total': {
     plural: 'count',
     forms: {
