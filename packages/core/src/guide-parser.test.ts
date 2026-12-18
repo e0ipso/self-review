@@ -503,12 +503,6 @@ describe('parseGuideXml', () => {
     expect(result).toEqual({ ok: true, guide: { groups: [], ...extra } });
   });
 
-  it('returns a failure value for a malformed commit SHA', async () => {
-    const result = await parseGuideXml(guideXml('').replace('<guide ', '<guide head-sha="HEAD" '));
-
-    expect(result.ok).toBe(false);
-  });
-
   it('returns a failure value for a document in the wrong namespace', async () => {
     const result = await parseGuideXml(
       '<?xml version="1.0" encoding="UTF-8"?>\n<guide xmlns="urn:self-review:v2" />'

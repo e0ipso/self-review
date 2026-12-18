@@ -117,16 +117,7 @@ describe('detectGuideInvocation', () => {
     }
   });
 
-  it('honours an injected probe and propagates cancellation', async () => {
-    const seen: string[] = [];
-    const probe = {
-      readPrefix: async (path: string) => (seen.push(path), Buffer.from(guideXml())),
-    };
-    await expect(detectGuideInvocation(['g.xml'], [], { cwd: '/virtual', probe })).resolves.toEqual(
-      { kind: 'guide', path: '/virtual/g.xml' }
-    );
-    expect(seen).toEqual(['/virtual/g.xml']);
-
+  it('propagates cancellation', async () => {
     const path = write('review.guide.xml', guideXml());
     expect(await cancelled(signal => detectGuideInvocation([path], [], { signal }))).toBe(true);
   });

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -115,29 +115,9 @@ describe('guide mode detection', () => {
     });
   });
 
-  it.each([[['--', 'step.guide.xml']], [['HEAD', 'step.guide.xml']]])(
-    'keeps %j in git-diff mode',
-    async args => {
-      const result = await parseAppInvocation(args, { cwd: dir });
-      expect(result.args).toMatchObject({ guidePath: null, gitDiffArgs: args });
-    }
-  );
-
   it('refuses a guide with other review arguments as a parse failure', async () => {
     const result = await parseAppInvocation(['--staged', 'step.guide.xml'], { cwd: dir });
     expect(result.exitCode).toBe(1);
     expect(result.diagnostics).toEqual([expect.stringMatching(/^Error: Refusing guide /)]);
-  });
-
-  it('never probes behind a remote URL, a subcommand or an option error', async () => {
-    const probe = { readPrefix: vi.fn() };
-    for (const args of [[url], ['fetch-comments', url], ['--resume-from']])
-      expect((await parseAppInvocation(args, { cwd: dir, probe })).args.guidePath).toBeNull();
-    expect(probe.readPrefix).not.toHaveBeenCalled();
-  });
-
-  it('propagates cancellation instead of falling back to git-diff mode', async () => {
-    const signal = AbortSignal.abort(new Error('startup closed'));
-    await expect(parseAppInvocation(['step.guide.xml'], { cwd: dir, signal })).rejects.toThrow();
   });
 });

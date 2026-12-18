@@ -43,19 +43,9 @@ export class GuideModeError extends Error {
 
 export type GuideInvocation = { kind: 'legacy' } | { kind: 'guide'; path: string };
 
-/** Reads up to `maxBytes` of a regular file without blocking on a FIFO; null for non-files. */
-export interface GuidePrefixProbe {
-  readPrefix(
-    path: string,
-    maxBytes: number,
-    options?: { signal?: AbortSignal }
-  ): Promise<Buffer | null>;
-}
-
 export interface DetectGuideInvocationOptions {
   /** Resolves a relative positional. Defaults to process.cwd(). */
   cwd?: string;
-  probe?: GuidePrefixProbe;
   signal?: AbortSignal;
 }
 
@@ -70,19 +60,18 @@ export type GuideSource =
     }
   | { kind: 'remote'; url: string; forge: RemoteForge; baseSha: string; headSha: string };
 
-const nativePrefixProbe: GuidePrefixProbe = {
-  async readPrefix(path, maxBytes, options = {}) {
-    checkLoadingCancelled(options.signal);
-    const handle = await open(path, READ_FLAGS);
-    try {
-      if (!(await handle.stat()).isFile()) return null;
-      const buffer = Buffer.alloc(maxBytes);
-      return buffer.subarray(0, await readIntoAsync(handle, buffer, 0, maxBytes, options.signal));
-    } finally {
-      await handle.close();
-    }
-  },
-};
+/** Reads the start of a regular file without blocking on a FIFO; null for non-files. */
+async function readPrefix(path: string, signal?: AbortSignal): Promise<Buffer | null> {
+  checkLoadingCancelled(signal);
+  const handle = await open(path, READ_FLAGS);
+  try {
+    if (!(await handle.stat()).isFile()) return null;
+    const buffer = Buffer.alloc(GUIDE_SNIFF_BYTES);
+    return buffer.subarray(0, await readIntoAsync(handle, buffer, 0, GUIDE_SNIFF_BYTES, signal));
+  } finally {
+    await handle.close();
+  }
+}
 
 /**
  * Guide mode only for exactly one positional before `--`, naming a regular file whose root
@@ -124,9 +113,7 @@ export function detectGuideInvocationInArgs(
 
 async function sniffGuide(path: string, options: DetectGuideInvocationOptions): Promise<boolean> {
   try {
-    const prefix = await (options.probe ?? nativePrefixProbe).readPrefix(path, GUIDE_SNIFF_BYTES, {
-      signal: options.signal,
-    });
+    const prefix = await readPrefix(path, options.signal);
     checkLoadingCancelled(options.signal);
     return prefix !== null && rootIsInGuideNamespace(prefix);
   } catch (error) {

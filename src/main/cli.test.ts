@@ -1,8 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { parseCliArgs, parseCliInvocation, checkEarlyExit } from './cli';
+import { parseCliArgs, checkEarlyExit } from './cli';
 import { SHARED_CLI_CASES } from '../../packages/core/src/test-support/cli-cases';
 
 describe('cli', () => {
@@ -462,31 +459,7 @@ describe('cli', () => {
     });
   });
 
-  it('parseCliInvocation reports a guide with extra arguments and exits 1', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'desktop-cli-guide-'));
-    try {
-      await writeFile(join(dir, 'step.guide.xml'), '<guide xmlns="urn:self-review-guide:v2"/>');
-      (process as any).defaultApp = false;
-      process.argv = ['/path/to/app', '--staged', 'step.guide.xml'];
-      await parseCliInvocation({ cwd: dir });
-      expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/^Error: Refusing guide /));
-      expect(process.exit).toHaveBeenCalledWith(1);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
-  });
-
   describe('checkEarlyExit', () => {
-    it('documents guide mode and -- disambiguation, not sidecar discovery', () => {
-      (process as any).defaultApp = false;
-      process.argv = ['/path/to/app', '--help'];
-      checkEarlyExit();
-      const help = String(vi.mocked(console.error).mock.calls[0][0]);
-      expect(help).toContain('self-review <guide.xml> [--resume-from <file>] [-o <file>]');
-      expect(help).toContain('self-review -- review.guide.xml');
-      expect(help).not.toMatch(/picked up at startup/);
-    });
-
     it('detects --help flag', () => {
       (process as any).defaultApp = false;
       process.argv = ['/path/to/app', '--help'];

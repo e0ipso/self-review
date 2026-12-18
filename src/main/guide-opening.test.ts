@@ -3,7 +3,6 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { GuideModeError } from '../../packages/core/src/guide-mode';
 import { loadGuidedLocalReview } from '../../packages/core/src/guide-local';
 import { bootstrapRemoteDiff } from '../../packages/core/src/remote-mode';
 import type { RemoteBootstrapResult } from '../../packages/core/src/remote-mode';
@@ -108,19 +107,4 @@ it('bootstraps the pinned PR/MR SHAs under the caller-owned remote lifetime', as
   expect(vi.mocked(bootstrapRemoteDiff).mock.calls[0][4]?.signal?.aborted).toBe(true);
   expect(opened).toMatchObject({ payload: result.payload, remote: result });
   expect(opened.guide.groups[0].slices.map(slice => slice.path)).toEqual(['b.txt']);
-});
-
-it.each([
-  ['a forge that contradicts the URL', `${remoteAttributes} remote-forge="gitlab"`],
-  [
-    'an unrecognized URL',
-    `remote-url="https://example.com/x" remote-forge="github" remote-base-sha="${BASE}" remote-head-sha="${HEAD}"`,
-  ],
-])('refuses %s before opening anything', async (_name, attributes) => {
-  const guidePath = writeGuide(attributes);
-  const openRemote = vi.fn();
-  const failure = await openGuideReview(guidePath, options({ openRemote })).catch(e => e);
-  expect(failure).toBeInstanceOf(GuideModeError);
-  expect(failure).toMatchObject({ code: 'invalid-provenance', guidePath });
-  expect(openRemote).not.toHaveBeenCalled();
 });

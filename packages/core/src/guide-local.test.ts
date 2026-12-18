@@ -12,11 +12,10 @@ import type { ForgeCommandRunner } from './forge-provider';
 import { isCommandCancelled } from './forge-provider';
 import { GuideModeError } from './guide-mode';
 import {
-  computeDiffFingerprint,
   GUIDE_WORKING_TREE_CHANGED,
-  loadFingerprintedLocalReview,
   loadGuidedLocalReview,
   resolveGuideRepository,
+  computeGuideFingerprint,
 } from './guide-local';
 import type { LocalGuideSource } from './guide-local';
 import { commitDiffData, commitLoadedReview, createReviewSession } from './review-session';
@@ -191,15 +190,6 @@ describe('resolveGuideRepository', () => {
   });
 });
 
-describe('computeDiffFingerprint', () => {
-  it('is the sha256 hex of the UTF-8 text', () => {
-    expect(computeDiffFingerprint('abc')).toBe(
-      'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
-    );
-    expect(computeDiffFingerprint('café')).toBe(sha256('café'));
-  });
-});
-
 describe('loadGuidedLocalReview: committed guides', () => {
   it('loads exactly git diff <base> <head> and serves head-sha content', async () => {
     const loaded = await loadGuidedLocalReview(
@@ -296,12 +286,7 @@ describe('loadGuidedLocalReview: uncommitted guides', () => {
   it('leaves self-review files out of the fingerprint only, however a host spells them', async () => {
     const args = [base];
     // The skill fingerprints before it writes the guide; the output and resume come later.
-    const { fingerprint } = await loadFingerprintedLocalReview(
-      args,
-      createDefaultConfig(),
-      repo,
-      silent
-    );
+    const fingerprint = await computeGuideFingerprint(args, repo, []);
     write(repo, 'review.guide.xml', '<guide/>\n');
     write(repo, 'review.xml', '<review/>\n');
     write(repo, 'resume.xml', '<review/>\n');

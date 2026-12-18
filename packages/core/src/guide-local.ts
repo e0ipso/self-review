@@ -95,46 +95,12 @@ async function holdsCommits(root: string, shas: string[], options: GitExecutionO
   return true;
 }
 
-/** sha256 hex over `diff`; a string is hashed as UTF-8. */
-export function computeDiffFingerprint(diff: string | Buffer): string {
-  return createHash('sha256').update(diff).digest('hex');
-}
-
 export interface GuidedLoadOptions extends LocalReviewLoadOptions {
   /**
    * Absolute paths of self-review's own files (guide, output, resume document). An untracked file
    * at one of them is left out of the fingerprint; the review still shows it.
    */
   fingerprintExclusions?: readonly string[];
-}
-
-/** Loads a local git review and computes its {@link computeGuideFingerprint}. */
-export async function loadFingerprintedLocalReview(
-  gitDiffArgs: readonly string[],
-  config: AppConfig,
-  repository: string,
-  log: (message: string) => void,
-  options: GuidedLoadOptions = {},
-  dependencies: LocalReviewDependencies = {}
-): Promise<LoadedLocalReview & { config: AppConfig; fingerprint: string | null }> {
-  const { fingerprintExclusions = [], ...loadOptions } = options;
-  const effective = applyStagedUntrackedDefault(config, [...gitDiffArgs]);
-  const loaded = await loadLocalReview(
-    { mode: 'git' },
-    gitDiffArgs,
-    effective,
-    repository,
-    log,
-    loadOptions,
-    dependencies
-  );
-  const fingerprint = await computeGuideFingerprint(
-    gitDiffArgs,
-    repository,
-    fingerprintExclusions,
-    loadOptions
-  );
-  return { ...loaded, config: effective, fingerprint };
 }
 
 const FINGERPRINT_DIFF = [
@@ -174,7 +140,7 @@ export async function computeGuideFingerprint(
         batch.forEach((path, j) => parts.push(Buffer.from(`${shas[j]} `), path, Buffer.from('\n')));
       }
     }
-    return computeDiffFingerprint(Buffer.concat(parts));
+    return createHash('sha256').update(Buffer.concat(parts)).digest('hex');
   } catch (error) {
     // No comparable fingerprint (oversized diff, unhashable path): skip the check, not the load.
     if (error instanceof GitCommandError || error instanceof CommandOutputLimitError) return null;

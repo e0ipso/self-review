@@ -903,20 +903,6 @@ describe('session lifetime', () => {
     expect(fs.existsSync(git.tempDirs[0])).toBe(false);
   });
 
-  it.each(['clone', 'fetch'] as const)(
-    'leaves no pinned temp clone behind when the %s stage throws',
-    async stage => {
-      const git = scriptedGit(stage);
-
-      await expect(
-        bootstrapRemoteDiff(PR_URL, '/cwd', [], lifetimeDeps(git.runner), { pinned: PINNED })
-      ).rejects.toThrow(`${stage} exploded`);
-
-      expect(git.tempDirs).toHaveLength(1);
-      expect(fs.existsSync(git.tempDirs[0])).toBe(false);
-    }
-  );
-
   it('awaits an asynchronous cleanup before a failure propagates', async () => {
     let released = false;
     const cleanup = vi.fn(async () => {

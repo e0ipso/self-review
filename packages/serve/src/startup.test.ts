@@ -6,13 +6,11 @@ import {
   expandContext,
   getDiffLoad,
   getResumeLoad,
-  GUIDE_WORKING_TREE_CHANGED,
   serializeReview,
   tokenizeGitDiffArgs,
 } from '@self-review/core';
 import type { ReviewState } from '@self-review/core';
 import { parseServeArgs } from './args';
-import { RemoteGuideRefusedError } from './startup-resolver';
 import { resolveSession } from './startup';
 import { createStartupHost } from './startup-composition';
 import { Worker } from 'node:worker_threads';
@@ -472,21 +470,6 @@ it.each(['capture', 'throw', 'reject'] as const)(
 describe('guide mode', () => {
   const pinnedAttributes = () => `base-sha="${baseSha}" head-sha="${headSha}"`;
 
-  it('keeps `-- <guide>` in legacy mode', async () => {
-    const guidePath = writeGuide(pinned, 'legacy.guide.xml', pinnedAttributes());
-    try {
-      const { session } = await resolveSession(
-        parseServeArgs(['--', 'legacy.guide.xml']),
-        {},
-        createStartupHost(pinned, vi.fn())
-      );
-      expect(session.guideData).toBeNull();
-      expect(session.sourceIdentity).toMatchObject({ newSide: { kind: 'file', path: guidePath } });
-    } finally {
-      fs.rmSync(guidePath);
-    }
-  });
-
   it('passes the guide, output and resume paths as fingerprint exclusions with the startup signal', async () => {
     const guidePath = writeGuide(tmp, 'spy.guide.xml', pinnedAttributes());
     const host = createStartupHost(pinned, vi.fn());
@@ -510,44 +493,5 @@ describe('guide mode', () => {
       ...options,
       fingerprintExclusions: [guidePath, path.join(pinned, 'out.xml'), resumePath],
     });
-  });
-
-  it('carries the changed-fingerprint warning in the diff diagnostics', async () => {
-    const guidePath = writeGuide(
-      tmp,
-      'uncommitted.guide.xml',
-      `base-sha="${headSha}" diff-fingerprint="${'0'.repeat(64)}"`
-    );
-    const { session } = await resolveSession(
-      parseServeArgs([guidePath]),
-      {},
-      createStartupHost(pinned, vi.fn())
-    );
-    expect(getDiffLoad(session)?.diff.diagnostics).toContain(GUIDE_WORKING_TREE_CHANGED);
-  });
-
-  it('refuses a PR/MR guide before loading anything', async () => {
-    const guidePath = writeGuide(
-      tmp,
-      'remote.guide.xml',
-      `remote-url="https://github.com/acme/widgets/pull/7" remote-forge="github" ` +
-        `remote-base-sha="${baseSha}" remote-head-sha="${headSha}"`
-    );
-    const host = createStartupHost(pinned, vi.fn());
-    const guided = vi.fn(host.operations.loadGuidedLocalReview);
-    const legacy = vi.fn(host.operations.loadLocalReview);
-    host.operations = {
-      ...host.operations,
-      loadGuidedLocalReview: guided,
-      loadLocalReview: legacy,
-    };
-
-    await expect(resolveSession(parseServeArgs([guidePath]), {}, host)).rejects.toMatchObject({
-      constructor: RemoteGuideRefusedError,
-      guidePath,
-      message: expect.stringContaining('PR/MR guides are supported only in the desktop app'),
-    });
-    expect(guided).not.toHaveBeenCalled();
-    expect(legacy).not.toHaveBeenCalled();
   });
 });

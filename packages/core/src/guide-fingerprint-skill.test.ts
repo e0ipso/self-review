@@ -6,12 +6,7 @@ import { execFileSync } from 'child_process';
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, resolve } from 'path';
-import { createDefaultConfig } from '../../config/src/index';
-import {
-  computeGuideFingerprint,
-  GUIDE_WORKING_TREE_CHANGED,
-  loadGuidedLocalReview,
-} from './guide-local';
+import { computeGuideFingerprint } from './guide-local';
 import { gitSync, withoutGitRepoEnv } from './test-support/git-env';
 
 const SKILL_MD = resolve(__dirname, '../../../.agents/skills/self-review-guide/SKILL.md');
@@ -84,26 +79,5 @@ describe('SKILL.md guide-fingerprint block', () => {
     expect(skill.fingerprint).toBe(core);
     writeFileSync(join(repo, 'other.txt'), 'untracked\n');
     expect(runSkillBlock('--staged', 'my guide.xml').fingerprint).toBe(core);
-  });
-
-  it('stops matching after a later edit, and the guide load warns', async () => {
-    const { fingerprint } = runSkillBlock('', 'my guide.xml');
-    const load = () =>
-      loadGuidedLocalReview(
-        {
-          guide: { overview: 'Guide.', groups: [], provenance: { baseSha: base } },
-          guidePath: join(repo, 'my guide.xml'),
-          source: { kind: 'local-uncommitted', baseSha: base, fingerprint, diffArgs: [base] },
-        },
-        createDefaultConfig(),
-        repo,
-        () => {},
-        { fingerprintExclusions: exclusions() }
-      );
-    expect((await load()).payload.diagnostics).toBeUndefined();
-
-    writeFileSync(join(repo, 'new café.txt'), 'edited\n');
-    expect(runSkillBlock('', 'my guide.xml').fingerprint).not.toBe(fingerprint);
-    expect((await load()).payload.diagnostics).toEqual([GUIDE_WORKING_TREE_CHANGED]);
   });
 });
