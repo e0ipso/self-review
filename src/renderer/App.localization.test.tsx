@@ -110,7 +110,7 @@ it.each(['es-ES', 'es-MX'])(
     view.unmount();
     window.electronAPI = api(resolveApplicationLocale(locale), true);
     render(<App />);
-    await screen.findByRole('button', { name: 'Examinar...' });
+    expect(await screen.findAllByRole('button', { name: 'Examinar...' })).toHaveLength(2);
     expect(
       screen.getByRole('textbox', { name: 'URL de PR de GitHub o MR de GitLab' })
     ).toBeTruthy();
@@ -123,7 +123,7 @@ it.each(['en-GB', 'fr-FR', 'bad_locale', undefined])(
   async locale => {
     window.electronAPI = api(locale ? { locale, direction: 'ltr' } : undefined, true);
     render(<App />);
-    await screen.findByRole('button', { name: 'Browse...' });
+    expect(await screen.findAllByRole('button', { name: 'Browse...' })).toHaveLength(2);
     expect(document.documentElement.lang).toBe(locale === 'bad_locale' || !locale ? 'en' : locale);
     expect(document.documentElement.dir).toBe('ltr');
   }
@@ -132,7 +132,7 @@ it.each(['en-GB', 'fr-FR', 'bad_locale', undefined])(
 it('preserves unsupported locale direction through the actual renderer boundary', async () => {
   window.electronAPI = api(resolveApplicationLocale('ar-EG'), true);
   render(<App />);
-  await screen.findByRole('button', { name: 'Browse...' });
+  expect(await screen.findAllByRole('button', { name: 'Browse...' })).toHaveLength(2);
   await waitFor(() => expect(document.documentElement.dir).toBe('rtl'));
 });
 

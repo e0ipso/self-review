@@ -5,6 +5,8 @@ import {
   extractApplicationOptions,
   REVIEW_CLI_OPTIONS,
 } from '../../packages/core/src/cli-options';
+import { detectGuideInvocationInArgs, GuideModeError } from '../../packages/core/src/guide-mode';
+import type { DetectGuideInvocationOptions } from '../../packages/core/src/guide-mode';
 
 export interface CliArgs {
   resumeFrom: string | null;
@@ -213,6 +215,32 @@ export function parseAppArgs(args: string[]): CliParseResult {
     remoteUrl,
     allThreads: false,
   });
+}
+
+/** `guidePath` is set when a guide is the only review argument; it pins the diff. */
+export type AppInvocation = CliArgs & { guidePath: string | null };
+
+/** A guide next to other review arguments is a parse failure; cancellation rejects. */
+export async function parseAppInvocation(
+  args: string[],
+  options: DetectGuideInvocationOptions = {}
+): Promise<CliParseResult & { args: AppInvocation }> {
+  const parsed = parseAppArgs(args);
+  const legacy = { ...parsed, args: { ...parsed.args, guidePath: null } };
+  const { subcommand, remoteUrl, gitDiffArgs } = parsed.args;
+  if (parsed.exitCode !== null || subcommand !== null || remoteUrl !== null) return legacy;
+  try {
+    const invocation = await detectGuideInvocationInArgs(gitDiffArgs, options);
+    if (invocation.kind === 'legacy') return legacy;
+    return { ...parsed, args: { ...parsed.args, gitDiffArgs: [], guidePath: invocation.path } };
+  } catch (error) {
+    if (!(error instanceof GuideModeError)) throw error;
+    return {
+      ...legacy,
+      diagnostics: [...parsed.diagnostics, `Error: ${error.message}`],
+      exitCode: 1,
+    };
+  }
 }
 
 export function parseEarlyExit(args: string[]): 'help' | 'version' | null {

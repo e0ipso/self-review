@@ -15,6 +15,7 @@ import {
   detectExistingClone,
   materialize,
   nodeTemporaryCloneStorage,
+  PinnedCommitUnavailableError,
   resolveRemoteDefaultBranch,
 } from './materializer';
 import type { MaterializeResult } from './materializer';
@@ -643,6 +644,84 @@ describe('materialize', () => {
       expect(timeouts).toEqual([1234]);
     });
   });
+
+  // A guide pins the snapshot: commits are fetched by id, never through the live refs.
+  describe('with pinned SHAs', () => {
+    const PINNED = { baseSha: 'c'.repeat(40), headSha: 'd'.repeat(40) };
+    const existingPinned = (overrides: Record<string, Handler> = {}) =>
+      createRunner({
+        ...existingCloneHandlers('origin\tgit@github.com:e0ipso/self-review.git (fetch)\n'),
+        'cat-file': ok(),
+        ...overrides,
+      });
+
+    it('fetches each SHA by id into the session refs of a reused clone and nothing else', async () => {
+      const { runner, calls } = existingPinned();
+
+      const result = await materialize(githubUrl, PINNED, '/home/user/project', runner);
+
+      expect(result).toMatchObject({ mode: 'existing-clone', ...PINNED });
+      const [baseRef, headRef] = result.ownedRefs;
+      const repo = ['git', '-C', '/home/user/project'];
+      const fetch = [...repo, 'fetch', '--refmap=', '--no-tags', '--no-write-fetch-head'];
+      const fetchFrom = [...fetch, '--recurse-submodules=no', 'origin'];
+      expect(calls.filter(call => !call.includes('remote'))).toEqual([
+        [...repo, 'rev-parse', '--show-toplevel'],
+        [...fetchFrom, `+${PINNED.headSha}:${headRef}`],
+        [...repo, 'cat-file', '-e', `${PINNED.headSha}^{commit}`],
+        [...fetchFrom, `+${PINNED.baseSha}:${baseRef}`],
+        [...repo, 'cat-file', '-e', `${PINNED.baseSha}^{commit}`],
+      ]);
+
+      await result.cleanup();
+      expect(findCalls(calls, 'update-ref')).toEqual([
+        [...repo, 'update-ref', '-d', baseRef],
+        [...repo, 'update-ref', '-d', headRef],
+      ]);
+    });
+
+    it.each([
+      [
+        'base cannot be fetched',
+        'base',
+        {
+          fetch: (args: string[]) => (args.at(-1)!.includes(PINNED.baseSha) ? fail('gone') : ok()),
+        },
+        'gone',
+      ],
+      ['head is not a commit', 'head', { 'cat-file': fail('fatal: bad object') }, 'bad object'],
+    ] as const)(
+      'throws a typed error and releases the refs when the %s',
+      async (_case, role, overrides, detail) => {
+        const { runner, calls } = existingPinned(overrides);
+
+        const error = await materialize(githubUrl, PINNED, '/home/user/project', runner).catch(
+          (thrown: unknown) => thrown
+        );
+
+        expect(error).toBeInstanceOf(PinnedCommitUnavailableError);
+        expect(error).toMatchObject({ role, sha: PINNED[`${role}Sha`] });
+        const message = (error as Error).message;
+        expect(message).toMatch(/force-push or garbage collection/);
+        expect(message).toMatch(/Regenerate the guide, or fetch the commit/);
+        expect(message).toContain('remote "origin" (https://github.com/e0ipso/self-review.git)');
+        expect(message).toContain(detail);
+        expect(findCalls(calls, 'update-ref')).toHaveLength(2);
+      }
+    );
+
+    it.each(['main', `-${'c'.repeat(39)}`])(
+      'refuses the pinned value %j before running any git',
+      async sha => {
+        const { runner, calls } = existingPinned();
+
+        await expect(
+          materialize(githubUrl, { ...PINNED, headSha: sha }, '/home/user/project', runner)
+        ).rejects.toThrow(/pinned head/);
+        expect(calls).toEqual([]);
+      }
+    );
+  });
 });
 
 // R16: two sessions over one clone never see each other's SHAs or delete each other's refs,
@@ -840,6 +919,23 @@ describe('session-owned refs over a shared clone (real git)', () => {
     await result.cleanup();
     expect(gitSync(['-C', localDir, 'status', '--porcelain', '--branch'])).toBe(before);
     expect(gitSync(['-C', localDir, 'branch', '--list']).trim()).toBe('* main');
+  });
+
+  it('reports a pinned commit the remote does not have and leaves no refs behind', async () => {
+    const missing = 'e'.repeat(40);
+
+    const error = await materialize(
+      forgeUrl(1),
+      { baseSha, headSha: missing },
+      localDir,
+      defaultGitRunner,
+      existing()
+    ).catch((thrown: unknown) => thrown);
+
+    expect(error).toBeInstanceOf(PinnedCommitUnavailableError);
+    expect(error).toMatchObject({ role: 'head', sha: missing });
+    expect((error as Error).message).toContain(`not our ref ${missing}`);
+    expect(gitSync(['-C', localDir, 'for-each-ref', 'refs/self-review/']).trim()).toBe('');
   });
 });
 

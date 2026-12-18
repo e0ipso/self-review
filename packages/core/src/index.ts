@@ -35,6 +35,7 @@ export type {
   ReviewSourceMode,
   ReviewSourceSide,
   ReviewGuide,
+  GuideProvenance,
   GuideGroup,
   GuideSlice,
   GuideNote,
@@ -298,12 +299,14 @@ export {
   resolveRemoteDefaultBranch,
   defaultGitRunner,
   DEFAULT_GIT_COMMAND_TIMEOUT_MS,
+  PinnedCommitUnavailableError,
 } from './materializer';
 export type {
   ExistingClone,
   MaterializeMode,
   MaterializeOptions,
   MaterializeResult,
+  PinnedRemoteShas,
 } from './materializer';
 
 // Review session orchestration (transport agnostic; each handler takes the
@@ -341,6 +344,17 @@ export type {
 export { determineMode, resolveStartupSource, resolveStartupSourceAsync } from './startup-mode';
 export type { StartupSource } from './startup-mode';
 
+// Guide mode: a lone guide path names the diff to review
+export {
+  detectGuideInvocationInArgs,
+  loadGuideDocument,
+  classifyGuideSource,
+  GuideModeError,
+} from './guide-mode';
+export type { GuideModeErrorCode, GuideInvocation, GuideSource } from './guide-mode';
+export { loadGuidedLocalReview, GUIDE_WORKING_TREE_CHANGED } from './guide-local';
+export type { GuidedLoadOptions, GuidedLocalReviewRequest } from './guide-local';
+
 // Startup steps both front ends share
 export {
   resolveOutputTarget,
@@ -360,10 +374,6 @@ export {
   REVIEW_CLI_OPTIONS,
 } from './cli-options';
 export type { ApplicationOptionsSpec, ExtractedApplicationOptions } from './cli-options';
-
-// Walkthrough guide sidecar discovery and tolerant loading
-export { deriveGuidePath, resolveGuidePath, loadGuide } from './guide-loader';
-export type { LoadGuideOptions } from './guide-loader';
 
 // Git diff loading, staged/untracked defaulting, and argument normalisation
 export { loadGitDiffWithUntracked, dedupeUntrackedByPath } from './git-diff-loader';

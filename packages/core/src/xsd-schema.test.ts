@@ -407,6 +407,38 @@ describe('guide XSD conformance', () => {
     expect(result.valid).toBe(false);
   });
 
+  function rootGuide(attributes: string): string {
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<guide xmlns="urn:self-review-guide:v2" ${attributes} />`;
+  }
+
+  const SHA1 = 'a'.repeat(40);
+  const SHA256 = 'b'.repeat(64);
+
+  it.each([
+    ['SHA-1 commit SHAs', `base-sha="${SHA1}" head-sha="${SHA1}"`],
+    ['SHA-256 commit SHAs', `base-sha="${SHA256}" head-sha="${SHA256}"`],
+    ['an uncommitted pin', `base-sha="${SHA1}" diff-fingerprint="${SHA256}"`],
+    [
+      'remote provenance',
+      `remote-url="https://github.com/o/r/pull/1" remote-forge="gitlab" remote-base-sha="${SHA1}" remote-head-sha="${SHA1}"`,
+    ],
+  ])('accepts diff-identity provenance: %s', async (_label, attributes) => {
+    const result = await validateGuide(rootGuide(attributes));
+
+    expect(result.errors).toEqual([]);
+    expect(result.valid).toBe(true);
+  });
+
+  it.each([
+    ['a short base-sha', 'base-sha="abc123"'],
+    ['a SHA-1-length fingerprint', `diff-fingerprint="${SHA1}"`],
+    ['an unknown forge', 'remote-forge="gitea"'],
+  ])('rejects provenance with %s', async (_label, attributes) => {
+    const result = await validateGuide(rootGuide(attributes));
+
+    expect(result.valid).toBe(false);
+  });
+
   it('rejects a v1-namespaced guide, since v2 replaces it', async () => {
     const result = await validateGuide(
       '<?xml version="1.0" encoding="UTF-8"?>\n<guide xmlns="urn:self-review-guide:v1" />'

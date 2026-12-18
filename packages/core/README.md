@@ -50,19 +50,14 @@ and submitted-state summaries isolate reporter throws and rejected promises. The
 and callback arities remain unchanged. Reporter failure cannot replace a git error, discard valid
 configuration or stop a valid submitted state from being stored.
 
-`loadGuide(outputPath, config, diffPaths, options)` accepts `reader?: BoundedGuideReader` and
-`reportDiagnostic`. The reader's `read(path, maxBytes, options?)` uses the existing
-`BoundedReadResult` and bounded-read options. It receives `MAX_GUIDE_BYTES` and the operation's
-signal, retains its receiver, and owns its opened handles through success, failure and cancellation.
-A supplied reader owns every guide read. Missing or refused virtual input never triggers a native
-retry. It must check regular-file metadata before reading, avoid blocking on FIFOs, bound allocation
-and detect growth while reading. Core independently refuses an oversized returned buffer before
-decoding or validation; it cannot undo allocation inside an adapter that violates the contract. The
-default remains the native descriptor reader with regular-file checks, bounded growth detection and
-cleanup. Missing guides stay silent, other read or validation failures return null with one warning,
-and an aborted supplied signal propagates after the reader settles. XML/schema validation and
-reconciliation apply equally to native and supplied bytes. Validation and individual adapter calls
-in flight cannot be preempted.
+Guide mode loads the diff a guide pins. `detectGuideInvocationInArgs` decides whether the arguments
+name a guide (one positional before `--`, a regular file, root element in the guide namespace).
+`loadGuideDocument(path, { signal })` reads it within `MAX_GUIDE_BYTES` and validates it against the
+XSD. `classifyGuideSource` returns a local-committed, local-uncommitted or remote source from the
+guide's provenance, and `loadGuidedLocalReview` loads a local source, comparing an uncommitted
+guide's fingerprint and adding a "Working tree changed" warning to the payload diagnostics on a
+mismatch. Each refusal is a `GuideModeError` with a `code`. `loadGuide`, sidecar discovery and the
+`guide-file` configuration key are removed; a leftover `guide-file` is ignored with a warning.
 
 `loadImage(session, path, options)` accepts a per-operation `reportDiagnostic`. Snapshot refusals
 retain their existing error results and diagnostic text. Reporter throws and rejected promises are

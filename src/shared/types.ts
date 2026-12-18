@@ -139,6 +139,8 @@ export interface ElectronAPI {
   discardAndQuit: () => void;
   pickDirectory: () => Promise<string | null>;
   startDirectoryReview: (path: string) => Promise<void>;
+  /** Pick a guide in a native dialog and load the diff it pins. An empty error means dismissed. */
+  openGuide: () => Promise<RemoteOpenUrlResult>;
   expandContext: (request: ExpandContextRequest) => Promise<ExpandContextResponse | null>;
   changeOutputPath: () => Promise<OutputPathInfo | null>;
   onOutputPathChanged: (callback: (info: OutputPathInfo) => void) => () => void;

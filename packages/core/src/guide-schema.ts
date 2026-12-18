@@ -22,8 +22,8 @@ export const GUIDE_XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
 
     Key concepts:
     - A <guide> is a read-only orientation aid generated BEFORE a review
-      starts. It lives next to the review output file and is discovered by
-      convention; it is never written by the review UI.
+      starts. Guide mode loads it only from a path the reviewer names
+      explicitly, and the review UI never writes one.
     - The optional <overview> is short Markdown prose shown before the
       first chapter, orienting the reviewer to the change as a whole.
     - Each <group> is one chapter of the walkthrough. It names a set of
@@ -83,11 +83,11 @@ export const GUIDE_XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
       visible in an implicit trailing "Everything else" group; slices
       whose path matches nothing in the diff are silently ignored.
 
-    Tolerance:
-    - A missing, stale, or invalid guide degrades the consumer to its
-      normal ungrouped view. A guide can therefore never block or fail a
-      review, but an invalid guide is silently useless, so authors should
-      validate against this schema before writing the file.
+    Validation and tolerance:
+    - In guide mode, a guide that fails this schema or lacks the
+      diff-identity attributes it needs (see GuideType) is a hard error,
+      so validate before writing the file.
+    - Reconciling a valid guide with the diff stays tolerant, as above.
   -->
 
   <!-- ===== Root element ===== -->
@@ -117,16 +117,38 @@ export const GUIDE_XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
     </xs:restriction>
   </xs:simpleType>
 
+  <!-- Full lowercase hex git object name (SHA-1 or SHA-256); no abbreviations. -->
+  <xs:simpleType name="CommitShaType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9a-f]{40}|[0-9a-f]{64}" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Sha256HexType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9a-f]{64}" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="RemoteForgeType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="github" />
+      <xs:enumeration value="gitlab" />
+    </xs:restriction>
+  </xs:simpleType>
+
   <!-- ===== Complex types ===== -->
 
   <xs:complexType name="GuideType">
     <xs:annotation>
       <xs:documentation>
-        The whole walkthrough guide. The optional metadata attributes
-        mirror the review schema's provenance attributes so a consumer can
-        sanity-check that the guide was generated for the diff it is being
-        shown next to; none of them are required and none affect
-        presentation.
+        The whole walkthrough guide. The optional root attributes record
+        the diff it describes; guide mode loads exactly one set (XSD 1.0
+        cannot express this, so the consumer enforces it):
+        - remote-url, remote-base-sha, remote-head-sha: a PR/MR snapshot;
+        - base-sha and head-sha: "git diff base-sha head-sha";
+        - base-sha and diff-fingerprint: an uncommitted diff, with a
+          warning if it changed since the guide was written.
       </xs:documentation>
     </xs:annotation>
     <xs:sequence>
@@ -163,20 +185,29 @@ export const GUIDE_XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
     <xs:attribute name="git-diff-args" type="xs:string" use="optional">
       <xs:annotation>
         <xs:documentation>
-          The git diff arguments the guide was generated against.
-          Example: "--staged", "main..feature-branch", "HEAD~3".
-          Present only when the guide describes a git diff.
+          The git diff arguments the guide was generated against, as a
+          display label: the SHAs define the diff. Plain revisions and
+          --staged/--cached only. Example: "--staged", "main..feature".
         </xs:documentation>
       </xs:annotation>
     </xs:attribute>
     <xs:attribute name="repository" type="xs:string" use="optional">
       <xs:annotation>
         <xs:documentation>
-          Absolute path to the repository root the guide was generated in.
-          Present only when the guide describes a git diff.
+          Absolute path to the repository root the guide was generated in,
+          tried when the launch directory lacks the pinned commits.
         </xs:documentation>
       </xs:annotation>
     </xs:attribute>
+    <!-- base-sha is the merge-base for a range, including "A..B". -->
+    <xs:attribute name="base-sha" type="sg:CommitShaType" use="optional" />
+    <xs:attribute name="head-sha" type="sg:CommitShaType" use="optional" />
+    <!-- Computed by the self-review-guide skill's guide-fingerprint block. -->
+    <xs:attribute name="diff-fingerprint" type="sg:Sha256HexType" use="optional" />
+    <xs:attribute name="remote-url" type="xs:string" use="optional" />
+    <xs:attribute name="remote-forge" type="sg:RemoteForgeType" use="optional" />
+    <xs:attribute name="remote-base-sha" type="xs:string" use="optional" />
+    <xs:attribute name="remote-head-sha" type="xs:string" use="optional" />
   </xs:complexType>
 
   <xs:complexType name="GroupType">

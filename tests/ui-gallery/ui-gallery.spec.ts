@@ -313,8 +313,15 @@ for (const theme of THEMES) {
     const repoDir = createCodeReviewFixture();
     removeLater(repoDir);
     setTheme(repoDir, theme, ['diff-view: unified']);
-    writeFileSync(path.join(repoDir, 'review.guide.xml'), GUIDE_XML);
-    const page = await launchElectron([], repoDir);
+    // A guide pins its diff, so commit the changes; the gallery settings stay uncommitted.
+    const git = (...args: string[]) =>
+      execFileSync('git', args, { cwd: repoDir, encoding: 'utf8' });
+    git('add', '-A', '--', '.', ':(exclude).self-review.yaml');
+    git('commit', '-qm', 'Gallery changes');
+    const [base, head] = git('rev-parse', 'HEAD~1', 'HEAD').trim().split('\n');
+    const guide = GUIDE_XML.replace('<guide ', `<guide base-sha="${base}" head-sha="${head}" `);
+    writeFileSync(path.join(repoDir, 'review.guide.xml'), guide);
+    const page = await launchElectron(['review.guide.xml'], repoDir);
     await page.getByTestId('guide-chapter-stage').waitFor();
     await capture(page, shotPath('electron', theme, '05-guide-chapter'));
     await page

@@ -769,12 +769,15 @@ function report(spec, base, passThrough, summary, steps) {
       (step) => `  ${step.branch.padEnd(width)}  ${shortSha(step.commit)}  ${step.subject}`
     ),
     `The stack reproduces the diff: ${summary}.`,
-    "Diff args for each step's guide and server:"
+    "Diff args for each step's guide:"
   ];
   let previous = baseShort;
   for (const step of steps) {
-    lines.push(`  ${formatShellArgs([...passThrough, `${previous}..${step.branch}`])}`);
+    lines.push(`  ${formatShellArgs([`${previous}..${step.branch}`])}`);
     previous = step.branch;
+  }
+  if (passThrough.length > 0) {
+    lines.push(`Guide mode shows each step without: ${formatShellArgs(passThrough)}`);
   }
   return `${lines.join("\n")}
 `;

@@ -2,17 +2,18 @@
 // Parse a v2 walkthrough guide XML string into a typed ReviewGuide, and
 // reconcile a guide with the diff's file list into resolved display groups.
 //
-// Tolerance contract (binding, documented in self-review-guide-v2.xsd): the
-// guide is orientation garnish on a deterministic tool. A missing, stale,
-// invalid, or v1 guide degrades the consumer to its flat view — parsing
-// problems are failure VALUES the caller can log and ignore, never
-// exceptions.
+// Parsing problems are failure VALUES, never exceptions; the caller decides
+// what they mean (guide mode makes them a hard error). Reconciliation with
+// the diff stays tolerant, as self-review-guide-v2.xsd documents.
 
 import { validateXML } from 'xmllint-wasm';
 import type {
+  DiffFile,
   GuideGroup,
   GuideLineRange,
+  GuideLoadPayload,
   GuideNote,
+  GuideProvenance,
   GuideSide,
   GuideSlice,
   ResolvedGuideGroup,
@@ -88,7 +89,33 @@ function readGuide(xmlContent: string): ReviewGuide {
     guide.overview = overview;
   }
 
+  const provenance = readProvenance(root);
+  if (provenance) guide.provenance = provenance;
+
   return guide;
+}
+
+const PROVENANCE_ATTRIBUTES = {
+  gitDiffArgs: 'git-diff-args',
+  repository: 'repository',
+  baseSha: 'base-sha',
+  headSha: 'head-sha',
+  diffFingerprint: 'diff-fingerprint',
+  remoteUrl: 'remote-url',
+  remoteForge: 'remote-forge',
+  remoteBaseSha: 'remote-base-sha',
+  remoteHeadSha: 'remote-head-sha',
+} as const satisfies Record<keyof GuideProvenance, string>;
+
+/** The root's diff-identity attributes, verbatim; undefined when it has none. */
+function readProvenance(root: XmlNode): GuideProvenance | undefined {
+  const provenance: Record<string, string> = {};
+  for (const [field, name] of Object.entries(PROVENANCE_ATTRIBUTES)) {
+    const value = attribute(root, name);
+    if (value !== undefined) provenance[field] = value;
+  }
+  // The XSD restricts remote-forge to RemoteForge values.
+  return Object.keys(provenance).length > 0 ? (provenance as GuideProvenance) : undefined;
 }
 
 function readGroup(raw: unknown): GuideGroup {
@@ -221,4 +248,19 @@ export function reconcileGuide(guide: ReviewGuide, diffFilePaths: string[]): Res
   }
 
   return resolved;
+}
+
+/** The display payload for a validated guide reconciled against the loaded diff files. */
+export function guidePayloadForFiles(
+  guide: ReviewGuide,
+  files: readonly DiffFile[]
+): GuideLoadPayload {
+  const payload: GuideLoadPayload = {
+    groups: reconcileGuide(
+      guide,
+      files.map(file => file.newPath || file.oldPath)
+    ),
+  };
+  if (guide.overview !== undefined) payload.overview = guide.overview;
+  return payload;
 }

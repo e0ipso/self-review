@@ -9,7 +9,7 @@ metadata:
 
 Analyze a git diff, identify issues, and produce a `review.xml` file that can be loaded into
 self-review via `--resume-from` for human validation. The first step generates the walkthrough
-guide sidecar via the `self-review-guide` skill, so a critique run yields both artifacts.
+guide via the `self-review-guide` skill, so a critique run yields both artifacts.
 
 ## XML Reference
 
@@ -47,12 +47,14 @@ Non-obvious semantics (keep in sync with `../self-review-apply/assets/self-revie
 
 Run the `self-review-guide` skill (`../self-review-guide/SKILL.md`) with the same diff arguments
 you received, without this skill's optional inputs (see step 2). When `--review-output` was
-given, also pass `--guide-output` with the review path's last extension replaced by `.guide.xml`
-(the guide skill's own step 2 rule: `out/a.review.xml` → `out/a.review.guide.xml`), so the pair
-is discovered together. When `--content-ref` was given, pass it through unchanged.
+given, pass it through, so the guide's fingerprint ignores the review file, and also pass
+`--guide-output` with the review path's last extension replaced by `.guide.xml`
+(`out/a.review.xml` → `out/a.review.guide.xml`). When `--content-ref` was given, pass it through
+unchanged.
 
-The guide skill analyzes the diff and writes the guide sidecar (`review.guide.xml` by default)
-that self-review uses to present the diff as an ordered walkthrough. Then proceed to critique.
+The guide skill analyzes the diff and writes the guide (`review.guide.xml` by default). The guide
+pins the diff it describes, and self-review opens it when the guide path is the launch argument.
+Then proceed to critique.
 A critique run therefore produces both artifacts; the guide skill also runs standalone when a
 walkthrough without pre-seeded comments is wanted. If the user explicitly asked to skip the
 guide, continue without it — the guide is orientation, never a prerequisite.
@@ -99,6 +101,10 @@ Use the Bash tool to run:
 ```bash
 git diff $ARGUMENTS
 ```
+
+When step 1 wrote a guide, critique the diff the guide pins instead, because the reviewer opens
+that diff: `git diff <base-sha> <head-sha>` for a committed guide, so a two-dot range uses its
+merge-base. Uncommitted guides pin the same diff as `$ARGUMENTS`.
 
 If the diff output is empty, report "No changes to review." and stop.
 
@@ -277,5 +283,8 @@ After writing the file, print a summary:
 Then remind the user how to load the review:
 ```
 To review in self-review:
-  self-review <same-diff-args> --resume-from REVIEW_XML_PATH
+  self-review GUIDE_XML_PATH --resume-from REVIEW_XML_PATH
 ```
+
+Add `-o REVIEW_XML_PATH` when `--review-output` was given. Without a guide, pass the same diff
+arguments instead of the guide path.

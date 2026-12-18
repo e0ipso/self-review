@@ -39,6 +39,8 @@ import type {
   MaterializeMode,
   MaterializeOptions,
   MaterializeResult,
+  MaterializeTarget,
+  PinnedRemoteShas,
 } from './materializer';
 import { mapThreadsToReviewComments } from './thread-mapper';
 import { createIgnoreFilter } from './ignore-filter';
@@ -87,7 +89,7 @@ export interface RemoteSessionDeps {
   createProvider: (forge: ForgeName, runner: ForgeCommandRunner) => ForgeProvider;
   materialize: (
     url: ForgeUrl,
-    baseBranch: string,
+    target: MaterializeTarget,
     cwd: string,
     runner: ForgeCommandRunner,
     existingClone?: ExistingClone | null,
@@ -175,6 +177,8 @@ export interface StartRemoteSessionOptions extends RemoteLifetimeOptions {
    * `'required'` (`fetch-comments`): always attempted, and a failure is fatal.
    */
   threads?: 'optional' | 'required';
+  /** A PR/MR guide's commits: diffed instead of the live base branch and head. */
+  pinned?: PinnedRemoteShas;
 }
 
 /**
@@ -215,10 +219,11 @@ export async function startRemoteSession(
   const provider = d.createProvider(forgeUrl.forge, bindSessionRunner(d.runner, signal));
 
   let cliAvailable = true;
-  let baseBranch: string;
+  const { pinned } = options;
+  let baseBranch = '';
   let existingClone: ExistingClone | null | undefined;
   try {
-    baseBranch = await provider.fetchBaseBranch(forgeUrl);
+    if (!pinned) baseBranch = await provider.fetchBaseBranch(forgeUrl);
   } catch (error) {
     if (!(error instanceof ForgeCliUnavailableError)) {
       throw error;
@@ -231,11 +236,15 @@ export async function startRemoteSession(
     existingClone = await d.detectExistingClone(forgeUrl, cwd, d.runner, lifetime);
     baseBranch = await d.resolveRemoteDefaultBranch(forgeUrl, d.runner, existingClone, lifetime);
   }
-  reportDiagnostic(`[remote] Base branch: ${baseBranch}`);
+  reportDiagnostic(
+    pinned
+      ? `[remote] Pinned commits: base ${pinned.baseSha}, head ${pinned.headSha}`
+      : `[remote] Base branch: ${baseBranch}`
+  );
 
   const materialized = await d.materialize(
     forgeUrl,
-    baseBranch,
+    pinned ?? baseBranch,
     cwd,
     d.runner,
     existingClone,
@@ -382,20 +391,22 @@ export async function bootstrapRemoteDiff(
   cwd: string,
   ignorePatterns: string[],
   deps: Partial<RemoteSessionDeps> = {},
-  options: RemoteLifetimeOptions = {}
+  options: RemoteLifetimeOptions & Pick<StartRemoteSessionOptions, 'pinned'> = {}
 ): Promise<RemoteBootstrapResult> {
   const d: RemoteSessionDeps = { ...defaultRemoteSessionDeps, ...deps };
+  const { pinned, ...lifetime } = options;
   const reportDiagnostic = isolatedReporter(options.reportDiagnostic);
   const started = await startRemoteSession(url, cwd, d, {
     signal: options.signal,
     temporaryClones: options.temporaryClones,
     reportDiagnostic,
+    pinned,
   });
 
   // The caller gets the cleanup handle only with the result, so any failure before that releases
   // here.
   try {
-    const loaded = await loadRemoteReview(started, ignorePatterns, d.loadDiff, options);
+    const loaded = await loadRemoteReview(started, ignorePatterns, d.loadDiff, lifetime);
     for (const diagnostic of loaded.diagnostics) {
       reportDiagnostic(`[remote] Diff diagnostic: ${diagnostic}`);
     }

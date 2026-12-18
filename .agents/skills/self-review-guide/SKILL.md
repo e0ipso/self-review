@@ -1,14 +1,14 @@
 ---
 name: self-review-guide
-description: Analyze a git diff and generate a walkthrough guide sidecar (review.guide.xml) that orders the files into named reading groups with rationales, one-liners, and an overview for self-review's guided mode
+description: Analyze a git diff and generate a walkthrough guide (review.guide.xml) that pins the exact diff it describes and orders the files into named reading groups with rationales, one-liners, and an overview; the reviewer opens it with `self-review <guide.xml>`
 metadata:
-  argument-hint: "[--guide-output <file>] [--content-ref <ref>] [git-diff-args... | pr-or-mr-url]"
+  argument-hint: "[--guide-output <file>] [--review-output <file>] [--content-ref <ref>] [revisions | --staged | pr-or-mr-url]"
 ---
 
 # Generate a Review Walkthrough Guide
 
-Analyze a git diff and produce a guide XML sidecar that self-review discovers next to its output
-file. The guide reorganizes the diff from alphabetical order into named, ordered chapters with
+Analyze a git diff and produce a guide XML file. The reviewer opens it with
+`self-review <guide.xml>`, which loads exactly the diff the guide pins. The guide reorganizes the diff from alphabetical order into named, ordered chapters with
 rationales, gives each slice (a whole file or part of one) a one-line description of its role in
 the change, anchors short notes and optional checks to lines, and provides a review-level overview
 shown before the first chapter.
@@ -19,8 +19,8 @@ question: *in what order, and with what orientation, should a human read this di
 
 ## XML Reference
 
-The guide namespace is `urn:self-review-guide:v2`. v1 guides are rejected; the app then shows the
-flat view. Non-obvious semantics (keep in sync with `assets/self-review-guide-v2.xsd`):
+The guide namespace is `urn:self-review-guide:v2`. self-review does not load v1 guides.
+Non-obvious semantics (keep in sync with `assets/self-review-guide-v2.xsd`):
 
 - **Document order IS reading order.** Chapters (`<group>`) are presented in the order they
   appear, slices within a chapter in the order they appear, and notes in line order. There are no
@@ -47,9 +47,10 @@ flat view. Non-obvious semantics (keep in sync with `assets/self-review-guide-v2
 - **`rationale` and `description` are single plain-text sentences.** No Markdown, no line breaks.
 - **`overview` is Markdown.** Fenced code blocks are allowed, including a ```` ```mermaid ````
   fence for a diagram of the change.
-- **Provenance attributes are optional.** `timestamp`, `git-diff-args`, and `repository` mirror
-  the review schema's provenance; they help a consumer sanity-check freshness but never affect
-  presentation.
+- **Diff identity attributes are required in practice.** The XSD makes them optional, but
+  self-review refuses a guide without them. Write exactly one set (step 6 table).
+- **`git-diff-args` is a display label** and never defines the diff. Write plain revisions and
+  `--staged`/`--cached` only; self-review refuses any other label.
 
 ## Hard Rules
 
@@ -72,50 +73,97 @@ validates:
 
 ## 1. Parse Arguments
 
-Read `$ARGUMENTS` for git diff args. If empty, default to unstaged changes (plain `git diff`).
-The arguments support the same format as self-review CLI: `--staged`, `HEAD~3`,
-`main..feature-branch`, `-- path/to/file`, etc.
-
-Extract these optional inputs before `--`. Accept `--name <value>` and `--name=<value>`.
-Keep git option values with their options. Use the remaining arguments for the diff.
+Read `$ARGUMENTS`. Extract these optional inputs first. Accept `--name <value>` and
+`--name=<value>`.
 
 - `--guide-output <file>` sets the guide path.
+- `--review-output <file>` is the review output path the reviewer will pass with `-o`. Use it
+  only for an uncommitted diff (step 3).
 - `--content-ref <ref>` names the snapshot for file reads.
 
-If the argument is a GitHub PR URL (`https://<host>/<owner>/<repo>/pull/<N>`) or a GitLab MR
-URL (`https://<host>/<namespace>/<repo>/-/merge_requests/<N>`, any host — self-hosted GitLab
-included), this is a **URL source**: follow the "URL source" recipe in step 3 to materialize
-the diff, then continue with the remaining steps unchanged.
+If the remaining argument is a GitHub PR URL (`https://<host>/<owner>/<repo>/pull/<N>`) or a
+GitLab MR URL (`https://<host>/<namespace>/<repo>/-/merge_requests/<N>`, any host, self-hosted
+GitLab included), this is a **URL source**. Follow the "URL source" recipe in step 3.
 
-## 2. Load Configuration
+Otherwise the remaining arguments select a git diff. If there are none, use the unstaged
+changes. self-review can load only these forms:
 
-If `--guide-output` was given, it is the guide output path: use it and skip the rest of this
-step.
+| Arguments                                    | Source                      |
+| -------------------------------------------- | --------------------------- |
+| (none), `--staged`, `--cached`               | uncommitted, base `HEAD`    |
+| `<rev>`, `--staged <rev>`                    | uncommitted, base `<rev>`   |
+| `<a>..<b>`, `<a>...<b>`, `<a> <b>`           | committed                   |
 
-Check if `.self-review.yaml` exists in the current directory. If it does, read it to extract:
+An empty side of a range means `HEAD` (`main..` is `main..HEAD`). For anything else (`--`, a
+pathspec, `-w`, `-U10`, `--merge-base`, `-R`, or more than two revisions), stop and ask the user
+for a diff in one of these forms.
 
-- **`output-file`**: The review output path (default `./review.xml`)
-- **`guide-file`**: Explicit guide output path, if set
-
-Determine the guide output path:
-
-1. If `guide-file` is set, use it.
-2. Otherwise derive it from the review output path by stripping the last extension (whatever it
-   is) and appending `.guide.xml`: `review.xml` → `review.guide.xml`, `out/my-review.xml` →
-   `out/my-review.guide.xml`, `review.out` → `review.guide.xml`. An output filename with no
-   extension gets `.guide.xml` appended verbatim.
-
-This pairing is how self-review discovers the guide at launch — it looks for
-`<output-basename>.guide.xml` next to its configured output path, with no CLI flag.
-
-## 3. Get the Diff
+## 2. Find the Repository and the Guide Path
 
 Use the Bash tool to run:
 ```bash
-git diff $ARGUMENTS
+git rev-parse --show-toplevel
 ```
 
-If the diff output is empty, report "No changes to guide." and stop.
+It prints the repository root, `<root>`. Run every later command from `<root>`. A URL source
+skips this; step 3 chooses its checkout.
+
+If `--guide-output` was given, it is the guide path. Otherwise, check if `.self-review.yaml`
+exists in `<root>`. If it does, read its `output-file` (the review output path, default
+`./review.xml`). Derive the guide path from the review output path: strip the last extension
+(whatever it is) and append `.guide.xml`. For example, `review.xml` → `review.guide.xml`,
+`out/my-review.xml` → `out/my-review.guide.xml`, and `review.out` → `review.guide.xml`. An
+output filename with no extension gets `.guide.xml` appended verbatim.
+
+## 3. Pin the Diff
+
+Do the part for your source and read only the diff it gives: that is the diff self-review shows.
+
+If the diff is empty, report "No changes to guide." and stop.
+
+### Committed: a range or two revisions
+
+For `<a>..<b>`, `<a>...<b>` or `<a> <b>`, use the Bash tool to run:
+```bash
+git merge-base <a> <b>
+git rev-parse --verify '<b>^{commit}'
+```
+
+- `base-sha` is the merge-base, also for a two-dot range `<a>..<b>`. Do not ask the user.
+- `head-sha` is the commit that `<b>` names.
+- Read the diff with `git diff <base-sha> <head-sha>`. If the merge-base is not `<a>`'s commit,
+  the guide shows only the `<b>` side's changes.
+- Read file content from `head-sha` (`git show <head-sha>:<path>`) or from `--content-ref`.
+- `git-diff-args` is the range or revisions as the user typed them, for example `main..feature`.
+
+### Uncommitted: the working tree or the index
+
+From `<root>`, set the first line's variables, then run the block with the Bash tool:
+
+<!-- guide-fingerprint -->
+```sh
+rev=HEAD flags= guide=review.guide.xml output=review.xml
+base=$(git rev-parse --verify "$rev^{commit}") && echo "base-sha $base" && { git -c core.quotePath=true diff --no-color --no-ext-diff --no-textconv --binary --full-index --no-renames --diff-algorithm=myers -U3 --src-prefix=a/ --dst-prefix=b/ $flags "$base"; [ -n "$flags" ] || git ls-files --others --exclude-standard -z -- . ":(exclude,literal)$guide" ":(exclude,literal)$output" | while IFS= read -r -d '' p; do printf '%s %s\n' "$(git hash-object -- "$p")" "$p"; done; } | shasum -a 256 | cut -d' ' -f1 | sed 's/^/diff-fingerprint /'
+```
+
+- `rev` is the user's `<rev>`, or `HEAD` when they gave none.
+- `flags` is `--staged` or `--cached` when the user gave it. Otherwise leave it empty.
+- `guide` is the guide path and `output` is the review output path (`--review-output`, else the
+  configured `output-file`), both relative to `<root>`. Quote a value that has spaces. When the
+  output path is outside `<root>`, set `output` to the same value as `guide`: git refuses an
+  exclusion outside the repository and the block would then omit every untracked file.
+- Copy the printed `base-sha` and `diff-fingerprint` values into the guide exactly. If no
+  `base-sha` line prints, `rev` is not a commit: report the error and stop.
+
+Read the diff as self-review loads it: `git diff <base-sha>` (working tree, staged changes
+included) or `git diff --staged <base-sha>` (index). Without `--staged`, untracked files are part
+of the diff too (`show-untracked`, on by default): list them with
+`git ls-files --others --exclude-standard`. Never edit files between running the block and
+finishing the guide. If they change before the reviewer opens it, self-review warns "Working tree
+changed since the guide was written."
+
+`git-diff-args` is `--staged`, `--cached`, `<rev>`, `--staged <rev>`, or an empty string for
+the plain working tree.
 
 ### URL source: materialize the PR/MR first
 
@@ -125,30 +173,40 @@ uses, so steps 4–5 can read surrounding code from a real checkout instead of t
 1. **Head ref.** From the URL: `refs/pull/N/head` (GitHub) or `refs/merge-requests/N/head`
    (GitLab).
 2. **Base branch.** Ask the forge CLI:
-   `gh pr view N --repo <host>/<owner>/<repo> --json baseRefName -q .baseRefName` (GitHub) or
-   `glab mr view N --repo <host>/<namespace>/<repo> --output json` and read `target_branch`
-   (GitLab). If the CLI is unavailable, fall back to the remote default branch:
+   `gh pr view N --repo <host>/<owner>/<repo> --json baseRefName,baseRefOid,headRefOid,url`
+   (GitHub; read `baseRefName`) or
+   `glab mr view N --repo <host>/<namespace>/<repo> --output json` (GitLab; read
+   `target_branch`). If the CLI is unavailable, fall back to the remote default branch:
    `git ls-remote --symref https://<host>/<owner>/<repo>.git HEAD` (the `ref:` line names it).
 3. **Materialize.** If the current directory is inside a clone whose remote matches the URL's
    host and owner/repo (check `git remote -v`), fetch into it — read-only for the working tree:
    `git fetch <remote> "+refs/heads/<base>:refs/self-review/base" "+<head-ref>:refs/self-review/head"`.
-   Otherwise create a temporary blobless clone (never `--depth`, which breaks merge-base
-   computation): `git clone --filter=blob:none https://<host>/<owner>/<repo>.git <tmpdir>`,
-   then `git -C <tmpdir> fetch origin "+<head-ref>:refs/self-review/head"`; the base is
+   The base ref is then `refs/self-review/base`. Otherwise create a temporary blobless clone
+   (never `--depth`, which breaks merge-base computation):
+   `git clone --filter=blob:none https://<host>/<owner>/<repo>.git <tmpdir>`, then
+   `git -C <tmpdir> fetch origin "+<head-ref>:refs/self-review/head"`; the base ref is
    `origin/<base>`. Private repositories rely on git's own credentials (`gh auth setup-git` /
    `glab auth git-credential` wire the forge CLI login into git).
-4. **Diff.** Run the three-dot diff (from the merge base, matching how the forge presents the
-   PR/MR) inside the checkout: `git -C <repo> diff <base-ref>...refs/self-review/head`.
-5. **Read file content** as with `--content-ref refs/self-review/head`, run inside the checkout
-   (`git -C <repo> show refs/self-review/head:<path>`) — in a temporary clone the working tree
-   is the default branch, not the PR head, and blobs fetch lazily on demand.
+4. **Pin.** Inside the checkout, run:
+   ```bash
+   git -C <repo> rev-parse --verify '<base-ref>^{commit}'
+   git -C <repo> rev-parse --verify 'refs/self-review/head^{commit}'
+   ```
+   They print `remote-base-sha` and `remote-head-sha`. Right after the fetch they are the
+   `baseRefOid` and `headRefOid` that `gh pr view` reports (GitLab: `diff_refs.start_sha` and
+   `sha` from `glab mr view`). If they differ, the PR/MR moved: fetch again.
+5. **Diff.** Run the three-dot diff (from the merge base, as the forge presents the PR/MR and
+   as self-review loads it) inside the checkout:
+   `git -C <repo> diff <remote-base-sha>...<remote-head-sha>`.
+6. **Read file content** as with `--content-ref <remote-head-sha>`, run inside the checkout
+   (`git -C <repo> show <remote-head-sha>:<path>`). In a temporary clone the working tree is the
+   default branch, not the PR head, and blobs fetch lazily on demand.
 
-Set `git-diff-args` to the `<base-ref>...refs/self-review/head` range you diffed, and leave the
-optional `repository` attribute unset. The checkout is often a temporary clone under the OS
-temp directory, and even a reused local clone's path is specific to this machine; recording it
-would mislead anyone opening the guide from a different checkout. Remove a temporary clone
-when the whole run is finished — when invoked from `self-review-critique`, leave it in place so
-the critique steps can reuse the same checkout, and let the outer run clean it up.
+Write `remote-url` (`url` from `gh pr view` or `web_url` from `glab mr view`), `remote-forge`
+(`github` or `gitlab`), `remote-base-sha` and `remote-head-sha`, and no other diff identity
+attribute, `git-diff-args` or `repository`: a checkout path is specific to this machine. Remove a
+temporary clone when the whole run is finished. When invoked from `self-review-critique`, leave
+it in place so the critique steps can reuse the same checkout, and let the outer run clean it up.
 
 ## 4. Understand the Change
 
@@ -199,11 +257,15 @@ Read the XSD schema at `assets/self-review-guide-v2.xsd` (relative to this skill
 the complete structure and validation rules. The `<xs:documentation>` annotations describe all
 element and attribute semantics.
 
-Construct the XML using the Write tool at the output path from step 2. Minimal example:
+Construct the XML using the Write tool at the guide path from step 2. Minimal example, for
+`--staged`:
 
 ````xml
 <?xml version="1.0" encoding="UTF-8"?>
-<guide xmlns="urn:self-review-guide:v2" timestamp="2026-08-01T14:30:00.000Z" git-diff-args="--staged">
+<guide xmlns="urn:self-review-guide:v2" timestamp="2026-08-01T14:30:00.000Z"
+  git-diff-args="--staged" repository="/home/dev/http-client"
+  base-sha="4f2a9c1e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39"
+  diff-fingerprint="9b1d0c6e2f4a8d3b7e5c1a9f0d2b4e6c8a1f3d5b7e9c0a2d4f6b8e1c3a5d7f90">
   <overview>Adds retry-with-backoff to the HTTP client. Start with the wrapper in `src/retry.ts`; everything else adopts it.
 
 ```mermaid
@@ -247,14 +309,21 @@ graph LR
 
 **Additional notes not in the schema:**
 - `timestamp`: Get current time with `node -e "console.log(new Date().toISOString())"`
-- `repository`: Optional; normally omit it. It records an absolute checkout path, which is
-  stale or misleading once the guide moves to a different checkout (a teammate's clone, the
-  host machine, CI). Set it only when the guide stays in this exact checkout. Get the value
-  with `git rev-parse --show-toplevel`.
+- Root attributes by source (step 3). Write every one in the row, and no other diff identity
+  attribute:
+
+  | Source      | Attributes                                                              |
+  | ----------- | ----------------------------------------------------------------------- |
+  | Committed   | `git-diff-args`, `repository`, `base-sha`, `head-sha`                   |
+  | Uncommitted | `git-diff-args`, `repository`, `base-sha`, `diff-fingerprint`           |
+  | PR/MR       | `remote-url`, `remote-forge`, `remote-base-sha`, `remote-head-sha`      |
+
+- `repository`: `<root>` from step 2, where self-review looks for the pinned commits if needed.
+- SHAs are full 40- or 64-character lowercase object names, exactly as git printed them.
 - Line numbers in `<slice>` ranges and `<note>` anchors come from the hunk headers
   (`@@ -old,len +new,len @@`) of the diff you read.
-- `git-diff-args`: The same arguments from step 1 (empty string if none). It records the diff
-  arguments only; `--guide-output` and `--content-ref` are never written into it.
+- `git-diff-args`: The label from step 3. `--guide-output`, `--review-output` and
+  `--content-ref` are never written into it.
 - XML-escape all text content: `&` → `&amp;`, `<` → `&lt;`, `>` → `&gt;`, `"` → `&quot;`,
   `'` → `&apos;`
 
@@ -268,9 +337,8 @@ xmllint --noout --schema .agents/skills/self-review-guide/assets/self-review-gui
 Where `GUIDE_XML_PATH` is the output path from step 2.
 
 - If validation **passes**: proceed to step 8.
-- If validation **fails**: read the xmllint errors, fix the XML, and re-validate. An invalid
-  guide is silently ignored by self-review (it degrades to the flat view with only a stderr
-  warning), so an unvalidated guide risks being a no-op.
+- If validation **fails**: read the xmllint errors, fix the XML, and re-validate. self-review
+  refuses to start with an invalid guide.
 - If `xmllint` is **not installed**: warn the user and continue without validation.
 
 ## 8. Output Summary
@@ -280,10 +348,15 @@ After writing the file, print a summary:
   "Everything else"
 - The chapter names in reading order
 - Output file path
+- If the merge-base is not `<a>`'s commit, that the guide shows only the `<b>` side's changes
 
-Then remind the user how the guide is picked up:
+Then tell the user how to open it. The guide path is the only diff argument:
 ```
-self-review discovers the guide automatically:
-  self-review <same-diff-args>
-(the guide is loaded when GUIDE_XML_PATH sits next to the review output path)
+self-review GUIDE_XML_PATH
 ```
+
+- Committed: from any directory in a clone that holds both commits.
+- Uncommitted: from `<root>`, before the files change. Add `-o "<review path>"` when
+  `--review-output` was given.
+- PR/MR: from any directory, in the desktop app only; `self-review-serve` refuses them.
+- To resume an earlier review, add `--resume-from <review.xml>`.

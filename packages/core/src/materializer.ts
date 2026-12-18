@@ -22,6 +22,7 @@ import { nodeTemporaryCloneStorage } from './remote-temp';
 import type { TemporaryCloneStorage } from './remote-temp';
 export { nodeTemporaryCloneStorage } from './remote-temp';
 export type { TemporaryCloneStorage } from './remote-temp';
+import { FULL_COMMIT_SHA } from './commit-sha';
 import { stripTrailingNewline } from './git';
 import { defaultGitRunner } from './command-runner';
 export { defaultGitRunner } from './command-runner';
@@ -37,13 +38,40 @@ import type {
 /** How the local git context was obtained. */
 export type MaterializeMode = 'existing-clone' | 'temp-clone';
 
+/** The PR/MR commits a guide recorded as `remote-base-sha` and `remote-head-sha`. */
+export interface PinnedRemoteShas {
+  readonly baseSha: string;
+  readonly headSha: string;
+}
+
+/** The live base branch name, or two pinned commits. */
+export type MaterializeTarget = string | PinnedRemoteShas;
+
+/** A pinned commit could not be fetched by id or is not a commit. Carries git's own output. */
+export class PinnedCommitUnavailableError extends Error {
+  readonly role: 'base' | 'head';
+  readonly sha: string;
+
+  constructor(role: 'base' | 'head', sha: string, source: string, detail: string) {
+    super(
+      `Cannot fetch the pinned ${role} commit ${sha} from ${source}. ` +
+        'The commit may be gone after a force-push or garbage collection. ' +
+        'Regenerate the guide, or fetch the commit into a local clone of the repository ' +
+        `and run self-review from that clone.\n\n${detail}`
+    );
+    this.name = 'PinnedCommitUnavailableError';
+    this.role = role;
+    this.sha = sha;
+  }
+}
+
 /** Result of materializing a forge URL into a local git context. */
 export interface MaterializeResult {
   /** Root of the git repository to run the diff pipeline in. */
   repoPath: string;
-  /** Resolved SHA of the PR/MR base branch tip. */
+  /** Resolved SHA of the PR/MR base branch tip, or the pinned base. */
   baseSha: string;
-  /** Resolved SHA of the PR/MR head (the live remote head). */
+  /** Resolved SHA of the live remote PR/MR head, or the pinned head. */
   headSha: string;
   mode: MaterializeMode;
   /**
@@ -205,31 +233,55 @@ async function revParse(git: SessionGit, repoPath: string, ref: string): Promise
   return result.stdout.trim();
 }
 
-/** One fetch into this session's refs, SHAs read back from exactly those refs. */
+/**
+ * Fetch into this session's refs. Live SHAs are read back from exactly those refs. Pinned commits
+ * are fetched by id one at a time, head first, so the error names the missing one.
+ */
 async function fetchSnapshot(
   git: SessionGit,
   repoPath: string,
   remote: string,
   url: ForgeUrl,
-  baseBranch: string,
+  target: MaterializeTarget,
   refs: { base: string; head: string },
-  failureLabel: string
+  failureLabel: string,
+  source: string
 ): Promise<{ baseSha: string; headSha: string }> {
   // Forced refspecs are fine: these refs are ours alone.
-  const fetch = await git([
-    '-C',
-    repoPath,
-    'fetch',
-    '--refmap=',
-    '--no-tags',
-    '--no-write-fetch-head',
-    '--recurse-submodules=no',
-    remote,
-    `+refs/heads/${baseBranch}:${refs.base}`,
-    `+${headRefFor(url)}:${refs.head}`,
-  ]);
-  if (fetch.exitCode !== 0) {
-    throw gitFailure(failureLabel, fetch, true);
+  const fetch = (...refspecs: string[]) =>
+    git([
+      '-C',
+      repoPath,
+      'fetch',
+      '--refmap=',
+      '--no-tags',
+      '--no-write-fetch-head',
+      '--recurse-submodules=no',
+      remote,
+      ...refspecs,
+    ]);
+  if (typeof target !== 'string') {
+    for (const role of ['head', 'base'] as const) {
+      const sha = target[`${role}Sha`];
+      let what = 'fetch';
+      let result = await fetch(`+${sha}:${refs[role]}`);
+      if (result.exitCode === 0) {
+        what = `cat-file -e ${sha}^{commit}`;
+        result = await git(['-C', repoPath, 'cat-file', '-e', `${sha}^{commit}`]);
+      }
+      if (result.exitCode !== 0) {
+        const detail = gitFailure(what, result, what === 'fetch').message;
+        throw new PinnedCommitUnavailableError(role, sha, source, detail);
+      }
+    }
+    return { baseSha: target.baseSha, headSha: target.headSha };
+  }
+  const fetched = await fetch(
+    `+refs/heads/${target}:${refs.base}`,
+    `+${headRefFor(url)}:${refs.head}`
+  );
+  if (fetched.exitCode !== 0) {
+    throw gitFailure(failureLabel, fetched, true);
   }
   return {
     baseSha: await revParse(git, repoPath, refs.base),
@@ -268,7 +320,7 @@ async function materializeIntoExistingClone(
   runner: ForgeCommandRunner,
   options: MaterializeOptions,
   url: ForgeUrl,
-  baseBranch: string,
+  target: MaterializeTarget,
   repoPath: string,
   remoteName: string
 ): Promise<MaterializeResult> {
@@ -321,9 +373,10 @@ async function materializeIntoExistingClone(
       repoPath,
       remoteName,
       url,
-      baseBranch,
+      target,
       refs,
-      `fetch from remote "${remoteName}"`
+      `fetch from remote "${remoteName}"`,
+      `remote "${remoteName}" (${cloneUrlFor(url)})`
     );
     return { repoPath, baseSha, headSha, mode: 'existing-clone', ownedRefs, cleanup };
   } catch (error) {
@@ -336,7 +389,7 @@ async function materializeIntoTempClone(
   runner: ForgeCommandRunner,
   options: MaterializeOptions,
   url: ForgeUrl,
-  baseBranch: string
+  target: MaterializeTarget
 ): Promise<MaterializeResult> {
   const git = bindGit(runner, options);
   const reportDiagnostic = isolatedReporter(options.reportDiagnostic);
@@ -380,8 +433,10 @@ async function materializeIntoTempClone(
   try {
     reportDiagnostic(`self-review: created temporary blobless clone at ${tempDir}`);
     const cloneUrl = cloneUrlFor(url);
-    // Blobless, never shallow: --depth would break merge-base computation.
-    const clone = await git(['clone', '--filter=blob:none', cloneUrl, tempDir]);
+    // Blobless, never shallow: --depth would break merge-base computation. A pinned session needs
+    // no checkout.
+    const checkout = typeof target === 'string' ? [] : ['--no-checkout'];
+    const clone = await git(['clone', '--filter=blob:none', ...checkout, cloneUrl, tempDir]);
     if (clone.exitCode !== 0) {
       throw gitFailure(`clone of ${cloneUrl}`, clone, true);
     }
@@ -390,9 +445,10 @@ async function materializeIntoTempClone(
       tempDir,
       'origin',
       url,
-      baseBranch,
+      target,
       sessionRefs(),
-      `fetch of ${headRefFor(url)}`
+      `fetch of ${headRefFor(url)}`,
+      cloneUrl
     );
     return {
       repoPath: tempDir,
@@ -420,12 +476,14 @@ async function materializeIntoTempClone(
  * unique directory under the OS temp root and `cleanup()` removes it. Callers
  * that already detected a clone may pass it to skip the git probes.
  *
- * The returned `headSha` is the live remote head, so callers can compare it
- * against a recorded `remote-head-sha` for drift detection.
+ * With a base branch name, the returned `headSha` is the live remote head, so
+ * callers can compare it against a recorded `remote-head-sha` for drift
+ * detection. With {@link PinnedRemoteShas}, those commits are fetched by id; an
+ * unfetchable one throws {@link PinnedCommitUnavailableError}.
  */
 export async function materialize(
   url: ForgeUrl,
-  baseBranch: string,
+  target: MaterializeTarget,
   cwd: string,
   runner: ForgeCommandRunner = defaultGitRunner,
   existingClone?: ExistingClone | null,
@@ -433,6 +491,14 @@ export async function materialize(
 ): Promise<MaterializeResult> {
   if (options.signal?.aborted) {
     throw new CommandCancelledError('aborted', 'git', ['materialize', cloneUrlFor(url)]);
+  }
+  if (typeof target !== 'string') {
+    // Only a full object id may reach git's argv: anything else names a ref or reads as an option.
+    for (const role of ['head', 'base'] as const) {
+      if (!FULL_COMMIT_SHA.test(target[`${role}Sha`])) {
+        throw new Error(`Invalid pinned ${role} SHA: expected a full lowercase hex commit id.`);
+      }
+    }
   }
   const existing =
     existingClone === undefined
@@ -443,12 +509,12 @@ export async function materialize(
       runner,
       options,
       url,
-      baseBranch,
+      target,
       existing.repoPath,
       existing.remoteName
     );
   }
-  return materializeIntoTempClone(runner, options, url, baseBranch);
+  return materializeIntoTempClone(runner, options, url, target);
 }
 
 /**

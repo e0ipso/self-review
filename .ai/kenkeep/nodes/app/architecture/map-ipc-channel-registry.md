@@ -37,7 +37,8 @@ main-only and is not bridged. Main registers handlers through `createIpcBoundary
   `review:save-received`, `review:save-failed`, `app:close-requested` (main → renderer),
   `app:save-and-quit` and `app:discard-and-quit`. `review:submit` and `review:handoff` are the
   legacy submit path.
-- Review start: `dialog:pick-directory`, `review:start-directory`, `remote:open-url`.
+- Review start: `dialog:pick-directory`, `review:start-directory`, `remote:open-url`,
+  `dialog:pick-guide`, `review:start-guide`.
 - Suggestions: `suggestion:apply`, `suggestion:choose-destination`.
 - Other: `output-path:change`/`output-path:changed`, `find:in-page`/`find:stop`/`find:result`,
   `version-update:request`/`version-update:available`, `open-external`, `app:locale`,

@@ -47,6 +47,8 @@ vi.mock('./thread-mapper', async importOriginal => {
 
 const PR_URL = 'https://github.com/octo/repo/pull/42';
 const MR_URL = 'https://gitlab.com/group/proj/-/merge_requests/7';
+// The commits a PR guide records.
+const PINNED = { baseSha: 'c'.repeat(40), headSha: 'd'.repeat(40) };
 
 function makeThread(remoteId: string, filePath = 'src/a.ts'): ForgeThread {
   return {
@@ -433,6 +435,50 @@ describe('bootstrapRemoteDiff', () => {
     expect(provider.fetchThreads).not.toHaveBeenCalled();
     expect(session.fetchedComments).toEqual([]);
     expect(session.remote.threadSyncAvailable).toBe(false);
+  });
+
+  it('loads the pinned range and maps threads against the pinned head', async () => {
+    const suggestion = makeSuggestionThread();
+    const onPinnedHead: ForgeThread = {
+      ...suggestion,
+      anchor: { ...suggestion.anchor!, headSha: PINNED.headSha },
+    };
+    const onNewerHead: ForgeThread = {
+      root: { ...suggestion.root, remoteId: 't2' },
+      replies: [],
+      anchor: { ...suggestion.anchor!, headSha: 'e'.repeat(40) },
+    };
+    const provider = providerFor([onPinnedHead, onNewerHead]);
+    const deps = makeDeps({
+      createProvider: vi.fn(() => provider),
+      materialize: vi.fn(async () => makeMaterializeResult(PINNED)),
+      loadDiff: vi.fn(async (_args: string[], cwd: string) => ({
+        files: [makeDiffFile('src/a.ts', ['const b = 2;'])],
+        repository: cwd,
+      })),
+    });
+    const range = `${PINNED.baseSha}...${PINNED.headSha}`;
+
+    const { payload, session } = await bootstrapRemoteDiff(PR_URL, '/cwd', [], deps, {
+      pinned: PINNED,
+    });
+
+    expect(provider.fetchBaseBranch).not.toHaveBeenCalled();
+    expect(deps.resolveRemoteDefaultBranch).not.toHaveBeenCalled();
+    expect(vi.mocked(deps.materialize).mock.calls[0][1]).toBe(PINNED);
+    expect(provider.fetchThreads).toHaveBeenCalledWith(expect.anything(), {
+      includeResolved: false,
+      reviewedHeadSha: PINNED.headSha,
+    });
+    // The lifetime options reach the loader; the pin does not.
+    expect(deps.loadDiff).toHaveBeenCalledWith([range], '/tmp/self-review-clone', {});
+    expect(payload.source).toMatchObject({ type: 'git', gitDiffArgs: range });
+    const [pinnedComment, newerComment] = session.fetchedComments;
+    expect(pinnedComment.suggestion).toEqual({
+      originalCode: 'const b = 2;',
+      proposedCode: 'const b = 22;',
+    });
+    expect(newerComment).toMatchObject({ remoteId: 't2', suggestion: null, lineRange: null });
   });
 
   it('cleans up the materialized clone when diff loading fails', async () => {
@@ -1221,4 +1267,62 @@ describe('remote diagnostic ownership', () => {
     await session.cleanup();
     expect(session.cleanup).toHaveBeenCalledTimes(1);
   });
+});
+
+// The PR was force-pushed since the guide was written, and the reviewer is outside any clone.
+it('loads a force-pushed-away pinned head from a clone made without a checkout (real git)', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sr-pinned-'));
+  const seed = path.join(root, 'seed');
+  const forge = path.join(root, 'forge.git');
+  fs.mkdirSync(seed);
+  const git = (...args: string[]) => gitSync(['-C', seed, ...args]).trim();
+  git('-c', 'init.defaultBranch=main', 'init', '-q');
+  git('config', 'user.name', 'Test');
+  git('config', 'user.email', 'test@example.com');
+  fs.writeFileSync(path.join(seed, 'a.txt'), 'base\n');
+  git('add', 'a.txt');
+  git('commit', '-qm', 'base');
+  const base = git('rev-parse', 'HEAD');
+  git('checkout', '-qb', 'feature');
+  fs.writeFileSync(path.join(seed, 'a.txt'), 'pinned\n');
+  git('commit', '-qam', 'pinned');
+  const pinnedHead = git('rev-parse', 'HEAD');
+  gitSync(['init', '-q', '--bare', forge]);
+  git('push', '-q', forge, 'main', 'feature');
+  fs.writeFileSync(path.join(seed, 'a.txt'), 'newer\n');
+  git('commit', '-q', '--amend', '-am', 'newer');
+  git('push', '-qf', forge, 'feature');
+  // Point the forge's HTTPS clone URL at the local bare repository.
+  vi.stubEnv('GIT_CONFIG_COUNT', '1');
+  vi.stubEnv('GIT_CONFIG_KEY_0', `url.file://${forge}.insteadOf`);
+  vi.stubEnv('GIT_CONFIG_VALUE_0', 'https://github.com/octo/repo.git');
+  try {
+    const { session, payload, identity } = await bootstrapRemoteDiff(
+      PR_URL,
+      root,
+      [],
+      {
+        createProvider: () => providerFor([]),
+        materialize: (url, target, cwd, runner, _existing, options) =>
+          materialize(url, target, cwd, runner, null, options),
+      },
+      { pinned: { baseSha: base, headSha: pinnedHead }, reportDiagnostic: () => {} }
+    );
+    try {
+      expect(fs.readdirSync(session.repoPath)).toEqual(['.git']);
+      expect(session.gitDiffArgs).toEqual([`${base}...${pinnedHead}`]);
+      const added = payload.files
+        .flatMap(file => file.hunks.flatMap(hunk => hunk.lines))
+        .filter(line => line.type === 'addition')
+        .map(line => line.content);
+      expect(added).toEqual(['pinned']);
+      expect(identity.newSide).toMatchObject({ kind: 'commit', sha: pinnedHead });
+    } finally {
+      await session.cleanup();
+    }
+    expect(fs.existsSync(session.repoPath)).toBe(false);
+  } finally {
+    vi.unstubAllEnvs();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });

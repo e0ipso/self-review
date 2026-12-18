@@ -6,39 +6,47 @@ import { replaceReviewAsync } from './replacement-delivery';
 
 export const REMOTE_OPEN_TIMEOUT_MS = 10 * 60_000;
 
-interface RemoteOpeningDependencies {
-  remote: Pick<RemoteLifetime, 'open' | 'cancelOwnedOpen' | 'ownsOpen' | 'closed'>;
-  transition: Pick<ReviewTransition, 'begin'>;
-  acquire: (url: string, signal: AbortSignal) => Promise<RemoteBootstrapResult>;
-  loadGuide: (payload: DiffLoadPayload, signal: AbortSignal) => Promise<GuideLoadPayload | null>;
-  adopt: (
-    result: RemoteBootstrapResult,
-    guide: GuideLoadPayload | null,
-    resume: ResumeLoadPayload
-  ) => void;
+/** Runs a PR/MR bootstrap under the remote lifetime; the opening releases it unless adopted. */
+export type OpenRemote = (
+  bootstrap: (controller: AbortController) => Promise<RemoteBootstrapResult>
+) => Promise<RemoteBootstrapResult>;
+
+/** What an opening loads: the diff, its guide, and the PR/MR session it opened, if any. */
+export interface OpenedReview {
+  payload: DiffLoadPayload;
+  guide: GuideLoadPayload | null;
+  remote: RemoteBootstrapResult | null;
 }
 
-/** Owns acquisition through adoption, including confirmation and guide settlement. A cancelled
- * guide must settle before its remote is released; abort never detaches admitted work. */
-export function createRemoteOpeningOperation(deps: RemoteOpeningDependencies) {
-  return async (
-    url: string,
-    owner: {
-      signal: AbortSignal;
-      cancellation?: AbortController;
-      assertCurrent: () => void;
-      confirm: (payload: DiffLoadPayload) => Promise<boolean>;
-      send: (channel: string, payload: unknown) => void;
-    }
-  ): Promise<boolean> => {
+export interface OpeningOwner {
+  signal: AbortSignal;
+  cancellation?: AbortController;
+  assertCurrent: () => void;
+  confirm: (payload: DiffLoadPayload) => Promise<boolean>;
+  send: (channel: string, payload: unknown) => void;
+}
+
+interface ReviewOpeningDependencies<Input, Opened extends OpenedReview> {
+  remote: Pick<RemoteLifetime, 'open' | 'cancelOwnedOpen' | 'ownsOpen' | 'closed'>;
+  transition: Pick<ReviewTransition, 'begin'>;
+  acquire: (input: Input, signal: AbortSignal, openRemote: OpenRemote) => Promise<Opened>;
+  adopt: (opened: Opened, resume: ResumeLoadPayload) => void;
+}
+
+/** Owns a Welcome opening from acquisition through adoption, including confirmation. Pending work
+ * must settle before its remote is released; abort never detaches admitted work. */
+export function createReviewOpeningOperation<Input, Opened extends OpenedReview>(
+  deps: ReviewOpeningDependencies<Input, Opened>
+) {
+  return async (input: Input, owner: OpeningOwner): Promise<boolean> => {
     const opening = deps.transition.begin();
     const abort = owner.cancellation ?? new AbortController();
     const signal = AbortSignal.any([owner.signal, abort.signal]);
     const deadline = setTimeout(
-      () => abort.abort(new Error('opening the PR/MR took longer than 10 minutes')),
+      () => abort.abort(new Error('opening the review took longer than 10 minutes')),
       REMOTE_OPEN_TIMEOUT_MS
     );
-    let acquired: RemoteBootstrapResult | undefined;
+    let acquired: RemoteBootstrapResult | null = null;
     let adopted = false;
     const current = () => {
       owner.assertCurrent();
@@ -49,25 +57,23 @@ export function createRemoteOpeningOperation(deps: RemoteOpeningDependencies) {
     };
     try {
       current();
-      acquired = await deps.remote.open(
-        controller => deps.acquire(url, AbortSignal.any([signal, controller.signal])),
-        abort
-      );
+      const opened = await deps.acquire(input, signal, async bootstrap => {
+        acquired = await deps.remote.open(bootstrap, abort);
+        return acquired;
+      });
       current();
-      if (!(await owner.confirm(acquired.payload))) return false;
-      current();
-      const guide = await deps.loadGuide(acquired.payload, signal);
+      if (!(await owner.confirm(opened.payload))) return false;
       current();
       const resume: ResumeLoadPayload = {
-        comments: acquired.session.fetchedComments,
+        comments: opened.remote?.session.fetchedComments ?? [],
         viewedFiles: [],
       };
       await replaceReviewAsync(
-        { payload: acquired.payload, guide, resume },
+        { payload: opened.payload, guide: opened.guide, resume },
         { ...owner, signal },
         () => {
           current();
-          deps.adopt(acquired!, guide, resume);
+          deps.adopt(opened, resume);
           adopted = true;
         },
         current
@@ -83,4 +89,6 @@ export function createRemoteOpeningOperation(deps: RemoteOpeningDependencies) {
     }
   };
 }
-export type RemoteOpeningOperation = ReturnType<typeof createRemoteOpeningOperation>;
+export type ReviewOpeningOperation = ReturnType<
+  typeof createReviewOpeningOperation<string, OpenedReview>
+>;

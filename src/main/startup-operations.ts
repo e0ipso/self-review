@@ -1,5 +1,5 @@
 // Environment and engine selection for desktop startup, bound by main.
-import { parseCliArgs } from './cli';
+import { parseCliInvocation } from './cli';
 import { loadConfigWithProvenance } from '../../packages/core/src/config';
 import { resolveStartupSourceAsync } from '../../packages/core/src/startup-mode';
 import {
@@ -9,21 +9,29 @@ import {
   resolveStartupDiffArgs,
 } from '../../packages/core/src/startup';
 import { bootstrapRemoteDiff } from '../../packages/core/src/remote-mode';
-import { loadGuide } from '../../packages/core/src/guide-loader';
 import type { inspectOutputPath } from '../../packages/core/src/review-publisher';
 import { inspectDesktopOutput } from './desktop-session';
 import type { ReviewOutputTarget } from '../../packages/core/src/review-publisher';
 import type { ReviewSession } from '../../packages/core/src/review-session';
 import { loadResumeDocumentAsync } from './resume-document-loader';
+import { openGuideReview } from './guide-opening';
 
 async function prepare(cwd: string, signal: AbortSignal) {
-  const cli = parseCliArgs();
+  const cli = await parseCliInvocation({ cwd, signal });
   const loadedConfig = loadConfigWithProvenance({ cwd });
   const output = resolveOutputTarget(cli.outputPath, loadedConfig, cwd);
-  const { config, gitDiffArgs } = resolveStartupDiffArgs(cli.gitDiffArgs, loadedConfig, cwd);
-  const source = cli.remoteUrl
-    ? { mode: 'remote' as const }
-    : await resolveStartupSourceAsync(gitDiffArgs, cwd, { signal, timeoutMs: 30_000 });
+  const guidePath = cli.guidePath;
+  // A guide pins its own diff, so default-diff-args and the source probe do not apply.
+  const { config, gitDiffArgs } =
+    guidePath === null
+      ? resolveStartupDiffArgs(cli.gitDiffArgs, loadedConfig, cwd)
+      : { config: loadedConfig.config, gitDiffArgs: [] };
+  const source =
+    guidePath !== null
+      ? { mode: 'guide' as const, path: guidePath }
+      : cli.remoteUrl
+        ? { mode: 'remote' as const }
+        : await resolveStartupSourceAsync(gitDiffArgs, cwd, { signal, timeoutMs: 30_000 });
   return {
     config,
     gitDiffArgs,
@@ -61,7 +69,7 @@ export interface StartupOperations {
     path: string,
     signal?: AbortSignal
   ) => ReturnType<typeof loadResumeDocument> | Promise<ReturnType<typeof loadResumeDocument>>;
-  guide: typeof loadGuide;
+  openGuide: typeof openGuideReview;
   reportDiagnostic: (message: string) => void;
 }
 export const defaultStartupOperations: StartupOperations = {
@@ -70,6 +78,7 @@ export const defaultStartupOperations: StartupOperations = {
   loadLocal: (plan, cwd, signal) => {
     if (plan.source.mode === 'remote')
       throw new Error('Remote startup requires its lifetime owner.');
+    if (plan.source.mode === 'guide') throw new Error('Guide startup loads through openGuide.');
     return loadLocalReview(
       plan.source,
       plan.gitDiffArgs,
@@ -81,7 +90,7 @@ export const defaultStartupOperations: StartupOperations = {
   },
   loadRemote: (url, cwd, ignore, signal) => bootstrapRemoteDiff(url, cwd, ignore, {}, { signal }),
   resume: loadResumeDocument,
-  guide: loadGuide,
+  openGuide: openGuideReview,
   reportDiagnostic: message => console.error(message),
 };
 

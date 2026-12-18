@@ -9,6 +9,8 @@ import { createDesktopLocalization, resolveApplicationLocale } from '../shared/l
 import { createReviewWindow, observeRendererHealth } from './desktop-window';
 import { initializeSuppliedSession } from './startup-policy';
 import { createDesktopStartupOperations } from './startup-operations';
+import { GuideModeError } from '../../packages/core/src/guide-mode';
+import { PinnedCommitUnavailableError } from '../../packages/core/src/materializer';
 import { QuitController } from './quit-controller';
 import { bindDesktopReviewOperations } from './review-operations';
 import { registerIpcHandlers } from './ipc-handlers';
@@ -24,9 +26,10 @@ import {
   createLifecyclePresentation,
   confirmRendererDiscard,
   confirmPublishedClose,
+  pickGuideFile,
 } from './presentation';
 import { createDesktopPublication } from './publication';
-import { registerRemoteOpenHandler } from './remote-open-handler';
+import { registerGuideOpenHandler, registerRemoteOpenHandler } from './remote-open-handler';
 import { bindRemoteOpening } from './remote-opening-binding';
 import { IPC } from '../shared/ipc-channels';
 
@@ -221,6 +224,9 @@ void app
         messages
       );
       registerRemoteOpenHandler(desktop, boundary, presentation, bindRemoteOpening(desktop));
+      registerGuideOpenHandler(desktop, boundary, presentation, window =>
+        pickGuideFile(window, messages)
+      );
       setupMenu(messages);
       windows.initialize();
       // The check uses the default network session. Late completions target the current live window.
@@ -234,7 +240,10 @@ void app
         })
         .catch(() => {});
     } catch (error) {
-      console.error('[main] Initialization error:', error);
+      // A guide refusal is the reviewer's to fix, so it prints without a stack.
+      if (error instanceof GuideModeError || error instanceof PinnedCommitUnavailableError)
+        console.error(`[main] ${error.message}`);
+      else console.error('[main] Initialization error:', error);
       await shutdown(1, 'initialization failed');
     } finally {
       clearTimeout(timeout);

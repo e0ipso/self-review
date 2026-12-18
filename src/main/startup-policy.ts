@@ -3,7 +3,7 @@ import { resolve } from 'path';
 import { commitDiffData, commitLoadedReview } from '../../packages/core/src/review-session';
 import { computeRemoteDrift, mergeRemoteThreads } from '../../packages/core/src/remote-feedback';
 import { type DesktopSession } from './desktop-session';
-import type { ReviewComment } from '../shared/types';
+import type { GuideLoadPayload, ReviewComment } from '../shared/types';
 import type { StartupOperations } from './startup-operations';
 import type { ReviewPresentation } from './presentation';
 
@@ -19,7 +19,8 @@ export async function initializeSuppliedSession(
   const plan = await operations.prepare(cwd, signal);
   signal.throwIfAborted();
   if (remote.closed) return false;
-  const { config, source } = plan;
+  const { source } = plan;
+  let { config } = plan;
   desktop.output = plan.output;
   const problem = await operations.inspectOutput?.(plan.output, review.attachmentOrigins);
   signal.throwIfAborted();
@@ -41,8 +42,26 @@ export async function initializeSuppliedSession(
   }
   review.config = config;
   let fetchedComments: ReviewComment[] = [];
+  // Only guide mode has a guide; nothing is discovered next to the output.
+  let guide: GuideLoadPayload | null = null;
   let loaded: Awaited<ReturnType<StartupOperations['loadLocal']>>;
-  if (source.mode === 'remote') {
+  if (source.mode === 'guide') {
+    const opened = await operations.openGuide(source.path, {
+      cwd,
+      config,
+      outputPath: plan.output.path,
+      resumePath: plan.resumeFrom ? resolve(cwd, plan.resumeFrom) : null,
+      signal,
+      openRemote: bootstrap => remote.open(bootstrap),
+    });
+    ({ config, guide } = opened);
+    review.config = config;
+    if (opened.remote) {
+      desktop.remoteInfo = opened.remote.session.remote;
+      fetchedComments = opened.remote.session.fetchedComments;
+    }
+    loaded = opened;
+  } else if (source.mode === 'remote') {
     const result = await remote.open(controller =>
       operations.loadRemote(
         plan.remoteUrl!,
@@ -66,6 +85,7 @@ export async function initializeSuppliedSession(
   if ('loadedReview' in loaded && loaded.loadedReview)
     commitLoadedReview(review, payload, loaded.loadedReview);
   else commitDiffData(review, payload, identity);
+  review.guideData = guide;
   let recordedHead: string | undefined;
   if (plan.resumeFrom) {
     const parsed = await operations.resume(review, resolve(cwd, plan.resumeFrom), signal);
@@ -80,14 +100,6 @@ export async function initializeSuppliedSession(
   if (desktop.remoteInfo) {
     review.resumeComments = mergeRemoteThreads(review.resumeComments, fetchedComments);
     review.resumeRemoteDrift = computeRemoteDrift(recordedHead, desktop.remoteInfo.remoteHeadSha);
-  }
-  if (payload.source.type !== 'welcome') {
-    review.guideData = await operations.guide(
-      desktop.output.path,
-      config,
-      payload.files.map(file => file.newPath || file.oldPath),
-      { cwd, reportDiagnostic: operations.reportDiagnostic, signal }
-    );
   }
   signal.throwIfAborted();
   return !remote.closed;

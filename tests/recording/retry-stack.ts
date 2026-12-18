@@ -104,9 +104,17 @@ A busy server can ask the client to try again.
     { cwd }
   );
 
+  // Each guide pins the commits of its step.
+  const [main, policy, client] = execFileSync(
+    'git',
+    ['rev-parse', 'main', 'orders-stack/01-policy', 'orders-stack/02-client'],
+    { cwd, encoding: 'utf8' }
+  )
+    .trim()
+    .split('\n');
   write(
     'policy.review.guide.xml',
-    `<guide xmlns="urn:self-review-guide:v2">
+    `<guide xmlns="urn:self-review-guide:v2" base-sha="${main}" head-sha="${policy}">
 <overview>## When should we retry an order request?
 
 Only **429** and **503** trigger a retry. The client waits longer after each failure and stops after three attempts.
@@ -127,7 +135,7 @@ flowchart LR
   );
   write(
     'client.review.guide.xml',
-    `<guide xmlns="urn:self-review-guide:v2">
+    `<guide xmlns="urn:self-review-guide:v2" base-sha="${policy}" head-sha="${client}">
 <overview>## Where does the retry policy run?
 
 The order client now calls **retryDelay** after a failed request. Follow the loop, then compare the documented responses with the code.</overview>

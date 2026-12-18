@@ -195,8 +195,10 @@ contracts, including CLI, configuration, and UI behavior.
   Review saves and exits only after successful publication. Window close and Quit offer Save & Quit
   / Discard / Cancel. A save failure keeps comments and the window open. The renderer pushes state;
   missing state is an error, never an empty review.
-- Keep guides optional, read-only, and separate from review output. Preserve fixed input budgets,
-  load diagnostics, manual retry after lazy-load failures, and stale async-result guards.
+- Keep guides read-only and separate from review output. A guide loads only from an explicit path
+  and pins its diff; an invalid guide or missing commits stop startup with a `GuideModeError`.
+  Preserve fixed input budgets, load diagnostics, manual retry after lazy-load failures, and stale
+  async-result guards.
 - Treat reviewed text and diagrams as untrusted. Preserve passive HTML filtering, CSS containment,
   SVG/Mermaid image isolation, strict Mermaid configuration, and rendering size/time limits.
 

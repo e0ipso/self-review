@@ -74,7 +74,10 @@ vi.mock('./presentation', () => ({
 vi.mock('./publication', () => ({
   createDesktopPublication: () => ({ publish: harness.publish }),
 }));
-vi.mock('./remote-open-handler', () => ({ registerRemoteOpenHandler: vi.fn() }));
+vi.mock('./remote-open-handler', () => ({
+  registerRemoteOpenHandler: vi.fn(),
+  registerGuideOpenHandler: vi.fn(),
+}));
 vi.mock('./app-assets', () => ({ getAppIconDataUri: vi.fn() }));
 vi.mock('./menu', () => ({ setupMenu: vi.fn() }));
 vi.mock('./electron-update-request', () => ({ requestUpdate: harness.requestUpdate }));
@@ -181,6 +184,20 @@ describe('desktop composition', () => {
       cleanup.resolve();
     }
     await vi.waitFor(() => expect(process.exit).toHaveBeenCalledExactlyOnceWith(0));
+  });
+
+  it('exits 1 on a guide refusal with its one-line message and opens no window', async () => {
+    const { GuideModeError } = await import('../../packages/core/src/guide-mode');
+    const stderr = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const message = 'Cannot load guide /g.xml: guide commits not found in this repository.';
+    harness.initialize.mockRejectedValue(
+      new GuideModeError('commits-not-found', '/g.xml', message)
+    );
+    await import('./main');
+    await vi.waitFor(() => expect(process.exit).toHaveBeenCalledExactlyOnceWith(1));
+    expect(stderr).toHaveBeenCalledWith(`[main] ${message}`);
+    expect(harness.createWindow).not.toHaveBeenCalled();
+    expect(harness.remote.dispose).toHaveBeenCalledOnce();
   });
 
   it('ignores activation until deferred initialization completes and creates one window', async () => {

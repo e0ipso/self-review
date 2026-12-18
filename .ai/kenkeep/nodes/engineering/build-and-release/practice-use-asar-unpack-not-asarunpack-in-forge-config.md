@@ -32,7 +32,7 @@ tree has no `app.asar.unpacked` directory and ships the file at
 `fs` patch serves the read from inside the archive. Measured on the packaged Linux binary, the app
 writes a `review.xml` that validates against `self-review-v3.xsd` with no
 `XML validation infrastructure failed` warning on stderr, and the guide loader rejects an invalid
-sidecar with libxml2's own error. The wasm executes from inside the archive; unpacking it is not
+guide with libxml2's own error. The wasm executes from inside the archive; unpacking it is not
 needed. `forge.config.ts` keeps a comment where the key used to sit so nobody re-adds it.
 
 **Why:** A packaging key that the packager does not recognize looks load-bearing in review and in

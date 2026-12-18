@@ -5,21 +5,27 @@ import { join } from 'node:path';
 const calls = vi.hoisted(() => ({
   source: vi.fn(),
   load: vi.fn(),
-  config: {} as { guideFile?: string },
   outputPath: null as string | null,
+  guidePath: null as string | null,
 }));
 vi.mock('../../packages/core/src/config', async () => {
   const { DEFAULT_CONFIG } = await import('../../packages/react/src/config-defaults');
   return {
     loadConfigWithProvenance: () => ({
-      config: { ...DEFAULT_CONFIG, ...calls.config },
+      config: { ...DEFAULT_CONFIG },
       provenance: Object.fromEntries(Object.keys(DEFAULT_CONFIG).map(key => [key, 'default'])),
       sources: [],
     }),
   };
 });
 vi.mock('./cli', () => ({
-  parseCliArgs: () => ({ gitDiffArgs: [], outputPath: calls.outputPath, remoteUrl: null }),
+  parseCliInvocation: async () => ({
+    gitDiffArgs: [],
+    outputPath: calls.outputPath,
+    remoteUrl: null,
+    resumeFrom: null,
+    guidePath: calls.guidePath,
+  }),
 }));
 vi.mock('./presentation', () => ({ confirmPayload: vi.fn(async () => true) }));
 vi.mock('../../packages/core/src/startup-mode', () => ({
@@ -70,70 +76,35 @@ it('does not commit a completed local load after startup cancellation', async ()
   expect(desktop.review.diffData).toBeNull();
 });
 
-it('loads a configured relative guide from the session launch directory', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'desktop-guide-cwd-'));
-  try {
-    calls.config.guideFile = 'orientation.xml';
-    await writeFile(
-      join(root, 'orientation.xml'),
-      `<?xml version="1.0" encoding="UTF-8"?>
-<guide xmlns="urn:self-review-guide:v2"><overview>Session orientation.</overview>
-<group name="Source"><rationale>Begin here.</rationale>
-<slice path="a.ts"><description>Source file.</description></slice></group></guide>`
-    );
-    calls.source.mockResolvedValue({ mode: 'directory', path: root });
-    calls.load.mockResolvedValue({
-      payload: {
-        files: [
-          { oldPath: 'a.ts', newPath: 'a.ts', hunks: [], changeType: 'added', isBinary: false },
-        ],
-        source: { type: 'directory', sourcePath: root },
-      },
-      identity: null,
-    });
-    const desktop = createDesktopSession(root);
-    await expect(initializeSession(desktop, undefined, async () => true)).resolves.toBe(true);
-    expect(desktop.review.guideData?.overview).toBe('Session orientation.');
-  } finally {
-    delete calls.config.guideFile;
-    await rm(root, { recursive: true, force: true });
-  }
-});
-
-it('carries desktop startup cancellation into pending guide loading', async () => {
+it('plans guide mode without the source probe and carries startup cancellation into the open', async () => {
   const cwd = process.cwd();
-  calls.source.mockResolvedValue({ mode: 'directory', path: cwd });
-  calls.load.mockResolvedValue({
-    payload: { files: [], source: { type: 'directory', sourcePath: cwd } },
-    identity: null,
-  });
+  calls.guidePath = '/guides/step.guide.xml';
   const desktop = createDesktopSession(cwd);
   const owner = new AbortController();
   const reason = new Error('Desktop startup closed');
-  let release: () => void = () => {};
-  const guide = vi.fn<typeof defaultStartupOperations.guide>(
-    (_path, _config, _files, options) =>
-      new Promise((resolve, reject) => {
-        release = () => resolve(null);
-        options?.signal?.addEventListener('abort', () => reject(options.signal!.reason), {
+  const openGuide = vi.fn<typeof defaultStartupOperations.openGuide>(
+    (_path, options) =>
+      new Promise((_resolve, reject) => {
+        options.signal.addEventListener('abort', () => reject(options.signal.reason), {
           once: true,
         });
       })
   );
-  const pending = initializeSession(desktop, owner.signal, async () => true, {
-    ...defaultStartupOperations,
-    guide,
-  });
-  const failure = pending.catch((error: unknown) => error);
   try {
-    await vi.waitFor(() => expect(guide).toHaveBeenCalledOnce());
-    expect(guide.mock.calls[0][3]?.signal).toBe(owner.signal);
+    const failure = initializeSession(desktop, owner.signal, async () => true, {
+      ...defaultStartupOperations,
+      openGuide,
+    }).catch((error: unknown) => error);
+    await vi.waitFor(() => expect(openGuide).toHaveBeenCalledOnce());
+    expect(openGuide.mock.calls[0][0]).toBe('/guides/step.guide.xml');
+    expect(openGuide.mock.calls[0][1].signal).toBe(owner.signal);
+    expect(calls.source).not.toHaveBeenCalled();
     owner.abort(reason);
     expect(await failure).toBe(reason);
+    expect(desktop.review.diffData).toBeNull();
     expect(desktop.review.guideData).toBeNull();
   } finally {
-    release();
-    await failure;
+    calls.guidePath = null;
   }
 });
 

@@ -111,9 +111,8 @@ self-review -o /tmp/step.review.xml main..feature-branch
 ```
 
 `-o <file>` (also `--output <file>` or `--output=<file>`) sets where the review is written. It is
-treated like a path you typed, so it may point outside the repository, and a walkthrough guide next
-to it is picked up at startup. It is only the starting path: the save dialog in the footer of the
-file tree can still change it.
+treated like a path you typed, so it may point outside the repository. It is only the starting
+path: the save dialog in the footer of the file tree can still change it.
 
 Arguments that are not self-review's own go straight to `git diff`. `--resume-from <file>` also
 takes the `--resume-from=<file>` form, a `--` ends self-review's own options (everything after it,
@@ -229,8 +228,9 @@ until you finish, so closing without finishing loses them. The desktop applicati
 question with more options, since it can offer to save on the way out and a browser cannot. Nothing
 is auto-saved either way.
 
-Walkthrough guides work as they do in the desktop application. A `review.guide.xml` sitting next to
-your output path is picked up at startup and the file tree opens in guided mode.
+Walkthrough guides open as they do in the desktop application:
+`npx @self-review/serve review.guide.xml`. Serve refuses PR/MR guides; open those in the desktop
+application.
 
 The listener binds to `127.0.0.1`, will not answer a request that names anything but itself (so a
 web page you happen to be visiting cannot reach it), and requires the session key on every API
@@ -260,17 +260,29 @@ cp -R .agents/skills/self-review-* /path/to/your/project/.agents/skills/
 ### Follow a guide
 
 1. Ask your agent to run [`/self-review-guide main...HEAD`](../.agents/skills/self-review-guide/SKILL.md).
-   It writes `review.guide.xml` next to the default review output.
-2. Run `self-review main...HEAD` or `npx @self-review/serve main...HEAD` in your terminal.
+   It writes `review.guide.xml`.
+2. Run `self-review review.guide.xml` or `npx @self-review/serve review.guide.xml` in your
+   terminal, or click **Browse...** on the **Walkthrough Guide** card of the desktop welcome screen.
 3. Guided mode shows one chapter at a time. Use the floating dock to step between chapters, and
    open **Journey** for the overview and your checks. Notes in the diff explain single lines, and a
    check can be ticked off for the session only. Switch to **Flat** to browse alphabetically.
    Hunks outside the guide remain visible under **Everything else**.
 
+The guide records the commits it was written for, so self-review shows exactly that diff, from any
+directory in a clone that has those commits. A guide for a PR/MR fetches the recorded commits, which
+still works after a force-push while the forge keeps them. A guide for uncommitted changes records its base commit and a fingerprint of
+the changes; if the working tree changed since the guide was written, the review opens with a
+"Working tree changed" warning. Missing commits or an invalid guide stop startup with the reason.
+To pass an XML file to `git diff` instead, put it after `--`: `self-review -- review.guide.xml`.
+
+> **Breaking change:** self-review no longer looks for a guide next to the output file, and the
+> `guide-file` option is gone (a leftover entry is ignored with a warning). Pass the guide path
+> instead. `self-review foo.guide.xml` now opens the guide rather than the file's git diff.
+
 For a first pass with suggested feedback, use
 [`/self-review-critique main...HEAD`](../.agents/skills/self-review-critique/SKILL.md).
 It generates both a guide and a review. Open them with
-`self-review --resume-from review.xml main...HEAD` and decide which comments to keep.
+`self-review review.guide.xml --resume-from review.xml` and decide which comments to keep.
 
 ### Reviewing a large diff as a stack
 
@@ -353,8 +365,6 @@ and names the option and the file. Your own arguments and user config are not re
 - `font-size`: font size in pixels for diff code (default: 14; the row height grows with it, and a
   value that is not a positive number displays at the default size)
 - `output-file`: path for the review XML output (default: `./review.xml`)
-- `guide-file`: path to the walkthrough guide sidecar (default: derived from `output-file` as
-  `<output-basename>.guide.xml`, e.g. `review.guide.xml`)
 - `ignore`: file patterns to exclude from diff (gitignore-compatible syntax; defaults cover common
   vendor/build dirs and lock files)
 - `categories`: custom comment tags (see example above)

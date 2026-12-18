@@ -1,6 +1,9 @@
-import { expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { INVALID_CLI_VALUE_CASES } from '../../packages/core/src/test-support/cli-cases';
-import { extractDesktopArgs, parseAppArgs, parseEarlyExit } from './cli-parser';
+import { extractDesktopArgs, parseAppArgs, parseAppInvocation, parseEarlyExit } from './cli-parser';
 const url = 'https://github.com/o/r/pull/42';
 it('parses supplied argv through Finder, Chromium and development launch forms', () => {
   const argv = [
@@ -86,4 +89,35 @@ it('uses the output path in remote review and leaves fetch-comments operands alo
 it('skips the output flag and its value when looking for early-exit flags', () => {
   expect(parseEarlyExit(['-o', 'x.xml', '--help'])).toBe('help');
   expect(parseEarlyExit(['-o', '--help'])).toBeNull();
+});
+
+describe('guide mode detection', () => {
+  let dir: string;
+  beforeEach(async () => {
+    dir = await realpath(await mkdtemp(join(tmpdir(), 'desktop-guide-args-')));
+    await writeFile(join(dir, 'step.guide.xml'), '<guide xmlns="urn:self-review-guide:v2"/>');
+  });
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it('carries a lone guide path, resolved against the launch directory, with -o and --resume-from', async () => {
+    const result = await parseAppInvocation(
+      ['step.guide.xml', '-o', 'out.xml', '--resume-from', 'r.xml'],
+      { cwd: dir }
+    );
+    expect(result.exitCode).toBeNull();
+    expect(result.args).toMatchObject({
+      resumeFrom: 'r.xml',
+      outputPath: 'out.xml',
+      gitDiffArgs: [],
+      guidePath: join(dir, 'step.guide.xml'),
+    });
+  });
+
+  it('refuses a guide with other review arguments as a parse failure', async () => {
+    const result = await parseAppInvocation(['--staged', 'step.guide.xml'], { cwd: dir });
+    expect(result.exitCode).toBe(1);
+    expect(result.diagnostics).toEqual([expect.stringMatching(/^Error: Refusing guide /)]);
+  });
 });

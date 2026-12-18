@@ -136,6 +136,8 @@ const originalBindings = [
   ['discardAndQuit', 'send', 'app:discard-and-quit'],
   ['pickDirectory', 'invoke', 'dialog:pick-directory'],
   ['startDirectoryReview', 'invoke', 'review:start-directory'],
+  // Additive Welcome guide card members.
+  ['openGuide', 'invoke', 'review:start-guide'],
   ['expandContext', 'invoke', 'diff:expand-context'],
   ['changeOutputPath', 'invoke', 'output-path:change'],
   ['onOutputPathChanged', 'subscribe', 'output-path:changed'],

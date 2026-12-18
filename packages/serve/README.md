@@ -242,9 +242,11 @@ thenables are observational: they cannot change a committed success or interrupt
 connection closing or owned cleanup, reopen completed admission or retry a write. Synchronous
 reporter code must return control to the host; it cannot be preempted.
 
-Core 2.0.4 remains a supported installed peer. On that peer, startup prints diagnostics for the
-synchronous startup probe and Apply, local loading without signal support, and publication without
-an aggregate disk-asset budget or cooperative staging cancellation. The old startup probe and Apply
+The CLI requires the core release it ships with: guide mode imports `detectGuideInvocationInArgs`
+and `classifyGuideSource`, which Core 2.0.4 does not export, so the CLI does not start on that peer.
+The transport and publication modules below still run against Core 2.0.4 for programmatic callers.
+On that peer, Apply is synchronous, local loading has no signal support, and publication has no
+aggregate disk-asset budget or cooperative staging cancellation. The old startup probe and Apply
 block the event loop. A deadline or signal cannot interrupt them or enforce the shutdown grace while
 they run. Serve checks cancellation before invoking legacy Apply and returns its actual outcome
 afterward, including a committed success, without replay. If the response is lost, inspect the
@@ -321,18 +323,16 @@ Ctrl-C if you are not coming back.
 
 ## Walkthrough guides
 
-Guides work the same way they do in the desktop application. If a guide sidecar sits next to your
-output path, `review.guide.xml` for the default `review.xml`, it is picked up when the process
-starts and the file tree opens in guided mode. Generate one with the `self-review-guide` skill
-before starting the server.
+Pass the guide as the only argument: `self-review-serve review.guide.xml`. Generate one with the
+`self-review-guide` skill. The server loads exactly the diff the guide pins, as the desktop
+application does, and an invalid guide or missing commits stop startup. PR/MR guides are refused;
+open them with the desktop application. Put the path after `--` to review the file itself. Guides
+next to the output path are no longer discovered. Guide mode needs a core release that exports the
+guide-mode API (`detectGuideInvocationInArgs`, `loadGuideDocument`, `loadGuidedLocalReview`).
 
-The guide is read once at startup. Writing a sidecar while the server is already running has no
-effect until you restart it. Programmatic startup may supply a launch directory, diagnostic reporter
-and the six startup effect operations as the optional third `resolveSession` argument; existing one-
-and two-argument calls still use process cwd and stderr. The CLI supplies these explicitly.
-Configured guide paths resolve against that launch directory, including with core 2.0.4, whose
-loader ignores the optional fourth argument. That peer still sends its own guide diagnostics to
-stderr rather than the injected reporter.
+Programmatic startup may supply a launch directory, diagnostic reporter and the startup effect
+operations as the optional third `resolveSession` argument; existing one- and two-argument calls
+still use process cwd and stderr. The CLI supplies these explicitly.
 
 ## Access control
 
@@ -413,11 +413,12 @@ Recognized API routes return `405` for an unsupported method with an `Allow` hea
 methods registered for that path. Host, origin and session-key checks still run first. This does not
 add HEAD or OPTIONS handlers.
 
-The CLI resolves installed Core capabilities once into a normalized engine contract. Core 2.0.4
-remains supported without disabling Apply, resume or publication. Its synchronous source probe,
-local loading and Apply can delay cancellation; its publication lacks the newer aggregate asset
-budget and cooperative staging cancellation. The CLI reports those limitations at startup. Pure
-request validation stays bundled, and fallback errors retain the installed Core error class.
+The CLI resolves installed Core capabilities once into a normalized engine contract. The engine
+modules keep Core 2.0.4 support for programmatic callers, without disabling Apply, resume or
+publication; the CLI itself needs current core (see above). On Core 2.0.4, the synchronous source
+probe, local loading and Apply can delay cancellation, and publication lacks the newer aggregate
+asset budget and cooperative staging cancellation. Pure request validation stays bundled, and
+fallback errors retain the installed Core error class.
 
 `resolveServeEngine` accepts the capabilities its selectors use. Its `.core` retains the supplied
 object and all inferred members, and the original `ServeEngine` and resolver return types retain the

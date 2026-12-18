@@ -9,14 +9,14 @@ metadata:
 
 Take a git diff and present it as a stack of small, ordered steps, each a local branch one commit
 on top of the last. Every step gets its own walkthrough guide from the `self-review-guide` skill
-and its own review, either one `self-review-serve` server per step or the desktop app one step at
-a time, so a human reviews a large change one layer at a time. The run ends with a table of the
+and its own review, opened from that guide with either one `self-review-serve` server per step or
+the desktop app one step at a time, so a human reviews a large change one layer at a time. The run ends with a table of the
 steps, their descriptions, diff stats and review state.
 
 `scripts/stack.cjs` (relative to this skill's directory, `<skill-dir>` below) does the mechanical
 work. Run it with `node` from inside the repository. When filling in a command below, quote each
-substituted path or ref as a literal shell argument. Preserve the quoting on the step diff
-arguments that `build` prints.
+substituted path or ref as a literal shell argument. Preserve the quoting on the step ranges
+that `build` prints.
 
 ## Hard Rules
 
@@ -61,9 +61,11 @@ A stack needs a little more from the arguments than a single diff does:
   `--relative`) are refused, since the stack
   holds every change. To stack only some paths, name them after `--`.
 - **Every other option** (`-w`, `-U10`, `-M`) changes how a diff is shown. It stays out of the
-  stack and is passed through to each step's guide and review.
-- **Untracked files** are not part of a git diff, as with the guide skill. The user can
-  `git add -N` them first to include them; this skill never does it for them.
+  stack. Each step opens from its guide, which pins a plain commit range, so the steps' guides
+  and reviews do not use these options either. `build` names the options it leaves out; tell
+  the user.
+- **Untracked files** are not part of the stack. The user can `git add -N` them first to
+  include them; this skill never does it for them.
 - **`--no-index` and `-R`** are refused: files outside the repository have no history to stack
   on, and a reversed diff has no commit to end at.
 
@@ -148,10 +150,6 @@ the user whether to delete those branches or use another prefix; never overwrite
 
 ## 5. Choose the Output Directory
 
-First, if `~/.config/self-review/config.yaml` or the repository root's `.self-review.yaml` sets
-`guide-file`, every step would load that one guide instead of its own. Tell the user and stop,
-before anything is built.
-
 The output directory is always `<root>/.self-review/.stack/<prefix>/`, where `<root>` is the
 repository root. Use the Bash tool to run:
 ```bash
@@ -168,16 +166,14 @@ mkdir -p "<outdir>" && { [ -e "<root>/.self-review/.stack/.gitignore" ] \
 ```
 
 That `.gitignore` keeps everything under `.self-review/.stack/` out of `git status` and out of
-commits, and out of the untracked files self-review would otherwise list in every step. Its
-contents are per-run scratch: the server logs record local paths and each server's session key,
+commits. Its contents are per-run scratch: the server logs record local paths and each server's session key,
 which works only while that server runs.
 
 The directory holds the spec, the guides, the review logs and, once the user completes them, the
-reviews. Every review launch runs from `<root>` with `-o "<outdir>/<slug>.review.xml"`, so the
-repository's own `.self-review.yaml` applies and the step diff args are read from the root.
-self-review discovers a guide next to its output path at startup, so a step reviewed with
-`-o "<outdir>/<slug>.review.xml"` loads `<outdir>/<slug>.review.guide.xml`, the path step 8
-writes (the guide skill's own rule: strip the last extension, append `.guide.xml`).
+reviews. Every review launch runs from `<root>` as
+`self-review "<outdir>/<slug>.review.guide.xml" -o "<outdir>/<slug>.review.xml"`, so the
+repository's own `.self-review.yaml` applies. The guide path is the only diff argument: the guide
+pins the step's commits, and self-review loads exactly that diff.
 
 ## 6. Write the Spec and Build the Stack
 
@@ -221,9 +217,10 @@ branches only after confirming the stack reproduces the diff. It refuses, creati
 a changed path is in no step or in two, a listed path is not part of the diff, or a branch
 already exists under the prefix. Fix the spec and run it again.
 
-Use the arguments under `Diff args for each step's guide and server:` in steps 8 and 9.
-Each step gets the pass-through options followed by `<previous>..<step-branch>`.
-The first range starts at the base commit. Copy each step's arguments with their shell quoting.
+Use the ranges under `Diff args for each step's guide:` in step 8. Each step gets
+`<previous>..<step-branch>`, and the first range starts at the base commit. Copy each range with
+its shell quoting. When `build` also prints `Guide mode shows each step without: <options>`, the
+reviews show the steps without those display options.
 
 ## 7. Check Each Step Stands on Its Own
 
@@ -269,12 +266,15 @@ For each step, run the `self-review-guide` skill (`../self-review-guide/SKILL.md
 arguments:
 
 ```
---guide-output "<outdir>/<slug>.review.guide.xml" --content-ref <prefix>/<slug> <step-diff-args>
+--guide-output "<outdir>/<slug>.review.guide.xml" --content-ref <prefix>/<slug> <step-range>
 ```
 
 - `--content-ref` makes the guide read each file from the step branch, since the working tree is
   not the step.
-- `<step-diff-args>` are the step's diff args from `build`, as printed.
+- `<step-range>` is the step's range from `build`, as printed. It is a committed range, so the
+  guide records `base-sha` (the previous step's commit, or the base commit for the first step)
+  and `head-sha` (the step's commit). The review then shows that step's commit even if its
+  branch moves later.
 
 Give it the stack outline (slugs and descriptions) as context, so its overview can say what came
 before the step and what comes next. A step of one or two files may have a single group; the
@@ -284,12 +284,11 @@ To pre-seed review comments as well, run the `self-review-critique` skill
 (`../self-review-critique/SKILL.md`) for each step instead, with:
 
 ```
---review-output "<outdir>/<slug>.review.xml" --content-ref <prefix>/<slug> <step-diff-args>
+--review-output "<outdir>/<slug>.review.xml" --content-ref <prefix>/<slug> <step-range>
 ```
 
-It runs the guide skill first, passing it `--guide-output "<outdir>/<slug>.review.guide.xml"`, so
-the pair is discovered together. Step 9 then opens that step with
-`--resume-from "<outdir>/<slug>.review.xml"`.
+It runs the guide skill first, passing it `--guide-output "<outdir>/<slug>.review.guide.xml"`.
+Step 9 then opens that step from the guide with `--resume-from "<outdir>/<slug>.review.xml"`.
 
 Run the steps in sequence. When subagents are available, running one per step in parallel is an
 optional speed-up; brief each subagent with:
@@ -301,10 +300,6 @@ optional speed-up; brief each subagent with:
 
 ## 9. Open Each Step for Review
 
-If `git ls-files --others --exclude-standard` (run in `<root>`) prints anything, tell the
-reviewer that self-review lists those untracked files as new files in every step, and that the
-"Hide New Files" toolbar toggle hides them.
-
 Open a step only once its guide validates. If critique pre-seeded the review, add
 `--resume-from "<outdir>/<slug>.review.xml"` after `-o "<outdir>/<slug>.review.xml"`.
 
@@ -315,8 +310,9 @@ Use `self-review-serve` when it is on `PATH` (`command -v self-review-serve`); o
 Start one server per step in the background, from the repository root, and record its process
 ID for cleanup. Use the Bash tool to run:
 ```bash
-cd "<root>" && { nohup self-review-serve -o "<outdir>/<slug>.review.xml" <step-diff-args> \
-  > "<outdir>/<slug>.review.log" 2>&1 & echo $! > "<outdir>/<slug>.serve.pid"; }
+cd "<root>" && { nohup self-review-serve "<outdir>/<slug>.review.guide.xml" \
+  -o "<outdir>/<slug>.review.xml" > "<outdir>/<slug>.review.log" 2>&1 \
+  & echo $! > "<outdir>/<slug>.serve.pid"; }
 ```
 
 When the harness has its own background mode, run the same `self-review-serve` command in it
@@ -328,17 +324,18 @@ are still being written.
 Once a server is up, its log holds:
 
 - `[serve] Review ready at <url>`, the review URL;
-- `[serve] Walkthrough guide loaded: <G> groups`. Without it, the guide is missing or invalid,
-  and the log says which.
+- `[serve] Walkthrough guide loaded: <G> groups`.
 
-If the log ends in an error instead, the server has exited. Report the error for that step.
+If the log ends in an error instead, the server has exited. A guide that is invalid, or whose
+commits this repository does not hold, stops the server this way. Report the error for that
+step.
 
 ### Desktop mode
 
 Open one step at a time, in order, and wait for each to finish before opening the next. Use the
 Bash tool to run, in the foreground:
 ```bash
-cd "<root>" && self-review -o "<outdir>/<slug>.review.xml" <step-diff-args> \
+cd "<root>" && self-review "<outdir>/<slug>.review.guide.xml" -o "<outdir>/<slug>.review.xml" \
   2> "<outdir>/<slug>.review.log"
 ```
 
@@ -361,7 +358,6 @@ Print the table, then briefly:
 - any mismatches between plan documents and code that the guides surfaced;
 - which step check ran (step 7);
 - that the branches are local and not pushed;
-- when untracked files exist, that every step lists them as new and "Hide New Files" hides them;
 - that finishing a review writes `<outdir>/<slug>.review.xml` (in serve mode it also stops that
   server), and that `self-review-apply` acts on that file. Apply fixes where the original diff
   ends (its branch, or the working tree), not on the stack branches, which are scaffolding;

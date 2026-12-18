@@ -336,6 +336,26 @@ export interface ReviewGuide {
   overview?: string;
   /** Ordered reading groups. Array position is reading order. */
   groups: GuideGroup[];
+  /** The diff the guide describes; absent when the root carries none of it. */
+  provenance?: GuideProvenance;
+}
+
+/**
+ * The guide root's diff-identity attributes, each present only when the guide gives it. Guide mode
+ * checks which combinations load; see GuideType in self-review-guide-v2.xsd.
+ */
+export interface GuideProvenance {
+  /** Display label only. */
+  gitDiffArgs?: string;
+  /** Repository root hint. */
+  repository?: string;
+  baseSha?: string;
+  headSha?: string;
+  diffFingerprint?: string;
+  remoteUrl?: string;
+  remoteForge?: RemoteForge;
+  remoteBaseSha?: string;
+  remoteHeadSha?: string;
 }
 
 /**
@@ -399,12 +419,6 @@ export interface AppConfig {
   wordWrap: boolean;
   maxFiles: number;
   maxTotalLines: number;
-  /**
-   * Path to the walkthrough guide sidecar (`guide-file` YAML key). When
-   * unset, the guide path is derived from the resolved output path as
-   * `<output-basename>.guide.xml`.
-   */
-  guideFile?: string;
 }
 
 // ===== IPC Payload Types =====

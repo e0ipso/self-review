@@ -7,7 +7,6 @@ import {
   type RemoteBootstrapResult,
 } from '../../packages/core/src/remote-mode';
 import { parseForgeUrl } from '../../packages/core/src/forge-provider';
-import { loadGuide } from '../../packages/core/src/guide-loader';
 import { createDesktopSession } from './desktop-session';
 import { DesktopOperations } from './desktop-operations';
 import type { createIpcBoundary } from './ipc-boundary';
@@ -15,11 +14,10 @@ import { registerRemoteOpenHandler } from './remote-open-handler';
 import type { RemoteOpenUrlResult } from '../shared/types';
 
 vi.mock('../../packages/core/src/remote-mode', () => ({ bootstrapRemoteDiff: vi.fn() }));
-vi.mock('../../packages/core/src/guide-loader', () => ({ loadGuide: vi.fn() }));
 afterEach(() => vi.clearAllMocks());
 
 it.each(['window', 'operation', 'deadline'] as const)(
-  'cancels a remote guide with its %s owner and releases the session after guide cleanup',
+  'cancels a remote open with its %s owner and releases the session after pending confirmation settles',
   async owner => {
     const url = 'https://github.com/owner/repo/pull/1';
     const desktop = createDesktopSession('/launch');
@@ -83,27 +81,14 @@ it.each(['window', 'operation', 'deadline'] as const)(
     const started = new Promise<void>(resolve => {
       entered = resolve;
     });
-    let finishCleanup!: () => void;
-    const cleaned = new Promise<void>(resolve => {
-      finishCleanup = resolve;
-    });
-    let release!: () => void;
-    let guideSignal: AbortSignal | undefined;
-    vi.mocked(loadGuide).mockImplementation(async (_output, _config, _paths, options) => {
-      guideSignal = options?.signal;
+    let confirm!: () => void;
+    const confirmPayload = vi.fn(() => {
       entered();
-      return new Promise((resolve, reject) => {
-        const abort = () => {
-          void cleaned.then(() => reject(guideSignal?.reason));
-        };
-        guideSignal?.addEventListener('abort', abort, { once: true });
-        release = () => {
-          guideSignal?.removeEventListener('abort', abort);
-          resolve(null);
-        };
+      return new Promise<boolean>(resolve => {
+        confirm = () => resolve(true);
       });
     });
-    registerRemoteOpenHandler(desktop, boundary, { confirmPayload: async () => true });
+    registerRemoteOpenHandler(desktop, boundary, { confirmPayload });
     let settled = false;
     const opening = invoke({} as IpcMainInvokeEvent, url).then(
       value => {
@@ -120,11 +105,11 @@ it.each(['window', 'operation', 'deadline'] as const)(
       if (owner === 'window') window.emit('closed');
       else if (owner === 'operation') cancelOperation(new Error('window generation ended'));
       else expire();
-      expect(guideSignal?.aborted).toBe(true);
+      expect(vi.mocked(bootstrapRemoteDiff).mock.calls[0][4]?.signal?.aborted).toBe(true);
       await Promise.resolve();
       expect(settled).toBe(false);
       expect(cleanup).not.toHaveBeenCalled();
-      finishCleanup();
+      confirm();
       expect(await opening).not.toEqual({ ok: true });
       expect(cleanup).toHaveBeenCalledOnce();
       expect(desktop.review.diffData.source.type).toBe('welcome');
@@ -132,8 +117,7 @@ it.each(['window', 'operation', 'deadline'] as const)(
       expect(send).not.toHaveBeenCalled();
       expect(window.listenerCount('closed')).toBe(0);
     } finally {
-      finishCleanup();
-      release?.();
+      confirm?.();
       await opening;
     }
   }
