@@ -1,6 +1,6 @@
 {
   "name": "@self-review/config",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "Browser-safe configuration defaults and ownership factories for self-review",
   "repository": {
     "type": "git",
