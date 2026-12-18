@@ -368,10 +368,10 @@
   --sr-glass-strip: rgb(252 252 253 / 0.945);
   /* The comment composer card: lighter than the comment slot it floats over. */
   --sr-glass-composer: rgb(255 255 255 / 0.7);
-  /* Tinted buttons: the tint darkened (84% tint, 16% black), so that white
-   * text keeps AA even over a white backdrop. */
-  --sr-glass-action: #0057b7;
-  --sr-glass-action-opacity: 88%;
+  /* Tinted buttons: the tint itself, nearly opaque, so that white text keeps
+   * AA even over a white backdrop. */
+  --sr-glass-action: #0068da;
+  --sr-glass-action-opacity: 95%;
   /* Capsule controls: a neutral fill at rest, hovered and pressed. */
   --sr-glass-control: rgb(19 23 29 / 0.06);
   --sr-glass-control-hover: rgb(19 23 29 / 0.1);
@@ -487,8 +487,9 @@
   --sr-glass-overlay: rgb(30 32 38 / 0.78);
   --sr-glass-strip: rgb(30 32 38 / 0.9);
   --sr-glass-composer: rgb(52 52 56 / 0.72);
-  /* Darker than the light ratio (80% tint): the dark tint is lighter. */
+  /* The tint darkened (80% tint, 20% black): the dark tint is lighter. */
   --sr-glass-action: #0a5bba;
+  --sr-glass-action-opacity: 88%;
   --sr-glass-control: rgb(244 246 250 / 0.1);
   --sr-glass-control-hover: rgb(244 246 250 / 0.14);
   --sr-glass-control-pressed: rgb(244 246 250 / 0.2);
