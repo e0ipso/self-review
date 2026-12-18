@@ -102,6 +102,10 @@ Use the Bash tool to run:
 git diff $ARGUMENTS
 ```
 
+When step 1 wrote a guide, critique the diff the guide pins instead, because the reviewer opens
+that diff: `git diff <base-sha> <head-sha>` for a committed guide, so a two-dot range uses its
+merge-base. Uncommitted guides pin the same diff as `$ARGUMENTS`.
+
 If the diff output is empty, report "No changes to review." and stop.
 
 Also capture the repository root for the XML header:

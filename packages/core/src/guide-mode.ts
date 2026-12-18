@@ -2,7 +2,7 @@
 // Guide mode: a lone guide path on the command line names the diff to review. Shared by desktop
 // and serve; failures are typed GuideModeErrors and nothing here calls `process.exit`.
 
-import { open } from 'fs/promises';
+import { open, stat } from 'fs/promises';
 import { resolve } from 'path';
 import { READ_FLAGS, readFileWithinBudget, readIntoAsync } from './bounded-read';
 import { FULL_COMMIT_SHA } from './commit-sha';
@@ -26,6 +26,7 @@ export type GuideModeErrorCode =
   | 'invalid-provenance'
   | 'unsupported-label'
   | 'extra-arguments'
+  | 'guide-is-output'
   | 'commits-not-found';
 
 /** One actionable line that names the guide; hosts map `code` to their exit status. */
@@ -163,13 +164,22 @@ function rootIsInGuideNamespace(prefix: Buffer): boolean {
   return false;
 }
 
-/** Reads the guide once within {@link MAX_GUIDE_BYTES} and validates it against the XSD. */
+/**
+ * Reads the guide once within {@link MAX_GUIDE_BYTES} and validates it against the XSD. Refuses a
+ * guide that is also the review output, which publishing would overwrite.
+ */
 export async function loadGuideDocument(
   path: string,
-  options: { signal?: AbortSignal } = {}
+  options: { signal?: AbortSignal; outputPath?: string } = {}
 ): Promise<ReviewGuide> {
   const fail = (code: GuideModeErrorCode, message: string) =>
     new GuideModeError(code, path, message);
+  if (options.outputPath !== undefined && (await isSameFile(path, options.outputPath))) {
+    throw fail(
+      'guide-is-output',
+      `Refusing guide ${path}: it is also the review output path; pass a different -o <file>.`
+    );
+  }
   let read;
   try {
     read = await readFileWithinBudget(path, MAX_GUIDE_BYTES, options);
@@ -194,6 +204,11 @@ export async function loadGuideDocument(
   checkLoadingCancelled(options.signal);
   if (result.ok === false) throw fail('invalid-guide', `Invalid guide ${path}: ${result.reason}`);
   return result.guide;
+}
+
+async function isSameFile(a: string, b: string): Promise<boolean> {
+  const [x, y] = await Promise.all([stat(a), stat(b)].map(p => p.catch(() => null)));
+  return x !== null && y !== null && x.dev === y.dev && x.ino === y.ino;
 }
 
 const SHA256_HEX = /^[0-9a-f]{64}$/;
@@ -289,6 +304,7 @@ function checkLabel(label: string | undefined, guidePath: string): string[] {
   for (const token of tokenizeGitDiffArgs(label)) {
     if (token === '--staged' || token === '--cached') flags.push(token);
     else if (token.startsWith('-')) throw refuse(`contains the option ${JSON.stringify(token)}`);
+    else if (/[*?[]/.test(token)) throw refuse(`contains the pathspec ${JSON.stringify(token)}`);
     else revisions += token.includes('..') ? 2 : 1;
   }
   if (revisions > 2 || (flags.length > 0 && revisions > 1)) {

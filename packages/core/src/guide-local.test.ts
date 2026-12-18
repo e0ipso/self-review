@@ -262,12 +262,11 @@ describe('loadGuidedLocalReview: uncommitted guides', () => {
     expect(loaded.gitDiffArgs).toEqual(args);
     expect(loaded.payload.diagnostics).toBeUndefined();
     expect(log.join('\n')).not.toContain(GUIDE_WORKING_TREE_CHANGED);
-    // Untracked files are still preloaded for the toolbar toggle; only the fingerprint skips them.
+    // Untracked files are not in the index, so a staged guide never loads them.
     expect(loaded.payload.files.map(file => file.newPath).sort()).toEqual([
       'a.txt',
       'b.txt',
       'c.txt',
-      'untracked.txt',
     ]);
 
     write(repo, 'a.txt', 'staged again\n');

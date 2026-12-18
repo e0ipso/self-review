@@ -40,7 +40,7 @@ export async function openGuideReview(
   options: GuideOpeningOptions
 ): Promise<GuideReview> {
   const { cwd, config, signal } = options;
-  const guide = await loadGuideDocument(guidePath, { signal });
+  const guide = await loadGuideDocument(guidePath, { signal, outputPath: options.outputPath });
   const source = classifyGuideSource(guide, guidePath);
 
   if (source.kind === 'remote') {

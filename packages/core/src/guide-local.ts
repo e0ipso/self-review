@@ -248,14 +248,15 @@ export async function loadGuidedLocalReview(
   const gitDiffArgs = committed ? [source.baseSha, source.headSha] : [...source.diffArgs];
   const loadOptions = { ...rest, signal, timeoutMs, runner };
   const effective = applyStagedUntrackedDefault(config, gitDiffArgs);
+  const staged = gitDiffArgs.some(arg => arg === '--staged' || arg === '--cached');
   const review = await loadLocalReview(
     { mode: 'git' },
     gitDiffArgs,
     effective,
     repository,
     log,
-    // Untracked working-tree files are not part of a commit pair.
-    committed ? { ...loadOptions, includeUntracked: false } : loadOptions,
+    // Untracked files are not part of a commit pair or the index, so the guide never covers them.
+    committed || staged ? { ...loadOptions, includeUntracked: false } : loadOptions,
     dependencies
   );
   if (!committed) {

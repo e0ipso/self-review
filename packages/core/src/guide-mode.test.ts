@@ -160,6 +160,15 @@ describe('loadGuideDocument', () => {
     const path = write('review.guide.xml', guideXml());
     expect(await cancelled(signal => loadGuideDocument(path, { signal }))).toBe(true);
   });
+
+  it('refuses a guide that is also the output path, which publishing would overwrite', async () => {
+    const path = write('review.xml', guideXml(`base-sha="${BASE}" head-sha="${HEAD}"`));
+    const load = (outputPath: string) => loadGuideDocument(path, { outputPath });
+    expect((await refusal(() => load(join(dir, '.', 'review.xml')), path)).code).toBe(
+      'guide-is-output'
+    );
+    await expect(load(join(dir, 'missing-review.xml'))).resolves.toBeDefined();
+  });
 });
 
 describe('classifyGuideSource', () => {
@@ -241,6 +250,7 @@ describe('classifyGuideSource', () => {
     '--relative',
     'a..b c',
     "'unterminated",
+    "HEAD 'src/*.ts'",
   ])('refuses the label %j', async label => {
     const error = await refusal(() =>
       classify({ baseSha: BASE, headSha: HEAD, gitDiffArgs: label })

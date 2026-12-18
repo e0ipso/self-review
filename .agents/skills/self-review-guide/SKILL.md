@@ -149,7 +149,9 @@ base=$(git rev-parse --verify "$rev^{commit}") && echo "base-sha $base" && { git
 - `rev` is the user's `<rev>`, or `HEAD` when they gave none.
 - `flags` is `--staged` or `--cached` when the user gave it. Otherwise leave it empty.
 - `guide` is the guide path and `output` is the review output path (`--review-output`, else the
-  configured `output-file`), both relative to `<root>`. Quote a value that has spaces.
+  configured `output-file`), both relative to `<root>`. Quote a value that has spaces. When the
+  output path is outside `<root>`, set `output` to the same value as `guide`: git refuses an
+  exclusion outside the repository and the block would then omit every untracked file.
 - Copy the printed `base-sha` and `diff-fingerprint` values into the guide exactly. If no
   `base-sha` line prints, `rev` is not a commit: report the error and stop.
 

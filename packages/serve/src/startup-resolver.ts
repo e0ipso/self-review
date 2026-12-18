@@ -106,7 +106,10 @@ export async function resolveSessionWithHost(
   if (invocation.kind === 'guide') {
     const guidePath = invocation.path;
     log('Startup mode: guide');
-    const guide = await operations.loadGuideDocument(guidePath, { signal: options.signal });
+    const guide = await operations.loadGuideDocument(guidePath, {
+      signal: options.signal,
+      outputPath: output.path,
+    });
     const source = classifyGuideSource(guide, guidePath);
     if (source.kind === 'remote') throw new RemoteGuideRefusedError(guidePath);
     const loaded = await operations.loadGuidedLocalReview(
