@@ -11,6 +11,7 @@ import type {
 import type { SetStateAction } from 'react';
 import { reconcileRemoteFeedback } from './reconcile-remote-feedback';
 import { diffFilePath } from '../utils/diff-path';
+import { isReviewLevelPath } from '../utils/review-level-comments';
 
 function groupCommentsByFile(comments: ReviewComment[]): Map<string, ReviewComment[]> {
   const byFile = new Map<string, ReviewComment[]>();
@@ -138,6 +139,29 @@ function mergeIntoFileStates(
   return extras.length > 0 ? [...merged, ...extras] : merged;
 }
 
+/** Appends comments by id (no duplicates), keeping `prev` when none is new. */
+function mergeReviewLevelComments(
+  prev: ReviewComment[],
+  incoming: ReviewComment[]
+): ReviewComment[] {
+  const ids = new Set(prev.map(comment => comment.id));
+  const added = incoming.filter(comment => !ids.has(comment.id));
+  return added.length > 0 ? [...prev, ...added] : prev;
+}
+
+/** Records the ids `after` dropped, so a later resume cannot bring them back. */
+function withDeletedIds(
+  deleted: ReadonlySet<string>,
+  before: ReviewComment[],
+  after: ReviewComment[]
+): ReadonlySet<string> {
+  const ids = new Set(after.map(comment => comment.id));
+  const removed = before.filter(comment => !ids.has(comment.id));
+  return removed.length > 0
+    ? new Set([...deleted, ...removed.map(comment => comment.id)])
+    : deleted;
+}
+
 export interface ReviewSessionState {
   sessionId: number;
   snapshotId: number;
@@ -150,6 +174,8 @@ export interface ReviewSessionState {
    */
   loadedFileOf: ReadonlyMap<DiffFile, DiffFile>;
   files: FileReviewState[];
+  /** See `ReviewState.reviewLevelComments`. No file entry ever holds these. */
+  reviewLevelComments: ReviewComment[];
   reviewedPaths: ReadonlySet<string>;
   remote: RemoteSessionInfo | null;
   diagnostics: string[];
@@ -180,6 +206,7 @@ export function createReviewSessionState(
     allDiffFiles: files ?? [],
     loadedFileOf: new Map(),
     files: seedFileStates(files ?? [], []),
+    reviewLevelComments: [],
     reviewedPaths: new Set((files ?? []).map(diffFilePath)),
     remote: null,
     diagnostics: [],
@@ -207,6 +234,7 @@ export type SessionAction =
   | { type: 'resume'; resumed: ResumeLoadPayload | null }
   | { type: 'resume-start' }
   | { type: 'files'; update: SetStateAction<FileReviewState[]> }
+  | { type: 'review-level-comments'; update: SetStateAction<ReviewComment[]> }
   | { type: 'diff-files'; files: DiffFile[] }
   | { type: 'hunks'; filePath: string; hunks: DiffHunk[] }
   | { type: 'destination'; destination: string }
@@ -217,13 +245,17 @@ function mergeComments(
   comments: ReviewComment[],
   viewed: ReadonlySet<string>
 ): ReviewSessionState {
-  const byFile = groupCommentsByFile(
-    comments.filter(comment => !state.deletedCommentIds.has(comment.id))
-  );
+  const live = comments.filter(comment => !state.deletedCommentIds.has(comment.id));
+  // Review-level comments go to their own list, so no synthetic '' file is ever built for them.
+  const byFile = groupCommentsByFile(live.filter(comment => !isReviewLevelPath(comment.filePath)));
   return {
     ...state,
     files: mergeIntoFileStates(state.files, byFile, viewed, state.viewedEdits),
     allDiffFiles: withSyntheticEntries(state.allDiffFiles, byFile.keys()),
+    reviewLevelComments: mergeReviewLevelComments(
+      state.reviewLevelComments,
+      live.filter(comment => isReviewLevelPath(comment.filePath))
+    ),
   };
 }
 function hydrate(state: ReviewSessionState, comments?: ReviewComment[]): ReviewSessionState {
@@ -303,6 +335,7 @@ export function transitionReviewSession(
     case 'files': {
       const files =
         typeof action.update === 'function' ? action.update(state.files) : action.update;
+      if (files === state.files) return state;
       const previous = new Map(state.files.map(file => [file.path, file]));
       let deletedCommentIds = state.deletedCommentIds;
       let viewedEdits = state.viewedEdits;
@@ -311,16 +344,26 @@ export function transitionReviewSession(
         if (!before || before === file) continue;
         if (before.viewed !== file.viewed) viewedEdits = new Set([...viewedEdits, file.path]);
         if (before.comments === file.comments) continue;
-        const ids = new Set(file.comments.map(comment => comment.id));
-        const deleted = before.comments.filter(comment => !ids.has(comment.id));
-        if (deleted.length)
-          deletedCommentIds = new Set([
-            ...deletedCommentIds,
-            ...deleted.map(comment => comment.id),
-          ]);
+        deletedCommentIds = withDeletedIds(deletedCommentIds, before.comments, file.comments);
       }
       // Resume may arrive after local edits. Deletions and explicit unviewing must win too.
       return { ...state, files, deletedCommentIds, viewedEdits };
+    }
+    case 'review-level-comments': {
+      const reviewLevelComments =
+        typeof action.update === 'function'
+          ? action.update(state.reviewLevelComments)
+          : action.update;
+      if (reviewLevelComments === state.reviewLevelComments) return state;
+      return {
+        ...state,
+        reviewLevelComments,
+        deletedCommentIds: withDeletedIds(
+          state.deletedCommentIds,
+          state.reviewLevelComments,
+          reviewLevelComments
+        ),
+      };
     }
     case 'diff-files':
       return {

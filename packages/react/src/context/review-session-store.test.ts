@@ -56,12 +56,13 @@ it('retains off-diff feedback without extending reviewed membership and resets i
     type: 'payload',
     payload: { files: [], source: initial.diffSource },
   });
-  expect(refreshed.files.map(entry => entry.path)).toEqual(['missing', '']);
+  expect(refreshed.files.map(entry => entry.path)).toEqual(['missing']);
+  expect(refreshed.allDiffFiles.map(entry => entry.newPath)).toEqual(['missing']);
   expect([...refreshed.reviewedPaths]).toEqual([]);
   expect(refreshed.files.flatMap(entry => entry.comments.map(value => value.id))).toEqual([
     'off-diff',
-    'review-level',
   ]);
+  expect(refreshed.reviewLevelComments.map(value => value.id)).toEqual(['review-level']);
   const replacement = reviewSessionReducer(refreshed, {
     type: 'payload',
     payload: { files: [file('missing')], source: { type: 'directory', sourcePath: '/b' } },
@@ -70,6 +71,31 @@ it('retains off-diff feedback without extending reviewed membership and resets i
   expect(replacement.sessionId).not.toBe(refreshed.sessionId);
   expect(replacement.files[0].comments).toEqual([]);
   expect(replacement.files[0].viewed).toBe(false);
+  expect(replacement.reviewLevelComments).toEqual([]);
+});
+
+it('resumes review-level comments into their own list, once, unless the reviewer deleted them', () => {
+  const store = createReviewSessionStore(
+    createReviewSession([file('a')], { type: 'directory', sourcePath: '/a' })
+  );
+  const kept = comment('kept', '');
+  store.dispatch({ type: 'review-level-comments', update: [comment('deleted', '')] });
+  store.dispatch({ type: 'review-level-comments', update: [] });
+  store.dispatch({
+    type: 'resume',
+    resumed: { comments: [kept, comment('deleted', ''), comment('inline', 'a')] },
+  });
+  const resumed = store.getSnapshot();
+  expect(resumed.files.map(entry => entry.path)).toEqual(['a']);
+  expect(resumed.files[0].comments.map(value => value.id)).toEqual(['inline']);
+  expect(resumed.allDiffFiles.map(entry => entry.newPath)).toEqual(['a']);
+  expect(resumed.reviewLevelComments).toEqual([kept]);
+  store.dispatch({ type: 'resume', resumed: { comments: [{ ...kept, body: 'again' }] } });
+  expect(store.getSnapshot().reviewLevelComments).toBe(resumed.reviewLevelComments);
+  const owner = store.lockMutations();
+  store.dispatch({ type: 'review-level-comments', update: [] });
+  expect(store.getSnapshot().reviewLevelComments).toEqual([kept]);
+  store.unlockMutations(owner);
 });
 
 it('keeps the existing last-state reconciliation and first-entry lookup rules for duplicates', () => {

@@ -7,6 +7,7 @@ import { useConfiguration } from './ConfigContext';
 import { useLocalization } from '../localization/LocalizationContext';
 import { UnfinishedReviewDraftError } from './review-drafts';
 import { useReviewServices } from './ReviewServicesContext';
+import { reviewStateOf } from '../utils/review-level-comments';
 export type { ReviewContextValue, ReviewProviderProps } from './review-context';
 export { ReviewProvider } from '../ReviewSessionProvider';
 export { reviewSessionIdentity } from './review-session';
@@ -57,6 +58,10 @@ export function useProgressReview() {
 /** Per-file feedback state. Re-renders on feedback and viewed changes, never on diff loads. */
 export function useReviewFiles() {
   return useSessionSelection(state => state.files);
+}
+/** Review-level comments in document order. Re-renders only when that list changes. */
+export function useReviewLevelComments() {
+  return useSessionSelection(state => state.reviewLevelComments);
 }
 /** Recorded-versus-live head of a resumed remote review, or null. */
 export function useRemoteDrift() {
@@ -159,11 +164,7 @@ export function useReviewSaveTransaction(): ReviewSaveTransaction {
         const timestamp = clock.current().toISOString();
         const owner = store.lockMutations();
         return {
-          state: {
-            timestamp,
-            source: state.diffSource,
-            files: state.files,
-          },
+          state: reviewStateOf(timestamp, state.diffSource, state.files, state.reviewLevelComments),
           current: () =>
             live.current &&
             store.ownsMutations(owner) &&

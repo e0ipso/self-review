@@ -1,7 +1,7 @@
 // Decode review XML into ReviewComment[] without file access. Text is lossless (no coercion,
 // one decoding pass, see xml-text.ts). An unreadable document throws ReviewXmlError; a comment
-// with an unusable anchor or suggestion is kept as file-level feedback and reported in
-// `importDiagnostics`.
+// with an unusable anchor or suggestion is kept as file-level (or review-level) feedback and
+// reported in `importDiagnostics`.
 
 import { XMLValidator } from 'fast-xml-parser';
 import { formatBytes, MAX_REVIEW_ATTACHMENTS, MAX_RESUME_XML_BYTES } from './input-budgets';
@@ -21,6 +21,7 @@ import { ReviewXmlError } from './xml-errors';
 import { decodeXmlEntities } from './xml-text';
 import { parseOrderedXml } from './xml-ordered-reader';
 import { createTransientReviewId } from './review-transient-id';
+import { REVIEW_LEVEL_FILE_PATH } from './thread-mapper';
 
 export interface ReviewXmlDecoderOptions {
   /** Called once per comment and reply, in document order. */
@@ -32,14 +33,21 @@ const CONFIDENCE_VALUES: readonly CommentConfidence[] = ['high', 'medium', 'low'
 const REMOTE_FORGE_VALUES: readonly RemoteForge[] = ['github', 'gitlab'];
 
 export interface ParsedReview {
+  /** Comments inside `<file>` elements, in document order. */
   comments: ReviewComment[];
+  /**
+   * `<review>/<comment>` elements, in document order, with `filePath: ''`
+   * (`REVIEW_LEVEL_FILE_PATH`), no line range and no suggestion. Empty for a document that has
+   * none.
+   */
+  reviewLevelComments: ReviewComment[];
   /** Paths of files the previous review marked as done (`viewed="true"`). */
   viewedFiles: string[];
   gitDiffArgs: string;
   source: DiffSource;
   /**
-   * One line per comment downgraded to file-level feedback, with its suggestion text folded into
-   * the body.
+   * One line per comment downgraded to file-level feedback, or review-level comment stripped of
+   * line attributes or a suggestion. A dropped suggestion's text is folded into the body.
    */
   importDiagnostics: string[];
   // Remote provenance, read tolerantly off the review root. Undefined when
@@ -102,6 +110,16 @@ export function parseReviewXmlString(
   const viewedFiles: string[] = [];
   const importDiagnostics: string[] = [];
 
+  // Before the files, so ids are still created in document order.
+  const reviewLevelComments = toChildArray(review.comment).map((comment, index) =>
+    readComment(
+      comment,
+      REVIEW_LEVEL_FILE_PATH,
+      placeReviewLevelComment(comment, index + 1, importDiagnostics),
+      createId
+    )
+  );
+
   for (const file of toChildArray(review.file)) {
     // Only a missing attribute skips: the empty string is the review-level sentinel path and must
     // round-trip.
@@ -113,12 +131,13 @@ export function parseReviewXmlString(
     }
 
     toChildArray(file.comment).forEach((comment, index) => {
-      comments.push(parseComment(comment, filePath, index + 1, importDiagnostics, createId));
+      const placement = placeFileComment(comment, filePath, index + 1, importDiagnostics);
+      comments.push(readComment(comment, filePath, placement, createId));
     });
   }
 
   // Bounds the reads one document can ask for; refuse rather than drop attachments.
-  const attachmentCount = countAttachments(comments);
+  const attachmentCount = countAttachments(comments) + countAttachments(reviewLevelComments);
   if (attachmentCount > MAX_REVIEW_ATTACHMENTS) {
     throw new ReviewXmlError(
       'input-too-large',
@@ -129,6 +148,7 @@ export function parseReviewXmlString(
 
   return {
     comments,
+    reviewLevelComments,
     viewedFiles,
     gitDiffArgs,
     source,
@@ -140,18 +160,24 @@ export function parseReviewXmlString(
   };
 }
 
+/** What the anchor and suggestion checks left of a comment. */
+interface CommentPlacement {
+  lineRange: LineRange | null;
+  suggestion: Suggestion | null;
+  body: string;
+}
+
 /**
  * A comment whose anchor or suggestion cannot be honoured is downgraded to file-level
  * feedback, not dropped: its suggestion text is folded into the body so it is readable but
  * never an Apply target. The diagnostic names it by ordinal (and remote-id) within the file.
  */
-function parseComment(
+function placeFileComment(
   comment: Record<string, unknown>,
   filePath: string,
   ordinal: number,
-  diagnostics: string[],
-  createId: () => string
-): ReviewComment {
+  diagnostics: string[]
+): CommentPlacement {
   const anchor = validateLineAnchor({
     oldLineStart: attribute(comment, '@_old-line-start'),
     oldLineEnd: attribute(comment, '@_old-line-end'),
@@ -170,19 +196,69 @@ function parseComment(
   }
   if (reason !== null) {
     if (suggestion) body = foldSuggestionIntoBody(body, suggestion.text, reason);
-    const remoteId = attribute(comment, '@_remote-id');
-    const label =
-      remoteId !== undefined ? `comment ${ordinal} (remote-id ${remoteId})` : `comment ${ordinal}`;
-    diagnostics.push(`${filePath}: ${label} anchor ${reason}; kept as file-level feedback`);
+    diagnostics.push(
+      `${filePath}: ${commentLabel(comment, ordinal)} anchor ${reason}; kept as file-level feedback`
+    );
   }
 
+  return {
+    lineRange: reason === null ? lineRange : null,
+    suggestion: suggestion?.ok ? suggestion.suggestion : null,
+    body,
+  };
+}
+
+const LINE_ATTRIBUTES = ['old-line-start', 'old-line-end', 'new-line-start', 'new-line-end'];
+const NO_LINE_ANCHOR = 'a review-level comment has no line anchor';
+
+/**
+ * The schema gives a review-level comment no line attributes and no suggestion. A document that
+ * has them anyway keeps the comment: line attributes are removed and the suggestion text is folded
+ * into the body, never an Apply target.
+ */
+function placeReviewLevelComment(
+  comment: Record<string, unknown>,
+  ordinal: number,
+  diagnostics: string[]
+): CommentPlacement {
+  const hasLines = LINE_ATTRIBUTES.some(name => attribute(comment, `@_${name}`) !== undefined);
+  const suggestion = parseSuggestion(comment, null);
+
+  let body = text(comment, 'body') ?? '';
+  if (suggestion) body = foldSuggestionIntoBody(body, suggestion.text, NO_LINE_ANCHOR);
+  const actions = [
+    hasLines ? 'removed the line attributes' : null,
+    suggestion ? 'moved the suggestion into the body' : null,
+  ].filter(action => action !== null);
+  if (actions.length > 0) {
+    diagnostics.push(
+      `review-level ${commentLabel(comment, ordinal)}: ${actions.join(' and ')} (${NO_LINE_ANCHOR})`
+    );
+  }
+
+  return { lineRange: null, suggestion: null, body };
+}
+
+function commentLabel(comment: Record<string, unknown>, ordinal: number): string {
+  const remoteId = attribute(comment, '@_remote-id');
+  return remoteId !== undefined
+    ? `comment ${ordinal} (remote-id ${remoteId})`
+    : `comment ${ordinal}`;
+}
+
+function readComment(
+  comment: Record<string, unknown>,
+  filePath: string,
+  placement: CommentPlacement,
+  createId: () => string
+): ReviewComment {
   const reviewComment: ReviewComment = {
     id: createId(),
     filePath,
-    lineRange: reason === null ? lineRange : null,
-    body,
+    lineRange: placement.lineRange,
+    body: placement.body,
     category: text(comment, 'category') ?? '',
-    suggestion: suggestion?.ok ? suggestion.suggestion : null,
+    suggestion: placement.suggestion,
     author: optionalAuthor(comment),
     severity: parseEnumAttribute(comment['@_severity'], SEVERITY_VALUES),
     confidence: parseEnumAttribute(comment['@_confidence'], CONFIDENCE_VALUES),

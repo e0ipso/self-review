@@ -16,7 +16,9 @@ import {
   type DraftLocation,
 } from '../context/review-drafts';
 import { ComposerConcealedContext } from '../context/useReviewDrafts';
+import type { ReviewSessionState } from '../context/review-session';
 import { collectVisibleRangeLines } from '../utils/comment-anchors';
+import { findReviewComment, isReviewLevelPath } from '../utils/review-level-comments';
 
 /** Synchronous close-event check, including edits queued before React commits. */
 export function useReviewDraftGuard() {
@@ -31,6 +33,11 @@ export function useReviewDraftWork() {
   return useSyncExternalStore(session?.drafts.subscribe ?? emptySubscribe, hasWork, () => false);
 }
 const emptySubscribe = () => () => {};
+
+/** Review-level comments belong to no reviewed path, so their drafts never go stale on one. */
+function canPlaceComment(state: ReviewSessionState, filePath: string): boolean {
+  return isReviewLevelPath(filePath) || state.reviewedPaths.has(filePath);
+}
 
 export function useReviewDraft(location: DraftLocation, initial: DraftContent) {
   const session = useContext(SessionStoreContext);
@@ -65,9 +72,7 @@ export function useReviewDraft(location: DraftLocation, initial: DraftContent) {
       const state = session.getSnapshot();
       const target = live.target ?? live.location;
       const parentId = target.commentId ?? target.existingComment?.id;
-      const comment = parentId
-        ? state.files.flatMap(file => file.comments).find(c => c.id === parentId)
-        : null;
+      const comment = parentId ? findReviewComment(state, parentId) : null;
       if (
         (parentId && !comment) ||
         (target.existingComment &&
@@ -82,7 +87,7 @@ export function useReviewDraft(location: DraftLocation, initial: DraftContent) {
               lineRange: comment.lineRange,
               existingComment: comment,
             })) ||
-        (!parentId && !state.reviewedPaths.has(target.filePath)) ||
+        (!parentId && !canPlaceComment(state, target.filePath)) ||
         (target.existingReply &&
           !comment?.replies?.some(reply => reply.id === target.existingReply?.id))
       ) {
@@ -113,9 +118,7 @@ export function useReviewDraft(location: DraftLocation, initial: DraftContent) {
     const state = session.getSnapshot();
     const original = draft.target ?? draft.location;
     if (original.commentId) {
-      const comment = state.files
-        .flatMap(file => file.comments)
-        .find(c => c.id === original.commentId);
+      const comment = findReviewComment(state, original.commentId);
       if (
         !comment ||
         (original.existingReply && !comment.replies?.some(r => r.id === original.existingReply?.id))
@@ -123,9 +126,9 @@ export function useReviewDraft(location: DraftLocation, initial: DraftContent) {
         return null;
       return { ...original, filePath: comment.filePath };
     }
-    if (!state.reviewedPaths.has(original.filePath)) return null;
+    if (!canPlaceComment(state, original.filePath)) return null;
     const existingComment = original.existingComment
-      ? state.files.flatMap(file => file.comments).find(c => c.id === original.existingComment?.id)
+      ? findReviewComment(state, original.existingComment.id)
       : undefined;
     if (original.existingComment && !existingComment) return null;
     const range = existingComment ? existingComment.lineRange : original.lineRange;

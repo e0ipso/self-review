@@ -29,6 +29,7 @@ function fixture() {
     }),
     resume: vi.fn(async () => ({
       comments: [],
+      reviewLevelComments: [],
       viewedFiles: ['a.ts'],
       gitDiffArgs: '',
       source: { type: 'welcome' as const },
@@ -60,6 +61,7 @@ it('waits for supplied resume hydration before reporting startup ready', async (
     });
     return {
       comments: [],
+      reviewLevelComments: [],
       viewedFiles: ['a.ts'],
       gitDiffArgs: '',
       source: { type: 'welcome' as const },
@@ -157,6 +159,7 @@ it('keeps remote cleanup owned through confirmation, resume drift, and guide loa
     session.resumeImportDiagnostics = ['Kept feedback visible.'];
     return {
       comments: [],
+      reviewLevelComments: [],
       viewedFiles: [],
       gitDiffArgs: '',
       source: { type: 'welcome' },

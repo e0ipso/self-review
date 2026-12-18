@@ -185,7 +185,8 @@ it.each(['directory', 'empty remote', 'populated remote'] as const)(
       expect(f.store.getSnapshot().resumePending).toBe(false);
       const saved = f.save();
       expect(saved.current()).toBe(true);
-      expect(saved.state.files.flatMap(file => file.comments).map(comment => comment.body)).toEqual(
+      expect(saved.state.files.flatMap(file => file.comments)).toEqual([]);
+      expect((saved.state.reviewLevelComments ?? []).map(comment => comment.body)).toEqual(
         mode === 'populated remote' ? ['remote feedback'] : []
       );
       saved.unlock();

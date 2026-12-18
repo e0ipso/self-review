@@ -10,6 +10,7 @@ it('projects the legacy context from only its two query dependencies without wra
   const store = createReviewSessionStore(createReviewSession([]));
   const operations = createReviewStateCommands(
     update => store.dispatch({ type: 'files', update }),
+    update => store.dispatch({ type: 'review-level-comments', update }),
     () => 'id'
   );
   const commands = createSessionCommands(

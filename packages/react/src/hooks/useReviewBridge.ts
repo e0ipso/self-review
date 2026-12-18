@@ -6,6 +6,7 @@ import {
   useReviewSaveTransaction,
   type ReviewSaveSnapshot,
 } from '../context/ReviewContext';
+import { allReviewComments, reviewStateOf } from '../utils/review-level-comments';
 
 export interface ReviewHandle {
   /** Return the current rendered review, including while it is loading. This read neither
@@ -22,7 +23,7 @@ export interface ReviewHandle {
 /**
  * Bridges ReviewProvider context state to both consumer access patterns:
  * - Imperative ref handle (`ref.current.getReviewState()`)
- * - Reactive callback (`onReviewChange(comments)`)
+ * - Reactive callback (`onReviewChange(comments)`), review-level comments first
  *
  * Must be called from a component that is inside the ReviewProvider tree.
  */
@@ -30,7 +31,7 @@ export function useReviewBridge(
   ref: ForwardedRef<ReviewHandle>,
   onReviewChange?: (comments: ReviewComment[]) => void
 ): void {
-  const { files, diffSource } = useReview();
+  const { files, reviewLevelComments, diffSource } = useReview();
   const transaction = useReviewSaveTransaction();
   const { now } = useReviewServices();
   const clock = useRef(now);
@@ -38,17 +39,21 @@ export function useReviewBridge(
 
   // Stable refs so getReviewState() never closes over stale values
   const filesRef = useRef(files);
+  const reviewLevelRef = useRef(reviewLevelComments);
   const diffSourceRef = useRef(diffSource);
   filesRef.current = files;
+  reviewLevelRef.current = reviewLevelComments;
   diffSourceRef.current = diffSource;
 
   useImperativeHandle(ref, () => ({
     beginSave: transaction.begin,
-    getReviewState: (): ReviewState => ({
-      timestamp: clock.current().toISOString(),
-      source: diffSourceRef.current,
-      files: filesRef.current,
-    }),
+    getReviewState: (): ReviewState =>
+      reviewStateOf(
+        clock.current().toISOString(),
+        diffSourceRef.current,
+        filesRef.current,
+        reviewLevelRef.current
+      ),
   }));
 
   // Stabilize onReviewChange via ref so it doesn't trigger the effect
@@ -61,7 +66,7 @@ export function useReviewBridge(
   const prevCommentsRef = useRef<ReviewComment[] | null>(null);
 
   useEffect(() => {
-    const comments = files.flatMap(f => f.comments);
+    const comments = allReviewComments({ files, reviewLevelComments });
     const previousComments = prevCommentsRef.current;
     const commentsChanged =
       previousComments === null ||
@@ -72,5 +77,5 @@ export function useReviewBridge(
       prevCommentsRef.current = comments;
       onReviewChangeRef.current?.(comments);
     }
-  }, [files]);
+  }, [files, reviewLevelComments]);
 }

@@ -377,19 +377,19 @@ describe('ReviewProvider initialComments hydration', () => {
     });
 
     await waitFor(() =>
-      expect(summary(exported())).toEqual([
-        'a.txt:false:',
-        'gone.txt:false:comment c1',
-        ':false:comment c2',
-      ])
+      expect(summary(exported())).toEqual(['a.txt:false:', 'gone.txt:false:comment c1'])
     );
+    expect(exported().reviewLevelComments?.map(c => c.body)).toEqual(['comment c2']);
   });
 
   it('hydrates a session whose diff is empty', async () => {
     const a = pushableAdapter({ files: [], source: dir('/a') });
     const { exported } = mount({ adapter: a.adapter, initialComments: [comment('c1', '')] });
 
-    await waitFor(() => expect(summary(exported())).toEqual([':false:comment c1']));
+    await waitFor(() =>
+      expect(exported().reviewLevelComments?.map(c => c.body)).toEqual(['comment c1'])
+    );
+    expect(summary(exported())).toEqual([]);
   });
 });
 

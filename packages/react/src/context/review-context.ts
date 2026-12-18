@@ -12,6 +12,8 @@ import type { ReviewSessionStore } from './review-session';
 
 export interface ReviewContextValue extends ReviewCommands {
   files: FileReviewState[];
+  /** See `ReviewState.reviewLevelComments`. Add one with `addComment('', null, ...)`. */
+  reviewLevelComments: ReviewComment[];
   diffFiles: DiffFile[];
   diffSource: DiffSource;
   setDiffFiles: (files: DiffFile[]) => void;

@@ -17,6 +17,7 @@ export function projectReviewContext(
   return {
     ...commands,
     files: state.files,
+    reviewLevelComments: state.reviewLevelComments,
     diffFiles,
     diffSource: state.diffSource,
     setDiffFiles: files => store.dispatch({ type: 'diff-files', files }),

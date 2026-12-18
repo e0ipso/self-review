@@ -1,28 +1,58 @@
 import type { Attachment, Reply, ReviewComment, LineRange, Suggestion } from '@self-review/types';
 import type { UseReviewStateReturn } from '../hooks/useReviewState';
+import { isReviewLevelPath } from '../utils/review-level-comments';
 
-/** Comment and viewed mutations share one updater, independently of React subscriptions. */
+/** Returns `comments` itself when no thread has the id, so the owner keeps its identity. */
+function changeComments(
+  comments: ReviewComment[],
+  commentId: string,
+  change: (comment: ReviewComment) => ReviewComment | null
+): ReviewComment[] {
+  if (!comments.some(comment => comment.id === commentId)) return comments;
+  return comments.flatMap(comment => {
+    if (comment.id !== commentId) return [comment];
+    const next = change(comment);
+    return next ? [next] : [];
+  });
+}
+
+/** Puts a thread back at `index`, unless it still exists. */
+function insertComment(
+  comments: ReviewComment[],
+  comment: ReviewComment,
+  index: number
+): ReviewComment[] {
+  if (comments.some(existing => existing.id === comment.id)) return comments;
+  const next = [...comments];
+  next.splice(Math.min(Math.max(index, 0), next.length), 0, comment);
+  return next;
+}
+
+/**
+ * Comment and viewed mutations share one updater per list, independently of React
+ * subscriptions. A `filePath` of `''` puts a comment in the review-level list; every
+ * id-based command looks in both lists.
+ */
 export function createReviewStateCommands(
   setFiles: UseReviewStateReturn['setFiles'],
+  setReviewLevelComments: UseReviewStateReturn['setReviewLevelComments'],
   createId: () => string
 ) {
   const changeThread = (
     commentId: string,
     change: (comment: ReviewComment) => ReviewComment | null
   ) => {
-    setFiles(previous =>
-      previous.map(file => {
-        if (!file.comments.some(comment => comment.id === commentId)) return file;
-        return {
-          ...file,
-          comments: file.comments.flatMap(comment => {
-            if (comment.id !== commentId) return [comment];
-            const next = change(comment);
-            return next ? [next] : [];
-          }),
-        };
-      })
-    );
+    setFiles(previous => {
+      let changed = false;
+      const next = previous.map(file => {
+        const comments = changeComments(file.comments, commentId, change);
+        if (comments === file.comments) return file;
+        changed = true;
+        return { ...file, comments };
+      });
+      return changed ? next : previous;
+    });
+    setReviewLevelComments(previous => changeComments(previous, commentId, change));
   };
   const addComment = (
     filePath: string,
@@ -42,6 +72,12 @@ export function createReviewStateCommands(
       ...(attachments?.length ? { attachments } : {}),
     };
 
+    if (isReviewLevelPath(filePath)) {
+      // A review-level comment has no line and no suggestion; the v3 schema rejects both.
+      const comment: ReviewComment = { ...newComment, lineRange: null, suggestion: null };
+      setReviewLevelComments(previous => [...previous, comment]);
+      return;
+    }
     setFiles(prevFiles =>
       prevFiles.map(file =>
         file.path === filePath ? { ...file, comments: [...file.comments, newComment] } : file
@@ -57,19 +93,23 @@ export function createReviewStateCommands(
       ...updates,
       id: comment.id,
       filePath: comment.filePath,
+      ...(isReviewLevelPath(comment.filePath) ? { lineRange: null, suggestion: null } : {}),
     }));
   const deleteComment = (id: string) => changeThread(id, () => null);
   /** Puts a deleted thread back at its old position. A thread that still exists is left alone. */
-  const restoreComment = (comment: ReviewComment, index: number) =>
+  const restoreComment = (comment: ReviewComment, index: number) => {
+    if (isReviewLevelPath(comment.filePath)) {
+      setReviewLevelComments(previous => insertComment(previous, comment, index));
+      return;
+    }
     setFiles(previous =>
       previous.map(file => {
         if (file.path !== comment.filePath) return file;
-        if (file.comments.some(existing => existing.id === comment.id)) return file;
-        const comments = [...file.comments];
-        comments.splice(Math.min(Math.max(index, 0), comments.length), 0, comment);
-        return { ...file, comments };
+        const comments = insertComment(file.comments, comment, index);
+        return comments === file.comments ? file : { ...file, comments };
       })
     );
+  };
 
   /**
    * Appends a reply to a comment's thread, creating the array when absent.

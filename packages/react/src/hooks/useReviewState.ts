@@ -14,6 +14,9 @@ import type {
 export interface UseReviewStateReturn {
   files: FileReviewState[];
   setFiles: React.Dispatch<React.SetStateAction<FileReviewState[]>>;
+  /** See `ReviewState.reviewLevelComments`. `addComment('', ...)` appends here. */
+  reviewLevelComments: ReviewComment[];
+  setReviewLevelComments: React.Dispatch<React.SetStateAction<ReviewComment[]>>;
   addComment: (
     filePath: string,
     lineRange: LineRange | null,
@@ -36,21 +39,30 @@ export interface UseReviewStateReturn {
   ) => ReviewComment[];
 }
 
+type ReviewStateOwner = Pick<
+  UseReviewStateReturn,
+  'files' | 'setFiles' | 'reviewLevelComments' | 'setReviewLevelComments'
+>;
+
 export function useReviewState(
-  owner?: Pick<UseReviewStateReturn, 'files' | 'setFiles'>
+  owner?: Pick<UseReviewStateReturn, 'files' | 'setFiles'> & Partial<ReviewStateOwner>
 ): UseReviewStateReturn {
   const [localFiles, setLocalFiles] = useState<FileReviewState[]>([]);
-  return useReviewStateOperations(owner?.files ?? localFiles, owner?.setFiles ?? setLocalFiles);
+  const [localReviewLevel, setLocalReviewLevel] = useState<ReviewComment[]>([]);
+  return useReviewStateOperations({
+    files: owner?.files ?? localFiles,
+    setFiles: owner?.setFiles ?? setLocalFiles,
+    reviewLevelComments: owner?.reviewLevelComments ?? localReviewLevel,
+    setReviewLevelComments: owner?.setReviewLevelComments ?? setLocalReviewLevel,
+  });
 }
 
-export function useReviewStateOperations(
-  files: FileReviewState[],
-  setFiles: UseReviewStateReturn['setFiles']
-): UseReviewStateReturn {
+export function useReviewStateOperations(owner: ReviewStateOwner): UseReviewStateReturn {
+  const { files, setFiles, reviewLevelComments, setReviewLevelComments } = owner;
   const { createId } = useReviewServices();
   const commands = useMemo(
-    () => createReviewStateCommands(setFiles, createId),
-    [setFiles, createId]
+    () => createReviewStateCommands(setFiles, setReviewLevelComments, createId),
+    [setFiles, setReviewLevelComments, createId]
   );
 
   const queries = useMemo(() => createReviewStateQueries(files), [files]);
@@ -58,6 +70,8 @@ export function useReviewStateOperations(
   return {
     files,
     setFiles,
+    reviewLevelComments,
+    setReviewLevelComments,
     ...commands,
     ...queries,
   };

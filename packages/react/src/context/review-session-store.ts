@@ -58,9 +58,15 @@ export function createReviewSessionStore(initial: ReviewSessionState) {
     dispatch: (action: SessionAction) => {
       if (
         mutationLock &&
-        ['files', 'resume', 'resume-start', 'hydrate', 'diff-files', 'destination'].includes(
-          action.type
-        )
+        [
+          'files',
+          'review-level-comments',
+          'resume',
+          'resume-start',
+          'hydrate',
+          'diff-files',
+          'destination',
+        ].includes(action.type)
       )
         return;
       const next = reviewSessionReducer(state, action);

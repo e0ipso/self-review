@@ -38,6 +38,8 @@ export interface XmlIllegalCharacterLocation {
   /** e.g. `body`, `original-code`, `path`, `author`. */
   field: string;
   filePath?: string;
+  /** Set instead of `filePath` for a review-level comment and its replies. */
+  reviewLevel?: boolean;
   commentId?: string;
   replyId?: string;
 }
@@ -50,6 +52,7 @@ export class XmlIllegalCharacterError extends ReviewXmlError {
   readonly codePoint: number;
   readonly field: string;
   readonly filePath?: string;
+  readonly reviewLevel: boolean;
   readonly commentId?: string;
   readonly replyId?: string;
 
@@ -59,6 +62,7 @@ export class XmlIllegalCharacterError extends ReviewXmlError {
     this.codePoint = codePoint;
     this.field = location.field;
     this.filePath = location.filePath;
+    this.reviewLevel = location.reviewLevel === true;
     this.commentId = location.commentId;
     this.replyId = location.replyId;
   }
@@ -71,7 +75,7 @@ function describeIllegalCharacter(
   const hex = codePoint.toString(16).toUpperCase().padStart(4, '0');
   const where = [
     location.filePath !== undefined ? `file "${location.filePath}"` : null,
-    location.commentId !== undefined ? `comment ${location.commentId}` : null,
+    describeComment(location),
     location.replyId !== undefined ? `reply ${location.replyId}` : null,
   ]
     .filter((part): part is string => part !== null)
@@ -80,4 +84,11 @@ function describeIllegalCharacter(
     `Cannot write review XML: ${location.field}${where ? ` of ${where}` : ''} contains ` +
     `U+${hex}, which XML 1.0 cannot represent. Remove the character and save again.`
   );
+}
+
+/** A review-level comment has no file path, so its label is the only location it has. */
+function describeComment(location: XmlIllegalCharacterLocation): string | null {
+  const label = location.reviewLevel ? 'review-level comment' : 'comment';
+  if (location.commentId !== undefined) return `${label} ${location.commentId}`;
+  return location.reviewLevel ? label : null;
 }

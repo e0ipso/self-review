@@ -1,5 +1,5 @@
 import React, { useContext, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import type { FileReviewState } from '@self-review/types';
+import type { FileReviewState, ReviewComment } from '@self-review/types';
 import type { ReviewAdapter } from './adapter';
 import { canReadResumedReview } from './read-service';
 import { useReviewHost } from './hooks/useReviewHost';
@@ -104,9 +104,14 @@ function ReviewSessionProvider({
       store.dispatch({ type: 'files', update }),
     [store]
   );
+  const setReviewLevelComments = useMemo(
+    () => (update: React.SetStateAction<ReviewComment[]>) =>
+      store.dispatch({ type: 'review-level-comments', update }),
+    [store]
+  );
   const operations = useMemo(
-    () => createReviewStateCommands(setFiles, createId),
-    [setFiles, createId]
+    () => createReviewStateCommands(setFiles, setReviewLevelComments, createId),
+    [setFiles, setReviewLevelComments, createId]
   );
   const commands = useMemo(
     () => createSessionCommands(store, host.controller, operations),
