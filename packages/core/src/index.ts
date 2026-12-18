@@ -346,21 +346,14 @@ export type { StartupSource } from './startup-mode';
 
 // Guide mode: a lone guide path names the diff to review
 export {
-  detectGuideInvocation,
   detectGuideInvocationInArgs,
   loadGuideDocument,
   classifyGuideSource,
   GuideModeError,
 } from './guide-mode';
 export type { GuideModeErrorCode, GuideInvocation, GuideSource } from './guide-mode';
-export {
-  resolveGuideRepository,
-  computeDiffFingerprint,
-  loadFingerprintedLocalReview,
-  loadGuidedLocalReview,
-  GUIDE_WORKING_TREE_CHANGED,
-} from './guide-local';
-export type { LocalGuideSource, GuidedLoadOptions, GuidedLocalReviewRequest } from './guide-local';
+export { loadGuidedLocalReview, GUIDE_WORKING_TREE_CHANGED } from './guide-local';
+export type { GuidedLoadOptions, GuidedLocalReviewRequest } from './guide-local';
 
 // Startup steps both front ends share
 export {

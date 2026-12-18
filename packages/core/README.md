@@ -50,15 +50,14 @@ and submitted-state summaries isolate reporter throws and rejected promises. The
 and callback arities remain unchanged. Reporter failure cannot replace a git error, discard valid
 configuration or stop a valid submitted state from being stored.
 
-Guide mode loads the diff a guide pins. `detectGuideInvocation`/`detectGuideInvocationInArgs` decide
-whether the arguments name a guide (one positional before `--`, a regular file, root element in the
-guide namespace). `loadGuideDocument(path, { signal })` reads it within `MAX_GUIDE_BYTES` and
-validates it against the XSD. `classifyGuideSource` returns a local-committed, local-uncommitted or
-remote source from the guide's provenance, and `loadGuidedLocalReview` loads a local source,
-comparing an uncommitted guide's fingerprint and adding `GUIDE_WORKING_TREE_CHANGED` to the payload
-diagnostics on a mismatch. Each refusal is a `GuideModeError` with a `code`. `loadGuide`, sidecar
-discovery and the `guide-file` configuration key are removed; a leftover `guide-file` is ignored
-with a warning.
+Guide mode loads the diff a guide pins. `detectGuideInvocationInArgs` decides whether the arguments
+name a guide (one positional before `--`, a regular file, root element in the guide namespace).
+`loadGuideDocument(path, { signal })` reads it within `MAX_GUIDE_BYTES` and validates it against the
+XSD. `classifyGuideSource` returns a local-committed, local-uncommitted or remote source from the
+guide's provenance, and `loadGuidedLocalReview` loads a local source, comparing an uncommitted
+guide's fingerprint and adding a "Working tree changed" warning to the payload diagnostics on a
+mismatch. Each refusal is a `GuideModeError` with a `code`. `loadGuide`, sidecar discovery and the
+`guide-file` configuration key are removed; a leftover `guide-file` is ignored with a warning.
 
 `loadImage(session, path, options)` accepts a per-operation `reportDiagnostic`. Snapshot refusals
 retain their existing error results and diagnostic text. Reporter throws and rejected promises are
