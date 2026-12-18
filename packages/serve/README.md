@@ -321,18 +321,16 @@ Ctrl-C if you are not coming back.
 
 ## Walkthrough guides
 
-Guides work the same way they do in the desktop application. If a guide sidecar sits next to your
-output path, `review.guide.xml` for the default `review.xml`, it is picked up when the process
-starts and the file tree opens in guided mode. Generate one with the `self-review-guide` skill
-before starting the server.
+Pass the guide as the only argument: `self-review-serve review.guide.xml`. Generate one with the
+`self-review-guide` skill. The server loads exactly the diff the guide pins, as the desktop
+application does, and an invalid guide or missing commits stop startup. PR/MR guides are refused;
+open them with the desktop application. Put the path after `--` to review the file itself. Guides
+next to the output path are no longer discovered. Guide mode needs a core release that exports the
+guide-mode API (`detectGuideInvocationInArgs`, `loadGuideDocument`, `loadGuidedLocalReview`).
 
-The guide is read once at startup. Writing a sidecar while the server is already running has no
-effect until you restart it. Programmatic startup may supply a launch directory, diagnostic reporter
-and the six startup effect operations as the optional third `resolveSession` argument; existing one-
-and two-argument calls still use process cwd and stderr. The CLI supplies these explicitly.
-Configured guide paths resolve against that launch directory, including with core 2.0.4, whose
-loader ignores the optional fourth argument. That peer still sends its own guide diagnostics to
-stderr rather than the injected reporter.
+Programmatic startup may supply a launch directory, diagnostic reporter and the startup effect
+operations as the optional third `resolveSession` argument; existing one- and two-argument calls
+still use process cwd and stderr. The CLI supplies these explicitly.
 
 ## Access control
 

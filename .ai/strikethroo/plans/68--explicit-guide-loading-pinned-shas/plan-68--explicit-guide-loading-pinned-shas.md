@@ -269,9 +269,9 @@ graph TD
 - ✔️ Task 008: Welcome screen guide card (depends on: 005)
 - ✔️ Task 011: Replace the bundled fingerprint helper with a git-only fingerprint (depends on: 003, 009)
 
-### Phase 6: Documentation
+### ✅ Phase 6: Documentation
 **Parallel Tasks:**
-- Task 010: Documentation and breaking-change note (depends on: 007, 008, 009, 011)
+- ✔️ Task 010: Documentation and breaking-change note (depends on: 007, 008, 009, 011)
 
 ### Post-phase Actions
 

@@ -27,7 +27,7 @@ kk_confidence: high
 
 Both branches are tested in `xml-serializer.test.ts`, `review-xml-validator.test.ts` and `review-publisher.test.ts`.
 
-**Why:** `self-review-apply` consumes the XML, so invalid output breaks it. The load-failure fallback exists because losing a finished review to a broken validator is the worse outcome (comment in `review-xml-validator.ts`). The optional guide sidecar does the opposite: `parseGuideXml` in `packages/core/src/guide-parser.ts` returns `ok: false` for a validator failure, the same as for a schema violation.
+**Why:** `self-review-apply` consumes the XML, so invalid output breaks it. The load-failure fallback exists because losing a finished review to a broken validator is the worse outcome (comment in `review-xml-validator.ts`). Guide loading does the opposite: `parseGuideXml` in `packages/core/src/guide-parser.ts` returns `ok: false` for a validator failure, the same as for a schema violation.
 
 <!-- kk:citations:start -->
 # Citations

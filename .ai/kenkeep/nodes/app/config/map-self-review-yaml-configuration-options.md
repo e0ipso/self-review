@@ -23,7 +23,7 @@ Keys read by `loadYamlConfig` in `packages/core/src/config.ts`; defaults in `pac
 - `diff-view`: split or unified (default: split)
 - `font-size`: diff code font in pixels (default: 14; the UI uses the default for a value that is not a positive finite number)
 - `output-file`: review XML output path (default: `./review.xml`)
-- `guide-file`: guide sidecar path (no default; derived from `output-file` as `<output-basename>.guide.xml`)
+- `guide-file`: removed; a leftover entry is ignored with a warning, because guides load only from an explicit path (`self-review <guide.xml>`)
 - `ignore`: gitignore-compatible exclude patterns (defaults cover common vendor/build dirs and lock files); replaces, not merges
 - `categories`: custom comment tags with name/description/color (default: question, bug, security, style, task, nit); replaces, not merges
 - `default-diff-args`: `git diff` arguments used when the CLI passes none, split with shell quoting; malformed quoting warns and keeps the inherited value
