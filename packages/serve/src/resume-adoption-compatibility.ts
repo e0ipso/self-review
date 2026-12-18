@@ -5,6 +5,7 @@
 import type * as core from '@self-review/core';
 import type { ParsedReview, ReviewSession } from '@self-review/core';
 import { resolveAttachmentOriginsAtDirectory } from '../../core/src/attachment-origin-plan';
+import { resumedComments } from '../../core/src/resume-comments';
 
 function adoptFields(
   session: ReviewSession,
@@ -13,7 +14,7 @@ function adoptFields(
   diagnostics: string[]
 ): ParsedReview {
   session.attachmentOrigins = origins;
-  session.resumeComments = parsed.comments;
+  session.resumeComments = resumedComments(parsed);
   session.resumeViewedFiles = parsed.viewedFiles;
   session.resumeImportDiagnostics = [...parsed.importDiagnostics, ...diagnostics];
   return parsed;
@@ -25,7 +26,10 @@ export function adoptResumeAtDirectory(
   parsed: ParsedReview,
   directory: string
 ): ParsedReview {
-  const { origins, diagnostics } = resolveAttachmentOriginsAtDirectory(parsed.comments, directory);
+  const { origins, diagnostics } = resolveAttachmentOriginsAtDirectory(
+    resumedComments(parsed),
+    directory
+  );
   return adoptFields(session, parsed, origins, diagnostics);
 }
 
@@ -38,7 +42,7 @@ export function resumeAdopterFor(engine: ResumeEngine) {
   const record = engine.recordResumedAttachments;
   return (session: ReviewSession, parsed: ParsedReview, path: string): ParsedReview => {
     const attachments = { attachmentOrigins: session.attachmentOrigins };
-    const diagnostics = record(attachments, parsed.comments, path);
+    const diagnostics = record(attachments, resumedComments(parsed), path);
     return adoptFields(session, parsed, attachments.attachmentOrigins, diagnostics);
   };
 }

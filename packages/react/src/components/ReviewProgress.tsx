@@ -1,28 +1,23 @@
 import { useLocalization } from '../localization/LocalizationContext';
 import React, { useMemo } from 'react';
 import { useDiffReview, useProgressReview } from '../context/ReviewContext';
+import { useCommentTotals } from '../hooks/useCommentTotals';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 import { Eye, MessageSquare } from 'lucide-react';
+import { diffFilePath } from '../utils/diff-path';
 
 export default function ReviewProgress() {
   const { t, number } = useLocalization();
   const { diffFiles } = useDiffReview();
   const summaries = useProgressReview();
 
-  const { viewedCount, totalFiles, commentCount, filesWithComments } = useMemo(() => {
-    const paths = new Set(diffFiles.map(file => file.newPath || file.oldPath));
-    const visible = summaries.filter(summary => paths.has(summary.path));
-    const viewed = visible.filter(f => f.viewed).length;
-    const total = diffFiles.length;
-    const comments = visible.reduce((sum, f) => sum + f.commentCount, 0);
-    const withComments = visible.filter(f => f.commentCount > 0).length;
-    return {
-      viewedCount: viewed,
-      totalFiles: total,
-      commentCount: comments,
-      filesWithComments: withComments,
-    };
+  const comments = useCommentTotals();
+
+  const viewedCount = useMemo(() => {
+    const paths = new Set(diffFiles.map(diffFilePath));
+    return summaries.filter(summary => summary.viewed && paths.has(summary.path)).length;
   }, [summaries, diffFiles]);
+  const totalFiles = diffFiles.length;
 
   if (totalFiles === 0) return null;
 
@@ -59,7 +54,7 @@ export default function ReviewProgress() {
           {t('files viewed', { viewed: viewedCount, total: totalFiles, percent: percentage })}
         </TooltipContent>
       </Tooltip>
-      {commentCount > 0 && (
+      {comments.total > 0 && (
         <Tooltip>
           <TooltipTrigger asChild>
             <div
@@ -67,11 +62,20 @@ export default function ReviewProgress() {
               data-testid='review-stats'
             >
               <MessageSquare aria-hidden='true' className='size-3' />
-              <span className='tabular-nums'>{number(commentCount)}</span>
+              <span className='tabular-nums'>{number(comments.total)}</span>
             </div>
           </TooltipTrigger>
           <TooltipContent>
-            {t('comments across files', { count: commentCount, files: filesWithComments })}
+            {comments.reviewLevel > 0 && (
+              <span className='block'>
+                {t('comments on the review', { count: comments.reviewLevel })}
+              </span>
+            )}
+            {comments.inline > 0 && (
+              <span className='block'>
+                {t('comments across files', { count: comments.inline, files: comments.files })}
+              </span>
+            )}
           </TooltipContent>
         </Tooltip>
       )}

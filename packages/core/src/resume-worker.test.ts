@@ -159,6 +159,7 @@ describe('resume reply policy', () => {
     { ...reply, id: 'other' },
     { id: request.id, kind: 'other' },
     { ...reply, parsed: {} },
+    { ...reply, parsed: { ...parsed, reviewLevelComments: {} } },
     { id: request.id, kind: 'failed', error: { message: 42 } },
     ...['name', 'stack', 'code', 'details'].map(key => ({
       id: request.id,

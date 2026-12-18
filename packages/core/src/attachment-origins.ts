@@ -166,11 +166,13 @@ export async function relocateAttachments(
   options.signal?.throwIfAborted();
   const targetAssetDir = path.join(targetRoot, ASSET_DIR_NAME);
   let remaining = MAX_PUBLICATION_ASSET_BYTES;
-  for (const file of state.files) {
-    for (const { attachments } of attachmentLists(file.comments)) {
-      for (const attachment of attachments) {
-        if (attachment.data) remaining -= new Uint8Array(attachment.data).byteLength;
-      }
+  const allComments = [
+    ...(state.reviewLevelComments ?? []),
+    ...state.files.flatMap(file => file.comments),
+  ];
+  for (const { attachments } of attachmentLists(allComments)) {
+    for (const attachment of attachments) {
+      if (attachment.data) remaining -= new Uint8Array(attachment.data).byteLength;
     }
   }
   const read = new Map<string, ArrayBuffer>();
@@ -204,10 +206,10 @@ export async function relocateAttachments(
     return result;
   };
 
-  const files = [];
-  for (const file of state.files) {
-    const comments = [];
-    for (const comment of file.comments) {
+  // Sequential, so the shared budget and the read cache see one asset at a time.
+  const relocateComments = async (comments: ReviewComment[]): Promise<ReviewComment[]> => {
+    const result: ReviewComment[] = [];
+    for (const comment of comments) {
       const next: ReviewComment = { ...comment };
       if (comment.attachments) next.attachments = await relocate(comment.attachments);
       if (comment.replies) {
@@ -218,10 +220,18 @@ export async function relocateAttachments(
           );
         }
       }
-      comments.push(next);
+      result.push(next);
     }
-    files.push({ ...file, comments });
+    return result;
+  };
+
+  const reviewLevelComments = state.reviewLevelComments
+    ? await relocateComments(state.reviewLevelComments)
+    : undefined;
+  const files = [];
+  for (const file of state.files) {
+    files.push({ ...file, comments: await relocateComments(file.comments) });
   }
   options.signal?.throwIfAborted();
-  return { ...state, files };
+  return { ...state, ...(reviewLevelComments ? { reviewLevelComments } : {}), files };
 }

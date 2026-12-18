@@ -175,8 +175,11 @@ export const ENGLISH = {
       },
     },
   },
+  'comments on the review': {
+    plural: 'count',
+    forms: { one: '{count} comment on the review', other: '{count} comments on the review' },
+  },
   ...sourceMessages(
-    'Review-level comments',
     'Mark as needs review: {path}',
     'Mark as done reviewing: {path}',
     'Mark as needs review',

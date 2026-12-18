@@ -32,6 +32,7 @@ import type { StartupSource } from './startup-mode';
 import { parseReviewXml } from './xml-parser';
 import type { ParsedReview, ReviewXmlReader } from './xml-parser';
 import { recordResumedAttachments } from './review-handlers';
+import { resumedComments } from './resume-comments';
 import type { ReviewSession } from './review-handlers';
 
 /**
@@ -274,14 +275,15 @@ export function adoptResumeDocument(
   options: (ResolvedAttachmentLocation & { signal?: AbortSignal }) | undefined = undefined
 ): ParsedReview {
   options?.signal?.throwIfAborted();
+  const comments = resumedComments(parsed);
   const attachments = { attachmentOrigins: session.attachmentOrigins };
   const attachmentDiagnostics =
     options === undefined
-      ? recordResumedAttachments(attachments, parsed.comments, resumePath)
-      : recordResumedAttachments(attachments, parsed.comments, resumePath, options);
+      ? recordResumedAttachments(attachments, comments, resumePath)
+      : recordResumedAttachments(attachments, comments, resumePath, options);
   options?.signal?.throwIfAborted();
   session.attachmentOrigins = attachments.attachmentOrigins;
-  session.resumeComments = parsed.comments;
+  session.resumeComments = comments;
   session.resumeViewedFiles = parsed.viewedFiles;
   session.resumeImportDiagnostics = [...parsed.importDiagnostics, ...attachmentDiagnostics];
   return parsed;

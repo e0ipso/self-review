@@ -12,13 +12,12 @@ import type { DiffFile, LineRange, Reply, ReviewComment, Suggestion } from './ty
  * Sentinel `filePath` for review-level threads (threads with no file
  * association at all, e.g. GitLab non-diff discussions).
  *
- * The v3 schema has no review-level comment element — every `<comment>`
- * lives inside a `<file path>` — so the mapper degrades these threads to
- * file-level comments on this sentinel path, the closest legal shape.
- * The empty string can never collide with a repository-relative diff path,
- * so consumers (the fetch-comments orchestrator, the app's remote mode)
- * detect review-level comments by comparing against this constant and
- * decide their placement (e.g. a synthetic review-level file entry).
+ * The mapper gives these threads this `filePath` with no line range. The
+ * empty string can never collide with a repository-relative diff path, so
+ * consumers (the fetch-comments orchestrator, the app's remote mode, the
+ * React session state) detect review-level comments by comparing against
+ * this constant and keep them in `ReviewState.reviewLevelComments`, which
+ * serializes as `<review>/<comment>` elements ahead of every `<file>`.
  */
 export const REVIEW_LEVEL_FILE_PATH = '';
 
@@ -227,9 +226,9 @@ function mapReply(turn: ForgeThreadTurn): Reply {
  * - Forge usernames land in `author`, forge thread/comment ids in
  *   `remoteId`, markdown bodies pass through verbatim.
  * - Outdated or line-less anchors degrade to file-level comments
- *   (`lineRange: null`); anchor-less threads degrade to file-level
- *   comments on {@link REVIEW_LEVEL_FILE_PATH}. The degradation is
- *   structural, never textual.
+ *   (`lineRange: null`); anchor-less threads become review-level comments
+ *   on {@link REVIEW_LEVEL_FILE_PATH}. The degradation is structural, never
+ *   textual.
  * - Mapped comments carry no category, severity or confidence: forge
  *   threads have none, and absent means below every threshold. The empty
  *   `category` matches how the XML parser represents a missing category.

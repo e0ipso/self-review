@@ -7,6 +7,8 @@ import type { PublishReviewOptions } from './review-publisher';
 import { nodeFsLayer } from './safe-fs';
 import { nodePublicationFileSystem } from './publication-fs';
 import type { FsLayer } from './safe-fs';
+import { createReviewSession } from './review-session';
+import { loadResumeDocument } from './startup';
 import type { ReviewComment, ReviewState } from './types';
 
 // The real validator runs; the module is wrapped only so a test can make it fail to load.
@@ -242,6 +244,42 @@ describe('publishReview', () => {
       `<attachment path="${ASSETS}/old.png" media-type="image/png" />`
     );
     expect(fs.existsSync(path.join(tmp, ASSETS))).toBe(false);
+  });
+
+  it('stages a review-level attachment and records its origin on resume', async () => {
+    const overview = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 7]);
+    const state: ReviewState = {
+      ...withAttachment(),
+      reviewLevelComments: [
+        {
+          id: 'r1',
+          filePath: '',
+          lineRange: null,
+          body: 'Overall',
+          category: 'note',
+          suggestion: null,
+          attachments: [
+            { id: 'a2', fileName: 'overview.png', mediaType: 'image/png', data: overview.buffer },
+          ],
+        },
+      ],
+    };
+
+    const result = await publishReview(state, outputPath, explicit);
+
+    const xml = fs.readFileSync(outputPath, 'utf-8');
+    expect(xml).toMatch(/<review [^>]*>\n {2}<comment>\n {4}<body>Overall<\/body>/);
+    const [reviewLevel, inline] = assetPathsIn(xml);
+    expect(reviewLevel).toMatch(/^\.self-review-assets\/r1-[0-9a-f]+\.png$/);
+    expect(fs.readFileSync(path.join(tmp, reviewLevel))).toEqual(Buffer.from(overview));
+    expect(result.assetPaths).toEqual([path.join(tmp, reviewLevel), path.join(tmp, inline)]);
+
+    const session = createReviewSession();
+    loadResumeDocument(session, outputPath);
+    expect(session.attachmentOrigins.get(reviewLevel)).toBe(
+      path.join(fs.realpathSync(tmp), reviewLevel)
+    );
+    expect(session.resumeComments[0]).toMatchObject({ filePath: '', body: 'Overall' });
   });
 
   it('does not create the asset directory when nothing needs staging', async () => {

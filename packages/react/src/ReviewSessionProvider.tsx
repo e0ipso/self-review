@@ -188,6 +188,7 @@ function ReviewSessionProjection({
           files={diffFiles}
           isLargePayload={state.isLargePayload}
           reviewFiles={state.files}
+          reviewLevelComments={state.reviewLevelComments}
         >
           {recovery}
           <DeletionUndoProvider sessionId={state.sessionId} commands={commands} store={store}>

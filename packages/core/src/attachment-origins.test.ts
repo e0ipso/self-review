@@ -6,7 +6,9 @@ import * as path from 'path';
 import { parseReviewXml } from './xml-parser';
 import { publishReview, ReviewPublishError } from './review-publisher';
 import { createReviewSession, readAttachment, recordResumedAttachments } from './review-handlers';
-import { readAssetFile } from './attachment-origins';
+import { readAssetFile, relocateAttachments } from './attachment-origins';
+import { loadResumeDocument } from './startup';
+import { resumedComments } from './resume-comments';
 import { nodeFsLayer } from './safe-fs';
 import { nodeAsyncFsLayer } from './safe-fs-async';
 import type { ReviewSession } from './review-handlers';
@@ -64,9 +66,8 @@ function writeAsset(dir: string, name: string, bytes: Buffer): string {
 /** Parse the document and record its attachments, as both hosts do at startup. */
 function resume(docPath: string): { session: ReviewSession; diagnostics: string[] } {
   const session = createReviewSession();
-  const parsed = parseReviewXml(docPath);
-  session.resumeComments = parsed.comments;
-  const diagnostics = recordResumedAttachments(session, parsed.comments, docPath);
+  session.resumeComments = resumedComments(parseReviewXml(docPath));
+  const diagnostics = recordResumedAttachments(session, session.resumeComments, docPath);
   return { session, diagnostics };
 }
 
@@ -80,7 +81,7 @@ function stateOf(comments: ReviewComment[]): ReviewState {
 
 function referencesIn(docPath: string): string[] {
   const parsed = parseReviewXml(docPath);
-  return parsed.comments.flatMap(c => [
+  return [...parsed.reviewLevelComments, ...parsed.comments].flatMap(c => [
     ...(c.attachments ?? []).map(a => a.fileName),
     ...(c.replies ?? []).flatMap(r => (r.attachments ?? []).map(a => a.fileName)),
   ]);
@@ -253,6 +254,42 @@ describe('publishing resumed attachments', () => {
     expect(fs.readFileSync(path.join(outDir, refs[0]))).toEqual(PNG_A);
     expect(fs.readFileSync(path.join(outDir, refs[1]))).toEqual(PNG_B);
     expect(fs.readFileSync(path.join(docDir, '.self-review-assets', 'a.png'))).toEqual(PNG_A);
+  });
+
+  it('copies review-level attachments into a new output directory', async () => {
+    writeAsset(docDir, 'a.png', PNG_A);
+    writeAsset(docDir, 'b.png', PNG_B);
+    const docPath = path.join(docDir, 'review.xml');
+    fs.writeFileSync(
+      docPath,
+      `<review xmlns="urn:self-review:v3" timestamp="t" source-path="/src">
+  <comment><body>overall</body><category>note</category>
+    <attachment path=".self-review-assets/a.png" media-type="image/png" />
+    <reply><body>see</body><attachment path=".self-review-assets/b.png" media-type="image/png" /></reply>
+  </comment>
+</review>`
+    );
+    const session = createReviewSession();
+    loadResumeDocument(session, docPath);
+    const state: ReviewState = { ...stateOf([]), reviewLevelComments: session.resumeComments };
+    const outDir = path.join(tmp, 'published');
+    fs.mkdirSync(outDir);
+    const outPath = path.join(outDir, 'review.xml');
+
+    const relocated = await relocateAttachments(state, session.attachmentOrigins, outPath);
+    const [root] = relocated.reviewLevelComments!;
+    expect(Buffer.from(root.attachments![0].data!)).toEqual(PNG_A);
+    expect(Buffer.from(root.replies![0].attachments![0].data!)).toEqual(PNG_B);
+
+    await publishReview(state, outPath, {
+      outputOrigin: 'explicit',
+      attachmentOrigins: session.attachmentOrigins,
+    });
+    const refs = referencesIn(outPath);
+    expect(refs).toHaveLength(2);
+    expect(refs).not.toContain('.self-review-assets/a.png');
+    expect(fs.readFileSync(path.join(outDir, refs[0]))).toEqual(PNG_A);
+    expect(fs.readFileSync(path.join(outDir, refs[1]))).toEqual(PNG_B);
   });
 
   it('keeps the existing references when saving back to the document directory', async () => {

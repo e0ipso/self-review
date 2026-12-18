@@ -86,6 +86,31 @@ it('waits for supplied resume hydration before reporting startup ready', async (
   expect(ready).toBe(true);
   expect(desktop.review.resumeViewedFiles).toEqual(['a.ts']);
 });
+it('keeps resumed review-level comments ahead of file comments in the resume list', async () => {
+  const { desktop, operations, plan } = fixture();
+  plan.resumeFrom = 'previous.xml';
+  const overall = {
+    id: 'r1',
+    filePath: '',
+    lineRange: null,
+    body: 'Overall',
+    category: 'note',
+    suggestion: null,
+  };
+  const inline = { ...overall, id: 'c1', filePath: 'a.ts', body: 'Inline' };
+  operations.resume = vi.fn(async () => ({
+    comments: [inline],
+    reviewLevelComments: [overall],
+    viewedFiles: [],
+    gitDiffArgs: '',
+    source: { type: 'welcome' as const },
+    importDiagnostics: [],
+  }));
+  await expect(initializeSession(desktop, undefined, async () => true, operations)).resolves.toBe(
+    true
+  );
+  expect(desktop.review.resumeComments).toEqual([overall, inline]);
+});
 it('rejects a load completed after cancellation without committing its diff', async () => {
   const { desktop, operations } = fixture();
   const abort = new AbortController();

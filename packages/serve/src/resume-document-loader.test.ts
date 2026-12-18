@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createReviewSession, parseReviewXmlString, loadResumeDocument } from '@self-review/core';
 import { createResumeLoader } from './resume-document-loader';
-import { resumeAdopterFor } from './resume-adoption-compatibility';
+import { adoptResumeAtDirectory, resumeAdopterFor } from './resume-adoption-compatibility';
 import * as core from '@self-review/core';
 import { buildResumeTestWorker } from './test-support/resume-worker';
 
@@ -153,6 +153,30 @@ it.each(['current', '2.0.4 projection'])('matches synchronous adoption with %s',
   expect(session.resumeImportDiagnostics).toEqual(synchronous.resumeImportDiagnostics);
   expect(session.attachmentOrigins).toEqual(synchronous.attachmentOrigins);
 });
+
+it.each(['resolved directory', 'current', '2.0.4 projection'])(
+  'adopts review-level comments and their attachment origins with %s adoption',
+  kind => {
+    const document = parseReviewXmlString(
+      '<review><comment><body>Overall</body><attachment path=".self-review-assets/r.png"/></comment>' +
+        '<file path="x"><comment><body>Inline</body></comment></file></review>'
+    );
+    const session = createReviewSession();
+    if (kind === 'resolved directory') adoptResumeAtDirectory(session, document, '/prior');
+    else {
+      const engine =
+        kind === 'current' ? core : { recordResumedAttachments: core.recordResumedAttachments };
+      resumeAdopterFor(engine)(session, document, '/prior/review.xml');
+    }
+    expect(session.resumeComments.map(comment => [comment.filePath, comment.body])).toEqual([
+      ['', 'Overall'],
+      ['x', 'Inline'],
+    ]);
+    expect(session.attachmentOrigins.get('.self-review-assets/r.png')).toBe(
+      '/prior/.self-review-assets/r.png'
+    );
+  }
+);
 
 it('keeps the host event loop responsive while the actual worker parses a large document', async () => {
   const path = join(root, 'large.xml');

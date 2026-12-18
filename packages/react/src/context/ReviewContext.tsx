@@ -63,6 +63,10 @@ export function useReviewFiles() {
 export function useReviewLevelComments() {
   return useSessionSelection(state => state.reviewLevelComments);
 }
+/** Thread count only, so replies and edits on review-level threads do not re-render. */
+export function useReviewLevelCommentCount() {
+  return useSessionSelection(state => state.reviewLevelComments.length);
+}
 /** Recorded-versus-live head of a resumed remote review, or null. */
 export function useRemoteDrift() {
   return useSessionSelection(state => state.resumedReview?.remoteDrift ?? null);

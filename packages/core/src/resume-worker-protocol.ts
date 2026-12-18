@@ -33,6 +33,9 @@ export function readResumeReply(
     reply.kind === 'parsed' &&
     isRecord(reply.parsed) &&
     Array.isArray(reply.parsed.comments) &&
+    // An older parser peer omits the review-level list; a present one must be an array.
+    (reply.parsed.reviewLevelComments === undefined ||
+      Array.isArray(reply.parsed.reviewLevelComments)) &&
     Array.isArray(reply.parsed.viewedFiles) &&
     Array.isArray(reply.parsed.importDiagnostics)
   ) {

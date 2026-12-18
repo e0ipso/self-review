@@ -1,11 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import type { FileReviewState } from '@self-review/types';
-import { useReviewFiles } from '../context/ReviewContext';
+import type { FileReviewState, ReviewComment } from '@self-review/types';
+import { useReviewFiles, useReviewLevelComments } from '../context/ReviewContext';
 import { useReviewDraftWork } from './useReviewDraft';
 
-function changedFeedback(before: FileReviewState[], after: FileReviewState[]): boolean {
-  const byPath = new Map(after.map(file => [file.path, file]));
-  return before.some(file => {
+interface Feedback {
+  files: FileReviewState[];
+  reviewLevelComments: ReviewComment[];
+}
+
+function changedFeedback(before: Feedback, after: Feedback): boolean {
+  // A replaced session starts a fresh empty list; only a list with threads is feedback.
+  const reviewLevel = before.reviewLevelComments.length + after.reviewLevelComments.length > 0;
+  if (reviewLevel && before.reviewLevelComments !== after.reviewLevelComments) return true;
+  const byPath = new Map(after.files.map(file => [file.path, file]));
+  return before.files.some(file => {
     const next = byPath.get(file.path);
     return next !== undefined && (next.viewed !== file.viewed || next.comments !== file.comments);
   });
@@ -18,13 +26,16 @@ function changedFeedback(before: FileReviewState[], after: FileReviewState[]): b
 export function useUnsavedReviewWork(): boolean {
   const drafts = useReviewDraftWork();
   const files = useReviewFiles();
-  const previous = useRef(files);
+  const reviewLevelComments = useReviewLevelComments();
+  const previous = useRef<Feedback>({ files, reviewLevelComments });
   const [changed, setChanged] = useState(false);
-  const hasWork = files.some(file => file.viewed || file.comments.length > 0);
+  const hasWork =
+    reviewLevelComments.length > 0 || files.some(file => file.viewed || file.comments.length > 0);
   useEffect(() => {
     const before = previous.current;
-    previous.current = files;
-    if (!changed && (hasWork || changedFeedback(before, files))) setChanged(true);
-  }, [files, hasWork, changed]);
+    const after = { files, reviewLevelComments };
+    previous.current = after;
+    if (!changed && (hasWork || changedFeedback(before, after))) setChanged(true);
+  }, [files, reviewLevelComments, hasWork, changed]);
   return drafts || changed || hasWork;
 }

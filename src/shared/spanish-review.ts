@@ -199,7 +199,13 @@ export const SPANISH_REVIEW = {
       },
     },
   },
-  'Review-level comments': 'Comentarios de la revisión',
+  'comments on the review': {
+    plural: 'count',
+    forms: {
+      one: '{count} comentario sobre la revisión',
+      other: '{count} comentarios sobre la revisión',
+    },
+  },
   'Mark as needs review: {path}': 'Marcar como pendiente de revisión: {path}',
   'Mark as done reviewing: {path}': 'Marcar como revisado: {path}',
   'Mark as needs review': 'Marcar como pendiente de revisión',

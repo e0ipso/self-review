@@ -2,6 +2,7 @@
 import { resolve } from 'path';
 import { commitDiffData, commitLoadedReview } from '../../packages/core/src/review-session';
 import { computeRemoteDrift, mergeRemoteThreads } from '../../packages/core/src/remote-feedback';
+import { resumedComments } from '../../packages/core/src/resume-comments';
 import { type DesktopSession } from './desktop-session';
 import type { GuideLoadPayload, ReviewComment } from '../shared/types';
 import type { StartupOperations } from './startup-operations';
@@ -91,7 +92,7 @@ export async function initializeSuppliedSession(
     const parsed = await operations.resume(review, resolve(cwd, plan.resumeFrom), signal);
     signal.throwIfAborted();
     if (remote.closed) return false;
-    review.resumeComments = parsed.comments;
+    review.resumeComments = resumedComments(parsed);
     review.resumeViewedFiles = parsed.viewedFiles;
     recordedHead = parsed.remoteHeadSha;
     for (const diagnostic of review.resumeImportDiagnostics)

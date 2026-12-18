@@ -2,7 +2,7 @@ import { testDiffFile } from '../test-helpers';
 import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import type { DiffFile, OutputPathInfo } from '@self-review/types';
+import type { DiffFile, OutputPathInfo, ReviewComment } from '@self-review/types';
 import StatusBar from './StatusBar';
 import { ConfigProvider } from '../context/ConfigContext';
 import { ReviewProvider } from '../context/ReviewContext';
@@ -26,13 +26,14 @@ const loadDiff: ReviewAdapter['loadDiff'] = async () => ({
 function renderStatusBar(
   adapter: ReviewAdapter,
   output: OutputPathInfo = outputPath,
-  platform: ReviewPlatform = 'web'
+  platform: ReviewPlatform = 'web',
+  initialComments: ReviewComment[] = []
 ) {
   return render(
     <PlatformProvider platform={platform}>
       <ReviewAdapterProvider adapter={adapter}>
         <ConfigProvider initialOutputPath={output}>
-          <ReviewProvider initialFiles={[file]}>
+          <ReviewProvider initialFiles={[file]} initialComments={initialComments}>
             <DiffNavigationProvider>
               <StatusBar saveStatus={<span>Host save state</span>} />
             </DiffNavigationProvider>
@@ -99,6 +100,37 @@ describe('StatusBar status', () => {
     expect(screen.getByTestId('diff-stats').textContent).toContain('1 file changed');
     expect(screen.getByTestId('review-progress').textContent).toBe('0/1');
     expect(screen.getByText('Host save state')).toBeTruthy();
+  });
+
+  it('counts review-level comments in the comment total', () => {
+    const comment = (id: string, filePath: string): ReviewComment => ({
+      id,
+      filePath,
+      lineRange: null,
+      body: id,
+      category: 'note',
+      suggestion: null,
+    });
+    renderStatusBar({ loadDiff }, outputPath, 'web', [
+      comment('overall', ''),
+      comment('second', ''),
+      comment('inline', 'src/foo.ts'),
+    ]);
+    expect(screen.getByTestId('review-stats').textContent).toBe('3');
+  });
+
+  it('shows the comment total of a review with only review-level comments', () => {
+    renderStatusBar({ loadDiff }, outputPath, 'web', [
+      {
+        id: 'overall',
+        filePath: '',
+        lineRange: null,
+        body: 'x',
+        category: 'note',
+        suggestion: null,
+      },
+    ]);
+    expect(screen.getByTestId('review-stats').textContent).toBe('1');
   });
 
   it.each([

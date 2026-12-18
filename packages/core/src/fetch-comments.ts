@@ -62,11 +62,9 @@ export interface BuildRemoteReviewStateArgs {
  *   no longer touched) get a synthetic entry with change-type "modified" —
  *   the schema requires the attribute and "modified" is the least-claiming
  *   value for a file we cannot classify.
- * - Review-level threads (sentinel {@link REVIEW_LEVEL_FILE_PATH}) are
- *   folded into a single trailing file entry with the sentinel path: the v3
- *   schema requires every <comment> inside a <file path>, and the empty
- *   path can never collide with a real diff path, so consumers detect these
- *   by comparing against the constant. Omitted when there are none.
+ * - Review-level threads ({@link REVIEW_LEVEL_FILE_PATH}) go to
+ *   `reviewLevelComments`, in thread order, and serialize as `<review>/<comment>`.
+ *   Omitted when there are none.
  * - Every file is viewed="false": fetch-comments reviews nothing, and a
  *   viewed mark claims a human looked at the file. A subsequent
  *   --resume-from session therefore starts with the full file list pending.
@@ -106,20 +104,13 @@ export function buildRemoteReviewState(args: BuildRemoteReviewStateArgs): Review
     files.push({ path, changeType: 'modified', viewed: false, comments });
   }
 
-  const reviewLevel = commentsByPath.get(REVIEW_LEVEL_FILE_PATH);
-  if (reviewLevel && reviewLevel.length > 0) {
-    files.push({
-      path: REVIEW_LEVEL_FILE_PATH,
-      changeType: 'modified',
-      viewed: false,
-      comments: reviewLevel,
-    });
-  }
+  const reviewLevelComments = commentsByPath.get(REVIEW_LEVEL_FILE_PATH);
 
   return {
     timestamp: args.timestamp,
     source: { type: 'welcome' },
     files,
+    ...(reviewLevelComments ? { reviewLevelComments } : {}),
     remoteUrl: args.remoteUrl,
     remoteBaseSha: args.baseSha,
     remoteHeadSha: args.headSha,
