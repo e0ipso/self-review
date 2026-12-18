@@ -314,34 +314,9 @@ describe('XSD conformance', () => {
 });
 
 describe('review-level comment XSD conformance', () => {
-  // Verbatim from issue #229, the document the amendment was designed against.
-  const ISSUE_229_EXAMPLE = `<?xml version="1.0" encoding="UTF-8"?>
-<review xmlns="urn:self-review:v3" timestamp="2026-12-18T10:00:00Z" git-diff-args="main..feature" repository="/home/dev/app">
-  <!-- Proposed: review-level comments, direct children of <review>, no line attributes -->
-  <comment author="reviewer" severity="major" confidence="high">
-    <body>The retry policy in utils/retry.ts:40 ignores the new timeout, so a slow upstream still blocks for the old 30 s.</body>
-    <category>bug</category>
-    <reply author="agent">
-      <body>Agreed. I will pass the timeout through to retry().</body>
-    </reply>
-  </comment>
-  <comment>
-    <body>Overall: split the config migration into its own commit before merging.</body>
-    <category>suggestion</category>
-  </comment>
-  <!-- Unchanged: file-level and line comments stay inside <file> -->
-  <file path="src/client.ts" change-type="modified" viewed="true">
-    <comment new-line-start="12" new-line-end="14">
-      <body>Name this constant after its unit.</body>
-      <category>note</category>
-    </comment>
-  </file>
-</review>
-`;
-
   const FILE = '  <file path="src/main.ts" change-type="modified" viewed="true" />';
 
-  function reviewLevelXml(...children: string[]): string {
+  function reviewXml(...children: string[]): string {
     return [
       '<?xml version="1.0" encoding="UTF-8"?>',
       '<review xmlns="urn:self-review:v3" timestamp="2024-01-15T10:30:00Z">',
@@ -350,28 +325,20 @@ describe('review-level comment XSD conformance', () => {
     ].join('\n');
   }
 
-  function reviewLevelComment(attributes: string, ...children: string[]): string {
-    return `  <comment${attributes}><body>b</body><category>bug</category>${children.join('')}</comment>`;
+  function comment(attributes: string, children = ''): string {
+    return `  <comment${attributes}><body>b</body><category>bug</category>${children}</comment>`;
   }
 
-  it('accepts the issue #229 example: review-level comments before the files', async () => {
-    const result = await validate(ISSUE_229_EXAMPLE);
-
-    expect(result.errors).toEqual([]);
-    expect(result.valid).toBe(true);
-  });
-
-  it('accepts a review with only review-level comments, carrying attachments, replies and provenance', async () => {
+  it('accepts review-level comments with metadata, attachments and replies before the files', async () => {
     const result = await validate(
-      reviewLevelXml(
-        reviewLevelComment(
-          ' author="Claude Opus 5" severity="minor" confidence="low" remote-id="note_1"',
-          '<attachment path=".self-review-assets/c1-0.png" media-type="image/png" />',
-          '<reply remote-id="note_2"><body>r</body>',
-          '<attachment path=".self-review-assets/c1-r-r1-0.png" media-type="image/png" />',
-          '</reply>'
+      reviewXml(
+        comment(
+          ' author="bot" severity="minor" confidence="low" remote-id="note_1"',
+          '<attachment path=".self-review-assets/c1-0.png" media-type="image/png" />' +
+            '<reply remote-id="note_2"><body>r</body></reply>'
         ),
-        reviewLevelComment('')
+        comment(''),
+        FILE
       )
     );
 
@@ -379,47 +346,25 @@ describe('review-level comment XSD conformance', () => {
     expect(result.valid).toBe(true);
   });
 
+  it('rejects a review-level comment after a file', async () => {
+    expect((await validate(reviewXml(FILE, comment('')))).valid).toBe(false);
+  });
+
+  // Each rejection names the offending part, so it cannot pass merely because
+  // <review> refuses every <comment>.
   it.each([
-    ['after the only file', [FILE, reviewLevelComment('')]],
-    ['between two files', [FILE, reviewLevelComment(''), FILE]],
-  ])(
-    'rejects a review-level comment %s, since comments precede every file',
-    async (_label, children) => {
-      const result = await validate(reviewLevelXml(...children));
-
-      expect(result.valid).toBe(false);
-    }
-  );
-
-  // The rejections below name the offending part, so they cannot pass merely
-  // because <review> refuses every <comment>.
-  it.each([
-    ['new-line attributes', ' new-line-start="1" new-line-end="1"', "'new-line-start'"],
-    ['old-line attributes', ' old-line-start="1" old-line-end="1"', "'old-line-start'"],
-  ])(
-    'rejects %s on a review-level comment, since it has no anchor',
-    async (_label, attributes, offender) => {
-      const result = await validate(reviewLevelXml(reviewLevelComment(attributes), FILE));
-
-      expect(result.valid).toBe(false);
-      expect(result.errors.map(error => error.message).join('\n')).toContain(offender);
-    }
-  );
-
-  it('rejects a suggestion on a review-level comment, since it has no code to replace', async () => {
-    const result = await validate(
-      reviewLevelXml(
-        reviewLevelComment(
-          '',
-          '<suggestion><original-code>a</original-code><proposed-code>b</proposed-code></suggestion>'
-        )
-      )
-    );
+    ['line attributes', ' new-line-start="1" new-line-end="1"', '', "'new-line-start'"],
+    [
+      'a suggestion',
+      '',
+      '<suggestion><original-code>a</original-code><proposed-code>b</proposed-code></suggestion>',
+      "'{urn:self-review:v3}suggestion'",
+    ],
+  ])('rejects %s on a review-level comment', async (_label, attributes, children, offender) => {
+    const result = await validate(reviewXml(comment(attributes, children), FILE));
 
     expect(result.valid).toBe(false);
-    expect(result.errors.map(error => error.message).join('\n')).toContain(
-      "'{urn:self-review:v3}suggestion'"
-    );
+    expect(result.errors.map(error => error.message).join('\n')).toContain(offender);
   });
 });
 

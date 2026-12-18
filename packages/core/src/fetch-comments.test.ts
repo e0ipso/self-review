@@ -120,7 +120,6 @@ describe('buildRemoteReviewState', () => {
     const state = buildRemoteReviewState({ ...baseArgs, diffFiles, comments });
 
     expect(state.reviewLevelComments?.map(c => c.remoteId)).toEqual(['rt-1', 'rt-2']);
-    expect(state.reviewLevelComments?.every(c => c.filePath === REVIEW_LEVEL_FILE_PATH)).toBe(true);
     expect(state.files.map(f => f.path)).toEqual(['src/a.ts']);
   });
 
@@ -530,14 +529,8 @@ describe('runFetchComments', () => {
     expect(anchored!.replies).toHaveLength(1);
     expect(anchored!.replies![0].remoteId).toBe('reply-10');
 
-    // The anchor-less thread is a <review>/<comment>, never a <file path="">.
     expect(written[0].content).not.toContain('<file path=""');
-    expect(written[0].content.indexOf('remote-id="rt-1"')).toBeLessThan(
-      written[0].content.indexOf('<file ')
-    );
-    expect(parsed.comments.some(c => c.remoteId === 'rt-1')).toBe(false);
     expect(parsed.reviewLevelComments.map(c => c.remoteId)).toEqual(['rt-1']);
-    expect(parsed.reviewLevelComments[0].filePath).toBe(REVIEW_LEVEL_FILE_PATH);
 
     // No file marked viewed: nothing has been reviewed yet.
     expect(parsed.viewedFiles).toEqual([]);

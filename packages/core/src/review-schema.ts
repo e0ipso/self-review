@@ -20,10 +20,8 @@ export const XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
     Key concepts:
     - A <review> contains zero or more review-level <comment> elements,
       then one <file> per file in the diff.
-    - A review-level <comment> is about the change as a whole, or about
-      code the diff does not touch. It has no line attributes and no
-      <suggestion>. It names a location outside the diff in its body, as
-      plain text such as "utils/retry.ts:40".
+    - A review-level <comment> is about the change as a whole or code
+      outside the diff. It has no line attributes and no <suggestion>.
     - A <file> contains zero or more <comment> elements.
     - A <comment> in a <file> with no line attributes is a file-level
       comment.
@@ -55,9 +53,7 @@ export const XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
       additive: a document carrying none of them is unchanged. See
       ReviewType.
     - The review root gained optional review-level <comment> children,
-      before every <file>, for feedback about the change as a whole or
-      about code outside the diff. Purely additive: a document with no
-      review-level comments is unchanged. See ReviewLevelCommentType.
+      before every <file>. Purely additive. See ReviewLevelCommentType.
   -->
 
   <!-- ===== Root element ===== -->
@@ -76,14 +72,7 @@ export const XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
 
   <xs:complexType name="ReviewType">
     <xs:sequence>
-      <xs:element name="comment" type="sr:ReviewLevelCommentType" minOccurs="0" maxOccurs="unbounded">
-        <xs:annotation>
-          <xs:documentation>
-            Optional review-level comments. They come before every file
-            element. See ReviewLevelCommentType.
-          </xs:documentation>
-        </xs:annotation>
-      </xs:element>
+      <xs:element name="comment" type="sr:ReviewLevelCommentType" minOccurs="0" maxOccurs="unbounded" />
       <xs:element name="file" type="sr:FileType" minOccurs="0" maxOccurs="unbounded" />
     </xs:sequence>
     <xs:attribute name="timestamp" type="xs:dateTime" use="required">
@@ -228,10 +217,6 @@ export const XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
         is how consequential the finding is if it is real, confidence is how
         sure the author is that it is real. They are independent, and an
         automated consumer is expected to threshold on both.
-
-        A comment directly under the review root is a
-        ReviewLevelCommentType instead, with no line attributes and no
-        suggestion.
       </xs:documentation>
     </xs:annotation>
     <xs:sequence>
@@ -285,21 +270,10 @@ export const XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
   <xs:complexType name="ReviewLevelCommentType">
     <xs:annotation>
       <xs:documentation>
-        A review-level comment: a direct child of the review root, before
-        every file element. It holds feedback about the change as a whole,
-        or about code that the diff does not touch.
-
-        It has the same body, category, attachments, replies and optional
-        author, severity, confidence and remote-id as a comment in a file
-        (see CommentType), with two differences:
-
-        1. It has no line attributes, because it is not anchored to a file
-           or a line. To point at a location outside the diff, name it in
-           the body as plain text, for example "utils/retry.ts:40".
-
-        2. It has no suggestion, because a suggestion replaces code at an
-           anchored line range. A proposed change goes in the body as a
-           fenced code block.
+        A comment about the change as a whole, or about code the diff does
+        not touch. It is a CommentType without line attributes or a
+        suggestion, since it has no anchor. Name a location outside the
+        diff in the body, for example "utils/retry.ts:40".
       </xs:documentation>
     </xs:annotation>
     <xs:sequence>
@@ -442,11 +416,6 @@ export const XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
   <!-- ===== Groups shared by CommentType and ReviewLevelCommentType ===== -->
 
   <xs:group name="CommentBodyAndCategoryGroup">
-    <xs:annotation>
-      <xs:documentation>
-        The first two children of every comment, in this order.
-      </xs:documentation>
-    </xs:annotation>
     <xs:sequence>
       <xs:element name="body" type="xs:string">
         <xs:annotation>
@@ -470,12 +439,6 @@ export const XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
   </xs:group>
 
   <xs:group name="CommentAttachmentsAndRepliesGroup">
-    <xs:annotation>
-      <xs:documentation>
-        The last children of every comment, in this order: attachments,
-        then replies.
-      </xs:documentation>
-    </xs:annotation>
     <xs:sequence>
       <xs:element name="attachment" type="sr:AttachmentType" minOccurs="0" maxOccurs="unbounded">
         <xs:annotation>
@@ -498,12 +461,6 @@ export const XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
   </xs:group>
 
   <xs:attributeGroup name="CommentMetadataAttributeGroup">
-    <xs:annotation>
-      <xs:documentation>
-        The optional attributes of every comment, with or without a line
-        anchor.
-      </xs:documentation>
-    </xs:annotation>
     <xs:attribute name="author" type="xs:string" use="optional">
       <xs:annotation>
         <xs:documentation>

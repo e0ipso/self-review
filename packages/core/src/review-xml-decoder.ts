@@ -33,21 +33,16 @@ const CONFIDENCE_VALUES: readonly CommentConfidence[] = ['high', 'medium', 'low'
 const REMOTE_FORGE_VALUES: readonly RemoteForge[] = ['github', 'gitlab'];
 
 export interface ParsedReview {
-  /** Comments inside `<file>` elements, in document order. */
   comments: ReviewComment[];
-  /**
-   * `<review>/<comment>` elements, in document order, with `filePath: ''`
-   * (`REVIEW_LEVEL_FILE_PATH`), no line range and no suggestion. Empty for a document that has
-   * none.
-   */
+  /** `<review>/<comment>` elements, with `filePath: ''` and no line range or suggestion. */
   reviewLevelComments: ReviewComment[];
   /** Paths of files the previous review marked as done (`viewed="true"`). */
   viewedFiles: string[];
   gitDiffArgs: string;
   source: DiffSource;
   /**
-   * One line per comment downgraded to file-level feedback, or review-level comment stripped of
-   * line attributes or a suggestion. A dropped suggestion's text is folded into the body.
+   * One line per comment downgraded to file-level (or stripped review-level) feedback, with its
+   * suggestion text folded into the body.
    */
   importDiagnostics: string[];
   // Remote provenance, read tolerantly off the review root. Undefined when
@@ -160,7 +155,6 @@ export function parseReviewXmlString(
   };
 }
 
-/** What the anchor and suggestion checks left of a comment. */
 interface CommentPlacement {
   lineRange: LineRange | null;
   suggestion: Suggestion | null;
@@ -211,11 +205,7 @@ function placeFileComment(
 const LINE_ATTRIBUTES = ['old-line-start', 'old-line-end', 'new-line-start', 'new-line-end'];
 const NO_LINE_ANCHOR = 'a review-level comment has no line anchor';
 
-/**
- * The schema gives a review-level comment no line attributes and no suggestion. A document that
- * has them anyway keeps the comment: line attributes are removed and the suggestion text is folded
- * into the body, never an Apply target.
- */
+/** Keeps a review-level comment that wrongly has lines or a suggestion, as with file comments. */
 function placeReviewLevelComment(
   comment: Record<string, unknown>,
   ordinal: number,

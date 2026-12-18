@@ -165,16 +165,13 @@ export function createRequestValidation(engine: RequestValidationRole) {
       return decoded;
     }
 
-    // Absent stays absent, so a review without them validates as before.
     const optional: Record<string, unknown> = {};
     if (reviewLevelComments !== undefined) {
       if (!Array.isArray(reviewLevelComments)) {
         return { ok: false, error: 'reviewLevelComments must be an array' };
       }
       const decodedReviewLevel = decodeCommentAttachments(reviewLevelComments);
-      if (!decodedReviewLevel.ok) {
-        return decodedReviewLevel;
-      }
+      if (!decodedReviewLevel.ok) return decodedReviewLevel;
       optional.reviewLevelComments = decodedReviewLevel.value;
     }
 

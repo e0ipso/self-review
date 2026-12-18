@@ -12,12 +12,9 @@ import type { DiffFile, LineRange, Reply, ReviewComment, Suggestion } from './ty
  * Sentinel `filePath` for review-level threads (threads with no file
  * association at all, e.g. GitLab non-diff discussions).
  *
- * The mapper gives these threads this `filePath` with no line range. The
- * empty string can never collide with a repository-relative diff path, so
- * consumers (the fetch-comments orchestrator, the app's remote mode, the
- * React session state) detect review-level comments by comparing against
- * this constant and keep them in `ReviewState.reviewLevelComments`, which
- * serializes as `<review>/<comment>` elements ahead of every `<file>`.
+ * The empty string can never collide with a repository-relative diff path,
+ * so consumers detect review-level comments by comparing against this
+ * constant and keep them in `ReviewState.reviewLevelComments`.
  */
 export const REVIEW_LEVEL_FILE_PATH = '';
 

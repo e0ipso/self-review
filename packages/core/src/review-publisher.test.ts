@@ -246,40 +246,44 @@ describe('publishReview', () => {
     expect(fs.existsSync(path.join(tmp, ASSETS))).toBe(false);
   });
 
-  it('stages a review-level attachment and records its origin on resume', async () => {
+  it('round-trips review-level comments through publication and resume', async () => {
     const overview = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 7]);
-    const state: ReviewState = {
-      ...withAttachment(),
-      reviewLevelComments: [
-        {
-          id: 'r1',
-          filePath: '',
-          lineRange: null,
-          body: 'Overall',
-          category: 'note',
-          suggestion: null,
-          attachments: [
-            { id: 'a2', fileName: 'overview.png', mediaType: 'image/png', data: overview.buffer },
-          ],
-        },
+    const reply = { id: 'r1-1', body: 'Agreed', author: 'me', remoteId: 'n-2' };
+    const reviewLevel: ReviewComment = {
+      id: 'r1',
+      filePath: '',
+      lineRange: null,
+      body: 'Overall: see utils/retry.ts:40',
+      category: 'design',
+      suggestion: null,
+      author: 'bot',
+      severity: 'major',
+      confidence: 'low',
+      remoteId: 't-1',
+      attachments: [
+        { id: 'a2', fileName: 'overview.png', mediaType: 'image/png', data: overview.buffer },
       ],
+      replies: [reply],
     };
 
-    const result = await publishReview(state, outputPath, explicit);
+    await publishReview(
+      { ...withAttachment(), reviewLevelComments: [reviewLevel] },
+      outputPath,
+      explicit
+    );
 
-    const xml = fs.readFileSync(outputPath, 'utf-8');
-    expect(xml).toMatch(/<review [^>]*>\n {2}<comment>\n {4}<body>Overall<\/body>/);
-    const [reviewLevel, inline] = assetPathsIn(xml);
-    expect(reviewLevel).toMatch(/^\.self-review-assets\/r1-[0-9a-f]+\.png$/);
-    expect(fs.readFileSync(path.join(tmp, reviewLevel))).toEqual(Buffer.from(overview));
-    expect(result.assetPaths).toEqual([path.join(tmp, reviewLevel), path.join(tmp, inline)]);
-
+    const [asset] = assetPathsIn(fs.readFileSync(outputPath, 'utf-8'));
+    expect(fs.readFileSync(path.join(tmp, asset))).toEqual(Buffer.from(overview));
     const session = createReviewSession();
     loadResumeDocument(session, outputPath);
-    expect(session.attachmentOrigins.get(reviewLevel)).toBe(
-      path.join(fs.realpathSync(tmp), reviewLevel)
-    );
-    expect(session.resumeComments[0]).toMatchObject({ filePath: '', body: 'Overall' });
+    expect(session.resumeComments.map(comment => comment.filePath)).toEqual(['', 'src/main.ts']);
+    expect(session.resumeComments[0]).toEqual({
+      ...reviewLevel,
+      id: expect.any(String),
+      attachments: [{ id: expect.any(String), fileName: asset, mediaType: 'image/png' }],
+      replies: [{ ...reply, id: expect.any(String) }],
+    });
+    expect(session.attachmentOrigins.get(asset)).toBe(path.join(fs.realpathSync(tmp), asset));
   });
 
   it('does not create the asset directory when nothing needs staging', async () => {

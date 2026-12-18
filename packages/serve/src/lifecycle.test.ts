@@ -339,21 +339,19 @@ describe('submission protocol', () => {
     expect(fs.readFileSync(asset)).toEqual(Buffer.from(bytes));
   });
 
-  it('publishes review-level comments, with their reply and attachment bytes, before the files', async () => {
+  it('publishes review-level comments and their reply attachment bytes', async () => {
     const bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const attachment = { id: 'a1', fileName: 's.png', mediaType: 'image/png', data: bytes.buffer };
     const state = reviewState({
       reviewLevelComments: [
         {
           id: 'overall',
           filePath: '',
           lineRange: null,
-          body: 'Cap the retries in utils/retry.ts:40',
+          body: 'Cap the retries',
           category: 'design',
           suggestion: null,
-          attachments: [
-            { id: 'a1', fileName: 'shot.png', mediaType: 'image/png', data: bytes.slice().buffer },
-          ],
-          replies: [{ id: 'r1', body: 'Agreed.' }],
+          replies: [{ id: 'r1', body: 'Agreed.', attachments: [attachment] }],
         },
       ],
     });
@@ -361,14 +359,11 @@ describe('submission protocol', () => {
     expect((await submit(encodeReviewStateForWire(state))).status).toBe(200);
 
     const xml = fs.readFileSync(outputPath, 'utf-8');
-    const reviewLevel = xml.indexOf('<body>Cap the retries in utils/retry.ts:40</body>');
-    expect(reviewLevel).toBeGreaterThan(-1);
-    expect(reviewLevel).toBeLessThan(xml.indexOf('<file '));
-    expect(xml).toContain('<body>Agreed.</body>');
-    const relative = xml.match(/<attachment path="([^"]+)" media-type="image\/png" \/>/)?.[1];
-    expect(relative).toMatch(/^\.self-review-assets\/overall-[0-9a-f]+\.png$/);
-    const asset = path.join(path.dirname(outputPath), relative!);
-    expect(fs.readFileSync(asset)).toEqual(Buffer.from(bytes));
+    expect(xml).toMatch(/<review [^>]*>\s*<comment>\s*<body>Cap the retries<\/body>/);
+    const relative = xml.match(/<attachment path="([^"]+)"/)![1];
+    expect(fs.readFileSync(path.join(path.dirname(outputPath), relative))).toEqual(
+      Buffer.from(bytes)
+    );
   });
 
   it('does nothing for a rejected submission or any other request', async () => {

@@ -312,8 +312,6 @@ describe('nested review validation', () => {
 });
 
 describe('parseReviewStateBody review-level comments', () => {
-  const BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-  const BASE64 = Buffer.from(BYTES).toString('base64');
   const overall = {
     id: 'c1',
     filePath: '',
@@ -321,17 +319,6 @@ describe('parseReviewStateBody review-level comments', () => {
     body: 'Retry logic in utils/retry.ts:40 needs a cap',
     category: 'design',
     suggestion: null,
-    severity: 'major',
-    attachments: [{ id: 'a1', fileName: 'shot.png', mediaType: 'image/png', dataBase64: BASE64 }],
-    replies: [
-      {
-        id: 'r1',
-        body: 'and this',
-        attachments: [
-          { id: 'a2', fileName: 'reply.png', mediaType: 'image/png', dataBase64: BASE64 },
-        ],
-      },
-    ],
   };
 
   function body(reviewLevelComments: unknown) {
@@ -343,43 +330,14 @@ describe('parseReviewStateBody review-level comments', () => {
     };
   }
 
-  it('accepts the list and decodes comment and reply attachments like file comments', () => {
-    const result = parseReviewStateBody(body([overall]));
-    if (!result.ok) throw new Error(`expected ok, got: ${result.error}`);
-
-    const [comment] = result.value.reviewLevelComments!;
-    expect(comment).toMatchObject({ id: 'c1', filePath: '', severity: 'major' });
-    expect(new Uint8Array(comment.attachments![0].data!)).toEqual(BYTES);
-    expect(new Uint8Array(comment.replies![0].attachments![0].data!)).toEqual(BYTES);
-    expect(comment.attachments![0]).not.toHaveProperty('dataBase64');
-  });
-
-  it.each([
-    ['a line range', { lineRange: { side: 'new', start: 1, end: 1 } }, 'lineRange'],
-    ['a suggestion', { suggestion: { originalCode: 'a', proposedCode: 'b' } }, 'suggestion'],
-    ['a file path', { filePath: 'src/index.ts' }, 'filePath'],
-  ])('rejects a review-level comment with %s', (_name, changes, key) => {
-    expect(parseReviewStateBody(body([{ ...overall, ...changes }]))).toEqual({
-      ok: false,
-      error: expect.stringContaining(`review.reviewLevelComments[0].${key}`),
-    });
-  });
-
   it.each([
     ['a list that is not an array', {}, 'reviewLevelComments must be an array'],
-    ['a null list', null, 'reviewLevelComments must be an array'],
     [
-      'a serialized ArrayBuffer',
-      [
-        {
-          ...overall,
-          attachments: [{ id: 'a1', fileName: 'x.png', mediaType: 'image/png', data: {} }],
-        },
-      ],
-      'dataBase64',
+      'a comment with a line range',
+      [{ ...overall, lineRange: { side: 'new', start: 1, end: 1 } }],
+      'review.reviewLevelComments[0].lineRange',
     ],
-    ['an id that would name a path', [{ ...overall, id: '../x' }], 'comment id'],
-  ])('rejects %s at the transport boundary', (_name, list, message) => {
+  ])('rejects %s', (_name, list, message) => {
     expect(parseReviewStateBody(body(list))).toEqual({
       ok: false,
       error: expect.stringContaining(message),

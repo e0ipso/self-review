@@ -63,8 +63,7 @@ export interface BuildRemoteReviewStateArgs {
  *   the schema requires the attribute and "modified" is the least-claiming
  *   value for a file we cannot classify.
  * - Review-level threads ({@link REVIEW_LEVEL_FILE_PATH}) go to
- *   `reviewLevelComments`, in thread order, and serialize as `<review>/<comment>`.
- *   Omitted when there are none.
+ *   `reviewLevelComments`, omitted when there are none.
  * - Every file is viewed="false": fetch-comments reviews nothing, and a
  *   viewed mark claims a human looked at the file. A subsequent
  *   --resume-from session therefore starts with the full file list pending.

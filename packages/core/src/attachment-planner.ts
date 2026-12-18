@@ -136,7 +136,7 @@ function planDocument<T extends AssetSource>(
         }
       : {}),
   });
-  // Document order, so staged assets follow the XML: review-level comments precede the files.
+  // Review-level first, so staged assets follow document order.
   const reviewLevelComments = state.reviewLevelComments?.map(planComment);
   const files = state.files.map(file => ({ ...file, comments: file.comments.map(planComment) }));
   return {

@@ -45,8 +45,7 @@ function encodeComments(comments: ReviewComment[]): unknown[] {
  * Rewrite a review state into the JSON body `POST /api/review` accepts:
  * attachment blobs base64-encoded, and only the top-level fields the server
  * takes (it rejects an unknown key with 400, and remote provenance is injected
- * server-side, exactly as the desktop injects it in main). An empty
- * review-level list is left out, so such a body is unchanged.
+ * server-side, exactly as the desktop injects it in main).
  */
 export function encodeReviewStateForWire(state: ReviewState): unknown {
   const reviewLevelComments = state.reviewLevelComments ?? [];

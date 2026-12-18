@@ -150,11 +150,7 @@ export interface Reply {
 
 export interface ReviewComment {
   id: string;
-  /**
-   * Path of the reviewed file. `''` (`REVIEW_LEVEL_FILE_PATH` in core) marks a
-   * review-level comment; see `ReviewState.reviewLevelComments`.
-   */
-  filePath: string;
+  filePath: string; // '' = review-level comment
   lineRange: LineRange | null; // null = file-level or review-level comment
   body: string;
   category: string;
@@ -188,20 +184,9 @@ export interface ReviewState {
   source: DiffSource;
   files: FileReviewState[];
   /**
-   * Review-level comments, in document order: feedback about the change as a
-   * whole, or about code the diff does not touch. They serialize as
-   * `<comment>` children of `<review>`, before every `<file>`.
-   *
-   * Each entry is a `ReviewComment` with `filePath: ''`
-   * (`REVIEW_LEVEL_FILE_PATH` in core), `lineRange: null` and
-   * `suggestion: null`. Replies, attachments, author, severity, confidence and
-   * `remoteId` work as on file comments. A location outside the diff goes in
-   * `body` as plain text, such as `utils/retry.ts:40`. The `''` marker is what
-   * tells these apart in flat comment lists such as
-   * `ResumeLoadPayload.comments`; no `FileReviewState` has `path: ''`.
-   *
-   * Undefined and `[]` both mean none, and neither changes the serialized
-   * document.
+   * Comments on the change as a whole, serialized as `<review>/<comment>` before every `<file>`.
+   * Each has `filePath: ''`, `lineRange: null` and `suggestion: null`. Undefined and `[]` both
+   * mean none.
    */
   reviewLevelComments?: ReviewComment[];
   // Remote provenance. Set only for a review taken against a remote PR/MR;
@@ -461,13 +446,9 @@ export interface DiffLoadPayload {
 
 export interface ResumeLoadPayload {
   /**
-   * Comments to restore, as one flat list. In a remote session this includes
-   * fetched forge threads mapped to `ReviewComment`s. Review-level comments
-   * (a resumed document's `<review>/<comment>` elements, and forge threads
-   * with no file anchor) carry `filePath: ''` (`REVIEW_LEVEL_FILE_PATH`), no
-   * line range and no suggestion. The renderer keeps them in
-   * `ReviewState.reviewLevelComments`, so they save as review-level
-   * `<comment>` elements, never as a `<file>`.
+   * Comments to restore. In a remote session this includes fetched forge
+   * threads mapped to `ReviewComment`s. Review-level comments carry
+   * `filePath: ''`; the renderer keeps them in `ReviewState.reviewLevelComments`.
    */
   comments: ReviewComment[];
   /** Paths the prior review marked as done. Absent when nothing was marked. */

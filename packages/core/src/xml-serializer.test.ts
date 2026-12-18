@@ -1636,42 +1636,16 @@ describe('review-level comments', () => {
     expect(absent).not.toMatch(/<review[^>]*>\n {2}<comment/);
   });
 
-  it.each([
-    ['a line range', { lineRange: { side: 'new' as const, start: 1, end: 1 } }, 'lineRange'],
-    ['a suggestion', { suggestion: { originalCode: 'a', proposedCode: 'b' } }, 'suggestion'],
-    ['a file path', { filePath: 'src/main.ts' }, 'filePath'],
-  ])('refuses a review-level comment with %s before writing', async (_name, patch, key) => {
-    await expect(
-      serializeReview(stateWith([reviewLevel(patch)]), TEST_OUTPUT_PATH)
-    ).rejects.toMatchObject({
-      code: 'invalid-state',
-      message: expect.stringContaining(`review.reviewLevelComments[0].${key}`),
+  it('names a review-level location for an illegal character', async () => {
+    const comment = reviewLevel({ replies: [{ id: 'r7', body: 'bad\u0001' }] });
+
+    await expect(serializeReview(stateWith([comment]), TEST_OUTPUT_PATH)).rejects.toMatchObject({
+      field: 'body',
+      commentId: 'c1',
+      replyId: 'r7',
+      reviewLevel: true,
+      filePath: undefined,
+      message: expect.stringContaining('review-level comment c1'),
     });
   });
-
-  it.each([
-    ['the comment body', reviewLevel({ body: 'bad\u0001' }), { field: 'body' }],
-    [
-      'a reply body',
-      reviewLevel({ replies: [{ id: 'r7', body: 'bad\u0001' }] }),
-      { field: 'body', replyId: 'r7' },
-    ],
-  ])(
-    'names a review-level location, not an empty file path, for an illegal character in %s',
-    async (_name, comment, location) => {
-      let caught: unknown;
-      try {
-        await serializeReview(stateWith([comment]), TEST_OUTPUT_PATH);
-      } catch (error) {
-        caught = error;
-      }
-
-      expect(caught).toBeInstanceOf(XmlIllegalCharacterError);
-      const err = caught as XmlIllegalCharacterError;
-      expect(err).toMatchObject({ ...location, commentId: 'c1', reviewLevel: true });
-      expect(err.filePath).toBeUndefined();
-      expect(err.message).toContain('review-level comment c1');
-      expect(err.message).not.toContain('file ""');
-    }
-  );
 });

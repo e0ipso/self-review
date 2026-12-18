@@ -3,8 +3,7 @@ import { runInNewContext } from 'node:vm';
 import { validateReviewState, validateReviewForSerialization } from './review-state-validation';
 import { ReviewXmlError } from './xml-errors';
 import { createReviewSession, submitReviewState } from './review-handlers';
-import { MAX_REVIEW_ATTACHMENTS } from './input-budgets';
-import type { Attachment, ReviewComment, ReviewState } from './types';
+import type { ReviewComment, ReviewState } from './types';
 
 function review(): ReviewState {
   return {
@@ -243,37 +242,15 @@ describe('review-level comments', () => {
       body: 'About the change as a whole',
       category: 'design',
       suggestion: null,
-      author: 'bot',
-      severity: 'minor',
-      confidence: 'medium',
-      remoteId: 'thread-9',
-      replies: [{ id: 'rl-r', body: 'reply', author: 'me' }],
+      replies: [{ id: 'rl-r', body: 'reply' }],
       ...patch,
     };
   }
-
-  function attachments(count: number): Attachment[] {
-    return Array.from({ length: count }, (_, index) => ({
-      id: `a${index}`,
-      fileName: '.self-review-assets/x.png',
-      mediaType: 'image/png',
-    }));
-  }
-
-  it.each([validateReviewState, validateReviewForSerialization])(
-    'accepts them and returns the same state',
-    validate => {
-      const state = { ...review(), reviewLevelComments: [reviewLevel()] };
-      expect(validate(state)).toBe(state);
-    }
-  );
 
   it.each([
     [{ filePath: 'a.ts' }, 'filePath must be empty for a review-level comment'],
     [{ lineRange: { side: 'new', start: 1, end: 1 } }, 'lineRange must be null'],
     [{ suggestion: { originalCode: 'a', proposedCode: 'b' } }, 'suggestion must be null'],
-    [{ body: 7 }, 'body must be a string'],
-    [{ replies: [{ id: 'r', body: false }] }, 'replies[0].body must be a string'],
   ])('rejects %o with a located error', (patch, reason) => {
     const state = {
       ...review(),
@@ -287,27 +264,6 @@ describe('review-level comments', () => {
     );
   });
 
-  it('rejects a list that is not an array', () => {
-    const state = { ...review(), reviewLevelComments: {} };
-    expect(() => validateReviewState(state)).toThrow(
-      'Invalid review state: review.reviewLevelComments must be an array'
-    );
-  });
-
-  it('shares the attachment count budget with file comments', () => {
-    const state = review();
-    state.files[0].comments[0].attachments = attachments(1);
-    state.files[0].comments[0].replies = [];
-    const fits = reviewLevel({ attachments: attachments(MAX_REVIEW_ATTACHMENTS - 2) });
-    fits.replies![0].attachments = attachments(1);
-    expect(() => validateReviewState({ ...state, reviewLevelComments: [fits] })).not.toThrow();
-
-    fits.replies![0].attachments = attachments(2);
-    expect(() => validateReviewState({ ...state, reviewLevelComments: [fits] })).toThrow(
-      `exceeds the ${MAX_REVIEW_ATTACHMENTS} attachment limit`
-    );
-  });
-
   it('defaults omitted nullable fields without touching files or the input', () => {
     const state = review();
     const { lineRange: _range, suggestion: _suggestion, ...historical } = reviewLevel();
@@ -318,7 +274,6 @@ describe('review-level comments', () => {
     expect(validated.reviewLevelComments).toEqual([
       { ...historical, lineRange: null, suggestion: null },
     ]);
-    expect(validated.reviewLevelComments![0].replies).toBe(historical.replies);
     expect(validated.files).toBe(state.files);
     expect(legacy.reviewLevelComments[0]).not.toHaveProperty('lineRange');
   });

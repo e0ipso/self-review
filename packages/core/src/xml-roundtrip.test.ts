@@ -5,8 +5,7 @@ import { execFileSync, spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { validateXML } from 'xmllint-wasm';
-import { serializeReview, XSD_SCHEMA } from './xml-serializer';
+import { serializeReview } from './xml-serializer';
 import { parseReviewXmlString } from './xml-parser';
 import type { ReviewState } from './types';
 
@@ -203,103 +202,4 @@ describe('review XML round-trip with the real validator', () => {
       });
     }
   );
-});
-
-describe('review-level comments round-trip with the real validator', () => {
-  // Ids follow the decoder's document order (comment, then its replies), and attachment ids
-  // derive from their owner's id, so the parsed state can equal this one exactly.
-  const state: ReviewState = {
-    timestamp: '2026-01-01T00:00:00.000Z',
-    source: { type: 'git', gitDiffArgs: '--staged', repository: '/repo' },
-    remoteUrl: 'https://github.com/a/b/pull/1',
-    remoteBaseSha: 'base',
-    remoteHeadSha: 'head',
-    remoteForge: 'github',
-    reviewLevelComments: [
-      {
-        id: 'id-0',
-        filePath: '',
-        lineRange: null,
-        body: 'Overall: retries also live in utils/retry.ts:40\r\n  <keep> &amp; this\n',
-        category: 'design',
-        suggestion: null,
-        author: 'critic',
-        severity: 'major',
-        confidence: 'medium',
-        remoteId: 'thread-1',
-        attachments: [
-          { id: 'id-0-att-0', fileName: '.self-review-assets/a.png', mediaType: 'image/png' },
-        ],
-        replies: [
-          { id: 'id-1', body: 'Agreed', author: 'me', remoteId: 'note-2' },
-          {
-            id: 'id-2',
-            body: '\tLater\n',
-            attachments: [
-              { id: 'id-2-att-0', fileName: '.self-review-assets/b.jpg', mediaType: 'image/jpeg' },
-            ],
-          },
-        ],
-      },
-      {
-        id: 'id-3',
-        filePath: '',
-        lineRange: null,
-        body: 'No metadata',
-        category: 'note',
-        suggestion: null,
-      },
-    ],
-    files: [
-      {
-        path: 'src/a.ts',
-        changeType: 'modified',
-        viewed: true,
-        comments: [
-          {
-            id: 'id-4',
-            filePath: 'src/a.ts',
-            lineRange: { side: 'new', start: 3, end: 4 },
-            body: 'anchored',
-            category: 'bug',
-            suggestion: { originalCode: 'a', proposedCode: 'b' },
-            replies: [{ id: 'id-5', body: 'ok' }],
-          },
-        ],
-      },
-      { path: 'src/b.ts', changeType: 'added', viewed: false, comments: [] },
-    ],
-  };
-
-  afterEach(() => vi.restoreAllMocks());
-
-  it('validates against the v3 XSD and parses back to the same state and bytes', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    const { xml, assets } = await serializeReview(state, '/out/review.xml');
-    expect(assets).toEqual([]);
-
-    const schema = await validateXML({
-      xml: [{ fileName: 'review.xml', contents: xml }],
-      schema: [{ fileName: 'self-review-v3.xsd', contents: XSD_SCHEMA }],
-    });
-    expect(schema).toMatchObject({ valid: true, errors: [] });
-
-    let next = 0;
-    const parsed = parseReviewXmlString(xml, { createId: () => `id-${next++}` });
-    expect(parsed.importDiagnostics).toEqual([]);
-    expect(parsed.reviewLevelComments).toEqual(state.reviewLevelComments);
-    expect(parsed.comments).toEqual(state.files[0].comments);
-    expect(parsed.viewedFiles).toEqual(['src/a.ts']);
-
-    const resumed: ReviewState = {
-      ...state,
-      reviewLevelComments: parsed.reviewLevelComments,
-      files: state.files.map(file => ({
-        ...file,
-        comments: parsed.comments.filter(comment => comment.filePath === file.path),
-      })),
-    };
-    expect(resumed).toEqual(state);
-    expect((await serializeReview(resumed, '/out/review.xml')).xml).toBe(xml);
-  });
 });

@@ -9,9 +9,6 @@
  * differs is a finding about the program, not something for this file to
  * paper over.
  *
- * Both front ends resume the same prior document, which holds a review-level
- * comment. That carries it through each host's resume and submission path.
- *
  * The desktop half needs the packaged renderer (`npm run package`) and a
  * display; without the bundle the case skips rather than pretending, unless
  * SELF_REVIEW_REQUIRE_DESKTOP is set — which CI does, because there the

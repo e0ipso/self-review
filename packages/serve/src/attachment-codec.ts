@@ -73,10 +73,9 @@ function decodeAttachmentList(list: unknown[]): ParseResult<unknown[]> {
 }
 
 /**
- * Decode one comment list, file-anchored or review-level, checking every id
- * that becomes a file name. Leave other nested values for the shared runtime
- * validator; only this transport understands base64 fields and serialized
- * ArrayBuffer mistakes.
+ * Decode one comment list, checking every id that becomes a file name. Leave
+ * other nested values for the shared runtime validator; only this transport
+ * understands base64 fields and serialized ArrayBuffer mistakes.
  */
 export function decodeCommentAttachments(comments: unknown[]): ParseResult<unknown[]> {
   const decodedComments: unknown[] = [];
@@ -120,7 +119,6 @@ export function decodeCommentAttachments(comments: unknown[]): ParseResult<unkno
   return { ok: true, value: decodedComments };
 }
 
-/** Decode the comment list of every file. */
 export function decodeFileAttachments(files: unknown[]): ParseResult<unknown[]> {
   const decodedFiles: unknown[] = [];
   for (const file of files) {

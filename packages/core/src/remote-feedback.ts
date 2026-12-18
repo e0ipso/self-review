@@ -6,9 +6,8 @@ import type { ReviewComment, ReviewState, RemoteSessionInfo, RemoteDriftInfo } f
  * resumed document wins: a fetched thread whose root `remoteId` already
  * appears in the resumed comments is skipped (the resumed copy may carry
  * the user's added replies). Order: resumed comments first, then the
- * non-duplicate fetched threads in fetch order. Review-level threads
- * (`filePath: ''`) dedupe by `remoteId` like any other, so `resumed` must
- * include the resumed document's review-level comments. Inputs are not mutated.
+ * non-duplicate fetched threads in fetch order. `resumed` must include
+ * review-level comments so their threads dedupe too. Inputs are not mutated.
  */
 export function mergeRemoteThreads(
   resumed: ReviewComment[],

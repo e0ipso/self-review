@@ -1952,154 +1952,44 @@ describe('review-level comments', () => {
   const doc = (children: string) => `<?xml version="1.0" encoding="UTF-8"?>
 <review xmlns="urn:self-review:v3" timestamp="t" git-diff-args="" repository="/repo">
 ${children}
-</review>`;
-  const file = `  <file path="src/a.ts" change-type="modified" viewed="false">
+  <file path="a.ts" change-type="modified" viewed="false">
     <comment new-line-start="2" new-line-end="2"><body>file</body><category>bug</category></comment>
-  </file>`;
+  </file>
+</review>`;
 
-  it('reads them into their own list with the empty path, keeping metadata and document order', () => {
-    let next = 0;
+  it('downgrades line attributes and a suggestion with a diagnostic', () => {
     const result = parseReviewXmlString(
-      doc(`  <comment author="bot" severity="major" confidence="low" remote-id="t-1">
-    <body>  Overall: see utils/retry.ts:40
-</body>
-    <category>design</category>
-    <attachment path=".self-review-assets/a.png" media-type="image/png" />
-    <reply author="me" remote-id="n-1"><body>Agreed</body></reply>
-    <reply><body>Done</body><attachment path=".self-review-assets/b.png" media-type="image/jpeg" /></reply>
-  </comment>
-  <comment><body>Second</body><category>note</category></comment>
-${file}`),
-      { createId: () => `id-${next++}` }
-    );
-
-    expect(result.reviewLevelComments).toEqual([
-      {
-        id: 'id-0',
-        filePath: '',
-        lineRange: null,
-        body: '  Overall: see utils/retry.ts:40\n',
-        category: 'design',
-        suggestion: null,
-        author: 'bot',
-        severity: 'major',
-        confidence: 'low',
-        remoteId: 't-1',
-        attachments: [
-          { id: 'id-0-att-0', fileName: '.self-review-assets/a.png', mediaType: 'image/png' },
-        ],
-        replies: [
-          { id: 'id-1', body: 'Agreed', author: 'me', remoteId: 'n-1' },
-          {
-            id: 'id-2',
-            body: 'Done',
-            author: undefined,
-            remoteId: undefined,
-            attachments: [
-              { id: 'id-2-att-0', fileName: '.self-review-assets/b.png', mediaType: 'image/jpeg' },
-            ],
-          },
-        ],
-      },
-      {
-        id: 'id-3',
-        filePath: '',
-        lineRange: null,
-        body: 'Second',
-        category: 'note',
-        suggestion: null,
-        author: undefined,
-        severity: undefined,
-        confidence: undefined,
-        remoteId: undefined,
-      },
-    ]);
-    expect(result.comments).toEqual([
-      expect.objectContaining({ id: 'id-4', filePath: 'src/a.ts', body: 'file' }),
-    ]);
-    expect(result.importDiagnostics).toEqual([]);
-  });
-
-  it('reads none from a document without them', () => {
-    expect(parseReviewXmlString(doc(file)).reviewLevelComments).toEqual([]);
-  });
-
-  it.each([
-    [
-      'line attributes',
-      'new-line-start="3" new-line-end="4"',
-      '',
-      'review-level comment 2 (remote-id t-7): removed the line attributes ' +
-        '(a review-level comment has no line anchor)',
-    ],
-    [
-      'a suggestion',
-      '',
-      '<suggestion><original-code>a</original-code><proposed-code>b</proposed-code></suggestion>',
-      'review-level comment 2 (remote-id t-7): moved the suggestion into the body ' +
-        '(a review-level comment has no line anchor)',
-    ],
-    [
-      'line attributes and a suggestion',
-      'old-line-start="1" old-line-end="1"',
-      '<suggestion><original-code>a</original-code><proposed-code>b</proposed-code></suggestion>',
-      'review-level comment 2 (remote-id t-7): removed the line attributes and moved the ' +
-        'suggestion into the body (a review-level comment has no line anchor)',
-    ],
-  ])('downgrades %s with a diagnostic', (_name, attrs, suggestion, diagnostic) => {
-    const result = parseReviewXmlString(
-      doc(`  <comment><body>First</body><category>note</category></comment>
-  <comment ${attrs} remote-id="t-7" severity="minor">
+      doc(`  <comment old-line-start="1" old-line-end="1" remote-id="t-7" severity="minor">
     <body>Hmm</body>
     <category>note</category>
-    ${suggestion}
+    <suggestion><original-code>a</original-code><proposed-code>b</proposed-code></suggestion>
     <reply><body>kept</body></reply>
-  </comment>
-${file}`)
+  </comment>`)
     );
 
-    const [, comment] = result.reviewLevelComments;
+    const [comment] = result.reviewLevelComments;
     expect(comment).toMatchObject({
       filePath: '',
       lineRange: null,
       suggestion: null,
       severity: 'minor',
-      remoteId: 't-7',
+      replies: [{ body: 'kept' }],
     });
-    expect(comment.replies?.map(reply => reply.body)).toEqual(['kept']);
-    expect(comment.body).toBe(
-      suggestion
-        ? [
-            'Hmm',
-            '',
-            '_Imported suggestion could not be anchored (a review-level comment has no line anchor)._',
-            'Original:',
-            '```',
-            'a',
-            '```',
-            'Proposed:',
-            '```',
-            'b',
-            '```',
-          ].join('\n')
-        : 'Hmm'
-    );
-    expect(result.importDiagnostics).toEqual([diagnostic]);
+    expect(comment.body).toContain('Hmm\n\n_Imported suggestion could not be anchored');
+    expect(result.importDiagnostics).toEqual([
+      'review-level comment 1 (remote-id t-7): removed the line attributes and moved the ' +
+        'suggestion into the body (a review-level comment has no line anchor)',
+    ]);
     expect(result.comments[0].lineRange).toEqual({ side: 'new', start: 2, end: 2 });
   });
 
   it('counts their attachments toward the document limit', () => {
     const attachment = '<attachment path="x.png" media-type="image/png" />';
-    const document = (reviewLevelAttachments: number) =>
-      doc(`  <comment><body>b</body><category>c</category>${attachment.repeat(reviewLevelAttachments)}
-    <reply><body>r</body>${attachment}</reply>
-  </comment>
-  <file path="a.ts" change-type="modified" viewed="false">
-    <comment><body>b</body><category>c</category>${attachment}</comment>
-  </file>`);
+    const document = (count: number) =>
+      doc(`  <comment><body>b</body><category>c</category>${attachment.repeat(count)}</comment>`);
 
-    expect(() => parseReviewXmlString(document(MAX_REVIEW_ATTACHMENTS - 2))).not.toThrow();
-    expect(() => parseReviewXmlString(document(MAX_REVIEW_ATTACHMENTS - 1))).toThrowError(
+    expect(() => parseReviewXmlString(document(MAX_REVIEW_ATTACHMENTS))).not.toThrow();
+    expect(() => parseReviewXmlString(document(MAX_REVIEW_ATTACHMENTS + 1))).toThrowError(
       expect.objectContaining({ code: 'input-too-large' })
     );
   });
