@@ -1,6 +1,6 @@
 import { useLocalization } from '../../localization/LocalizationContext';
 import { ReviewMarkdown } from '../ReviewMarkdown';
-import React, { useId } from 'react';
+import React, { useContext, useId } from 'react';
 import { ReviewedMedia } from '../ReviewedMedia/ReviewedImage';
 import type { ReviewComment } from '@self-review/types';
 import { Button } from '../ui/button';
@@ -41,6 +41,8 @@ export default function CommentDisplay({
     toggleCollapse,
     deleteThread,
   } = useCommentThread(comment);
+  // A concealing ancestor, such as a closed sheet, also hides this thread's composers.
+  const concealed = useContext(ComposerConcealedContext) || isCollapsed;
 
   const originalCode = originalCodeProp ?? comment.suggestion?.originalCode;
 
@@ -92,7 +94,7 @@ export default function CommentDisplay({
 
       <ReviewedMedia documentPath={comment.filePath || undefined}>
         <div id={contentId} hidden={isCollapsed}>
-          <ComposerConcealedContext.Provider value={isCollapsed}>
+          <ComposerConcealedContext.Provider value={concealed}>
             <div className={`px-3 pb-2 ${PROSE_CLASSES}`}>
               <ReviewMarkdown>{comment.body}</ReviewMarkdown>
             </div>

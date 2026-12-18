@@ -483,6 +483,9 @@ export const SPANISH_REVIEW = {
   'Review comments': 'Comentarios de la revisión',
   Review: 'Revisión',
   Inline: 'En el código',
+  'Add review comment': 'Añadir comentario de la revisión',
+  'Review comment': 'Comentario de la revisión',
+  'No review comments yet.': 'Aún no hay comentarios de la revisión.',
   'review comments total': {
     plural: 'count',
     forms: {

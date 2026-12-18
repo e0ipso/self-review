@@ -6,6 +6,7 @@ import { ComposerConcealedContext } from '../context/useReviewDrafts';
 import { cn } from '../lib/utils';
 import { LiquidGlass } from './ui/liquid-glass';
 import { Button } from './ui/button';
+import { ReviewLevelCommentsPart } from './ReviewLevelCommentsPart';
 
 export interface ReviewCommentsSheetProps {
   /** Close and leave focus to the opener. */
@@ -70,7 +71,9 @@ export const ReviewCommentsSheet = React.forwardRef<HTMLElement, ReviewCommentsS
                 </Button>
               </div>
               <div className='flex flex-col gap-5'>
-                <CommentsSheetPart title={t('Review')} testId='review-comments-sheet-review' />
+                <CommentsSheetPart title={t('Review')} testId='review-comments-sheet-review'>
+                  <ReviewLevelCommentsPart />
+                </CommentsSheetPart>
                 <CommentsSheetPart title={t('Inline')} testId='review-comments-sheet-inline' />
               </div>
             </div>

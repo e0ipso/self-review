@@ -103,7 +103,17 @@ export default function DiffViewer() {
   );
 
   if (diffFiles.length === 0) {
-    return <EmptyDiffMessage diffSource={diffSource} diagnostics={diagnostics} />;
+    const message = <EmptyDiffMessage diffSource={diffSource} diagnostics={diagnostics} />;
+    if (diffSource.type === 'welcome' || diffSource.type === 'loading') return message;
+    // Review-level comments need the dock even when no file changed.
+    return (
+      <div className='flex flex-1 flex-col'>
+        <div className='flex flex-1 flex-col' inert={covered || undefined}>
+          {message}
+        </div>
+        <ReviewDock />
+      </div>
+    );
   }
 
   const renderEntry = (
