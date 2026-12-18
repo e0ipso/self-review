@@ -367,6 +367,11 @@ export const ENGLISH = {
     'Use these prompts as you read. Checks stay in this session and are not saved to the review.',
     'Go to the note in {name}'
   ),
+  ...sourceMessages('Review comments', 'Review', 'Inline'),
+  'review comments total': {
+    plural: 'count',
+    forms: { one: 'Review comments: {count} comment', other: 'Review comments: {count} comments' },
+  },
   files: { plural: 'count', forms: { one: '{count} file', other: '{count} files' } },
   'file comments': {
     plural: 'count',

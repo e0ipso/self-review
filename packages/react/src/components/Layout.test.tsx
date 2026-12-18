@@ -351,8 +351,9 @@ it.each(['ltr', 'rtl'] as const)(
     fireEvent.keyDown(document, { key: 'g' });
     expect(first.getAttribute('aria-expanded')).toBe('false');
     expect(second.getAttribute('aria-expanded')).toBe('true');
-    expect(b.container.querySelector('[inert]')).toBeNull();
-    expect(a.container.querySelector('[inert]')).toBeTruthy();
+    // The closed dock sheet is inert too, so look at the sidebar pane only.
+    expect(b.container.querySelector('aside')!.closest('[inert]')).toBeNull();
+    expect(a.container.querySelector('aside')!.closest('[inert]')).toBeTruthy();
     fireEvent.click(second);
     const input = within(b.container).getByPlaceholderText('Filter files…');
     act(() => input.focus());

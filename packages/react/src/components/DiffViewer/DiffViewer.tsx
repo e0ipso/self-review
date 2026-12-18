@@ -16,7 +16,7 @@ import { DiffDiagnostics } from './DiffDiagnostics';
 import GuideChapterStage, { type GuideStageEntry } from './GuideChapterStage';
 import { GuideNoteRevealProvider } from './guide-note-reveal';
 import GuideDock from '../GuideDock';
-import { cn } from '../../lib/utils';
+import ReviewDock from '../ReviewDock';
 import type { GuideSplitEntry } from '../../utils/guide-split-file';
 import { diffFilePath } from '../../utils/diff-path';
 
@@ -25,7 +25,7 @@ export default function DiffViewer() {
   const { diffFiles, diffSource, diagnostics = [], sessionId } = useDiffReview();
   const config = useAppearance();
   const portalContainer = usePortalContainer();
-  const { mode: guideMode, journeyTab } = useGuide();
+  const { mode: guideMode, journeyTab, commentsSheetOpen } = useGuide();
   const chapters = useGuideChapters();
 
   const displaySections = useMemo(
@@ -33,6 +33,8 @@ export default function DiffViewer() {
     [diffFiles, chapters, guideMode]
   );
   const guided = guideMode === 'guided' && chapters.length > 0;
+  // An open dock sheet covers the diff, which takes no focus or input.
+  const covered = journeyTab !== null || commentsSheetOpen;
 
   const { expanded: expandedState, setExpanded } = useReviewExpansion();
   const isExpanded = (filePath: string) => expandedState.get(filePath) ?? false;
@@ -127,12 +129,8 @@ export default function DiffViewer() {
   };
 
   return (
-    // Guided mode is a column, so the dock row sits at the bottom of a short chapter.
-    <div
-      className={cn('flex-1', guided && 'flex flex-col')}
-      data-testid='diff-viewer'
-      data-diff-viewer
-    >
+    // A column, so the dock row sits at the bottom of a short diff.
+    <div className='flex flex-1 flex-col' data-testid='diff-viewer' data-diff-viewer>
       {diagnostics.length > 0 && (
         <div className='px-4 pt-4'>
           <DiffDiagnostics
@@ -143,8 +141,7 @@ export default function DiffViewer() {
       )}
       {guided ? (
         <GuideNoteRevealProvider>
-          {/* The open Journey sheet covers the stage, which takes no focus or input. */}
-          <div inert={journeyTab !== null || undefined}>
+          <div inert={covered || undefined}>
             <GuideChapterStage
               chapters={chapters}
               sections={displaySections}
@@ -154,7 +151,12 @@ export default function DiffViewer() {
           <GuideDock chapters={chapters} sections={displaySections} />
         </GuideNoteRevealProvider>
       ) : (
-        displaySections.flatMap(section => section.entries.map(entry => renderEntry(entry)))
+        <>
+          <div inert={covered || undefined}>
+            {displaySections.flatMap(section => section.entries.map(entry => renderEntry(entry)))}
+          </div>
+          <ReviewDock />
+        </>
       )}
     </div>
   );

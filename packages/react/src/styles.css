@@ -923,12 +923,12 @@
   scroll-margin-top: var(--sr-file-header-height);
 }
 
-/* In Guided mode the guide dock floats over the bottom of the diff; focus
- * outside the dock rests above it. GuideDock publishes the inset. */
+/* The dock floats over the bottom of the diff in every mode; focus outside
+ * the dock rests above it. The dock publishes the inset. */
 .self-review
   [data-scroll-container='diff']
-  :is(button, a, input, textarea, select, [tabindex]):not([data-guide-dock-layer] *) {
-  scroll-margin-bottom: var(--sr-guide-dock-inset, 0px);
+  :is(button, a, input, textarea, select, [tabindex]):not([data-dock-layer] *) {
+  scroll-margin-bottom: var(--sr-dock-inset, 0px);
 }
 
 /* The diff's scroll indicator runs between the chrome over it, as on macOS.
@@ -1249,18 +1249,19 @@
   mask-composite: exclude;
 }
 
-/* The guide dock (components/GuideDock.tsx) and its Journey sheet. The dock
- * row sticks to the bottom of the diff scroller; the scrim under it dims the
- * diff while the sheet is open. The active-chapter lens is a plain tint with
- * no backdrop filter of its own. */
-.self-review .guide-dock-scrim {
+/* The dock (components/DockLayer.tsx, under ReviewDock.tsx in Flat mode and
+ * GuideDock.tsx in Guided mode) and its sheets. The dock row sticks to the
+ * bottom of the diff scroller; the scrim under it dims the diff while a sheet
+ * is open. The active-chapter lens is a plain tint with no backdrop filter of
+ * its own. */
+.self-review .dock-scrim {
   height: 100vh;
   background: color-mix(in srgb, var(--sr-scrim) 50%, transparent);
   opacity: 0;
   transition: opacity 320ms;
 }
 
-.self-review .guide-dock-scrim[data-open='true'] {
+.self-review .dock-scrim[data-open='true'] {
   opacity: 1;
   pointer-events: auto;
 }
@@ -1304,9 +1305,9 @@
   }
 }
 
-/* The sheet folds into the dock's leading end while closed and springs open.
- * Its glass filters nothing while closed (`active={false}`). */
-.self-review .guide-journey-sheet {
+/* A sheet folds into the dock while closed and springs open. Its glass
+ * filters nothing while closed (`active={false}`). */
+.self-review .dock-sheet {
   transform-origin: 50% 100%;
   transform: translateY(57px) scale(0.8, 0.13);
   opacity: 0;
@@ -1317,7 +1318,7 @@
     visibility 0s 280ms;
 }
 
-.self-review .guide-journey-sheet[data-open='true'] {
+.self-review .dock-sheet[data-open='true'] {
   transform: none;
   opacity: 1;
   visibility: visible;
@@ -1327,14 +1328,14 @@
     visibility 0s;
 }
 
-.self-review .guide-journey-sheet-body {
+.self-review .dock-sheet-body {
   max-height: min(30rem, calc(100vh - var(--sr-content-inset-top) - 10rem));
   scrollbar-width: thin;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .self-review .guide-journey-sheet,
-  .self-review .guide-journey-sheet[data-open='true'] {
+  .self-review .dock-sheet,
+  .self-review .dock-sheet[data-open='true'] {
     transform: none;
     transition: none;
   }

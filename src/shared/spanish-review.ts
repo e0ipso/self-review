@@ -480,4 +480,14 @@ export const SPANISH_REVIEW = {
   'Use these prompts as you read. Checks stay in this session and are not saved to the review.':
     'Usa estas indicaciones mientras lees. Las comprobaciones se quedan en esta sesión y no se guardan en la revisión.',
   'Go to the note in {name}': 'Ir a la nota en {name}',
+  'Review comments': 'Comentarios de la revisión',
+  Review: 'Revisión',
+  Inline: 'En el código',
+  'review comments total': {
+    plural: 'count',
+    forms: {
+      one: 'Comentarios de la revisión: {count} comentario',
+      other: 'Comentarios de la revisión: {count} comentarios',
+    },
+  },
 } satisfies Record<keyof typeof ENGLISH, LocalizedMessage>;

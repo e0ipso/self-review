@@ -203,11 +203,11 @@ The UI follows the macOS desktop idiom. The token contract is documented at the 
   and the toolbar, so `styles.tokens.test.ts` checks their text, and the toolbar's lens boundary,
   over black and white too; `--sr-glass-strip` and `--sr-material-toolbar-opacity` are as
   translucent as those pairs allow. Code that measures the visible diff uses
-  `utils/diff-viewport.ts` (`diffViewportBottom()` for the bottom edge). In Guided mode the guide
-  dock (`GuideDock.tsx`) floats over the bottom of the diff, sticky at that bottom inset, and
-  publishes its row height as `--sr-guide-dock-inset`, the bottom scroll margin of focusable diff
-  content. It is not a scroll padding: that would also cover the sticky dock, and focusing a dock
-  control would scroll the diff.
+  `utils/diff-viewport.ts` (`diffViewportBottom()` for the bottom edge). The dock (`DockLayer.tsx`:
+  `ReviewDock.tsx` in Flat mode, `GuideDock.tsx` in Guided mode) floats over the bottom of the diff,
+  sticky at that bottom inset, and publishes its row height as `--sr-dock-inset`, the bottom scroll
+  margin of focusable diff content. It is not a scroll padding: that would also cover the sticky
+  dock, and focusing a dock control would scroll the diff.
 - `cn()` knows the type ramp, so `cn('text-body', 'text-label')` keeps both classes. Add new
   `text-*` sizes there too.
 - `styles.tokens.test.ts` checks AA contrast for the documented text/background pairs in both

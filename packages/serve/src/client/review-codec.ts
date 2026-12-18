@@ -1,5 +1,5 @@
 // Browser attachment encoding preserves the established base64 wire format.
-import type { Attachment, ReviewState } from '@self-review/core';
+import type { Attachment, ReviewComment, ReviewState } from '@self-review/core';
 /** `String.fromCharCode` is applied to a slice at a time; spreading a whole
  * multi-megabyte screenshot in one call overflows the argument stack. */
 const BASE64_CHUNK_BYTES = 0x8000;
@@ -26,30 +26,36 @@ function encodeAttachments(attachments: Attachment[]): unknown[] {
   });
 }
 
+function encodeComments(comments: ReviewComment[]): unknown[] {
+  return comments.map(comment => ({
+    ...comment,
+    ...(comment.attachments ? { attachments: encodeAttachments(comment.attachments) } : {}),
+    ...(comment.replies
+      ? {
+          replies: comment.replies.map(reply => ({
+            ...reply,
+            ...(reply.attachments ? { attachments: encodeAttachments(reply.attachments) } : {}),
+          })),
+        }
+      : {}),
+  }));
+}
+
 /**
  * Rewrite a review state into the JSON body `POST /api/review` accepts:
- * attachment blobs base64-encoded, and only the three top-level fields the
- * server takes (it rejects an unknown key with 400, and remote provenance is
- * injected server-side, exactly as the desktop injects it in main).
+ * attachment blobs base64-encoded, and only the top-level fields the server
+ * takes (it rejects an unknown key with 400, and remote provenance is injected
+ * server-side, exactly as the desktop injects it in main). An empty
+ * review-level list is left out, so such a body is unchanged.
  */
 export function encodeReviewStateForWire(state: ReviewState): unknown {
+  const reviewLevelComments = state.reviewLevelComments ?? [];
   return {
     timestamp: state.timestamp,
     source: state.source,
-    files: state.files.map(file => ({
-      ...file,
-      comments: file.comments.map(comment => ({
-        ...comment,
-        ...(comment.attachments ? { attachments: encodeAttachments(comment.attachments) } : {}),
-        ...(comment.replies
-          ? {
-              replies: comment.replies.map(reply => ({
-                ...reply,
-                ...(reply.attachments ? { attachments: encodeAttachments(reply.attachments) } : {}),
-              })),
-            }
-          : {}),
-      })),
-    })),
+    files: state.files.map(file => ({ ...file, comments: encodeComments(file.comments) })),
+    ...(reviewLevelComments.length > 0
+      ? { reviewLevelComments: encodeComments(reviewLevelComments) }
+      : {}),
   };
 }

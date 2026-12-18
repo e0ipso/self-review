@@ -2,7 +2,7 @@
 // compiler checked; over HTTP the body is whatever the socket delivered.
 
 import { installedServeEngine, type ServeEngine } from './engine-contract';
-import { decodeFileAttachments } from './attachment-codec';
+import { decodeCommentAttachments, decodeFileAttachments } from './attachment-codec';
 
 // Compatibility for callers that imported containment from this module.
 export { containPath } from './contained-path';
@@ -122,11 +122,17 @@ export function createRequestValidation(engine: RequestValidationRole) {
     return requestContract.decode(body);
   }
 
-  const REVIEW_STATE_KEYS: ReadonlySet<string> = new Set(['timestamp', 'source', 'files']);
+  const REVIEW_STATE_KEYS: ReadonlySet<string> = new Set([
+    'timestamp',
+    'source',
+    'files',
+    'reviewLevelComments',
+  ]);
 
   /**
-   * Accepts exactly `{ timestamp, source, files }`. Remote provenance is never
-   * taken from the client; the process injects it after submission.
+   * Accepts exactly `{ timestamp, source, files }` and an optional
+   * `reviewLevelComments` list. Remote provenance is never taken from the
+   * client; the process injects it after submission.
    *
    * Decode transport-only attachment fields, then validate the complete runtime
    * DTO before it reaches session storage. XSD validation still checks publication.
@@ -143,7 +149,7 @@ export function createRequestValidation(engine: RequestValidationRole) {
       }
     }
 
-    const { timestamp, source, files } = record;
+    const { timestamp, source, files, reviewLevelComments } = record;
     if (typeof timestamp !== 'string') {
       return { ok: false, error: 'timestamp must be a string' };
     }
@@ -159,10 +165,28 @@ export function createRequestValidation(engine: RequestValidationRole) {
       return decoded;
     }
 
+    // Absent stays absent, so a review without them validates as before.
+    const optional: Record<string, unknown> = {};
+    if (reviewLevelComments !== undefined) {
+      if (!Array.isArray(reviewLevelComments)) {
+        return { ok: false, error: 'reviewLevelComments must be an array' };
+      }
+      const decodedReviewLevel = decodeCommentAttachments(reviewLevelComments);
+      if (!decodedReviewLevel.ok) {
+        return decodedReviewLevel;
+      }
+      optional.reviewLevelComments = decodedReviewLevel.value;
+    }
+
     try {
       return {
         ok: true,
-        value: validateCompatibleReviewState({ timestamp, source, files: decoded.value }),
+        value: validateCompatibleReviewState({
+          timestamp,
+          source,
+          files: decoded.value,
+          ...optional,
+        }),
       };
     } catch (error) {
       if (!(error instanceof ReviewXmlError)) throw error;
