@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { createDesktopSession } from './desktop-session';
-import { createRemoteOpeningOperation, REMOTE_OPEN_TIMEOUT_MS } from './remote-opening';
+import { createReviewOpeningOperation, REMOTE_OPEN_TIMEOUT_MS } from './remote-opening';
+import type { OpenedReview, OpenRemote } from './remote-opening';
 import { bindRemoteOpening } from './remote-opening-binding';
 import { commitDiffData } from '../../packages/core/src/review-handlers';
 import { parseForgeUrl } from '../../packages/core/src/forge-provider';
@@ -55,13 +56,18 @@ function fixture() {
   const welcome = { source: { type: 'welcome' as const }, files: [] };
   desktop.review.diffData = welcome;
   const acquired = result();
-  const acquire = vi.fn(async (_url: string, _signal: AbortSignal) => acquired);
-  const adopt = vi.fn((loaded: RemoteBootstrapResult, resume: ResumeLoadPayload) => {
-    commitDiffData(desktop.review, loaded.payload, loaded.identity);
+  const acquire = vi.fn(
+    async (_url: string, _signal: AbortSignal, openRemote: OpenRemote): Promise<OpenedReview> => {
+      const remote = await openRemote(async () => acquired);
+      return { payload: remote.payload, guide: null, remote };
+    }
+  );
+  const adopt = vi.fn(({ remote }: OpenedReview, resume: ResumeLoadPayload) => {
+    commitDiffData(desktop.review, remote!.payload, remote!.identity);
     desktop.review.resumeComments = resume.comments;
-    desktop.remoteInfo = loaded.session.remote;
+    desktop.remoteInfo = remote!.session.remote;
   });
-  const open = createRemoteOpeningOperation({
+  const open = createReviewOpeningOperation({
     remote: desktop.remote,
     transition: desktop.transition,
     acquire,
@@ -78,7 +84,7 @@ function fixture() {
 }
 afterEach(() => vi.useRealTimers());
 
-it.each(['diff', 'resume'] as const)(
+it.each(['diff', 'guide', 'resume'] as const)(
   'rejects oversized %s before adopting or sending a replacement',
   async piece => {
     const f = fixture();
@@ -98,6 +104,11 @@ it.each(['diff', 'resume'] as const)(
     const membership = f.desktop.review.reviewedPaths;
     if (piece === 'diff') f.acquired.payload.diagnostics = [huge];
     if (piece === 'resume') f.acquired.session.fetchedComments = [{ ...comments[0], body: huge }];
+    if (piece === 'guide')
+      f.acquire.mockImplementationOnce(async (_url, _signal, openRemote) => {
+        const remote = await openRemote(async () => f.acquired);
+        return { payload: remote.payload, guide: { overview: huge, groups: [] }, remote };
+      });
     await expect(f.open(url, f.owner)).rejects.toThrow(/delivery limits/);
     expect(f.desktop.review.diffData).toBe(f.welcome);
     expect(f.desktop.review.sourceIdentity).toBe(identity);

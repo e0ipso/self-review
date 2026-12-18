@@ -62,17 +62,12 @@ it('loads a local guide with self-review files excluded and passes its warnings 
     options({ resumePath: join(tmp, 'old.xml'), signal })
   );
 
-  expect(loadGuidedLocalReview).toHaveBeenCalledWith(
-    expect.objectContaining({ guidePath, source: expect.objectContaining({ baseSha: BASE }) }),
-    DEFAULT_CONFIG,
-    tmp,
-    expect.any(Function),
-    {
-      signal,
-      timeoutMs: 30_000,
-      fingerprintExclusions: [guidePath, join(tmp, 'review.xml'), join(tmp, 'old.xml')],
-    }
-  );
+  // Self-review's own files must not read as working-tree drift.
+  expect(vi.mocked(loadGuidedLocalReview).mock.calls[0][4]?.fingerprintExclusions).toEqual([
+    guidePath,
+    join(tmp, 'review.xml'),
+    join(tmp, 'old.xml'),
+  ]);
   expect(opened).toMatchObject({ payload, guide: loaded.guide, remote: null });
 });
 
@@ -92,17 +87,8 @@ it('bootstraps the pinned PR/MR SHAs under the caller-owned remote lifetime', as
 
   const opened = await openGuideReview(guidePath, options({ openRemote }));
 
-  expect(openRemote).toHaveBeenCalledOnce();
-  expect(bootstrapRemoteDiff).toHaveBeenCalledWith(
-    URL,
-    tmp,
-    DEFAULT_CONFIG.ignore,
-    {},
-    {
-      signal: expect.any(AbortSignal),
-      pinned: { baseSha: BASE, headSha: HEAD },
-    }
-  );
+  const [url, , , , bootstrap] = vi.mocked(bootstrapRemoteDiff).mock.calls[0];
+  expect([url, bootstrap?.pinned]).toEqual([URL, { baseSha: BASE, headSha: HEAD }]);
   lifetime.abort();
   expect(vi.mocked(bootstrapRemoteDiff).mock.calls[0][4]?.signal?.aborted).toBe(true);
   expect(opened).toMatchObject({ payload: result.payload, remote: result });

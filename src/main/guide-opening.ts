@@ -1,12 +1,7 @@
 // Opens a walkthrough guide by path and loads exactly the diff it pins. Startup and the Welcome
 // guide card share this; each caller commits the result and owns any PR/MR session.
-import { parseForgeUrl } from '../../packages/core/src/forge-provider';
 import { loadGuidedLocalReview } from '../../packages/core/src/guide-local';
-import {
-  classifyGuideSource,
-  GuideModeError,
-  loadGuideDocument,
-} from '../../packages/core/src/guide-mode';
+import { classifyGuideSource, loadGuideDocument } from '../../packages/core/src/guide-mode';
 import { guidePayloadForFiles } from '../../packages/core/src/guide-parser';
 import { bootstrapRemoteDiff } from '../../packages/core/src/remote-mode';
 import type { RemoteBootstrapResult } from '../../packages/core/src/remote-mode';
@@ -44,19 +39,6 @@ export async function openGuideReview(
   const source = classifyGuideSource(guide, guidePath);
 
   if (source.kind === 'remote') {
-    // The URL decides which forge CLI fetches threads, so it must agree with `remote-forge`.
-    const forge = parseForgeUrl(source.url)?.forge;
-    if (forge !== source.forge) {
-      const problem = forge
-        ? `remote-forge ${source.forge} does not match remote-url ${source.url}, a ${forge} URL`
-        : `remote-url ${source.url} is not a GitHub pull request or GitLab merge request URL`;
-      throw new GuideModeError(
-        'invalid-provenance',
-        guidePath,
-        `Guide ${guidePath} has unusable provenance (${problem}); regenerate the guide with the ` +
-          'self-review-guide skill.'
-      );
-    }
     const pinned = { baseSha: source.baseSha, headSha: source.headSha };
     const remote = await options.openRemote(controller =>
       bootstrapRemoteDiff(

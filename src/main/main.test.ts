@@ -74,7 +74,10 @@ vi.mock('./presentation', () => ({
 vi.mock('./publication', () => ({
   createDesktopPublication: () => ({ publish: harness.publish }),
 }));
-vi.mock('./remote-open-handler', () => ({ registerRemoteOpenHandler: vi.fn() }));
+vi.mock('./remote-open-handler', () => ({
+  registerRemoteOpenHandler: vi.fn(),
+  registerGuideOpenHandler: vi.fn(),
+}));
 vi.mock('./app-assets', () => ({ getAppIconDataUri: vi.fn() }));
 vi.mock('./menu', () => ({ setupMenu: vi.fn() }));
 vi.mock('./electron-update-request', () => ({ requestUpdate: harness.requestUpdate }));

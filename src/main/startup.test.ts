@@ -41,10 +41,6 @@ vi.mock('../../packages/core/src/startup', async importOriginal => ({
 import { initializeSession } from './startup';
 import { createDesktopSession } from './desktop-session';
 import { defaultStartupOperations } from './startup-operations';
-const GUIDE = `<?xml version="1.0" encoding="UTF-8"?>
-<guide xmlns="urn:self-review-guide:v2"><overview>Session orientation.</overview>
-<group name="Source"><rationale>Begin here.</rationale>
-<slice path="a.ts"><description>Source file.</description></slice></group></guide>`;
 it('uses asynchronous probes and threads the startup owner through the sixth load argument', async () => {
   const desktop = createDesktopSession(process.cwd());
   calls.source.mockResolvedValue({ mode: 'welcome' });
@@ -80,29 +76,6 @@ it('does not commit a completed local load after startup cancellation', async ()
   expect(desktop.review.diffData).toBeNull();
 });
 
-it('loads no guide in legacy mode, even with a sidecar next to the output', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'desktop-guide-cwd-'));
-  try {
-    await writeFile(join(root, 'review.guide.xml'), GUIDE);
-    calls.source.mockResolvedValue({ mode: 'directory', path: root });
-    calls.load.mockResolvedValue({
-      payload: {
-        files: [
-          { oldPath: 'a.ts', newPath: 'a.ts', hunks: [], changeType: 'added', isBinary: false },
-        ],
-        source: { type: 'directory', sourcePath: root },
-      },
-      identity: null,
-    });
-    const desktop = createDesktopSession(root);
-    await expect(initializeSession(desktop, undefined, async () => true)).resolves.toBe(true);
-    expect(desktop.review.diffData?.files).toHaveLength(1);
-    expect(desktop.review.guideData).toBeNull();
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-});
-
 it('plans guide mode without the source probe and carries startup cancellation into the open', async () => {
   const cwd = process.cwd();
   calls.guidePath = '/guides/step.guide.xml';
@@ -132,5 +105,57 @@ it('plans guide mode without the source probe and carries startup cancellation i
     expect(desktop.review.guideData).toBeNull();
   } finally {
     calls.guidePath = null;
+  }
+});
+
+it('commits the explicit local load capability while preserving public aliases', async () => {
+  const { loadLocalReview } = await vi.importActual<
+    typeof import('../../packages/core/src/startup')
+  >('../../packages/core/src/startup');
+  const root = await mkdtemp(join(tmpdir(), 'desktop-loaded-capability-'));
+  try {
+    await writeFile(join(root, 'source.txt'), 'reviewed\n');
+    const loaded = await loadLocalReview(
+      { mode: 'directory', sourcePath: root },
+      [],
+      { ignore: [] },
+      root,
+      () => {}
+    );
+    calls.source.mockResolvedValue({ mode: 'directory', sourcePath: root });
+    calls.load.mockResolvedValue(loaded);
+    const desktop = createDesktopSession(root);
+    await expect(initializeSession(desktop, undefined, async () => true)).resolves.toBe(true);
+    expect(desktop.review.loadedReview).toBe(loaded.loadedReview);
+    expect(desktop.review.sourceIdentity).toBe(loaded.identity);
+    expect(desktop.review.diffData).toBe(loaded.payload);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('resolves the startup output target from the command line, else from configuration', async () => {
+  const cwd = process.cwd();
+  calls.source.mockResolvedValue({ mode: 'welcome' });
+  const signal = new AbortController().signal;
+  try {
+    calls.outputPath = null;
+    expect((await defaultStartupOperations.prepare(cwd, signal)).output).toEqual({
+      path: join(cwd, 'review.xml'),
+      origin: 'inherited',
+      baseDir: cwd,
+    });
+    calls.outputPath = 'out/step.review.xml';
+    expect((await defaultStartupOperations.prepare(cwd, signal)).output).toEqual({
+      path: join(cwd, 'out/step.review.xml'),
+      origin: 'explicit',
+    });
+    calls.outputPath = '/tmp/elsewhere.review.xml';
+    expect((await defaultStartupOperations.prepare(cwd, signal)).output).toEqual({
+      path: '/tmp/elsewhere.review.xml',
+      origin: 'explicit',
+    });
+  } finally {
+    calls.outputPath = null;
   }
 });

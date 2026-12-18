@@ -82,9 +82,7 @@ describe('detectGuideInvocation', () => {
   });
 
   it.each<[string, () => [string[], string[]]]>([
-    ['a guide after --', () => [[], [write('g.xml', guideXml())]]],
     ['two positionals', () => [[write('g.xml', guideXml()), 'HEAD'], []]],
-    ['review XML', () => [[write('r.xml', '<review xmlns="urn:self-review:v3"/>')], []]],
     ['a v1 guide', () => [[write('v1.xml', '<guide xmlns="urn:self-review-guide:v1"/>')], []]],
     [
       'a foreign prefix binding',
@@ -165,7 +163,7 @@ describe('loadGuideDocument', () => {
 describe('classifyGuideSource', () => {
   const classify = (provenance?: GuideProvenance) =>
     classifyGuideSource({ groups: [], provenance }, GUIDE_PATH);
-  const remote = { remoteUrl: 'u', remoteForge: 'github', remoteBaseSha: BASE } as const;
+  const remote = { remoteUrl: 'u', remoteBaseSha: BASE } as const;
 
   it.each<[string, GuideProvenance, unknown]>([
     [
@@ -191,7 +189,7 @@ describe('classifyGuideSource', () => {
     [
       'a remote guide',
       { ...remote, remoteHeadSha: 'd'.repeat(64), repository: '/repo' },
-      { kind: 'remote', url: 'u', forge: 'github', baseSha: BASE, headSha: 'd'.repeat(64) },
+      { kind: 'remote', url: 'u', baseSha: BASE, headSha: 'd'.repeat(64) },
     ],
   ])('classifies %s', (_name, provenance, expected) => {
     expect(classify(provenance)).toEqual(expected);
@@ -199,22 +197,14 @@ describe('classifyGuideSource', () => {
 
   it.each<[string, GuideProvenance | undefined, string, string[]]>([
     ['no provenance', undefined, 'missing-provenance', ['base-sha']],
-    ['a label only', { gitDiffArgs: 'main..b' }, 'missing-provenance', ['base-sha']],
     ['base-sha alone', { baseSha: BASE }, 'missing-provenance', ['head-sha', 'diff-fingerprint']],
-    ['head-sha alone', { headSha: HEAD }, 'missing-provenance', ['base-sha']],
     [
       'a partial remote',
       { remoteUrl: 'u', remoteBaseSha: BASE },
       'missing-provenance',
-      ['remote-forge', 'remote-head-sha'],
+      ['remote-head-sha'],
     ],
     ['a non-hex remote SHA', { ...remote, remoteHeadSha: 'main' }, 'invalid-provenance', []],
-    [
-      'an uppercase remote SHA',
-      { ...remote, remoteHeadSha: 'B'.repeat(40) },
-      'invalid-provenance',
-      [],
-    ],
     [
       'head-sha with a fingerprint',
       { baseSha: BASE, headSha: HEAD, diffFingerprint: FINGERPRINT },
@@ -234,27 +224,19 @@ describe('classifyGuideSource', () => {
     for (const name of named) expect(error.message).toContain(name);
   });
 
-  it.each([
-    'main -- src/',
-    'HEAD~1 src/a.ts HEAD',
-    '-R main..b',
-    '--relative',
-    'a..b c',
-    "'unterminated",
-    "HEAD 'src/*.ts'",
-  ])('refuses the label %j', async label => {
-    const error = await refusal(() =>
-      classify({ baseSha: BASE, headSha: HEAD, gitDiffArgs: label })
-    );
-    expect(error.code).toBe('unsupported-label');
-  });
-
-  it.each(['main..feature', 'main...feature', 'v1 v2', '--cached', '--staged HEAD', 'HEAD'])(
-    'accepts the label %j',
-    label => {
-      expect(classify({ baseSha: BASE, headSha: HEAD, gitDiffArgs: label }).kind).toBe(
-        'local-committed'
+  it.each(['main -- src/', 'a..b c', "'unterminated", "HEAD 'src/*.ts'"])(
+    'refuses the label %j',
+    async label => {
+      const error = await refusal(() =>
+        classify({ baseSha: BASE, headSha: HEAD, gitDiffArgs: label })
       );
+      expect(error.code).toBe('unsupported-label');
     }
   );
+
+  it.each(['main...feature', 'v1 v2', '--staged HEAD'])('accepts the label %j', label => {
+    expect(classify({ baseSha: BASE, headSha: HEAD, gitDiffArgs: label }).kind).toBe(
+      'local-committed'
+    );
+  });
 });

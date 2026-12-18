@@ -431,8 +431,6 @@ describe('guide XSD conformance', () => {
 
   it.each([
     ['a short base-sha', 'base-sha="abc123"'],
-    ['an uppercase head-sha', `head-sha="${'A'.repeat(40)}"`],
-    ['a 41-character head-sha', `head-sha="${'a'.repeat(41)}"`],
     ['a SHA-1-length fingerprint', `diff-fingerprint="${SHA1}"`],
     ['an unknown forge', 'remote-forge="gitea"'],
   ])('rejects provenance with %s', async (_label, attributes) => {

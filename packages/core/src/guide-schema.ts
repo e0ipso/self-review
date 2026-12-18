@@ -117,13 +117,8 @@ export const GUIDE_XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
     </xs:restriction>
   </xs:simpleType>
 
+  <!-- Full lowercase hex git object name (SHA-1 or SHA-256); no abbreviations. -->
   <xs:simpleType name="CommitShaType">
-    <xs:annotation>
-      <xs:documentation>
-        A full lowercase hex git object name: 40 characters (SHA-1) or 64
-        (SHA-256). No abbreviations or revision names.
-      </xs:documentation>
-    </xs:annotation>
     <xs:restriction base="xs:string">
       <xs:pattern value="[0-9a-f]{40}|[0-9a-f]{64}" />
     </xs:restriction>
@@ -136,9 +131,6 @@ export const GUIDE_XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
   </xs:simpleType>
 
   <xs:simpleType name="RemoteForgeType">
-    <xs:annotation>
-      <xs:documentation>Same values as RemoteForgeEnum in the review schema.</xs:documentation>
-    </xs:annotation>
     <xs:restriction base="xs:string">
       <xs:enumeration value="github" />
       <xs:enumeration value="gitlab" />
@@ -151,14 +143,12 @@ export const GUIDE_XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
     <xs:annotation>
       <xs:documentation>
         The whole walkthrough guide. The optional root attributes record
-        the diff the guide describes; none affect presentation. Guide mode
-        loads the diff they pin and accepts exactly one set:
-        - the four remote-* attributes: a remote pull/merge request;
-        - base-sha and head-sha: "git diff base-sha head-sha", content
-          from head-sha;
-        - base-sha and diff-fingerprint: an uncommitted diff. A fingerprint
-          mismatch is a warning, not an error.
-        XSD 1.0 cannot express these sets, so the consumer enforces them.
+        the diff it describes; guide mode loads exactly one set (XSD 1.0
+        cannot express this, so the consumer enforces it):
+        - remote-url, remote-base-sha, remote-head-sha: a PR/MR snapshot;
+        - base-sha and head-sha: "git diff base-sha head-sha";
+        - base-sha and diff-fingerprint: an uncommitted diff, with a
+          warning if it changed since the guide was written.
       </xs:documentation>
     </xs:annotation>
     <xs:sequence>
@@ -196,70 +186,28 @@ export const GUIDE_XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
       <xs:annotation>
         <xs:documentation>
           The git diff arguments the guide was generated against, as a
-          display label only; the SHAs define the diff. Example: "--staged",
-          "main..feature-branch", "HEAD~3". Plain revisions only: no
-          pathspecs and no diff options. Present only for a git diff.
+          display label: the SHAs define the diff. Plain revisions and
+          --staged/--cached only. Example: "--staged", "main..feature".
         </xs:documentation>
       </xs:annotation>
     </xs:attribute>
     <xs:attribute name="repository" type="xs:string" use="optional">
       <xs:annotation>
         <xs:documentation>
-          Absolute path to the repository root the guide was generated in.
-          A location hint, used when the launch directory's repository
-          does not hold the pinned commits. Present only for a git diff.
+          Absolute path to the repository root the guide was generated in,
+          tried when the launch directory lacks the pinned commits.
         </xs:documentation>
       </xs:annotation>
     </xs:attribute>
-    <xs:attribute name="base-sha" type="sg:CommitShaType" use="optional">
-      <xs:annotation>
-        <xs:documentation>
-          Commit the diff starts from; for a range, including "A..B", the
-          merge-base of its ends. Required for every local git diff guide.
-        </xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="head-sha" type="sg:CommitShaType" use="optional">
-      <xs:annotation>
-        <xs:documentation>
-          Commit the diff ends at. Absent for an uncommitted diff.
-        </xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="diff-fingerprint" type="sg:Sha256HexType" use="optional">
-      <xs:annotation>
-        <xs:documentation>
-          sha256 hex of the uncommitted diff, computed as the
-          self-review-guide skill's guide-fingerprint block does.
-        </xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="remote-url" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>
-          URL of the remote pull/merge request, for example
-          "https://github.com/owner/repo/pull/42".
-        </xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="remote-forge" type="sg:RemoteForgeType" use="optional">
-      <xs:annotation>
-        <xs:documentation>Which forge hosts the remote PR/MR.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="remote-base-sha" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>
-          PR/MR base commit when the guide was generated. With
-          remote-head-sha it pins the snapshot even after the branch moves.
-        </xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="remote-head-sha" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>PR/MR head commit when the guide was generated.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
+    <!-- base-sha is the merge-base for a range, including "A..B". -->
+    <xs:attribute name="base-sha" type="sg:CommitShaType" use="optional" />
+    <xs:attribute name="head-sha" type="sg:CommitShaType" use="optional" />
+    <!-- Computed by the self-review-guide skill's guide-fingerprint block. -->
+    <xs:attribute name="diff-fingerprint" type="sg:Sha256HexType" use="optional" />
+    <xs:attribute name="remote-url" type="xs:string" use="optional" />
+    <xs:attribute name="remote-forge" type="sg:RemoteForgeType" use="optional" />
+    <xs:attribute name="remote-base-sha" type="xs:string" use="optional" />
+    <xs:attribute name="remote-head-sha" type="xs:string" use="optional" />
   </xs:complexType>
 
   <xs:complexType name="GroupType">

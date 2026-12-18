@@ -16,7 +16,7 @@ import { MAX_GIT_DIFF_OUTPUT_BYTES } from './input-budgets';
 import { checkLoadingCancelled } from './local-loading-lifetime';
 import { applyStagedUntrackedDefault } from './staged-untracked';
 import { loadLocalReview } from './startup';
-import type { LoadedLocalReview, LocalReviewDependencies, LocalReviewLoadOptions } from './startup';
+import type { LoadedLocalReview, LocalReviewLoadOptions } from './startup';
 import type { AppConfig, GuideLoadPayload, ReviewGuide } from './types';
 
 export type LocalGuideSource = Extract<
@@ -196,8 +196,7 @@ export async function loadGuidedLocalReview(
   config: AppConfig,
   cwd: string,
   log: (message: string) => void,
-  options: GuidedLoadOptions = {},
-  dependencies: LocalReviewDependencies = {}
+  options: GuidedLoadOptions = {}
 ): Promise<LoadedGuidedLocalReview> {
   const { guide, guidePath, source } = request;
   log = isolatedReporter(log);
@@ -222,8 +221,7 @@ export async function loadGuidedLocalReview(
     repository,
     log,
     // Untracked files are not part of a commit pair or the index, so the guide never covers them.
-    committed || staged ? { ...loadOptions, includeUntracked: false } : loadOptions,
-    dependencies
+    committed || staged ? { ...loadOptions, includeUntracked: false } : loadOptions
   );
   if (!committed) {
     const fingerprint = await computeGuideFingerprint(

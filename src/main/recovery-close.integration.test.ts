@@ -63,7 +63,10 @@ vi.mock('./presentation', () => ({
   confirmPublishedClose: vi.fn(),
 }));
 vi.mock('./ipc-handlers', () => ({ registerIpcHandlers: vi.fn() }));
-vi.mock('./remote-open-handler', () => ({ registerRemoteOpenHandler: vi.fn() }));
+vi.mock('./remote-open-handler', () => ({
+  registerRemoteOpenHandler: vi.fn(),
+  registerGuideOpenHandler: vi.fn(),
+}));
 vi.mock('./app-assets', () => ({ getAppIconDataUri: vi.fn() }));
 vi.mock('./menu', () => ({ setupMenu: vi.fn() }));
 vi.mock('./update-service', () => ({

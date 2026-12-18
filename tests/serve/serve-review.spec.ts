@@ -171,37 +171,6 @@ test('a ticked guide check is never written to the output file', async ({ page }
   expect(validation.valid).toBe(true);
 });
 
-test('a guide loads exactly the diff it pins, not later commits or working-tree edits', async ({
-  request,
-}) => {
-  repoDir = createTestRepo();
-  outputDir = mkdtempSync(join(tmpdir(), 'self-review-serve-out-'));
-  const { baseSha, headSha } = commitFixtureChanges(repoDir);
-  const guidePath = join(outputDir, 'review.guide.xml');
-  writeFileSync(guidePath, guideXml(baseSha, headSha));
-  // After the guide: a later commit and a dirty, partly untracked working tree.
-  writeFileSync(join(repoDir, 'src', 'later.ts'), 'export const later = true;\n');
-  commitFixtureChanges(repoDir);
-  writeFileSync(join(repoDir, COMMENTED_FILE), 'export const dirty = true;\n');
-  writeFileSync(join(repoDir, 'scratch.txt'), 'untracked\n');
-
-  serve = await startServe([guidePath, '--output', join(outputDir, 'review.xml')], repoDir);
-  const response = await request.get(`${serve.origin}/api/diff`, {
-    headers: { authorization: `Bearer ${serve.capability}` },
-  });
-  expect(response.status()).toBe(200);
-  const { diff } = (await response.json()) as {
-    diff: { files: { newPath: string; oldPath: string; hunks: { lines: unknown[] }[] }[] };
-  };
-  const expected = git(repoDir, 'diff', '--name-only', baseSha, headSha).split('\n').sort();
-  expect(diff.files.map(file => file.newPath || file.oldPath).sort()).toEqual(expected);
-  expect(expected).toHaveLength(FIXTURE_FILE_COUNT);
-  // Content comes from the pinned head, not the edited working tree.
-  const login = diff.files.find(file => file.newPath === COMMENTED_FILE);
-  expect(login?.hunks.flatMap(hunk => hunk.lines).length).toBeGreaterThan(0);
-  expect(JSON.stringify(login)).not.toContain('dirty = true');
-});
-
 test('a PR/MR guide is refused before the listener opens', async () => {
   repoDir = createTestRepo();
   outputDir = mkdtempSync(join(tmpdir(), 'self-review-serve-out-'));

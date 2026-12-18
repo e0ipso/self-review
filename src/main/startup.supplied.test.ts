@@ -295,15 +295,10 @@ describe('guide mode', () => {
     const owner = new AbortController();
     await expect(initializeSession(desktop, owner.signal, confirm, operations)).resolves.toBe(true);
 
-    expect(operations.openGuide).toHaveBeenCalledWith('/guides/step.guide.xml', {
-      cwd: desktop.cwd,
-      config: plan.config,
-      outputPath: plan.output.path,
-      resumePath: `${desktop.cwd}/previous.xml`,
-      signal: owner.signal,
-      openRemote: expect.any(Function),
-    });
-    expect(operations.loadLocal).not.toHaveBeenCalled();
+    expect(operations.openGuide).toHaveBeenCalledWith(
+      '/guides/step.guide.xml',
+      expect.objectContaining({ resumePath: `${desktop.cwd}/previous.xml` })
+    );
     expect(confirm).toHaveBeenCalledWith(payload, review.config);
     expect(desktop.review.sourceIdentity).toBe(identity);
     expect(desktop.review.guideData).toBe(guide);

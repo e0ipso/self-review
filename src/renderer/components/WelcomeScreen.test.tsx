@@ -11,7 +11,6 @@ function installElectronApiStub(overrides: Partial<ElectronAPI> = {}) {
     discardAndQuit: vi.fn(),
     pickDirectory: vi.fn(async () => null),
     startDirectoryReview: vi.fn(async () => {}),
-    pickGuideFile: vi.fn(async () => null),
     openGuide: vi.fn(async () => ({ ok: true as const })),
     openRemoteUrl: vi.fn(async () => ({ ok: true as const })),
     showApplicationMenu: vi.fn(),

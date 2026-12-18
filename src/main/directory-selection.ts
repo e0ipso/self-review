@@ -2,25 +2,12 @@ import { realpath, stat } from 'fs/promises';
 import type { IpcMainInvokeEvent } from 'electron';
 import type { ReviewTransition } from './review-transition';
 
-type PickedInfo = { dev: number; ino: number };
-
 /** A supplied inspector is authoritative, including its failures and receiver. */
-export interface PathInspection<Info extends PickedInfo> {
+export interface DirectoryInspection {
   realpath(path: string): Promise<string>;
-  stat(path: string): Promise<Info>;
+  stat(path: string): Promise<{ dev: number; ino: number; isDirectory(): boolean }>;
 }
-type DirectoryInfo = PickedInfo & { isDirectory(): boolean };
-export type DirectoryInspection = PathInspection<DirectoryInfo>;
 export const nativeDirectoryInspection: DirectoryInspection = { realpath, stat };
-
-/** Which paths a picker accepts, and its reviewer-facing refusals. */
-export interface PickedPathKind<Info> {
-  accepts(info: Info): boolean;
-  busy: string;
-  wrongKind: string;
-  notChosen: string;
-  changed: string;
-}
 
 interface Selection {
   path: string;
@@ -31,21 +18,31 @@ interface Selection {
 }
 
 /** Only native picker results authorize a source, and only while their welcome and frame survive. */
-export class PickedPathSelection<Info extends PickedInfo> {
+export class DirectorySelection {
   private selection: Selection | null = null;
   private choosing = false;
+  constructor(
+    transition: ReviewTransition,
+    capturePeer: (event: IpcMainInvokeEvent) => () => void,
+    pick: (event: IpcMainInvokeEvent) => Promise<string | null>,
+    inspection: DirectoryInspection
+  );
+  constructor(
+    transition: ReviewTransition,
+    capturePeer: (event: IpcMainInvokeEvent) => () => void,
+    pick: (event: IpcMainInvokeEvent) => Promise<string | null>
+  );
   constructor(
     private readonly transition: ReviewTransition,
     private readonly capturePeer: (event: IpcMainInvokeEvent) => () => void,
     private readonly pick: (event: IpcMainInvokeEvent) => Promise<string | null>,
-    private readonly inspection: PathInspection<Info>,
-    private readonly kind: PickedPathKind<Info>
+    private readonly inspection: DirectoryInspection = nativeDirectoryInspection
   ) {}
 
   async choose(event: IpcMainInvokeEvent): Promise<string | null> {
     const peer = this.capturePeer(event);
     const welcome = this.transition.capture();
-    if (this.choosing) throw new Error(this.kind.busy);
+    if (this.choosing) throw new Error('A directory picker is already open.');
     this.choosing = true;
     try {
       this.selection = null;
@@ -57,7 +54,7 @@ export class PickedPathSelection<Info extends PickedInfo> {
       const info = await this.inspection.stat(canonicalPath);
       peer();
       welcome();
-      if (!this.kind.accepts(info)) throw new Error(this.kind.wrongKind);
+      if (!info.isDirectory()) throw new Error('Choose a directory to review.');
       this.selection = {
         path,
         canonicalPath,
@@ -77,7 +74,8 @@ export class PickedPathSelection<Info extends PickedInfo> {
   async authorize(event: IpcMainInvokeEvent, path: string): Promise<string> {
     this.capturePeer(event)();
     const selected = this.selection;
-    if (!selected || selected.path !== path) throw new Error(this.kind.notChosen);
+    if (!selected || selected.path !== path)
+      throw new Error('Choose the review directory using Browse first.');
     selected.assertCurrent();
     const canonicalPath = await this.inspection.realpath(selected.canonicalPath);
     const info = await this.inspection.stat(canonicalPath);
@@ -85,28 +83,11 @@ export class PickedPathSelection<Info extends PickedInfo> {
     if (
       selected !== this.selection ||
       canonicalPath !== selected.canonicalPath ||
-      !this.kind.accepts(info) ||
+      !info.isDirectory() ||
       info.dev !== selected.device ||
       info.ino !== selected.inode
     )
-      throw new Error(this.kind.changed);
+      throw new Error('The selected directory has changed. Choose it again.');
     return canonicalPath;
-  }
-}
-
-export class DirectorySelection extends PickedPathSelection<DirectoryInfo> {
-  constructor(
-    transition: ReviewTransition,
-    capturePeer: (event: IpcMainInvokeEvent) => () => void,
-    pick: (event: IpcMainInvokeEvent) => Promise<string | null>,
-    inspection: DirectoryInspection = nativeDirectoryInspection
-  ) {
-    super(transition, capturePeer, pick, inspection, {
-      accepts: info => info.isDirectory(),
-      busy: 'A directory picker is already open.',
-      wrongKind: 'Choose a directory to review.',
-      notChosen: 'Choose the review directory using Browse first.',
-      changed: 'The selected directory has changed. Choose it again.',
-    });
   }
 }

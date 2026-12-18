@@ -12,9 +12,8 @@ import { classifyGitDiffArgs, parseGitDiffArgs } from './git-argument-policy';
 import { parseGuideXml } from './guide-parser';
 import { formatBytes, MAX_GUIDE_BYTES } from './input-budgets';
 import { checkLoadingCancelled } from './local-loading-lifetime';
-import type { RemoteForge, ReviewGuide } from './types';
+import type { ReviewGuide } from './types';
 
-const GUIDE_NAMESPACE = 'urn:self-review-guide:v2';
 /** Enough for a declaration, a licence comment and the root start tag. */
 const GUIDE_SNIFF_BYTES = 4 * 1024;
 
@@ -58,7 +57,7 @@ export type GuideSource =
       diffArgs: string[];
       repository?: string;
     }
-  | { kind: 'remote'; url: string; forge: RemoteForge; baseSha: string; headSha: string };
+  | { kind: 'remote'; url: string; baseSha: string; headSha: string };
 
 /** Reads the start of a regular file without blocking on a FIFO; null for non-files. */
 async function readPrefix(path: string, signal?: AbortSignal): Promise<Buffer | null> {
@@ -124,31 +123,16 @@ async function sniffGuide(path: string, options: DetectGuideInvocationOptions): 
   }
 }
 
-const NAME = '[A-Za-z_][\\w.-]*';
-const ROOT_START_TAG = new RegExp(
-  `^<(?:(${NAME}):)?${NAME}((?:\\s+[^\\s=/>]+\\s*=\\s*(?:"[^"]*"|'[^']*'))*)\\s*/?>`
-);
-const ATTRIBUTE = /([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+/**
+ * After an optional BOM, declarations and comments: a `guide` root start tag whose own prefix (or
+ * none) is bound to the guide namespace. The XSD decides validity later.
+ */
+const GUIDE_ROOT =
+  /^\uFEFF?(?:\s*(?:<\?[\s\S]*?\?>|<!--[\s\S]*?-->))*\s*<(?:([\w.-]+):)?guide\b[^>]*?\sxmlns(?::([\w.-]+))?\s*=\s*(["'])urn:self-review-guide:v2\3/;
 
-/** Looks only at the prolog and the root start tag; the XSD decides validity later. */
 function rootIsInGuideNamespace(prefix: Buffer): boolean {
-  let text = prefix.toString('utf-8').replace(/^\uFEFF/, '');
-  for (;;) {
-    text = text.trimStart();
-    const close = text.startsWith('<?') ? '?>' : text.startsWith('<!--') ? '-->' : null;
-    if (close === null) break;
-    const end = text.indexOf(close);
-    if (end === -1) return false;
-    text = text.slice(end + close.length);
-  }
-
-  const tag = ROOT_START_TAG.exec(text);
-  if (!tag) return false;
-  const declaration = tag[1] ? `xmlns:${tag[1]}` : 'xmlns';
-  for (const attribute of tag[2].matchAll(ATTRIBUTE)) {
-    if (attribute[1] === declaration) return (attribute[2] ?? attribute[3]) === GUIDE_NAMESPACE;
-  }
-  return false;
+  const match = GUIDE_ROOT.exec(prefix.toString('utf-8'));
+  return match !== null && match[1] === match[2];
 }
 
 /**
@@ -198,10 +182,9 @@ async function isSameFile(a: string, b: string): Promise<boolean> {
   return x !== null && y !== null && x.dev === y.dev && x.ino === y.ino;
 }
 
-const SHA256_HEX = /^[0-9a-f]{64}$/;
 const REGENERATE = 'regenerate the guide with the self-review-guide skill';
 
-/** Which diff the guide pins, from its provenance attributes alone. */
+/** Which diff the guide pins, from its provenance attributes alone. The XSD checked their syntax. */
 export function classifyGuideSource(guide: ReviewGuide, guidePath: string): GuideSource {
   const p = guide.provenance ?? {};
   const missing = (needs: string) =>
@@ -210,34 +193,32 @@ export function classifyGuideSource(guide: ReviewGuide, guidePath: string): Guid
       guidePath,
       `Guide ${guidePath} does not pin its diff (missing ${needs}); ${REGENERATE}.`
     );
-  const invalid = (why: string) => invalidProvenance(guidePath, why);
-  const sha = (name: string, value: string, pattern = FULL_COMMIT_SHA) => {
-    if (!pattern.test(value)) throw invalid(`${name} is not a lowercase hex object name`);
-    return value;
-  };
+  const flags = checkLabel(p.gitDiffArgs, guidePath);
 
   const remote = {
     'remote-url': p.remoteUrl,
-    'remote-forge': p.remoteForge,
     'remote-base-sha': p.remoteBaseSha,
     'remote-head-sha': p.remoteHeadSha,
   };
   const absent = Object.keys(remote).filter(
     name => remote[name as keyof typeof remote] === undefined
   );
-  if (absent.length < 4) {
+  if (absent.length < 3) {
     if (absent.length > 0) throw missing(absent.join(', '));
     if ((p.baseSha ?? p.headSha ?? p.diffFingerprint) !== undefined) {
-      throw invalid('it mixes remote-* with base-sha/head-sha/diff-fingerprint');
+      throw invalidProvenance(
+        guidePath,
+        'it mixes remote-* with base-sha/head-sha/diff-fingerprint'
+      );
     }
-    checkLabel(p.gitDiffArgs, guidePath);
+    // The XSD types remote SHAs as plain strings, like review XML v3.
+    requireCommitSha(guidePath, 'remote-base-sha', p.remoteBaseSha!);
+    requireCommitSha(guidePath, 'remote-head-sha', p.remoteHeadSha!);
     return {
       kind: 'remote',
       url: p.remoteUrl!,
-      forge: p.remoteForge!,
-      // The XSD types remote SHAs as plain strings, like review XML v3.
-      baseSha: sha('remote-base-sha', p.remoteBaseSha!),
-      headSha: sha('remote-head-sha', p.remoteHeadSha!),
+      baseSha: p.remoteBaseSha!,
+      headSha: p.remoteHeadSha!,
     };
   }
 
@@ -245,30 +226,15 @@ export function classifyGuideSource(guide: ReviewGuide, guidePath: string): Guid
   if (baseSha === undefined) {
     throw missing('base-sha with head-sha or diff-fingerprint, or the remote-* attributes');
   }
-  sha('base-sha', baseSha);
   if (headSha !== undefined && diffFingerprint !== undefined) {
-    throw invalid('it has both head-sha and diff-fingerprint');
+    throw invalidProvenance(guidePath, 'it has both head-sha and diff-fingerprint');
   }
-  const flags = checkLabel(p.gitDiffArgs, guidePath);
-  const withRepository = repository === undefined ? {} : { repository };
-  if (headSha !== undefined) {
-    return {
-      kind: 'local-committed',
-      baseSha,
-      headSha: sha('head-sha', headSha),
-      ...withRepository,
-    };
-  }
+  if (headSha !== undefined) return { kind: 'local-committed', baseSha, headSha, repository };
   if (diffFingerprint === undefined) throw missing('head-sha or diff-fingerprint');
-  return {
-    kind: 'local-uncommitted',
-    baseSha,
-    fingerprint: sha('diff-fingerprint', diffFingerprint, SHA256_HEX),
-    // The label's revision is display-only; pinning the base makes `--staged <base>` compare the
-    // index and a bare `<base>` compare the working tree against the recorded commit.
-    diffArgs: [...flags, baseSha],
-    ...withRepository,
-  };
+  // The label's revision is display-only; pinning the base makes `--staged <base>` compare the
+  // index and a bare `<base>` compare the working tree against the recorded commit.
+  const diffArgs = [...flags, baseSha];
+  return { kind: 'local-uncommitted', baseSha, fingerprint: diffFingerprint, diffArgs, repository };
 }
 
 /**

@@ -54,7 +54,6 @@ type WelcomeScreenAPI = Pick<
   ElectronAPI,
   | 'pickDirectory'
   | 'startDirectoryReview'
-  | 'pickGuideFile'
   | 'openGuide'
   | 'openRemoteUrl'
   | 'onCloseRequested'
@@ -91,11 +90,10 @@ export default function WelcomeScreen({ api = window.electronAPI }: { api?: Welc
     setGuideError(null);
     setLoading(true);
     try {
-      const path = await api.pickGuideFile();
-      const result = path ? await api.openGuide(path) : { ok: false as const, error: null };
+      const result = await api.openGuide();
       // Success replaces this screen; keep the controls disabled until it does.
       if (result.ok === false) {
-        setGuideError(result.error);
+        setGuideError(result.error || null);
         setLoading(false);
       }
     } catch (err) {

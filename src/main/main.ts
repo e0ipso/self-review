@@ -29,8 +29,7 @@ import {
   pickGuideFile,
 } from './presentation';
 import { createDesktopPublication } from './publication';
-import { registerRemoteOpenHandler } from './remote-open-handler';
-import { registerGuideReviewHandlers } from './guide-review';
+import { registerGuideOpenHandler, registerRemoteOpenHandler } from './remote-open-handler';
 import { bindRemoteOpening } from './remote-opening-binding';
 import { IPC } from '../shared/ipc-channels';
 
@@ -199,14 +198,13 @@ void app
         },
         () => applicationLocale
       );
-      const review = bindDesktopReviewOperations(desktop.review, () => quit.phase === 'reviewing');
       registerIpcHandlers(
         desktop.review,
         boundary,
         desktop.transition,
         presentation,
         desktop.operations,
-        review
+        bindDesktopReviewOperations(desktop.review, () => quit.phase === 'reviewing')
       );
       const publication = createDesktopPublication(desktop);
       registerLifecycleHandlers(
@@ -226,13 +224,9 @@ void app
         messages
       );
       registerRemoteOpenHandler(desktop, boundary, presentation, bindRemoteOpening(desktop));
-      registerGuideReviewHandlers({
-        desktop,
-        boundary,
-        review,
-        presentation,
-        pickGuide: window => pickGuideFile(window, messages),
-      });
+      registerGuideOpenHandler(desktop, boundary, presentation, window =>
+        pickGuideFile(window, messages)
+      );
       setupMenu(messages);
       windows.initialize();
       // The check uses the default network session. Late completions target the current live window.

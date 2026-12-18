@@ -25,7 +25,6 @@ export const IPC = {
   ATTACHMENT_READ: 'attachment:read',
   DIALOG_PICK_DIRECTORY: 'dialog:pick-directory',
   REVIEW_START_DIRECTORY: 'review:start-directory',
-  DIALOG_PICK_GUIDE: 'dialog:pick-guide',
   REVIEW_START_GUIDE: 'review:start-guide',
   DIFF_EXPAND_CONTEXT: 'diff:expand-context',
   OUTPUT_PATH_CHANGE: 'output-path:change',

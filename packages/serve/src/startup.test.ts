@@ -132,7 +132,7 @@ function writeUserConfig(yaml: string): void {
 }
 
 describe('resolveSession', () => {
-  it('uses the supplied launch directory for configuration, output and source, and loads no guide in legacy mode', async () => {
+  it('uses the supplied launch directory for configuration, output and source', async () => {
     const cwd = process.cwd();
     const report = vi.fn();
     const { session, output } = await resolveSession(
@@ -148,8 +148,6 @@ describe('resolveSession', () => {
       origin: 'inherited',
       baseDir: repo,
     });
-    // review.guide.xml next to the output is not read.
-    expect(session.guideData).toBeNull();
     expect(report).toHaveBeenCalledWith('[serve] Startup mode: git');
   });
 
@@ -253,10 +251,9 @@ describe('resolveSession', () => {
     expect(load?.guide?.groups[0].name).toBe('Core change');
   });
 
-  it('ignores a guide sidecar next to the output path', async () => {
+  it('takes the output path the argument fixed as explicit', async () => {
     process.chdir(repo);
     fs.mkdirSync(path.join(repo, 'out'), { recursive: true });
-    fs.writeFileSync(path.join(repo, 'out', 'custom.guide.xml'), GUIDE_XML);
 
     const { session, output } = await resolveSession(
       parseServeArgs(['--output', 'out/custom.xml'])
@@ -264,7 +261,7 @@ describe('resolveSession', () => {
 
     // The reviewer named it, so it is explicit: it may point anywhere.
     expect(output).toEqual({ path: path.join(repo, 'out', 'custom.xml'), origin: 'explicit' });
-    expect(session.guideData).toBeNull();
+    expect(session.diffData).not.toBeNull();
   });
 
   // The desktop reaches the same disabled Finish button but offers a native

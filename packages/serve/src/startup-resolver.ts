@@ -14,6 +14,7 @@ import { resolve } from 'node:path';
 import {
   classifyGuideSource,
   commitDiffData,
+  detectGuideInvocationInArgs,
   computePayloadStats,
   countTotalLines,
   createReviewSession,
@@ -29,7 +30,6 @@ import type {
   ReviewOutputTarget,
   ReviewSession,
 } from '@self-review/core';
-import { detectServeInvocation } from './args';
 import type { ServeArgs } from './args';
 import type { loadResumeDocumentAsync } from './resume-document-loader';
 
@@ -53,18 +53,6 @@ export interface StartupOperations {
   loadResumeDocumentAsync?: typeof loadResumeDocumentAsync;
   loadGuideDocument: typeof core.loadGuideDocument;
   loadGuidedLocalReview: typeof core.loadGuidedLocalReview;
-}
-
-/** Serve has no remote mode, so it cannot load the PR/MR snapshot a remote guide pins. */
-export class RemoteGuideRefusedError extends Error {
-  readonly name = 'RemoteGuideRefusedError';
-  readonly code = 'remote-guide-unsupported';
-  constructor(readonly guidePath: string) {
-    super(
-      `Refusing guide ${guidePath}: PR/MR guides are supported only in the desktop app. ` +
-        `Open it with \`self-review ${guidePath}\`.`
-    );
-  }
 }
 
 export interface StartupHost {
@@ -99,7 +87,10 @@ export async function resolveSessionWithHost(
   const resumePath = args.resumeFrom ? resolve(cwd, args.resumeFrom) : null;
 
   // Phases 3 and 4 (main.ts): what to review. A lone guide path pins the diff itself.
-  const invocation = await detectServeInvocation(args, cwd, options);
+  const invocation = await detectGuideInvocationInArgs(args.gitDiffArgs, {
+    cwd,
+    signal: options.signal,
+  });
   let loadedReview: LoadedLocalReview;
   let config: AppConfig;
   let guideData: ReviewSession['guideData'] = null;
@@ -111,7 +102,13 @@ export async function resolveSessionWithHost(
       outputPath: output.path,
     });
     const source = classifyGuideSource(guide, guidePath);
-    if (source.kind === 'remote') throw new RemoteGuideRefusedError(guidePath);
+    // Serve has no remote mode, so it cannot load the PR/MR snapshot a remote guide pins.
+    if (source.kind === 'remote') {
+      throw new Error(
+        `Refusing guide ${guidePath}: PR/MR guides are supported only in the desktop app. ` +
+          `Open it with \`self-review ${guidePath}\`.`
+      );
+    }
     const loaded = await operations.loadGuidedLocalReview(
       { guide, guidePath, source },
       loadedConfig.config,

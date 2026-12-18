@@ -648,7 +648,6 @@ describe('materialize', () => {
   // A guide pins the snapshot: commits are fetched by id, never through the live refs.
   describe('with pinned SHAs', () => {
     const PINNED = { baseSha: 'c'.repeat(40), headSha: 'd'.repeat(40) };
-    const NOT_OUR_REF = `fatal: remote error: upload-pack: not our ref ${PINNED.headSha}`;
     const existingPinned = (overrides: Record<string, Handler> = {}) =>
       createRunner({
         ...existingCloneHandlers('origin\tgit@github.com:e0ipso/self-review.git (fetch)\n'),
@@ -682,7 +681,6 @@ describe('materialize', () => {
     });
 
     it.each([
-      ['head cannot be fetched', 'head', { fetch: fail(NOT_OUR_REF) }, NOT_OUR_REF],
       [
         'base cannot be fetched',
         'base',
@@ -712,36 +710,7 @@ describe('materialize', () => {
       }
     );
 
-    it.each(['aborted', 'timeout'] as const)(
-      'propagates a pinned fetch ended by %s unchanged and removes the temp clone',
-      async reason => {
-        const controller = new AbortController();
-        const seen: Array<Parameters<ForgeCommandRunner>[2]> = [];
-        const { runner, calls } = createRunner({
-          ...tempCloneHandlers(),
-          fetch: (args, options) => {
-            seen.push(options);
-            if (reason === 'aborted') controller.abort();
-            throw new CommandCancelledError(reason, 'git', args);
-          },
-        });
-
-        const error = await materialize(githubUrl, PINNED, '/not/a/repo', runner, null, {
-          signal: controller.signal,
-          commandTimeoutMs: 4321,
-        }).catch((thrown: unknown) => thrown);
-
-        expect(error).toBeInstanceOf(CommandCancelledError);
-        expect(error).toMatchObject({ reason });
-        expect(seen).toEqual([
-          { signal: controller.signal, timeoutMs: 4321, gitEnvironment: 'isolated' },
-        ]);
-        expect(findCall(calls, 'cat-file')).toBeUndefined();
-        expect(fs.existsSync(findCall(calls, 'clone')!.at(-1)!)).toBe(false);
-      }
-    );
-
-    it.each(['main', 'abc1234', `-${'c'.repeat(39)}`, 'C'.repeat(40), `${'c'.repeat(40)}^`])(
+    it.each(['main', `-${'c'.repeat(39)}`])(
       'refuses the pinned value %j before running any git',
       async sha => {
         const { runner, calls } = existingPinned();

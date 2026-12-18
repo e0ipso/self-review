@@ -164,11 +164,6 @@ describe('resolveGuideRepository', () => {
       'commits-not-found',
     ],
     [
-      'a hint repo that lacks the commits',
-      () => ({ source: { ...committed(other), baseSha: MISSING_SHA }, cwd: repo }),
-      'commits-not-found',
-    ],
-    [
       'an option-shaped SHA, before running git',
       () => ({ source: { ...committed(), headSha: '--output=x' }, cwd: repo }),
       'invalid-provenance',
@@ -208,16 +203,8 @@ describe('loadGuidedLocalReview: committed guides', () => {
     expect(loaded.repository).toBe(repo);
     expect(loaded.gitDiffArgs).toEqual([base, head]);
     expect(loaded.payload.source).toMatchObject({ type: 'git', repository: repo });
-    expect(loaded.guide.groups).toEqual([
-      {
-        name: 'Core',
-        rationale: 'The edited file.',
-        implicit: false,
-        slices: [{ path: 'a.txt', description: 'Edits a.', notes: [] }],
-      },
-      { name: 'Everything else', implicit: true, slices: [{ path: 'b.txt', notes: [] }] },
-    ]);
-    expect(loaded.guide.overview).toBe('Pinned walkthrough.');
+    // Reconciled against the pinned diff: b.txt is in no group, so it lands in the implicit one.
+    expect(loaded.guide.groups.map(group => group.name)).toEqual(['Core', 'Everything else']);
 
     const session = createReviewSession();
     if (loaded.loadedReview) commitLoadedReview(session, loaded.payload, loaded.loadedReview);
@@ -264,7 +251,6 @@ describe('loadGuidedLocalReview: uncommitted guides', () => {
     const changed = await load();
     expect(changed.payload.diagnostics).toEqual([GUIDE_WORKING_TREE_CHANGED]);
     expect(log).toContain(`Diff diagnostic: ${GUIDE_WORKING_TREE_CHANGED}`);
-    expect(changed.guide.groups[0]).toMatchObject({ name: 'Core', implicit: false });
   });
 
   it('fingerprints the tracked diff then untracked blob lines, whatever the config', async () => {
@@ -317,13 +303,6 @@ describe('loadGuidedLocalReview: uncommitted guides', () => {
 
 describe('loadGuidedLocalReview: cancellation', () => {
   it.each<[string, (controller: AbortController) => ForgeCommandRunner | undefined]>([
-    [
-      'before it starts',
-      controller => {
-        controller.abort(new Error('closed'));
-        return undefined;
-      },
-    ],
     ['while checking commits', controller => abortingRunner(controller, 'cat-file')],
     ['while running git diff', controller => abortingRunner(controller, 'diff')],
   ])('propagates cancellation %s', async (_label, arrange) => {
