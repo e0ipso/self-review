@@ -3,7 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { execFileSync } from 'child_process';
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import type { GuideProvenance, ReviewGuide } from './types';
@@ -21,22 +21,16 @@ const BASE = 'a'.repeat(40);
 const HEAD = 'b'.repeat(40);
 const FINGERPRINT = 'c'.repeat(64);
 const GUIDE_PATH = '/work/review.guide.xml';
+const GUIDE_ROOT = '<guide xmlns="urn:self-review-guide:v2"';
 
-function guideXml(attributes = '', root = '<guide xmlns="urn:self-review-guide:v2"'): string {
-  return [
-    '<?xml version="1.0" encoding="UTF-8"?>',
-    `${root} ${attributes}>`,
-    '  <overview>Adds retry logic.</overview>',
-    '</guide>',
-  ].join('\n');
+function guideXml(attributes = ''): string {
+  return `<?xml version="1.0"?>\n${GUIDE_ROOT} ${attributes}>\n  <overview>Adds retry logic.</overview>\n</guide>`;
 }
 
 let dir: string;
-
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'guide-mode-'));
 });
-
 afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
@@ -47,29 +41,31 @@ function write(name: string, content: string | Buffer): string {
   return path;
 }
 
-async function rejection(promise: Promise<unknown>): Promise<GuideModeError> {
-  const error = await promise.then(
+function special(create: (path: string) => unknown): string {
+  const path = join(dir, 'special.guide.xml');
+  create(path);
+  return path;
+}
+
+/** The GuideModeError a call throws or rejects with; checks the one-line message names the guide. */
+async function refusal(run: () => unknown, path = GUIDE_PATH): Promise<GuideModeError> {
+  const error = await (async () => run())().then(
     () => null,
     (caught: unknown) => caught
   );
   expect(error).toBeInstanceOf(GuideModeError);
+  expect((error as Error).message).toContain(path);
+  expect((error as Error).message).not.toContain('\n');
   return error as GuideModeError;
 }
 
-function thrown(run: () => unknown): GuideModeError {
-  try {
-    run();
-  } catch (error) {
-    expect(error).toBeInstanceOf(GuideModeError);
-    return error as GuideModeError;
-  }
-  throw new Error('expected a GuideModeError');
+async function cancelled(run: (signal: AbortSignal) => Promise<unknown>): Promise<boolean> {
+  return isCommandCancelled(await run(AbortSignal.abort()).catch((caught: unknown) => caught));
 }
 
 describe('detectGuideInvocation', () => {
   it('detects a lone guide positional, resolved against cwd', async () => {
-    write('review.guide.xml', guideXml(`base-sha="${BASE}"`));
-
+    write('review.guide.xml', guideXml());
     await expect(detectGuideInvocation(['review.guide.xml'], [], { cwd: dir })).resolves.toEqual({
       kind: 'guide',
       path: join(dir, 'review.guide.xml'),
@@ -79,97 +75,66 @@ describe('detectGuideInvocation', () => {
   it('sniffs past a BOM, comments and a prefixed root', async () => {
     const path = write(
       'prefixed.xml',
-      Buffer.concat([
-        Buffer.from([0xef, 0xbb, 0xbf]),
-        Buffer.from(
-          '<?xml version="1.0"?>\n<!-- written by the guide skill -->\n' +
-            "<sg:guide xmlns:sg='urn:self-review-guide:v2'></sg:guide>"
-        ),
-      ])
+      '\uFEFF<?xml version="1.0"?>\n<!-- written by the guide skill -->\n' +
+        "<sg:guide xmlns:sg='urn:self-review-guide:v2'></sg:guide>"
     );
-
     await expect(detectGuideInvocation([path], [])).resolves.toEqual({ kind: 'guide', path });
   });
 
-  it('keeps a guide after -- in legacy mode', async () => {
-    const path = write('review.guide.xml', guideXml());
+  it.each<[string, () => [string[], string[]]]>([
+    ['a guide after --', () => [[], [write('g.xml', guideXml())]]],
+    ['two positionals', () => [[write('g.xml', guideXml()), 'HEAD'], []]],
+    ['review XML', () => [[write('r.xml', '<review xmlns="urn:self-review:v3"/>')], []]],
+    ['a v1 guide', () => [[write('v1.xml', '<guide xmlns="urn:self-review-guide:v1"/>')], []]],
+    [
+      'a foreign prefix binding',
+      () => [[write('x.xml', `<x:guide xmlns="urn:self-review-guide:v2" xmlns:x="urn:o"/>`)], []],
+    ],
+    [
+      'a namespace past the sniff',
+      () => [[write('late.xml', `<root>${' '.repeat(5000)}${GUIDE_ROOT}/></root>`)], []],
+    ],
+    ['a missing path', () => [[join(dir, 'missing.xml')], []]],
+    ['a directory', () => [[special(path => mkdirSync(path))], []]],
+    ['a FIFO, without blocking', () => [[special(path => execFileSync('mkfifo', [path]))], []]],
+  ])('keeps %s in legacy mode', async (_name, arrange) => {
+    const [before, after] = arrange();
+    await expect(detectGuideInvocation(before, after)).resolves.toEqual({ kind: 'legacy' });
+  });
 
-    await expect(detectGuideInvocation([], [path])).resolves.toEqual({ kind: 'legacy' });
+  it('keeps a guide after -- in one argv in legacy mode', async () => {
+    const path = write('review.guide.xml', guideXml());
     await expect(detectGuideInvocationInArgs(['--', path])).resolves.toEqual({ kind: 'legacy' });
-  });
-
-  it('keeps two positionals in legacy mode', async () => {
-    const path = write('review.guide.xml', guideXml());
-
-    await expect(detectGuideInvocation([path, 'HEAD'], [])).resolves.toEqual({ kind: 'legacy' });
-  });
-
-  it('keeps non-guide XML, a foreign prefix binding and missing paths in legacy mode', async () => {
-    const review = write('review.xml', '<review xmlns="urn:self-review:v3"></review>');
-    const v1 = write('v1.xml', '<guide xmlns="urn:self-review-guide:v1"></guide>');
-    const wrongPrefix = write(
-      'wrong-prefix.xml',
-      '<x:guide xmlns="urn:self-review-guide:v2" xmlns:x="urn:other"></x:guide>'
-    );
-    const late = write(
-      'late.xml',
-      `<root>${' '.repeat(5000)}<guide xmlns="urn:self-review-guide:v2"/></root>`
-    );
-
-    for (const path of [review, v1, wrongPrefix, late, join(dir, 'missing.xml')]) {
-      await expect(detectGuideInvocation([path], [])).resolves.toEqual({ kind: 'legacy' });
-    }
-  });
-
-  it('keeps a directory and a FIFO in legacy mode without blocking', async () => {
-    const sub = join(dir, 'sub.guide.xml');
-    mkdirSync(sub);
-    const fifo = join(dir, 'pipe.guide.xml');
-    execFileSync('mkfifo', [fifo]);
-
-    await expect(detectGuideInvocation([sub], [])).resolves.toEqual({ kind: 'legacy' });
-    await expect(detectGuideInvocation([fifo], [])).resolves.toEqual({ kind: 'legacy' });
   });
 
   it('refuses diff arguments next to a guide', async () => {
     const path = write('review.guide.xml', guideXml());
-
-    const afterSeparator = await rejection(detectGuideInvocation([path], ['src/']));
-    expect(afterSeparator.code).toBe('extra-arguments');
-    expect(afterSeparator.message).toContain(path);
-    expect(afterSeparator.message).not.toContain('\n');
-
-    const option = await rejection(detectGuideInvocationInArgs(['--stat', path]));
-    expect(option.code).toBe('extra-arguments');
+    for (const run of [
+      () => detectGuideInvocation([path], ['src/']),
+      () => detectGuideInvocationInArgs(['--stat', path]),
+    ]) {
+      expect((await refusal(run, path)).code).toBe('extra-arguments');
+    }
   });
 
   it('honours an injected probe and propagates cancellation', async () => {
     const seen: string[] = [];
     const probe = {
-      async readPrefix(path: string) {
-        seen.push(path);
-        return { kind: 'ok' as const, content: Buffer.from(guideXml()) };
-      },
+      readPrefix: async (path: string) => (seen.push(path), Buffer.from(guideXml())),
     };
     await expect(detectGuideInvocation(['g.xml'], [], { cwd: '/virtual', probe })).resolves.toEqual(
       { kind: 'guide', path: '/virtual/g.xml' }
     );
     expect(seen).toEqual(['/virtual/g.xml']);
 
-    const controller = new AbortController();
-    controller.abort();
     const path = write('review.guide.xml', guideXml());
-    const error = await detectGuideInvocation([path], [], { signal: controller.signal }).catch(
-      (caught: unknown) => caught
-    );
-    expect(isCommandCancelled(error)).toBe(true);
+    expect(await cancelled(signal => detectGuideInvocation([path], [], { signal }))).toBe(true);
   });
 });
 
 describe('loadGuideDocument', () => {
   it('returns the validated guide with its provenance', async () => {
     const path = write('review.guide.xml', guideXml(`base-sha="${BASE}" head-sha="${HEAD}"`));
-
     await expect(loadGuideDocument(path)).resolves.toEqual({
       overview: 'Adds retry logic.',
       groups: [],
@@ -177,134 +142,96 @@ describe('loadGuideDocument', () => {
     } satisfies ReviewGuide);
   });
 
-  it('refuses a schema-invalid guide', async () => {
-    const path = write('review.guide.xml', guideXml('head-sha="HEAD"'));
-
-    const error = await rejection(loadGuideDocument(path));
-    expect(error.code).toBe('invalid-guide');
-    expect(error.message).toContain(path);
-    expect(error.message).not.toContain('\n');
-  });
-
-  it('refuses an oversized, unreadable or non-regular guide', async () => {
-    const big = write('big.xml', Buffer.alloc(MAX_GUIDE_BYTES + 1, 0x20));
-    expect((await rejection(loadGuideDocument(big))).code).toBe('guide-too-large');
-    expect((await rejection(loadGuideDocument(join(dir, 'missing.xml')))).code).toBe(
-      'unreadable-guide'
-    );
-    expect((await rejection(loadGuideDocument(dir))).code).toBe('unreadable-guide');
+  it.each<[string, () => string, string]>([
+    ['schema-invalid', () => write('bad.xml', guideXml('head-sha="HEAD"')), 'invalid-guide'],
+    [
+      'oversized',
+      () => write('big.xml', Buffer.alloc(MAX_GUIDE_BYTES + 1, 0x20)),
+      'guide-too-large',
+    ],
+    ['missing', () => join(dir, 'missing.xml'), 'unreadable-guide'],
+    ['non-regular', () => dir, 'unreadable-guide'],
+  ])('refuses a %s guide', async (_name, arrange, code) => {
+    const path = arrange();
+    expect((await refusal(() => loadGuideDocument(path), path)).code).toBe(code);
   });
 
   it('propagates cancellation', async () => {
     const path = write('review.guide.xml', guideXml());
-    const controller = new AbortController();
-    controller.abort();
-
-    const error = await loadGuideDocument(path, { signal: controller.signal }).catch(
-      (caught: unknown) => caught
-    );
-    expect(isCommandCancelled(error)).toBe(true);
+    expect(await cancelled(signal => loadGuideDocument(path, { signal }))).toBe(true);
   });
 });
 
-function guideWith(provenance: GuideProvenance): ReviewGuide {
-  return { groups: [], provenance };
-}
-
 describe('classifyGuideSource', () => {
-  it('classifies a committed guide', () => {
-    expect(
-      classifyGuideSource(
-        guideWith({ baseSha: BASE, headSha: HEAD, repository: '/repo', gitDiffArgs: 'main...b' }),
-        GUIDE_PATH
-      )
-    ).toEqual({ kind: 'local-committed', baseSha: BASE, headSha: HEAD, repository: '/repo' });
-  });
+  const classify = (provenance?: GuideProvenance) =>
+    classifyGuideSource({ groups: [], provenance }, GUIDE_PATH);
+  const remote = { remoteUrl: 'u', remoteForge: 'github', remoteBaseSha: BASE } as const;
 
-  it('classifies an uncommitted guide with the base pinned in the loader args', () => {
-    expect(
-      classifyGuideSource(
-        guideWith({ baseSha: BASE, diffFingerprint: FINGERPRINT, gitDiffArgs: '--staged' }),
-        GUIDE_PATH
-      )
-    ).toEqual({
-      kind: 'local-uncommitted',
-      baseSha: BASE,
-      fingerprint: FINGERPRINT,
-      diffArgs: ['--staged', BASE],
-    });
-    expect(
-      classifyGuideSource(
-        guideWith({ baseSha: BASE, diffFingerprint: FINGERPRINT, gitDiffArgs: 'HEAD' }),
-        GUIDE_PATH
-      )
-    ).toMatchObject({ kind: 'local-uncommitted', diffArgs: [BASE] });
-  });
-
-  it('classifies a remote guide', () => {
-    const url = 'https://github.com/o/r/pull/7';
-    expect(
-      classifyGuideSource(
-        guideWith({
-          remoteUrl: url,
-          remoteForge: 'github',
-          remoteBaseSha: BASE,
-          remoteHeadSha: 'd'.repeat(64),
-          repository: '/repo',
-        }),
-        GUIDE_PATH
-      )
-    ).toEqual({
-      kind: 'remote',
-      url,
-      forge: 'github',
-      baseSha: BASE,
-      headSha: 'd'.repeat(64),
-    });
-  });
-
-  it.each<[string, GuideProvenance | undefined, string[]]>([
-    ['no provenance', undefined, ['base-sha']],
-    ['a label only', { gitDiffArgs: 'main..b' }, ['base-sha']],
-    ['base-sha alone', { baseSha: BASE }, ['head-sha', 'diff-fingerprint']],
-    ['head-sha alone', { headSha: HEAD }, ['base-sha']],
+  it.each<[string, GuideProvenance, unknown]>([
     [
-      'a partial remote',
-      { remoteUrl: 'https://x/pull/1', remoteBaseSha: BASE },
-      ['remote-forge', 'remote-head-sha'],
-    ],
-  ])('refuses %s as missing provenance', (_name, provenance, missing) => {
-    const error = thrown(() => classifyGuideSource({ groups: [], provenance }, GUIDE_PATH));
-    expect(error.code).toBe('missing-provenance');
-    expect(error.message).toContain(GUIDE_PATH);
-    expect(error.message).toContain('regenerate');
-    for (const name of missing) expect(error.message).toContain(name);
-  });
-
-  it.each<[string, GuideProvenance]>([
-    [
-      'a remote SHA that is not lowercase hex',
-      { remoteUrl: 'u', remoteForge: 'github', remoteBaseSha: 'main', remoteHeadSha: HEAD },
+      'a committed guide',
+      { baseSha: BASE, headSha: HEAD, repository: '/repo', gitDiffArgs: 'main...b' },
+      { kind: 'local-committed', baseSha: BASE, headSha: HEAD, repository: '/repo' },
     ],
     [
-      'an uppercase remote SHA',
-      { remoteUrl: 'u', remoteForge: 'gitlab', remoteBaseSha: BASE, remoteHeadSha: 'B'.repeat(40) },
-    ],
-    ['head-sha with a fingerprint', { baseSha: BASE, headSha: HEAD, diffFingerprint: FINGERPRINT }],
-    [
-      'remote and local SHAs together',
+      'a staged guide, pinning the base in the loader args',
+      { baseSha: BASE, diffFingerprint: FINGERPRINT, gitDiffArgs: '--staged' },
       {
-        remoteUrl: 'u',
-        remoteForge: 'github',
-        remoteBaseSha: BASE,
-        remoteHeadSha: HEAD,
+        kind: 'local-uncommitted',
         baseSha: BASE,
+        fingerprint: FINGERPRINT,
+        diffArgs: ['--staged', BASE],
       },
     ],
-  ])('refuses %s as invalid provenance', (_name, provenance) => {
-    const error = thrown(() => classifyGuideSource(guideWith(provenance), GUIDE_PATH));
-    expect(error.code).toBe('invalid-provenance');
-    expect(error.message).toContain(GUIDE_PATH);
+    [
+      'a working-tree guide, replacing the label revision with the base',
+      { baseSha: BASE, diffFingerprint: FINGERPRINT, gitDiffArgs: 'HEAD' },
+      { kind: 'local-uncommitted', baseSha: BASE, fingerprint: FINGERPRINT, diffArgs: [BASE] },
+    ],
+    [
+      'a remote guide',
+      { ...remote, remoteHeadSha: 'd'.repeat(64), repository: '/repo' },
+      { kind: 'remote', url: 'u', forge: 'github', baseSha: BASE, headSha: 'd'.repeat(64) },
+    ],
+  ])('classifies %s', (_name, provenance, expected) => {
+    expect(classify(provenance)).toEqual(expected);
+  });
+
+  it.each<[string, GuideProvenance | undefined, string, string[]]>([
+    ['no provenance', undefined, 'missing-provenance', ['base-sha']],
+    ['a label only', { gitDiffArgs: 'main..b' }, 'missing-provenance', ['base-sha']],
+    ['base-sha alone', { baseSha: BASE }, 'missing-provenance', ['head-sha', 'diff-fingerprint']],
+    ['head-sha alone', { headSha: HEAD }, 'missing-provenance', ['base-sha']],
+    [
+      'a partial remote',
+      { remoteUrl: 'u', remoteBaseSha: BASE },
+      'missing-provenance',
+      ['remote-forge', 'remote-head-sha'],
+    ],
+    ['a non-hex remote SHA', { ...remote, remoteHeadSha: 'main' }, 'invalid-provenance', []],
+    [
+      'an uppercase remote SHA',
+      { ...remote, remoteHeadSha: 'B'.repeat(40) },
+      'invalid-provenance',
+      [],
+    ],
+    [
+      'head-sha with a fingerprint',
+      { baseSha: BASE, headSha: HEAD, diffFingerprint: FINGERPRINT },
+      'invalid-provenance',
+      [],
+    ],
+    [
+      'remote and local SHAs together',
+      { ...remote, remoteHeadSha: HEAD, baseSha: BASE },
+      'invalid-provenance',
+      [],
+    ],
+  ])('refuses %s', async (_name, provenance, code, named) => {
+    const error = await refusal(() => classify(provenance));
+    expect(error.code).toBe(code);
+    expect(error.message).toContain('regenerate');
+    for (const name of named) expect(error.message).toContain(name);
   });
 
   it.each([
@@ -314,27 +241,19 @@ describe('classifyGuideSource', () => {
     '--relative',
     'a..b c',
     "'unterminated",
-  ])('refuses the label %j', label => {
-    const error = thrown(() =>
-      classifyGuideSource(
-        guideWith({ baseSha: BASE, headSha: HEAD, gitDiffArgs: label }),
-        GUIDE_PATH
-      )
+  ])('refuses the label %j', async label => {
+    const error = await refusal(() =>
+      classify({ baseSha: BASE, headSha: HEAD, gitDiffArgs: label })
     );
     expect(error.code).toBe('unsupported-label');
-    expect(error.message).toContain(GUIDE_PATH);
-    expect(error.message).not.toContain('\n');
   });
 
   it.each(['main..feature', 'main...feature', 'v1 v2', '--cached', '--staged HEAD', 'HEAD'])(
     'accepts the label %j',
     label => {
-      expect(
-        classifyGuideSource(
-          guideWith({ baseSha: BASE, headSha: HEAD, gitDiffArgs: label }),
-          GUIDE_PATH
-        ).kind
-      ).toBe('local-committed');
+      expect(classify({ baseSha: BASE, headSha: HEAD, gitDiffArgs: label }).kind).toBe(
+        'local-committed'
+      );
     }
   );
 });

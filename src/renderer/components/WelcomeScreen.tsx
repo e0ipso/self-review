@@ -70,9 +70,7 @@ export default function WelcomeScreen({ api = window.electronAPI }: { api?: Welc
   const [error, setError] = useState<string | null>(null);
   const [remoteUrl, setRemoteUrl] = useState('');
   const [remoteError, setRemoteError] = useState<string | null>(null);
-  const [guideLoading, setGuideLoading] = useState(false);
   const [guideError, setGuideError] = useState<string | null>(null);
-  const busy = loading || guideLoading;
 
   useEffect(() => {
     return api.onCloseRequested(() => {
@@ -91,22 +89,18 @@ export default function WelcomeScreen({ api = window.electronAPI }: { api?: Welc
 
   const handleOpenGuide = async () => {
     setGuideError(null);
-    setGuideLoading(true);
+    setLoading(true);
     try {
       const path = await api.pickGuideFile();
-      if (!path) {
-        setGuideLoading(false);
-        return;
-      }
-      const result = await api.openGuide(path);
+      const result = path ? await api.openGuide(path) : { ok: false as const, error: null };
       // Success replaces this screen; keep the controls disabled until it does.
       if (result.ok === false) {
         setGuideError(result.error);
-        setGuideLoading(false);
+        setLoading(false);
       }
     } catch (err) {
       setGuideError(err instanceof Error ? err.message : 'Failed to open the guide');
-      setGuideLoading(false);
+      setLoading(false);
     }
   };
 
@@ -181,9 +175,9 @@ export default function WelcomeScreen({ api = window.electronAPI }: { api?: Welc
                     variant='secondary'
                     aria-describedby={guideError ? 'guide-error' : undefined}
                     onClick={handleOpenGuide}
-                    disabled={busy}
+                    disabled={loading}
                   >
-                    {guideLoading ? t('Loading...') : t('Browse...')}
+                    {loading ? t('Loading...') : t('Browse...')}
                   </Button>
                   {guideError && (
                     <p
@@ -220,13 +214,13 @@ export default function WelcomeScreen({ api = window.electronAPI }: { api?: Welc
                       placeholder='https://github.com/owner/repo/pull/42'
                       value={remoteUrl}
                       onChange={e => setRemoteUrl(e.target.value)}
-                      disabled={busy}
+                      disabled={loading}
                     />
                     <Button
                       data-testid='remote-url-submit'
                       type='submit'
                       variant='secondary'
-                      disabled={busy}
+                      disabled={loading}
                     >
                       {loading ? t('Loading...') : t('Open')}
                     </Button>
@@ -254,7 +248,7 @@ export default function WelcomeScreen({ api = window.electronAPI }: { api?: Welc
                       data-testid='browse-button'
                       variant='secondary'
                       onClick={handleBrowse}
-                      disabled={busy}
+                      disabled={loading}
                     >
                       {t('Browse...')}
                     </Button>
@@ -269,7 +263,7 @@ export default function WelcomeScreen({ api = window.electronAPI }: { api?: Welc
                     )}
                   </div>
                   {selectedPath && (
-                    <Button onClick={handleStartReview} disabled={busy} className='w-full'>
+                    <Button onClick={handleStartReview} disabled={loading} className='w-full'>
                       {loading ? t('Loading...') : t('Start Review')}
                     </Button>
                   )}

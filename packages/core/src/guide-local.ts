@@ -1,7 +1,6 @@
 // packages/core/src/guide-local.ts
 // Guide mode for local guides: find the repository that holds the pinned commits, load exactly
 // the pinned diff through the ordinary local loader, and check an uncommitted guide's fingerprint.
-// Shared by desktop and serve; failures are typed GuideModeErrors and nothing here exits.
 
 import { createHash } from 'node:crypto';
 import { realpath, stat } from 'node:fs/promises';
@@ -25,13 +24,7 @@ export type LocalGuideSource = Extract<
   { kind: 'local-committed' | 'local-uncommitted' }
 >;
 
-/** The diagnostic an uncommitted guide gets when its fingerprint no longer matches. */
 export const GUIDE_WORKING_TREE_CHANGED = 'Working tree changed since the guide was written.';
-
-export interface ResolveGuideRepositoryOptions extends GitExecutionOptions {
-  /** Named in errors. */
-  guidePath: string;
-}
 
 /**
  * The root of the repository that holds every commit the guide pins: the one at `cwd` first, then
@@ -40,31 +33,28 @@ export interface ResolveGuideRepositoryOptions extends GitExecutionOptions {
 export async function resolveGuideRepository(
   source: LocalGuideSource,
   cwd: string,
-  options: ResolveGuideRepositoryOptions
+  options: GitExecutionOptions & { guidePath: string }
 ): Promise<string> {
   const { guidePath } = options;
-  const required: [name: string, sha: string][] =
-    source.kind === 'local-committed'
-      ? [
-          ['base-sha', source.baseSha],
-          ['head-sha', source.headSha],
-        ]
-      : [['base-sha', source.baseSha]];
+  const required = { 'base-sha': source.baseSha };
+  if (source.kind === 'local-committed') Object.assign(required, { 'head-sha': source.headSha });
   // Sources are plain data; never hand git an option-shaped revision.
-  for (const [name, sha] of required) requireCommitSha(guidePath, name, sha);
+  for (const [name, sha] of Object.entries(required)) requireCommitSha(guidePath, name, sha);
 
-  const candidates = [cwd];
-  if (source.repository !== undefined) candidates.push(resolve(cwd, source.repository));
   const searched: string[] = [];
+  const candidates =
+    source.repository === undefined ? [cwd] : [cwd, resolve(cwd, source.repository)];
   for (const candidate of candidates) {
     checkLoadingCancelled(options.signal);
     const root = await repositoryRoot(candidate, options);
     if (root === null || searched.includes(root)) continue;
     searched.push(root);
-    if (await holdsCommits(root, required, options)) return root;
+    if (await holdsCommits(root, Object.values(required), options)) return root;
   }
 
-  const needs = required.map(([name, sha]) => `${name} ${sha}`).join(', ');
+  const needs = Object.entries(required)
+    .map(entry => entry.join(' '))
+    .join(', ');
   const where = searched.length > 0 ? `searched ${searched.join(', ')}` : 'no git repository found';
   throw new GuideModeError(
     'commits-not-found',
@@ -74,33 +64,32 @@ export async function resolveGuideRepository(
   );
 }
 
-async function repositoryRoot(dir: string, options: GitExecutionOptions): Promise<string | null> {
-  // A missing cwd fails the spawn exactly like a missing git binary, so rule it out first.
+/** Null when git fails; other errors, such as cancellation, propagate. */
+async function gitSucceeds(args: string[], cwd: string, options: GitExecutionOptions) {
   try {
-    if (!(await stat(dir)).isDirectory()) return null;
-  } catch {
-    checkLoadingCancelled(options.signal);
-    return null;
-  }
-  try {
-    return stripTrailingNewline(await executeGit(['rev-parse', '--show-toplevel'], dir, options));
+    return await executeGit(args, cwd, options);
   } catch (error) {
     if (error instanceof GitCommandError) return null;
     throw error;
   }
 }
 
-async function holdsCommits(
-  root: string,
-  required: readonly [name: string, sha: string][],
-  options: GitExecutionOptions
-): Promise<boolean> {
-  for (const [, sha] of required) {
-    try {
-      await executeGit(['cat-file', '-e', `${sha}^{commit}`], root, options);
-    } catch (error) {
-      if (error instanceof GitCommandError) return false;
-      throw error;
+async function repositoryRoot(dir: string, options: GitExecutionOptions): Promise<string | null> {
+  // A missing cwd fails the spawn exactly like a missing git binary, so rule it out first.
+  const isDirectory = await stat(dir).then(
+    stats => stats.isDirectory(),
+    () => false
+  );
+  checkLoadingCancelled(options.signal);
+  if (!isDirectory) return null;
+  const root = await gitSucceeds(['rev-parse', '--show-toplevel'], dir, options);
+  return root === null ? null : stripTrailingNewline(root);
+}
+
+async function holdsCommits(root: string, shas: string[], options: GitExecutionOptions) {
+  for (const sha of shas) {
+    if ((await gitSucceeds(['cat-file', '-e', `${sha}^{commit}`], root, options)) === null) {
+      return false;
     }
   }
   return true;
@@ -111,17 +100,10 @@ export function computeDiffFingerprint(diff: string | Buffer): string {
   return createHash('sha256').update(diff).digest('hex');
 }
 
-export interface FingerprintedLocalReview extends LoadedLocalReview {
-  /** The input configuration with the staged-mode untracked default applied. */
-  config: AppConfig;
-  /** Null when git could not produce the fingerprinted output, for example over the byte budget. */
-  fingerprint: string | null;
-}
-
 export interface GuidedLoadOptions extends LocalReviewLoadOptions {
   /**
-   * Absolute paths of self-review's own files: the guide, the output and the resume document. An
-   * untracked file at one of them is left out of the fingerprint; the review still shows it.
+   * Absolute paths of self-review's own files (guide, output, resume document). An untracked file
+   * at one of them is left out of the fingerprint; the review still shows it.
    */
   fingerprintExclusions?: readonly string[];
 }
@@ -134,7 +116,7 @@ export async function loadFingerprintedLocalReview(
   log: (message: string) => void,
   options: GuidedLoadOptions = {},
   dependencies: LocalReviewDependencies = {}
-): Promise<FingerprintedLocalReview> {
+): Promise<LoadedLocalReview & { config: AppConfig; fingerprint: string | null }> {
   const { fingerprintExclusions = [], ...loadOptions } = options;
   const effective = applyStagedUntrackedDefault(config, [...gitDiffArgs]);
   const loaded = await loadLocalReview(
@@ -156,28 +138,17 @@ export async function loadFingerprintedLocalReview(
 }
 
 const FINGERPRINT_DIFF = [
-  '-c',
-  'core.quotePath=true',
-  'diff',
-  '--no-color',
-  '--no-ext-diff',
-  '--no-textconv',
-  '--binary',
-  '--full-index',
-  '--no-renames',
-  '--diff-algorithm=myers',
-  '-U3',
-  '--src-prefix=a/',
-  '--dst-prefix=b/',
+  ...['-c', 'core.quotePath=true', 'diff', '--no-color', '--no-ext-diff', '--no-textconv'],
+  ...['--binary', '--full-index', '--no-renames', '--diff-algorithm=myers', '-U3'],
+  ...['--src-prefix=a/', '--dst-prefix=b/'],
 ];
 const HASH_OBJECT_BATCH = 256;
 
 /**
- * The uncommitted-guide fingerprint, over plain git output so the guide skill reproduces it with
- * the `guide-fingerprint` one-liner in its SKILL.md. It is sha256 hex of the raw bytes of
- * `git diff <FINGERPRINT_DIFF flags> <diffArgs>`, then, unless `diffArgs` has `--staged` or
- * `--cached`, one `<blob-sha> <path>\n` line per `git ls-files --others --exclude-standard` path
- * not in `exclusions`. Configuration does not affect it. Run in the repository root.
+ * The uncommitted-guide fingerprint, which the `guide-fingerprint` block in the guide skill's
+ * SKILL.md reproduces: sha256 hex of the raw `git diff <FINGERPRINT_DIFF> <diffArgs>` bytes, then,
+ * unless `diffArgs` has `--staged`/`--cached`, one `<blob-sha> <path>\n` line per untracked path
+ * not in `exclusions`. Configuration does not affect it. Null when git cannot produce it.
  */
 export async function computeGuideFingerprint(
   diffArgs: readonly string[],
@@ -185,25 +156,22 @@ export async function computeGuideFingerprint(
   exclusions: readonly string[],
   options: GitExecutionOptions = {}
 ): Promise<string | null> {
+  const git = (args: string[]) => gitBytes(args, repository, options);
   try {
-    const parts = [await gitBytes([...FINGERPRINT_DIFF, ...diffArgs], repository, options)];
+    const parts = [await git([...FINGERPRINT_DIFF, ...diffArgs])];
     if (!diffArgs.some(arg => arg === '--staged' || arg === '--cached')) {
       const excluded = new Set(await Promise.all(exclusions.map(physicalPath)));
-      const listed = await gitBytes(
-        ['ls-files', '--others', '--exclude-standard', '-z'],
-        repository,
-        options
-      );
-      const paths = splitNul(listed).filter(
-        path => !excluded.has(join(repository, path.toString('utf-8')))
-      );
+      const listed = await git(['ls-files', '--others', '--exclude-standard', '-z']);
+      const paths: Buffer[] = [];
+      for (let start = 0, end; (end = listed.indexOf(0, start)) !== -1; start = end + 1) {
+        const path = listed.subarray(start, end);
+        if (!excluded.has(join(repository, path.toString('utf-8')))) paths.push(path);
+      }
       for (let i = 0; i < paths.length; i += HASH_OBJECT_BATCH) {
         const batch = paths.slice(i, i + HASH_OBJECT_BATCH);
         const names = batch.map(path => path.toString('utf-8'));
-        const shas = (await gitBytes(['hash-object', '--', ...names], repository, options))
-          .toString('utf-8')
-          .split('\n');
-        batch.forEach((path, j) => parts.push(Buffer.from(`${shas[j]} `), path, NEWLINE));
+        const shas = (await git(['hash-object', '--', ...names])).toString('utf-8').split('\n');
+        batch.forEach((path, j) => parts.push(Buffer.from(`${shas[j]} `), path, Buffer.from('\n')));
       }
     }
     return computeDiffFingerprint(Buffer.concat(parts));
@@ -214,15 +182,9 @@ export async function computeGuideFingerprint(
   }
 }
 
-const NEWLINE = Buffer.from('\n');
-
-async function gitBytes(
-  args: string[],
-  repository: string,
-  options: GitExecutionOptions
-): Promise<Buffer> {
+async function gitBytes(args: string[], cwd: string, options: GitExecutionOptions) {
   const result = await runBufferedCommand('git', args, {
-    cwd: repository,
+    cwd,
     signal: options.signal,
     timeoutMs: options.timeoutMs,
     maxOutputBytes: MAX_GIT_DIFF_OUTPUT_BYTES,
@@ -233,25 +195,13 @@ async function gitBytes(
   return result.stdout;
 }
 
-function splitNul(bytes: Buffer): Buffer[] {
-  const parts: Buffer[] = [];
-  for (let start = 0; start < bytes.length; ) {
-    const end = bytes.indexOf(0, start);
-    const stop = end === -1 ? bytes.length : end;
-    parts.push(bytes.subarray(start, stop));
-    start = stop + 1;
-  }
-  return parts;
-}
-
 /** Git reports untracked files under the physical repository root, so match them there. */
 async function physicalPath(path: string): Promise<string> {
   const absolute = resolve(path);
-  try {
-    return join(await realpath(dirname(absolute)), basename(absolute));
-  } catch {
-    return absolute;
-  }
+  return realpath(dirname(absolute)).then(
+    dir => join(dir, basename(absolute)),
+    () => absolute
+  );
 }
 
 export interface GuidedLocalReviewRequest {
@@ -265,7 +215,6 @@ export interface LoadedGuidedLocalReview extends LoadedLocalReview {
   guide: GuideLoadPayload;
   /** Root of the repository that held the pinned commits; the diff ran there. */
   repository: string;
-  /** The argv that was loaded. */
   gitDiffArgs: string[];
   /** The input configuration with the staged-mode untracked default applied. */
   config: AppConfig;
@@ -273,8 +222,8 @@ export interface LoadedGuidedLocalReview extends LoadedLocalReview {
 
 /**
  * Loads exactly the diff a local guide pins. A committed guide loads `<base-sha> <head-sha>`, so
- * content comes from the head commit. An uncommitted guide loads its pinned args and, when the
- * fingerprint no longer matches, still loads with {@link GUIDE_WORKING_TREE_CHANGED}.
+ * content comes from the head commit. An uncommitted guide whose fingerprint no longer matches
+ * still loads, with {@link GUIDE_WORKING_TREE_CHANGED}.
  */
 export async function loadGuidedLocalReview(
   request: GuidedLocalReviewRequest,
@@ -287,46 +236,35 @@ export async function loadGuidedLocalReview(
   const { guide, guidePath, source } = request;
   log = isolatedReporter(log);
   checkLoadingCancelled(options.signal);
+  const { signal, timeoutMs, runner, fingerprintExclusions = [], ...rest } = options;
   const repository = await resolveGuideRepository(source, cwd, {
     guidePath,
-    signal: options.signal,
-    timeoutMs: options.timeoutMs,
-    runner: options.runner,
+    signal,
+    timeoutMs,
+    runner,
   });
 
-  let review: LoadedLocalReview;
-  let gitDiffArgs: string[];
-  let effective: AppConfig;
-  if (source.kind === 'local-committed') {
-    gitDiffArgs = [source.baseSha, source.headSha];
-    effective = applyStagedUntrackedDefault(config, gitDiffArgs);
-    const { fingerprintExclusions: _unused, ...loadOptions } = options;
+  const committed = source.kind === 'local-committed';
+  const gitDiffArgs = committed ? [source.baseSha, source.headSha] : [...source.diffArgs];
+  const loadOptions = { ...rest, signal, timeoutMs, runner };
+  const effective = applyStagedUntrackedDefault(config, gitDiffArgs);
+  const review = await loadLocalReview(
+    { mode: 'git' },
+    gitDiffArgs,
+    effective,
+    repository,
+    log,
     // Untracked working-tree files are not part of a commit pair.
-    review = await loadLocalReview(
-      { mode: 'git' },
+    committed ? { ...loadOptions, includeUntracked: false } : loadOptions,
+    dependencies
+  );
+  if (!committed) {
+    const fingerprint = await computeGuideFingerprint(
       gitDiffArgs,
-      effective,
       repository,
-      log,
-      { ...loadOptions, includeUntracked: false },
-      dependencies
+      fingerprintExclusions,
+      loadOptions
     );
-  } else {
-    gitDiffArgs = [...source.diffArgs];
-    const {
-      fingerprint,
-      config: loadedConfig,
-      ...loaded
-    } = await loadFingerprintedLocalReview(
-      gitDiffArgs,
-      config,
-      repository,
-      log,
-      options,
-      dependencies
-    );
-    review = loaded;
-    effective = loadedConfig;
     if (fingerprint !== null && fingerprint !== source.fingerprint) {
       review.payload.diagnostics = [
         ...(review.payload.diagnostics ?? []),
@@ -335,7 +273,7 @@ export async function loadGuidedLocalReview(
       log(`Diff diagnostic: ${GUIDE_WORKING_TREE_CHANGED}`);
     }
   }
-  checkLoadingCancelled(options.signal);
+  checkLoadingCancelled(signal);
 
   return {
     ...review,

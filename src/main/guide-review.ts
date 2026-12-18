@@ -1,67 +1,47 @@
-// The Welcome guide card: a native dialog authorizes one guide file, and opening it loads the diff
-// the guide pins through the same replacement handoff as a directory or PR/MR start.
+// The Welcome guide card: only a guide its own native dialog returned may open, through the same
+// replacement handoff as a directory or PR/MR start.
 import { realpath, stat } from 'fs/promises';
 import type { BrowserWindow, IpcMainInvokeEvent } from 'electron';
 import type { RemoteBootstrapResult } from '../../packages/core/src/remote-mode';
 import { IPC } from '../shared/ipc-channels';
-import type { RemoteOpenUrlResult, ResumeLoadPayload } from '../shared/types';
+import type { RemoteOpenUrlResult } from '../shared/types';
 import type { DesktopSession } from './desktop-session';
 import { openGuideReview } from './guide-opening';
-import { PickedPathSelection, type PickedPathInfo } from './directory-selection';
-import type { ReviewTransition } from './review-transition';
+import { PickedPathSelection } from './directory-selection';
 import { type createIpcBoundary, noArgument, stringArgument } from './ipc-boundary';
 import type { ReviewPresentation } from './presentation';
 import { REMOTE_OPEN_TIMEOUT_MS } from './remote-opening';
 import { replaceReviewAsync } from './replacement-delivery';
 import type { DesktopReviewOperations } from './review-operations';
 
-type Boundary = ReturnType<typeof createIpcBoundary>;
-type GuideInfo = PickedPathInfo & { isFile(): boolean };
-
-/** The guide card may open only a regular file its own native dialog returned. */
-class GuideSelection extends PickedPathSelection<GuideInfo> {
-  constructor(
-    transition: ReviewTransition,
-    capturePeer: (event: IpcMainInvokeEvent) => () => void,
-    pick: (event: IpcMainInvokeEvent) => Promise<string | null>
-  ) {
-    super(
-      transition,
-      capturePeer,
-      pick,
-      { realpath, stat },
-      {
-        busy: 'A guide picker is already open.',
-        wrongKind: 'Choose a guide XML file.',
-        notChosen: 'Choose the guide using Browse first.',
-        changed: 'The selected guide has changed. Choose it again.',
-      }
-    );
-  }
-
-  protected accepts(info: GuideInfo): boolean {
-    return info.isFile();
-  }
-}
+type GuideInfo = { dev: number; ino: number; isFile(): boolean };
+type GuideSelection = PickedPathSelection<GuideInfo>;
 
 export interface GuideReviewDependencies {
   desktop: Pick<
     DesktopSession,
     'cwd' | 'output' | 'review' | 'remote' | 'transition' | 'operations' | 'remoteInfo'
   >;
-  boundary: Boundary;
+  boundary: ReturnType<typeof createIpcBoundary>;
   review: Pick<DesktopReviewOperations, 'commitReviewStart'>;
   presentation: Pick<ReviewPresentation, 'confirmPayload'>;
   pickGuide: (window: BrowserWindow) => Promise<string | null>;
-  /** Defaults to the shared guide-open function; tests replace the loaders behind it. */
-  open?: typeof openGuideReview;
 }
 
-/** Registers the guide card's dialog and start commands. */
 export function registerGuideReviewHandlers(deps: GuideReviewDependencies): void {
   const { desktop, boundary } = deps;
-  const selection = new GuideSelection(desktop.transition, boundary.capture, event =>
-    deps.pickGuide(boundary.assertPeer(event))
+  const selection = new PickedPathSelection<GuideInfo>(
+    desktop.transition,
+    boundary.capture,
+    event => deps.pickGuide(boundary.assertPeer(event)),
+    { realpath, stat },
+    {
+      accepts: info => info.isFile(),
+      busy: 'A guide picker is already open.',
+      wrongKind: 'Choose a guide XML file.',
+      notChosen: 'Choose the guide using Browse first.',
+      changed: 'The selected guide has changed. Choose it again.',
+    }
   );
   boundary.handleCommand(IPC.DIALOG_PICK_GUIDE, noArgument, event =>
     desktop.operations.read(() => selection.choose(event), 10 * 60_000)
@@ -76,14 +56,8 @@ export function registerGuideReviewHandlers(deps: GuideReviewDependencies): void
         const cancel = () => abort.abort(new Error('the review window closed'));
         window.once('closed', cancel);
         try {
-          const started = await startGuideReview(
-            event,
-            guidePath,
-            AbortSignal.any([signal, abort.signal]),
-            abort,
-            selection,
-            deps
-          );
+          const owned = AbortSignal.any([signal, abort.signal]);
+          const started = await startGuideReview(event, guidePath, owned, abort, selection, deps);
           return started ? { ok: true } : { ok: false, error: 'Review cancelled.' };
         } catch (error) {
           // Remote diagnostics may contain credentials; the card redacts them before display.
@@ -96,22 +70,17 @@ export function registerGuideReviewHandlers(deps: GuideReviewDependencies): void
   );
 }
 
-/**
- * Opens an authorized guide and replaces the Welcome review with the diff it pins. False means
- * the reviewer declined a large payload. A PR/MR session that is not adopted is released.
- */
+/** False means the reviewer declined a large payload. An unadopted PR/MR session is released. */
 async function startGuideReview(
   event: IpcMainInvokeEvent,
   guidePath: string,
   signal: AbortSignal,
   abort: AbortController,
   selection: GuideSelection,
-  deps: GuideReviewDependencies
+  { desktop, boundary, review: operations, presentation }: GuideReviewDependencies
 ): Promise<boolean> {
-  const { desktop, boundary } = deps;
-  const open = deps.open ?? openGuideReview;
   const peer = boundary.capture(event);
-  const opening = desktop.transition.begin();
+  const transition = desktop.transition.begin();
   let remote: RemoteBootstrapResult | null = null;
   let adopted = false;
   // After adoption the Welcome transition is stale by design; peer and remote checks still apply.
@@ -123,13 +92,12 @@ async function startGuideReview(
   };
   const current = () => {
     owner();
-    opening.assertCurrent();
+    transition.assertCurrent();
   };
   try {
     const config = desktop.review.config;
     if (!config) throw new Error('The review configuration is not loaded.');
-    const authorizedPath = await selection.authorize(event, guidePath);
-    const review = await open(authorizedPath, {
+    const review = await openGuideReview(await selection.authorize(event, guidePath), {
       cwd: desktop.cwd,
       config,
       outputPath: desktop.output.path,
@@ -139,26 +107,16 @@ async function startGuideReview(
     });
     remote = review.remote;
     current();
-    const { identity } = review;
-    // Only a Welcome load lacks an identity; a guide always pins a source.
+    const { payload, identity } = review;
     if (!identity) throw new Error('The guide did not load a reviewable diff.');
-    if (
-      !(await deps.presentation.confirmPayload(
-        review.payload,
-        review.config,
-        boundary.assertPeer(event)
-      ))
-    )
+    if (!(await presentation.confirmPayload(payload, review.config, boundary.assertPeer(event))))
       return false;
 
     await selection.authorize(event, guidePath);
     current();
-    const resume: ResumeLoadPayload = {
-      comments: remote?.session.fetchedComments ?? [],
-      viewedFiles: [],
-    };
+    const resume = { comments: remote?.session.fetchedComments ?? [], viewedFiles: [] };
     await replaceReviewAsync(
-      { payload: review.payload, guide: review.guide, resume },
+      { payload, guide: review.guide, resume },
       {
         signal,
         assertCurrent: owner,
@@ -166,22 +124,22 @@ async function startGuideReview(
       },
       () => {
         current();
-        deps.review.commitReviewStart(review.payload, identity, review.loadedReview ?? undefined);
+        operations.commitReviewStart(payload, identity, review.loadedReview ?? undefined);
         desktop.review.config = review.config;
         desktop.review.guideData = review.guide;
         desktop.review.resumeComments = resume.comments;
         desktop.remoteInfo = remote?.session.remote ?? null;
         adopted = true;
       },
-      opening.assertCurrent
+      transition.assertCurrent
     );
-    console.error('[ipc] Guide review started:', review.payload.files.length, 'files');
+    console.error('[ipc] Guide review started:', payload.files.length, 'files');
     return true;
   } finally {
     try {
       if (remote && !adopted) await desktop.remote.cancelOwnedOpen(remote);
     } finally {
-      opening.finish();
+      transition.finish();
     }
   }
 }

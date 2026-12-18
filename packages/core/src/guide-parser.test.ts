@@ -490,23 +490,17 @@ describe('parseGuideXml', () => {
     });
   });
 
-  it('records only the provenance attributes present', async () => {
-    const result = await parseGuideXml(
-      guideXml('').replace('<guide ', `<guide base-sha="${'a'.repeat(64)}" `)
-    );
+  it.each([
+    [
+      'records only the provenance attributes present',
+      `base-sha="${'a'.repeat(64)}"`,
+      { provenance: { baseSha: 'a'.repeat(64) } },
+    ],
+    ['leaves provenance out of an older v2 guide', 'timestamp="2026-08-01T10:30:00Z"', {}],
+  ])('%s', async (_name, attributes, extra) => {
+    const result = await parseGuideXml(guideXml('').replace('<guide ', `<guide ${attributes} `));
 
-    expect(result).toEqual({
-      ok: true,
-      guide: { groups: [], provenance: { baseSha: 'a'.repeat(64) } },
-    });
-  });
-
-  it('leaves provenance out of an older v2 guide that has none', async () => {
-    const result = await parseGuideXml(
-      guideXml('').replace('<guide ', '<guide timestamp="2026-08-01T10:30:00Z" ')
-    );
-
-    expect(result).toEqual({ ok: true, guide: { groups: [] } });
+    expect(result).toEqual({ ok: true, guide: { groups: [], ...extra } });
   });
 
   it('returns a failure value for a malformed commit SHA', async () => {

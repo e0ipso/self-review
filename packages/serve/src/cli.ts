@@ -35,14 +35,9 @@ Options:
   -v, --version           Show version number
 
 Guide mode: when the only argument names a walkthrough guide (an XML file in
-the urn:self-review-guide:v2 namespace), the guide defines the diff. A
-committed guide loads exactly git diff <base-sha> <head-sha>, with file
-content from the pinned head; an uncommitted guide warns when the working
-tree changed since the guide was written. The guide's commits must be in the
-current repository or in the repository it names. An invalid guide stops
-startup. PR/MR guides are supported only in the desktop app. Put the path
-after -- (self-review-serve -- guide.xml) to review the file itself. Without a
-guide path, no guide is loaded.
+the urn:self-review-guide:v2 namespace), exactly the diff it pins is loaded.
+An invalid guide stops startup. PR/MR guides are supported only in the
+desktop app. Put the path after -- to review the file itself.
 
 All other arguments are passed to git diff. With none, the unstaged working
 tree changes are reviewed. Outside a git repository, pass a directory or file.

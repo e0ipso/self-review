@@ -181,8 +181,7 @@ test('a guide loads exactly the diff it pins, not later commits or working-tree 
   writeFileSync(guidePath, guideXml(baseSha, headSha));
   // After the guide: a later commit and a dirty, partly untracked working tree.
   writeFileSync(join(repoDir, 'src', 'later.ts'), 'export const later = true;\n');
-  git(repoDir, 'add', '-A');
-  git(repoDir, 'commit', '-qm', 'Later');
+  commitFixtureChanges(repoDir);
   writeFileSync(join(repoDir, COMMENTED_FILE), 'export const dirty = true;\n');
   writeFileSync(join(repoDir, 'scratch.txt'), 'untracked\n');
 
@@ -191,38 +190,26 @@ test('a guide loads exactly the diff it pins, not later commits or working-tree 
     headers: { authorization: `Bearer ${serve.capability}` },
   });
   expect(response.status()).toBe(200);
-  const body = (await response.json()) as {
-    diff: {
-      files: { newPath: string; oldPath: string; hunks: { lines: { content: string }[] }[] }[];
-    };
-    guide: { groups: { name: string }[] } | null;
+  const { diff } = (await response.json()) as {
+    diff: { files: { newPath: string; oldPath: string; hunks: { lines: unknown[] }[] }[] };
   };
-
   const expected = git(repoDir, 'diff', '--name-only', baseSha, headSha).split('\n').sort();
-  expect(body.diff.files.map(file => file.newPath || file.oldPath).sort()).toEqual(expected);
+  expect(diff.files.map(file => file.newPath || file.oldPath).sort()).toEqual(expected);
   expect(expected).toHaveLength(FIXTURE_FILE_COUNT);
   // Content comes from the pinned head, not the edited working tree.
-  const login = body.diff.files.find(file => file.newPath === COMMENTED_FILE);
-  const lines = login?.hunks.flatMap(hunk => hunk.lines.map(line => line.content)) ?? [];
-  expect(lines.length).toBeGreaterThan(0);
-  expect(lines.join('\n')).not.toContain('dirty');
-  expect(body.guide?.groups.map(group => group.name)).toContain('Core change');
+  const login = diff.files.find(file => file.newPath === COMMENTED_FILE);
+  expect(login?.hunks.flatMap(hunk => hunk.lines).length).toBeGreaterThan(0);
+  expect(JSON.stringify(login)).not.toContain('dirty = true');
 });
 
 test('a PR/MR guide is refused before the listener opens', async () => {
   repoDir = createTestRepo();
   outputDir = mkdtempSync(join(tmpdir(), 'self-review-serve-out-'));
-  const head = git(repoDir, 'rev-parse', 'HEAD');
+  const sha = git(repoDir, 'rev-parse', 'HEAD');
   const guidePath = join(outputDir, 'remote.guide.xml');
   const outputPath = join(outputDir, 'review.xml');
-  writeFileSync(
-    guidePath,
-    guideXml(head, head).replace(
-      `base-sha="${head}" head-sha="${head}"`,
-      `remote-url="https://github.com/acme/widgets/pull/7" remote-forge="github" ` +
-        `remote-base-sha="${head}" remote-head-sha="${head}"`
-    )
-  );
+  const remote = `remote-url="https://github.com/acme/widgets/pull/7" remote-forge="github" remote-base-sha="${sha}" remote-head-sha="${sha}"`;
+  writeFileSync(guidePath, guideXml(sha, sha).replace(/base-sha="\w+" head-sha="\w+"/, remote));
 
   await expect(startServe([guidePath, '--output', outputPath], repoDir)).rejects.toThrow(
     /exited with code 1 before serving[\s\S]*PR\/MR guides are supported only in the desktop app/

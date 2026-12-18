@@ -2,7 +2,7 @@
 import { extractDesktopArgs, parseAppArgs, parseAppInvocation, parseEarlyExit } from './cli-parser';
 import type { AppInvocation, CliArgs, CliParseResult } from './cli-parser';
 import type { DetectGuideInvocationOptions } from '../../packages/core/src/guide-mode';
-export type { AppInvocation, CliArgs } from './cli-parser';
+export type { CliArgs } from './cli-parser';
 
 function getAppArgs(): string[] {
   return extractDesktopArgs(
@@ -65,11 +65,8 @@ Examples:
 
 Guide mode: when the only argument is a walkthrough guide (an XML file in
 the urn:self-review-guide:v2 namespace), self-review loads exactly the diff
-the guide pins: its commits, from the current repository or the guide's
-repository, or the pinned PR/MR commits for a remote guide. An invalid
-guide, a guide whose commits cannot be found, or a guide next to diff
-options is an error. Guides load only from this explicit path. Put the path
-after -- to pass it to git diff instead.
+it pins, local or PR/MR. An invalid guide, missing commits, or other diff
+arguments are errors. Put the path after -- to pass it to git diff instead.
 
 All arguments except --output/-o, --resume-from, --help and --version are
 passed to git diff; -- ends the app's own options, so everything after it

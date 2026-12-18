@@ -64,20 +64,17 @@ afterEach(() => {
 });
 
 describe('SKILL.md guide-fingerprint block', () => {
-  it('matches core for the working tree with untracked files', async () => {
-    const skill = runSkillBlock('', 'my guide.xml');
-    expect(skill.baseSha).toBe(base);
-    expect(skill.fingerprint).toBe(await computeGuideFingerprint([base], repo, exclusions()));
-  });
+  it('matches core for the working tree, untracked files included and the guide excluded', async () => {
+    const before = runSkillBlock('', 'my guide.xml');
+    expect(before.baseSha).toBe(base);
+    expect(before.fingerprint).toBe(await computeGuideFingerprint([base], repo, exclusions()));
 
-  it('matches core with the guide file excluded', async () => {
-    const before = runSkillBlock('', 'my guide.xml').fingerprint;
     writeFileSync(join(repo, 'my guide.xml'), '<guide/>\n');
     writeFileSync(join(repo, 'review.xml'), '<review/>\n');
-    const skill = runSkillBlock('', 'my guide.xml');
-    expect(skill.fingerprint).toBe(before);
-    expect(skill.fingerprint).toBe(await computeGuideFingerprint([base], repo, exclusions()));
-    expect(skill.fingerprint).not.toBe(await computeGuideFingerprint([base], repo, []));
+    const after = runSkillBlock('', 'my guide.xml').fingerprint;
+    expect(after).toBe(before.fingerprint);
+    expect(after).toBe(await computeGuideFingerprint([base], repo, exclusions()));
+    expect(after).not.toBe(await computeGuideFingerprint([base], repo, []));
   });
 
   it('matches core for the index without untracked files', async () => {

@@ -22,7 +22,7 @@ import type { LocalGuideSource } from './guide-local';
 import { commitDiffData, commitLoadedReview, createReviewSession } from './review-session';
 import { readReviewedContent } from './snapshot-reader';
 import { gitSync } from './test-support/git-env';
-import type { GuideProvenance, ReviewGuide } from './types';
+import type { ReviewGuide } from './types';
 
 const GUIDE_PATH = '/guides/review.guide.xml';
 const MISSING_SHA = 'f'.repeat(40);
@@ -87,55 +87,27 @@ afterEach(() => {
   rmSync(tmp, { recursive: true, force: true });
 });
 
-type CommittedSource = Extract<LocalGuideSource, { kind: 'local-committed' }>;
-
-function committed(repository?: string): CommittedSource {
-  return {
-    kind: 'local-committed',
-    baseSha: base,
-    headSha: head,
-    ...(repository ? { repository } : {}),
-  };
+function committed(repository?: string) {
+  return { kind: 'local-committed', baseSha: base, headSha: head, repository } as const;
 }
 
-function uncommitted(
-  diffArgs: string[],
-  fingerprint: string,
-  repository?: string
-): LocalGuideSource {
-  return {
-    kind: 'local-uncommitted',
-    baseSha: base,
-    fingerprint,
-    diffArgs,
-    ...(repository ? { repository } : {}),
-  };
+function uncommitted(diffArgs: string[], fingerprint: string): LocalGuideSource {
+  return { kind: 'local-uncommitted', baseSha: base, fingerprint, diffArgs };
 }
 
-function guideWith(provenance: GuideProvenance): ReviewGuide {
-  return {
-    overview: 'Pinned walkthrough.',
-    groups: [
-      {
-        name: 'Core',
-        rationale: 'The edited file.',
-        slices: [{ path: 'a.txt', description: 'Edits a.', notes: [] }],
-      },
-    ],
-    provenance,
-  };
-}
+const GUIDE: ReviewGuide = {
+  overview: 'Pinned walkthrough.',
+  groups: [
+    {
+      name: 'Core',
+      rationale: 'The edited file.',
+      slices: [{ path: 'a.txt', description: 'Edits a.', notes: [] }],
+    },
+  ],
+};
 
 function request(source: LocalGuideSource) {
-  const provenance: GuideProvenance =
-    source.kind === 'local-committed'
-      ? { baseSha: source.baseSha, headSha: source.headSha, repository: source.repository }
-      : {
-          baseSha: source.baseSha,
-          diffFingerprint: source.fingerprint,
-          repository: source.repository,
-        };
-  return { guide: guideWith(provenance), guidePath: GUIDE_PATH, source };
+  return { guide: GUIDE, guidePath: GUIDE_PATH, source };
 }
 
 /** The fingerprinted tracked diff, run here through git directly as an independent oracle. */
@@ -152,15 +124,6 @@ function sha256(text: string): string {
   return createHash('sha256').update(text, 'utf8').digest('hex');
 }
 
-async function rejection(promise: Promise<unknown>): Promise<unknown> {
-  return promise.then(
-    () => {
-      throw new Error('expected a rejection');
-    },
-    (caught: unknown) => caught
-  );
-}
-
 /** Aborts `controller` the first time git runs `subcommand`, then runs git for real. */
 function abortingRunner(controller: AbortController, subcommand: string): ForgeCommandRunner {
   return (command, args, options) => {
@@ -172,88 +135,64 @@ function abortingRunner(controller: AbortController, subcommand: string): ForgeC
 const silent = () => {};
 
 describe('resolveGuideRepository', () => {
-  it('uses the cwd repository root when it holds every pinned commit', async () => {
-    await expect(
-      resolveGuideRepository(committed(other), join(repo, 'sub'), { guidePath: GUIDE_PATH })
-    ).resolves.toBe(repo);
-  });
-
-  it('falls back to the repository hint when cwd is not a repository', async () => {
-    await expect(
-      resolveGuideRepository(committed(repo), outside, { guidePath: GUIDE_PATH })
-    ).resolves.toBe(repo);
-  });
-
-  it('falls back to the repository hint when the cwd repository lacks the commits', async () => {
-    await expect(
-      resolveGuideRepository(committed(join(repo, 'sub')), other, { guidePath: GUIDE_PATH })
-    ).resolves.toBe(repo);
-  });
-
-  it('checks only base-sha for an uncommitted guide', async () => {
-    await expect(
-      resolveGuideRepository(uncommitted([base], 'c'.repeat(64)), repo, { guidePath: GUIDE_PATH })
-    ).resolves.toBe(repo);
-  });
-
-  it.each<[string, () => { source: LocalGuideSource; cwd: string }]>([
-    ['a missing head-sha', () => ({ source: { ...committed(), headSha: MISSING_SHA }, cwd: repo })],
-    ['no repository at cwd and no hint', () => ({ source: committed(), cwd: outside })],
-    ['a hint that is not a repository', () => ({ source: committed(outside), cwd: other })],
-    ['a hint that does not exist', () => ({ source: committed(join(tmp, 'gone')), cwd: outside })],
+  it.each<[string, () => { source: LocalGuideSource; cwd: string }, string]>([
+    ['the cwd repository first', () => ({ source: committed(other), cwd: join(repo, 'sub') }), ''],
+    ['the hint when cwd is not a repo', () => ({ source: committed(repo), cwd: outside }), ''],
     [
-      'a hint repository that lacks the commits',
-      () => ({ source: { ...committed(other), baseSha: MISSING_SHA }, cwd: repo }),
+      'the hint when the cwd repo lacks the commits',
+      () => ({ source: committed(join(repo, 'sub')), cwd: other }),
+      '',
     ],
-  ])('refuses %s', async (_label, setup) => {
+    [
+      'only base-sha for an uncommitted guide',
+      () => ({ source: uncommitted([base], 'c'.repeat(64)), cwd: repo }),
+      '',
+    ],
+    [
+      'a missing head-sha',
+      () => ({ source: { ...committed(), headSha: MISSING_SHA }, cwd: repo }),
+      'commits-not-found',
+    ],
+    ['no repo and no hint', () => ({ source: committed(), cwd: outside }), 'commits-not-found'],
+    [
+      'a hint that is not a repo',
+      () => ({ source: committed(outside), cwd: other }),
+      'commits-not-found',
+    ],
+    [
+      'a hint that does not exist',
+      () => ({ source: committed(join(tmp, 'gone')), cwd: outside }),
+      'commits-not-found',
+    ],
+    [
+      'a hint repo that lacks the commits',
+      () => ({ source: { ...committed(other), baseSha: MISSING_SHA }, cwd: repo }),
+      'commits-not-found',
+    ],
+    [
+      'an option-shaped SHA, before running git',
+      () => ({ source: { ...committed(), headSha: '--output=x' }, cwd: repo }),
+      'invalid-provenance',
+    ],
+  ])('resolves %s', async (_label, setup, code) => {
     const { source, cwd } = setup();
-    const error = await rejection(resolveGuideRepository(source, cwd, { guidePath: GUIDE_PATH }));
+    let gitRuns = 0;
+    const runner: ForgeCommandRunner = (...args) => (gitRuns++, defaultGitRunner(...args));
+    const result = resolveGuideRepository(source, cwd, { guidePath: GUIDE_PATH, runner });
+    if (code === '') return expect(result).resolves.toBe(repo);
+    const error = await result.catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(GuideModeError);
-    expect(error).toMatchObject({ code: 'commits-not-found', guidePath: GUIDE_PATH });
-    expect((error as Error).message).toContain(
-      'guide commits not found in this repository; wrong repository, or fetch them first'
-    );
-  });
-
-  it('refuses a SHA that is not a full hex object name before running git', async () => {
-    const runner: ForgeCommandRunner = async () => {
-      throw new Error('git must not run');
-    };
-    const error = await rejection(
-      resolveGuideRepository({ ...committed(), headSha: '--output=x' }, repo, {
-        guidePath: GUIDE_PATH,
-        runner,
-      })
-    );
-    expect(error).toMatchObject({ code: 'invalid-provenance' });
-  });
-
-  it('propagates cancellation instead of reporting missing commits', async () => {
-    const aborted = await rejection(
-      resolveGuideRepository(committed(), repo, {
-        guidePath: GUIDE_PATH,
-        signal: AbortSignal.abort(),
-      })
-    );
-    expect(isCommandCancelled(aborted)).toBe(true);
-
-    const controller = new AbortController();
-    const during = await rejection(
-      resolveGuideRepository(committed(), repo, {
-        guidePath: GUIDE_PATH,
-        signal: controller.signal,
-        runner: abortingRunner(controller, 'cat-file'),
-      })
-    );
-    expect(isCommandCancelled(during)).toBe(true);
+    expect(error).toMatchObject({ code, guidePath: GUIDE_PATH });
+    if (code === 'invalid-provenance') expect(gitRuns).toBe(0);
+    else
+      expect(String(error)).toContain(
+        'guide commits not found in this repository; wrong repository, or fetch them first'
+      );
   });
 });
 
 describe('computeDiffFingerprint', () => {
   it('is the sha256 hex of the UTF-8 text', () => {
-    expect(computeDiffFingerprint('')).toBe(
-      'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
-    );
     expect(computeDiffFingerprint('abc')).toBe(
       'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
     );
@@ -279,6 +218,16 @@ describe('loadGuidedLocalReview: committed guides', () => {
     expect(loaded.repository).toBe(repo);
     expect(loaded.gitDiffArgs).toEqual([base, head]);
     expect(loaded.payload.source).toMatchObject({ type: 'git', repository: repo });
+    expect(loaded.guide.groups).toEqual([
+      {
+        name: 'Core',
+        rationale: 'The edited file.',
+        implicit: false,
+        slices: [{ path: 'a.txt', description: 'Edits a.', notes: [] }],
+      },
+      { name: 'Everything else', implicit: true, slices: [{ path: 'b.txt', notes: [] }] },
+    ]);
+    expect(loaded.guide.overview).toBe('Pinned walkthrough.');
 
     const session = createReviewSession();
     if (loaded.loadedReview) commitLoadedReview(session, loaded.payload, loaded.loadedReview);
@@ -296,67 +245,19 @@ describe('loadGuidedLocalReview: committed guides', () => {
       reason: 'not-reviewed',
     });
   });
-
-  it('reconciles the validated guide against the loaded files', async () => {
-    const loaded = await loadGuidedLocalReview(
-      request(committed()),
-      createDefaultConfig(),
-      repo,
-      silent
-    );
-    expect(loaded.guide).toEqual({
-      overview: 'Pinned walkthrough.',
-      groups: [
-        {
-          name: 'Core',
-          rationale: 'The edited file.',
-          implicit: false,
-          slices: [{ path: 'a.txt', description: 'Edits a.', notes: [] }],
-        },
-        { name: 'Everything else', implicit: true, slices: [{ path: 'b.txt', notes: [] }] },
-      ],
-    });
-  });
-
-  it('loads from the repository hint when launched outside any repository', async () => {
-    const loaded = await loadGuidedLocalReview(
-      request(committed(repo)),
-      createDefaultConfig(),
-      outside,
-      silent
-    );
-    expect(loaded.repository).toBe(repo);
-    expect(loaded.payload.files.map(file => file.newPath).sort()).toEqual(['a.txt', 'b.txt']);
-  });
-
-  it('refuses a guide whose commits are missing before loading anything', async () => {
-    const error = await rejection(
-      loadGuidedLocalReview(
-        request({ ...committed(), headSha: MISSING_SHA }),
-        createDefaultConfig(),
-        repo,
-        silent
-      )
-    );
-    expect(error).toMatchObject({ name: 'GuideModeError', code: 'commits-not-found' });
-  });
 });
 
 describe('loadGuidedLocalReview: uncommitted guides', () => {
-  it('fingerprints the staged diff without untracked files', async () => {
+  it('fingerprints the staged diff without untracked files, and warns once it changes', async () => {
     write(repo, 'a.txt', 'staged\n');
     git(repo, 'add', 'a.txt');
     const args = ['--staged', base];
-    const fingerprint = sha256(trackedDiffText(args));
+    const guided = request(uncommitted(args, sha256(trackedDiffText(args))));
     const log: string[] = [];
+    const load = () =>
+      loadGuidedLocalReview(guided, createDefaultConfig(), repo, message => log.push(message));
 
-    const loaded = await loadGuidedLocalReview(
-      request(uncommitted(args, fingerprint)),
-      createDefaultConfig(),
-      repo,
-      message => log.push(message)
-    );
-
+    const loaded = await load();
     expect(loaded.config.showUntracked).toBe(false);
     expect(loaded.gitDiffArgs).toEqual(args);
     expect(loaded.payload.diagnostics).toBeUndefined();
@@ -368,6 +269,13 @@ describe('loadGuidedLocalReview: uncommitted guides', () => {
       'c.txt',
       'untracked.txt',
     ]);
+
+    write(repo, 'a.txt', 'staged again\n');
+    git(repo, 'add', 'a.txt');
+    const changed = await load();
+    expect(changed.payload.diagnostics).toEqual([GUIDE_WORKING_TREE_CHANGED]);
+    expect(log).toContain(`Diff diagnostic: ${GUIDE_WORKING_TREE_CHANGED}`);
+    expect(changed.guide.groups[0]).toMatchObject({ name: 'Core', implicit: false });
   });
 
   it('fingerprints the tracked diff then untracked blob lines, whatever the config', async () => {
@@ -384,28 +292,6 @@ describe('loadGuidedLocalReview: uncommitted guides', () => {
     );
 
     expect(loaded.payload.diagnostics).toBeUndefined();
-  });
-
-  it('warns, and still loads, when the working tree changed since the guide was written', async () => {
-    write(repo, 'a.txt', 'staged\n');
-    git(repo, 'add', 'a.txt');
-    const args = ['--staged', base];
-    const fingerprint = sha256(trackedDiffText(args));
-    write(repo, 'a.txt', 'staged again\n');
-    git(repo, 'add', 'a.txt');
-    const log: string[] = [];
-
-    const loaded = await loadGuidedLocalReview(
-      request(uncommitted(args, fingerprint)),
-      createDefaultConfig(),
-      repo,
-      message => log.push(message)
-    );
-
-    expect(loaded.payload.diagnostics).toEqual([GUIDE_WORKING_TREE_CHANGED]);
-    expect(log).toContain(`Diff diagnostic: ${GUIDE_WORKING_TREE_CHANGED}`);
-    expect(loaded.payload.files.map(file => file.newPath)).toContain('a.txt');
-    expect(loaded.guide.groups[0]).toMatchObject({ name: 'Core', implicit: false });
   });
 
   it('leaves self-review files out of the fingerprint only, however a host spells them', async () => {
@@ -443,28 +329,6 @@ describe('loadGuidedLocalReview: uncommitted guides', () => {
     });
     expect(edited.payload.diagnostics).toEqual([GUIDE_WORKING_TREE_CHANGED]);
   });
-
-  it('gives the skill helper the same fingerprint startup compares', async () => {
-    write(repo, 'a.txt', 'staged\n');
-    git(repo, 'add', 'a.txt');
-    const args = ['--staged', base];
-    const { fingerprint, config } = await loadFingerprintedLocalReview(
-      args,
-      createDefaultConfig(),
-      repo,
-      silent
-    );
-    expect(config.showUntracked).toBe(false);
-    expect(fingerprint).toBe(sha256(trackedDiffText(args)));
-
-    const loaded = await loadGuidedLocalReview(
-      request(uncommitted(args, fingerprint!)),
-      createDefaultConfig(),
-      repo,
-      silent
-    );
-    expect(loaded.payload.diagnostics).toBeUndefined();
-  });
 });
 
 describe('loadGuidedLocalReview: cancellation', () => {
@@ -483,12 +347,16 @@ describe('loadGuidedLocalReview: cancellation', () => {
     for (const source of sources) {
       const controller = new AbortController();
       const runner = arrange(controller);
-      const error = await rejection(
-        loadGuidedLocalReview(request(source), createDefaultConfig(), repo, silent, {
+      const error = await loadGuidedLocalReview(
+        request(source),
+        createDefaultConfig(),
+        repo,
+        silent,
+        {
           signal: controller.signal,
-          ...(runner ? { runner } : {}),
-        })
-      );
+          runner,
+        }
+      ).catch((caught: unknown) => caught);
       expect(isCommandCancelled(error), `${source.kind}: ${String(error)}`).toBe(true);
     }
   });

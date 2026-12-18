@@ -5,9 +5,6 @@
 // the listener, so no request races a half-built session; and the guide lands
 // on the session during startup, since `GET /api/diff` answers from there.
 //
-// A guide loads only in guide mode, from the path the reviewer named. Serve has
-// no remote mode, so a PR/MR guide is refused before anything loads.
-//
 // The desktop's large-payload prompt and directory picker are native dialogs
 // with no browser equivalent, so the first becomes automatic and the second
 // becomes a startup error.
@@ -28,7 +25,6 @@ import type { resolveCompatibleStartupSource } from './startup-compatibility';
 import type {
   AppConfig,
   GitExecutionOptions,
-  LoadedConfig,
   LoadedLocalReview,
   ReviewOutputTarget,
   ReviewSession,
@@ -61,31 +57,14 @@ export interface StartupOperations {
 
 /** Serve has no remote mode, so it cannot load the PR/MR snapshot a remote guide pins. */
 export class RemoteGuideRefusedError extends Error {
+  readonly name = 'RemoteGuideRefusedError';
   readonly code = 'remote-guide-unsupported';
-  readonly guidePath: string;
-
-  constructor(guidePath: string) {
+  constructor(readonly guidePath: string) {
     super(
       `Refusing guide ${guidePath}: PR/MR guides are supported only in the desktop app. ` +
         `Open it with \`self-review ${guidePath}\`.`
     );
-    this.name = 'RemoteGuideRefusedError';
-    this.guidePath = guidePath;
   }
-}
-
-/** What either startup mode loaded. */
-interface LoadedStartupReview {
-  review: LoadedLocalReview;
-  config: AppConfig;
-  guide: ReviewSession['guideData'];
-}
-
-interface LoadContext {
-  cwd: string;
-  operations: StartupOperations;
-  options: GitExecutionOptions;
-  log: (message: string) => void;
 }
 
 export interface StartupHost {
@@ -118,21 +97,49 @@ export async function resolveSessionWithHost(
   log(`Output path: ${output.path} (${output.origin})`);
 
   const resumePath = args.resumeFrom ? resolve(cwd, args.resumeFrom) : null;
-  const context: LoadContext = { cwd, operations, options, log };
 
   // Phases 3 and 4 (main.ts): what to review. A lone guide path pins the diff itself.
   const invocation = await detectServeInvocation(args, cwd, options);
-  const {
-    review: loadedReview,
-    config,
-    guide: guideData,
-  } = invocation.kind === 'guide'
-    ? await loadGuidedReview(invocation.path, loadedConfig, context, [
-        invocation.path,
-        output.path,
-        ...(resumePath ? [resumePath] : []),
-      ])
-    : await loadLegacyReview(args.gitDiffArgs, loadedConfig, context);
+  let loadedReview: LoadedLocalReview;
+  let config: AppConfig;
+  let guideData: ReviewSession['guideData'] = null;
+  if (invocation.kind === 'guide') {
+    const guidePath = invocation.path;
+    log('Startup mode: guide');
+    const guide = await operations.loadGuideDocument(guidePath, { signal: options.signal });
+    const source = classifyGuideSource(guide, guidePath);
+    if (source.kind === 'remote') throw new RemoteGuideRefusedError(guidePath);
+    const loaded = await operations.loadGuidedLocalReview(
+      { guide, guidePath, source },
+      loadedConfig.config,
+      cwd,
+      log,
+      { ...options, fingerprintExclusions: [guidePath, output.path].concat(resumePath ?? []) }
+    );
+    log(`Guide diff: ${loaded.gitDiffArgs.join(' ')} in ${loaded.repository}`);
+    ({ config, guide: guideData } = loaded);
+    loadedReview = loaded;
+  } else {
+    const resolved = resolveStartupDiffArgs(args.gitDiffArgs, loadedConfig, cwd);
+    config = resolved.config;
+    // Welcome mode is refused: a browser has no directory picker.
+    const source = await operations.resolveSource(resolved.gitDiffArgs, cwd, options);
+    log(`Startup mode: ${source.mode}`);
+    if (source.mode === 'welcome') {
+      throw new Error(
+        'Nothing to review: this is not a git repository and no path was given. ' +
+          'Run self-review-serve inside a git repository, or pass a directory or file to review.'
+      );
+    }
+    loadedReview = await operations.loadLocalReview(
+      source,
+      resolved.gitDiffArgs,
+      config,
+      cwd,
+      log,
+      options
+    );
+  }
   const { payload: diffData, identity } = loadedReview;
   log(`Loaded ${diffData.files.length} files`);
   if (guideData) {
@@ -186,46 +193,4 @@ export async function resolveSessionWithHost(
   session.outputPathInfo = { resolvedOutputPath: output.path, outputPathWritable: true };
 
   return { session, output };
-}
-
-/** Git diff arguments or a path to review, with no guide. */
-async function loadLegacyReview(
-  cliGitDiffArgs: string[],
-  loadedConfig: LoadedConfig,
-  { cwd, operations, options, log }: LoadContext
-): Promise<LoadedStartupReview> {
-  const { gitDiffArgs, config } = resolveStartupDiffArgs(cliGitDiffArgs, loadedConfig, cwd);
-  // Welcome mode is refused: a browser has no directory picker.
-  const source = await operations.resolveSource(gitDiffArgs, cwd, options);
-  log(`Startup mode: ${source.mode}`);
-  if (source.mode === 'welcome') {
-    throw new Error(
-      'Nothing to review: this is not a git repository and no path was given. ' +
-        'Run self-review-serve inside a git repository, or pass a directory or file to review.'
-    );
-  }
-  const review = await operations.loadLocalReview(source, gitDiffArgs, config, cwd, log, options);
-  return { review, config, guide: null };
-}
-
-/** Loads exactly the diff a local guide pins; `exclusions` are self-review's own files. */
-async function loadGuidedReview(
-  guidePath: string,
-  loadedConfig: LoadedConfig,
-  { cwd, operations, options, log }: LoadContext,
-  exclusions: string[]
-): Promise<LoadedStartupReview> {
-  log('Startup mode: guide');
-  const guide = await operations.loadGuideDocument(guidePath, { signal: options.signal });
-  const source = classifyGuideSource(guide, guidePath);
-  if (source.kind === 'remote') throw new RemoteGuideRefusedError(guidePath);
-  const loaded = await operations.loadGuidedLocalReview(
-    { guide, guidePath, source },
-    loadedConfig.config,
-    cwd,
-    log,
-    { ...options, fingerprintExclusions: exclusions }
-  );
-  log(`Guide diff: ${loaded.gitDiffArgs.join(' ')} in ${loaded.repository}`);
-  return { review: loaded, config: loaded.config, guide: loaded.guide };
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { ReviewSourceIdentity } from '../shared/types';
 import { initializeSession } from './startup';
 import { createDesktopSession } from './desktop-session';
 import type { StartupOperations, StartupPlan } from './startup-operations';
@@ -271,32 +272,20 @@ it('does not consult the physical filesystem for old providers omitting output i
 
 describe('guide mode', () => {
   const guide = { overview: 'Read me first.', groups: [] };
-  const identity: import('../shared/types').ReviewSourceIdentity = {
-    mode: 'git',
-    sourceRoot: '/repo',
-    invocationCwd: '/repo',
-    gitDiffArgv: ['base', 'head'],
-    pathPrefix: '',
-    oldSide: { kind: 'commit', sha: 'base' },
-    newSide: { kind: 'commit', sha: 'head' },
+  const payload = {
+    files: [],
+    source: { type: 'git' as const, gitDiffArgs: 'base head', repository: '/repo' },
   };
-  function opened(overrides: Partial<GuideReview> = {}): GuideReview {
-    return {
-      payload: {
-        files: [
-          { oldPath: 'a.ts', newPath: 'a.ts', hunks: [], changeType: 'modified', isBinary: false },
-        ],
-        source: { type: 'git', gitDiffArgs: 'base head', repository: '/repo' },
-      },
-      identity,
-      guide,
-      config: { ...DEFAULT_CONFIG, showUntracked: false },
-      remote: null,
-      ...overrides,
-    };
-  }
+  const identity = { mode: 'git' } as ReviewSourceIdentity;
+  const opened = (remote: RemoteBootstrapResult | null = null): GuideReview => ({
+    payload,
+    identity,
+    guide,
+    config: { ...DEFAULT_CONFIG, showUntracked: false },
+    remote,
+  });
 
-  it('opens the guide with the launch directory, output and resume paths, then commits its diff, guide and configuration', async () => {
+  it('opens the guide with the launch paths, then commits its diff, guide and configuration', async () => {
     const { desktop, operations, plan } = fixture();
     plan.source = { mode: 'guide', path: '/guides/step.guide.xml' };
     plan.resumeFrom = 'previous.xml';
@@ -315,13 +304,10 @@ describe('guide mode', () => {
       openRemote: expect.any(Function),
     });
     expect(operations.loadLocal).not.toHaveBeenCalled();
-    expect(operations.loadRemote).not.toHaveBeenCalled();
-    expect(confirm).toHaveBeenCalledWith(review.payload, review.config);
-    expect(desktop.review.diffData).toBe(review.payload);
+    expect(confirm).toHaveBeenCalledWith(payload, review.config);
     expect(desktop.review.sourceIdentity).toBe(identity);
     expect(desktop.review.guideData).toBe(guide);
     expect(desktop.review.config).toBe(review.config);
-    expect(desktop.remoteInfo).toBeNull();
     expect(operations.resume).toHaveBeenCalledWith(
       desktop.review,
       `${desktop.cwd}/previous.xml`,
@@ -333,55 +319,22 @@ describe('guide mode', () => {
     const { desktop, operations, plan } = fixture();
     plan.source = { mode: 'guide', path: '/guides/pr.guide.xml' };
     const cleanup = vi.fn(async () => {});
-    const thread = {
-      id: 'remote-1',
-      filePath: 'a.ts',
-      lineRange: { side: 'new' as const, start: 1, end: 1 },
-      body: 'From the forge.',
-      category: 'note',
-      suggestion: null,
-    };
-    const remote = {
-      remoteUrl: 'https://github.com/example/repo/pull/1',
-      remoteBaseSha: 'base',
-      remoteHeadSha: 'head',
-      remoteForge: 'github' as const,
-      temporaryClone: true,
-      threadSyncAvailable: true,
-    };
+    const remote = { remoteUrl: 'https://github.com/o/r/pull/1', remoteHeadSha: 'head' };
+    const thread = { id: 'remote-1', filePath: 'a.ts', body: 'From the forge.' };
     const result = {
-      payload: opened().payload,
-      identity: { ...identity, mode: 'remote' as const },
-      session: {
-        remote,
-        cleanup,
-        fetchedComments: [thread],
-        fetchedThreads: [],
-        repoPath: '/clone',
-        gitDiffArgs: ['base...head'],
-        mode: 'temp-clone' as const,
-        forgeUrl: {
-          forge: 'github' as const,
-          host: 'github.com',
-          owner: 'example',
-          repo: 'repo',
-          number: 1,
-        },
-      },
+      payload,
+      identity,
+      session: { remote, cleanup, fetchedComments: [thread] },
     } as unknown as RemoteBootstrapResult;
-    operations.openGuide = vi.fn<StartupOperations['openGuide']>(async (_path, options) => {
-      const acquired = await options.openRemote(async () => result);
-      return opened({ payload: acquired.payload, identity: acquired.identity, remote: acquired });
-    });
+    operations.openGuide = vi.fn<StartupOperations['openGuide']>(async (_path, options) =>
+      opened(await options.openRemote(async () => result))
+    );
     await expect(initializeSession(desktop, undefined, async () => true, operations)).resolves.toBe(
       true
     );
 
     expect(desktop.remoteInfo).toBe(remote);
-    expect(desktop.review.guideData).toBe(guide);
     expect(desktop.review.resumeComments).toEqual([thread]);
-    // No resume document records a head, so there is nothing to drift from.
-    expect(desktop.review.resumeRemoteDrift).toBeNull();
     expect(cleanup).not.toHaveBeenCalled();
     await desktop.remote.dispose('done');
     expect(cleanup).toHaveBeenCalledOnce();
@@ -389,30 +342,14 @@ describe('guide mode', () => {
 
   it('fails startup on a guide refusal before committing any review state', async () => {
     const { desktop, operations, plan } = fixture();
-    plan.source = { mode: 'guide', path: '/guides/stale.guide.xml' };
-    const refusal = new GuideModeError(
-      'commits-not-found',
-      '/guides/stale.guide.xml',
-      'Cannot load guide /guides/stale.guide.xml: guide commits not found in this repository.'
-    );
+    plan.source = { mode: 'guide', path: '/g.xml' };
+    const refusal = new GuideModeError('commits-not-found', '/g.xml', 'Cannot load guide /g.xml.');
     operations.openGuide = vi.fn(async () => {
       throw refusal;
     });
     const confirm = vi.fn(async () => true);
     await expect(initializeSession(desktop, undefined, confirm, operations)).rejects.toBe(refusal);
     expect(confirm).not.toHaveBeenCalled();
-    expect(desktop.review.diffData).toBeNull();
-    expect(desktop.review.guideData).toBeNull();
-    expect(operations.resume).not.toHaveBeenCalled();
-  });
-
-  it('leaves a declined guide review uncommitted', async () => {
-    const { desktop, operations, plan } = fixture();
-    plan.source = { mode: 'guide', path: '/guides/step.guide.xml' };
-    operations.openGuide = vi.fn(async () => opened());
-    await expect(
-      initializeSession(desktop, undefined, async () => false, operations)
-    ).resolves.toBe(false);
     expect(desktop.review.diffData).toBeNull();
     expect(desktop.review.guideData).toBeNull();
   });

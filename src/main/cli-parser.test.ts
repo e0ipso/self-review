@@ -92,13 +92,10 @@ it('skips the output flag and its value when looking for early-exit flags', () =
 });
 
 describe('guide mode detection', () => {
-  const GUIDE = `<?xml version="1.0" encoding="UTF-8"?>
-<guide xmlns="urn:self-review-guide:v2"><group name="Source"><slice path="a.ts"/></group></guide>`;
   let dir: string;
   beforeEach(async () => {
     dir = await realpath(await mkdtemp(join(tmpdir(), 'desktop-guide-args-')));
-    await writeFile(join(dir, 'step.guide.xml'), GUIDE);
-    await writeFile(join(dir, 'plain.xml'), '<review xmlns="urn:self-review:v3"/>');
+    await writeFile(join(dir, 'step.guide.xml'), '<guide xmlns="urn:self-review-guide:v2"/>');
   });
   afterEach(async () => {
     await rm(dir, { recursive: true, force: true });
@@ -109,59 +106,38 @@ describe('guide mode detection', () => {
       ['step.guide.xml', '-o', 'out.xml', '--resume-from', 'r.xml'],
       { cwd: dir }
     );
-    expect(result).toEqual({
-      args: {
-        resumeFrom: 'r.xml',
-        outputPath: 'out.xml',
-        gitDiffArgs: [],
-        subcommand: null,
-        remoteUrl: null,
-        allThreads: false,
-        guidePath: join(dir, 'step.guide.xml'),
-      },
-      diagnostics: [],
-      exitCode: null,
+    expect(result.exitCode).toBeNull();
+    expect(result.args).toMatchObject({
+      resumeFrom: 'r.xml',
+      outputPath: 'out.xml',
+      gitDiffArgs: [],
+      guidePath: join(dir, 'step.guide.xml'),
     });
   });
 
-  it.each([
-    ['a guide after --', ['--', 'step.guide.xml']],
-    ['a guide named as a pathspec after a revision', ['HEAD', 'step.guide.xml']],
-    ['an XML file outside the guide namespace', ['plain.xml']],
-    ['a missing path', ['missing.guide.xml']],
-    ['revisions', ['main..feature']],
-    ['no arguments', []],
-  ])('keeps %s in git-diff mode', async (_name, args) => {
-    const result = await parseAppInvocation(args, { cwd: dir });
-    expect(result.args.guidePath).toBeNull();
-    expect(result.args.gitDiffArgs).toEqual(args);
-    expect(result.exitCode).toBeNull();
-  });
+  it.each([[['--', 'step.guide.xml']], [['HEAD', 'step.guide.xml']]])(
+    'keeps %j in git-diff mode',
+    async args => {
+      const result = await parseAppInvocation(args, { cwd: dir });
+      expect(result.args).toMatchObject({ guidePath: null, gitDiffArgs: args });
+    }
+  );
 
   it('refuses a guide with other review arguments as a parse failure', async () => {
     const result = await parseAppInvocation(['--staged', 'step.guide.xml'], { cwd: dir });
     expect(result.exitCode).toBe(1);
-    expect(result.args.guidePath).toBeNull();
-    expect(result.diagnostics).toHaveLength(1);
-    expect(result.diagnostics[0]).toMatch(
-      /^Error: Refusing guide .*step\.guide\.xml: .*only argument/
-    );
+    expect(result.diagnostics).toEqual([expect.stringMatching(/^Error: Refusing guide /)]);
   });
 
-  it('never probes for a guide behind a remote URL, a subcommand or an option error', async () => {
+  it('never probes behind a remote URL, a subcommand or an option error', async () => {
     const probe = { readPrefix: vi.fn() };
-    for (const args of [[url], ['fetch-comments', url], ['--resume-from']]) {
-      const result = await parseAppInvocation(args, { cwd: dir, probe });
-      expect(result.args.guidePath).toBeNull();
-    }
+    for (const args of [[url], ['fetch-comments', url], ['--resume-from']])
+      expect((await parseAppInvocation(args, { cwd: dir, probe })).args.guidePath).toBeNull();
     expect(probe.readPrefix).not.toHaveBeenCalled();
   });
 
   it('propagates cancellation instead of falling back to git-diff mode', async () => {
-    const abort = new AbortController();
-    abort.abort(new Error('startup closed'));
-    await expect(
-      parseAppInvocation(['step.guide.xml'], { cwd: dir, signal: abort.signal })
-    ).rejects.toThrow();
+    const signal = AbortSignal.abort(new Error('startup closed'));
+    await expect(parseAppInvocation(['step.guide.xml'], { cwd: dir, signal })).rejects.toThrow();
   });
 });

@@ -306,9 +306,7 @@ export type {
   MaterializeMode,
   MaterializeOptions,
   MaterializeResult,
-  MaterializeTarget,
   PinnedRemoteShas,
-  PinnedShaRole,
 } from './materializer';
 
 // Review session orchestration (transport agnostic; each handler takes the
@@ -352,21 +350,9 @@ export {
   detectGuideInvocationInArgs,
   loadGuideDocument,
   classifyGuideSource,
-  rootIsInGuideNamespace,
   GuideModeError,
-  GUIDE_NAMESPACE,
-  GUIDE_SNIFF_BYTES,
 } from './guide-mode';
-export type {
-  GuideModeErrorCode,
-  GuideInvocation,
-  GuidePrefixProbe,
-  GuidePrefixResult,
-  GuideDocumentReader,
-  DetectGuideInvocationOptions,
-  LoadGuideDocumentOptions,
-  GuideSource,
-} from './guide-mode';
+export type { GuideModeErrorCode, GuideInvocation, GuideSource } from './guide-mode';
 export {
   resolveGuideRepository,
   computeDiffFingerprint,
@@ -374,14 +360,7 @@ export {
   loadGuidedLocalReview,
   GUIDE_WORKING_TREE_CHANGED,
 } from './guide-local';
-export type {
-  LocalGuideSource,
-  ResolveGuideRepositoryOptions,
-  FingerprintedLocalReview,
-  GuidedLoadOptions,
-  GuidedLocalReviewRequest,
-  LoadedGuidedLocalReview,
-} from './guide-local';
+export type { LocalGuideSource, GuidedLoadOptions, GuidedLocalReviewRequest } from './guide-local';
 
 // Startup steps both front ends share
 export {
@@ -437,7 +416,6 @@ export type {
   StartRemoteSessionOptions,
   RemoteReviewLoad,
   RemoteBootstrapResult,
-  RemoteBootstrapOptions,
 } from './remote-mode';
 
 // Headless fetch-comments orchestrator

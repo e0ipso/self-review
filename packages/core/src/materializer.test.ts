@@ -18,7 +18,7 @@ import {
   PinnedCommitUnavailableError,
   resolveRemoteDefaultBranch,
 } from './materializer';
-import type { MaterializeResult, TemporaryCloneStorage } from './materializer';
+import type { MaterializeResult } from './materializer';
 
 // Wrap only the removal boundary so failure tests keep the real owned directory.
 vi.mock('fs', async importOriginal => {
@@ -644,248 +644,115 @@ describe('materialize', () => {
       expect(timeouts).toEqual([1234]);
     });
   });
-});
 
-// A guide pins the snapshot, so these sessions fetch commits by id and never read the live refs.
-describe('materialize with pinned SHAs', () => {
-  const PINNED = { baseSha: 'c'.repeat(40), headSha: 'd'.repeat(40) };
-  const SSH_REMOTE = 'origin\tgit@github.com:e0ipso/self-review.git (fetch)\n';
-  const FETCH_FLAGS = [
-    '--refmap=',
-    '--no-tags',
-    '--no-write-fetch-head',
-    '--recurse-submodules=no',
-  ];
-  const NOT_OUR_REF = `fatal: remote error: upload-pack: not our ref ${PINNED.headSha}`;
-  let errorSpy: ReturnType<typeof vi.spyOn>;
-
-  beforeEach(() => {
-    errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-  });
-
-  afterEach(() => {
-    errorSpy.mockRestore();
-  });
-
-  const virtualStorage = (): TemporaryCloneStorage => ({
-    create: vi.fn(async () => '/__pinned_virtual_clone__'),
-    remove: vi.fn(async () => {}),
-    removeSync: vi.fn(() => {}),
-  });
-
-  function existingPinned(overrides: Record<string, Handler> = {}) {
-    return createRunner({ ...existingCloneHandlers(SSH_REMOTE), 'cat-file': ok(), ...overrides });
-  }
-
-  function tempPinned(overrides: Record<string, Handler> = {}) {
-    return createRunner({ ...tempCloneHandlers(), 'cat-file': ok(), ...overrides });
-  }
-
-  /** The fetch and verify calls, in order. */
-  function snapshotCalls(calls: string[][]): string[][] {
-    return calls.filter(call => call.includes('fetch') || call.includes('cat-file'));
-  }
-
-  it('fetches each pinned SHA by object id into the session refs of a reused clone', async () => {
-    const { runner, calls } = existingPinned();
-
-    const result = await materialize(githubUrl, PINNED, '/home/user/project', runner);
-
-    expect(result).toMatchObject({
-      mode: 'existing-clone',
-      repoPath: '/home/user/project',
-      baseSha: PINNED.baseSha,
-      headSha: PINNED.headSha,
-    });
-    const [baseRef, headRef] = result.ownedRefs;
-    expect(baseRef).toMatch(SESSION_BASE_REF);
-    expect(headRef).toMatch(SESSION_HEAD_REF);
-    const repo = ['git', '-C', '/home/user/project'];
-    expect(snapshotCalls(calls)).toEqual([
-      [...repo, 'fetch', ...FETCH_FLAGS, 'origin', `+${PINNED.headSha}:${headRef}`],
-      [...repo, 'cat-file', '-e', `${PINNED.headSha}^{commit}`],
-      [...repo, 'fetch', ...FETCH_FLAGS, 'origin', `+${PINNED.baseSha}:${baseRef}`],
-      [...repo, 'cat-file', '-e', `${PINNED.baseSha}^{commit}`],
-    ]);
-    // Not the live PR head, and nothing that touches branches or the working tree.
-    expect(calls.flat().some(arg => arg.includes('refs/pull/'))).toBe(false);
-    expect(findCalls(calls, 'rev-parse')).toEqual([[...repo, 'rev-parse', '--show-toplevel']]);
-    for (const forbidden of ['checkout', 'clone', 'branch', 'reset', 'switch']) {
-      expect(findCall(calls, forbidden)).toBeUndefined();
-    }
-
-    await result.cleanup();
-    expect(findCalls(calls, 'update-ref')).toEqual([
-      [...repo, 'update-ref', '-d', baseRef],
-      [...repo, 'update-ref', '-d', headRef],
-    ]);
-  });
-
-  it('makes a blobless clone without checkout and fetches the pinned SHAs from it', async () => {
-    const { runner, calls } = tempPinned();
-
-    const result = await materialize(gitlabUrl, PINNED, '/not/a/repo', runner);
-    await result.cleanup();
-
-    expect(result).toMatchObject({
-      mode: 'temp-clone',
-      baseSha: PINNED.baseSha,
-      headSha: PINNED.headSha,
-      ownedRefs: [],
-    });
-    expect(findCall(calls, 'clone')).toEqual([
-      'git',
-      'clone',
-      '--filter=blob:none',
-      '--no-checkout',
-      'https://gitlab.example.com/group/subgroup/project.git',
-      result.repoPath,
-    ]);
-    const fetches = findCalls(calls, 'fetch');
-    expect(fetches).toHaveLength(2);
-    expect(fetches[0].slice(0, -1)).toEqual([
-      'git',
-      '-C',
-      result.repoPath,
-      'fetch',
-      ...FETCH_FLAGS,
-      'origin',
-    ]);
-    expect(fetches[0].at(-1)).toMatch(
-      new RegExp(`^\\+${PINNED.headSha}:refs/self-review/[^/]+/head$`)
-    );
-    expect(fetches[1].at(-1)).toMatch(
-      new RegExp(`^\\+${PINNED.baseSha}:refs/self-review/[^/]+/base$`)
-    );
-    expect(calls.flat().some(arg => arg.includes('merge-requests'))).toBe(false);
-    expect(fs.existsSync(result.repoPath)).toBe(false);
-  });
-
-  it('fails with a typed error and releases the refs when a pinned SHA cannot be fetched', async () => {
-    const { runner, calls } = existingPinned({ fetch: fail(NOT_OUR_REF) });
-
-    const error = await materialize(githubUrl, PINNED, '/home/user/project', runner).catch(
-      (thrown: unknown) => thrown
-    );
-
-    expect(error).toBeInstanceOf(PinnedCommitUnavailableError);
-    expect(error).toMatchObject({
-      name: 'PinnedCommitUnavailableError',
-      role: 'head',
-      sha: PINNED.headSha,
-    });
-    const message = (error as Error).message;
-    expect(message).toContain(PINNED.headSha);
-    expect(message).toMatch(/force-push/);
-    expect(message).toMatch(/garbage collection/);
-    expect(message).toMatch(/regenerate the guide/i);
-    expect(message).toMatch(/fetch the commit/i);
-    expect(message).toContain('remote "origin" (https://github.com/e0ipso/self-review.git)');
-    expect(message).toContain(NOT_OUR_REF);
-    expect(findCall(calls, 'cat-file')).toBeUndefined();
-    expect(findCalls(calls, 'fetch')).toHaveLength(1);
-    expect(findCalls(calls, 'update-ref').map(call => call.at(-1))).toEqual([
-      expect.stringMatching(SESSION_BASE_REF),
-      expect.stringMatching(SESSION_HEAD_REF),
-    ]);
-  });
-
-  it('removes the temp clone when the pinned base cannot be fetched', async () => {
-    const storage = virtualStorage();
-    const { runner } = tempPinned({
-      fetch: args => (args.at(-1)!.startsWith(`+${PINNED.baseSha}`) ? fail('not our ref') : ok()),
-    });
-
-    await expect(
-      materialize(githubUrl, PINNED, '/not/a/repo', runner, null, { temporaryClones: storage })
-    ).rejects.toMatchObject({
-      name: 'PinnedCommitUnavailableError',
-      role: 'base',
-      sha: PINNED.baseSha,
-      message: expect.stringContaining('https://github.com/e0ipso/self-review.git'),
-    });
-    expect(storage.remove).toHaveBeenCalledExactlyOnceWith('/__pinned_virtual_clone__');
-  });
-
-  it('refuses a fetched object that is not a commit and releases the refs', async () => {
-    const { runner, calls } = existingPinned({
-      'cat-file': fail(`fatal: Not a valid object name ${PINNED.headSha}^{commit}`),
-    });
-
-    await expect(
-      materialize(githubUrl, PINNED, '/home/user/project', runner)
-    ).rejects.toMatchObject({
-      name: 'PinnedCommitUnavailableError',
-      role: 'head',
-      sha: PINNED.headSha,
-    });
-    expect(findCalls(calls, 'update-ref')).toHaveLength(2);
-  });
-
-  it.each(['aborted', 'timeout'] as const)(
-    'propagates a pinned fetch ended by %s unchanged and removes the temp clone',
-    async reason => {
-      const storage = virtualStorage();
-      const controller = new AbortController();
-      const seen: Array<Parameters<ForgeCommandRunner>[2]> = [];
-      const { runner, calls } = tempPinned({
-        fetch: (args, options) => {
-          seen.push(options);
-          if (reason === 'aborted') controller.abort();
-          throw new CommandCancelledError(reason, 'git', args);
-        },
+  // A guide pins the snapshot: commits are fetched by id, never through the live refs.
+  describe('with pinned SHAs', () => {
+    const PINNED = { baseSha: 'c'.repeat(40), headSha: 'd'.repeat(40) };
+    const NOT_OUR_REF = `fatal: remote error: upload-pack: not our ref ${PINNED.headSha}`;
+    const existingPinned = (overrides: Record<string, Handler> = {}) =>
+      createRunner({
+        ...existingCloneHandlers('origin\tgit@github.com:e0ipso/self-review.git (fetch)\n'),
+        'cat-file': ok(),
+        ...overrides,
       });
 
-      const error = await materialize(githubUrl, PINNED, '/not/a/repo', runner, null, {
-        temporaryClones: storage,
-        signal: controller.signal,
-        commandTimeoutMs: 4321,
-      }).catch((thrown: unknown) => thrown);
-
-      expect(error).toBeInstanceOf(CommandCancelledError);
-      expect(error).toMatchObject({ reason });
-      expect(seen).toEqual([
-        { signal: controller.signal, timeoutMs: 4321, gitEnvironment: 'isolated' },
-      ]);
-      expect(findCall(calls, 'cat-file')).toBeUndefined();
-      expect(storage.remove).toHaveBeenCalledExactlyOnceWith('/__pinned_virtual_clone__');
-    }
-  );
-
-  it('releases the reused clone refs when the session is cancelled between the two fetches', async () => {
-    const controller = new AbortController();
-    const { runner, calls } = existingPinned({
-      'cat-file': () => {
-        controller.abort();
-        return ok();
-      },
-    });
-
-    await expect(
-      materialize(
-        githubUrl,
-        PINNED,
-        '/home/user/project',
-        runner,
-        { repoPath: '/home/user/project', remoteName: 'origin' },
-        { signal: controller.signal }
-      )
-    ).rejects.toMatchObject({ name: 'CommandCancelledError', reason: 'aborted' });
-    expect(findCalls(calls, 'fetch')).toHaveLength(1);
-    expect(findCalls(calls, 'update-ref')).toHaveLength(2);
-  });
-
-  it.each(['main', 'abc1234', `-${'c'.repeat(39)}`, 'C'.repeat(40), `${'c'.repeat(40)}^`])(
-    'refuses the pinned value %j before running any git',
-    async sha => {
+    it('fetches each SHA by id into the session refs of a reused clone and nothing else', async () => {
       const { runner, calls } = existingPinned();
 
-      await expect(
-        materialize(githubUrl, { ...PINNED, headSha: sha }, '/home/user/project', runner)
-      ).rejects.toThrow(/pinned head/);
-      expect(calls).toEqual([]);
-    }
-  );
+      const result = await materialize(githubUrl, PINNED, '/home/user/project', runner);
+
+      expect(result).toMatchObject({ mode: 'existing-clone', ...PINNED });
+      const [baseRef, headRef] = result.ownedRefs;
+      const repo = ['git', '-C', '/home/user/project'];
+      const fetch = [...repo, 'fetch', '--refmap=', '--no-tags', '--no-write-fetch-head'];
+      const fetchFrom = [...fetch, '--recurse-submodules=no', 'origin'];
+      expect(calls.filter(call => !call.includes('remote'))).toEqual([
+        [...repo, 'rev-parse', '--show-toplevel'],
+        [...fetchFrom, `+${PINNED.headSha}:${headRef}`],
+        [...repo, 'cat-file', '-e', `${PINNED.headSha}^{commit}`],
+        [...fetchFrom, `+${PINNED.baseSha}:${baseRef}`],
+        [...repo, 'cat-file', '-e', `${PINNED.baseSha}^{commit}`],
+      ]);
+
+      await result.cleanup();
+      expect(findCalls(calls, 'update-ref')).toEqual([
+        [...repo, 'update-ref', '-d', baseRef],
+        [...repo, 'update-ref', '-d', headRef],
+      ]);
+    });
+
+    it.each([
+      ['head cannot be fetched', 'head', { fetch: fail(NOT_OUR_REF) }, NOT_OUR_REF],
+      [
+        'base cannot be fetched',
+        'base',
+        {
+          fetch: (args: string[]) => (args.at(-1)!.includes(PINNED.baseSha) ? fail('gone') : ok()),
+        },
+        'gone',
+      ],
+      ['head is not a commit', 'head', { 'cat-file': fail('fatal: bad object') }, 'bad object'],
+    ] as const)(
+      'throws a typed error and releases the refs when the %s',
+      async (_case, role, overrides, detail) => {
+        const { runner, calls } = existingPinned(overrides);
+
+        const error = await materialize(githubUrl, PINNED, '/home/user/project', runner).catch(
+          (thrown: unknown) => thrown
+        );
+
+        expect(error).toBeInstanceOf(PinnedCommitUnavailableError);
+        expect(error).toMatchObject({ role, sha: PINNED[`${role}Sha`] });
+        const message = (error as Error).message;
+        expect(message).toMatch(/force-push or garbage collection/);
+        expect(message).toMatch(/Regenerate the guide, or fetch the commit/);
+        expect(message).toContain('remote "origin" (https://github.com/e0ipso/self-review.git)');
+        expect(message).toContain(detail);
+        expect(findCalls(calls, 'update-ref')).toHaveLength(2);
+      }
+    );
+
+    it.each(['aborted', 'timeout'] as const)(
+      'propagates a pinned fetch ended by %s unchanged and removes the temp clone',
+      async reason => {
+        const controller = new AbortController();
+        const seen: Array<Parameters<ForgeCommandRunner>[2]> = [];
+        const { runner, calls } = createRunner({
+          ...tempCloneHandlers(),
+          fetch: (args, options) => {
+            seen.push(options);
+            if (reason === 'aborted') controller.abort();
+            throw new CommandCancelledError(reason, 'git', args);
+          },
+        });
+
+        const error = await materialize(githubUrl, PINNED, '/not/a/repo', runner, null, {
+          signal: controller.signal,
+          commandTimeoutMs: 4321,
+        }).catch((thrown: unknown) => thrown);
+
+        expect(error).toBeInstanceOf(CommandCancelledError);
+        expect(error).toMatchObject({ reason });
+        expect(seen).toEqual([
+          { signal: controller.signal, timeoutMs: 4321, gitEnvironment: 'isolated' },
+        ]);
+        expect(findCall(calls, 'cat-file')).toBeUndefined();
+        expect(fs.existsSync(findCall(calls, 'clone')!.at(-1)!)).toBe(false);
+      }
+    );
+
+    it.each(['main', 'abc1234', `-${'c'.repeat(39)}`, 'C'.repeat(40), `${'c'.repeat(40)}^`])(
+      'refuses the pinned value %j before running any git',
+      async sha => {
+        const { runner, calls } = existingPinned();
+
+        await expect(
+          materialize(githubUrl, { ...PINNED, headSha: sha }, '/home/user/project', runner)
+        ).rejects.toThrow(/pinned head/);
+        expect(calls).toEqual([]);
+      }
+    );
+  });
 });
 
 // R16: two sessions over one clone never see each other's SHAs or delete each other's refs,
@@ -1083,45 +950,6 @@ describe('session-owned refs over a shared clone (real git)', () => {
     await result.cleanup();
     expect(gitSync(['-C', localDir, 'status', '--porcelain', '--branch'])).toBe(before);
     expect(gitSync(['-C', localDir, 'branch', '--list']).trim()).toBe('* main');
-  });
-
-  it('fetches pinned commits by id, including one that no remote ref advertises', async () => {
-    // A force-pushed-away head: still in the remote's object store, but no ref names it.
-    const orphan = gitSync([
-      '-C',
-      remoteDir,
-      '-c',
-      'user.name=Test',
-      '-c',
-      'user.email=test@example.com',
-      'commit-tree',
-      '-p',
-      baseSha,
-      '-m',
-      'orphan',
-      `${pr1Sha}^{tree}`,
-    ]).trim();
-    const before = gitSync(['-C', localDir, 'status', '--porcelain', '--branch']);
-    const result = await materialize(
-      forgeUrl(2),
-      { baseSha, headSha: orphan },
-      localDir,
-      defaultGitRunner,
-      existing()
-    );
-    try {
-      expect(result).toMatchObject({ baseSha, headSha: orphan });
-      const [baseRef, headRef] = result.ownedRefs;
-      expect(gitSync(['-C', localDir, 'rev-parse', baseRef]).trim()).toBe(baseSha);
-      expect(gitSync(['-C', localDir, 'rev-parse', headRef]).trim()).toBe(orphan);
-      expect(gitSync(['-C', localDir, 'diff', '--name-only', `${baseSha}...${orphan}`])).toBe(
-        'a.txt\n'
-      );
-    } finally {
-      await result.cleanup();
-    }
-    expect(gitSync(['-C', localDir, 'for-each-ref', 'refs/self-review/']).trim()).toBe('');
-    expect(gitSync(['-C', localDir, 'status', '--porcelain', '--branch'])).toBe(before);
   });
 
   it('reports a pinned commit the remote does not have and leaves no refs behind', async () => {

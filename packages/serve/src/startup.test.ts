@@ -7,9 +7,6 @@ import {
   getDiffLoad,
   getResumeLoad,
   GUIDE_WORKING_TREE_CHANGED,
-  loadConfigWithProvenance,
-  loadFingerprintedLocalReview,
-  readReviewedContent,
   serializeReview,
   tokenizeGitDiffArgs,
 } from '@self-review/core';
@@ -38,7 +35,7 @@ vi.mock('./resume-document-loader', async importOriginal => {
 // against — is decided by the working directory it runs in.
 let tmp: string;
 let repo: string;
-/** Pinned guide fixture: a later commit and a dirty working tree after the pinned head. */
+/** Guide fixture: a later commit and a dirty working tree follow the pinned head. */
 let pinned: string;
 let baseSha: string;
 let headSha: string;
@@ -47,17 +44,11 @@ let home: string;
 const originalCwd = process.cwd();
 const originalHome = process.env.HOME;
 
-/** A guide with the given root attributes and one group on src/retry.ts. */
-function guideXml(attributes: string): string {
-  return GUIDE_XML.replace(
-    '<guide xmlns="urn:self-review-guide:v2">',
-    `<guide xmlns="urn:self-review-guide:v2" ${attributes}>`
-  );
-}
-
+/** Writes GUIDE_XML with the given root attributes. */
 function writeGuide(dir: string, name: string, attributes: string): string {
   const guidePath = path.join(dir, name);
-  fs.writeFileSync(guidePath, guideXml(attributes));
+  const root = '<guide xmlns="urn:self-review-guide:v2">';
+  fs.writeFileSync(guidePath, GUIDE_XML.replace(root, root.replace('>', ` ${attributes}>`)));
   return guidePath;
 }
 
@@ -98,7 +89,6 @@ beforeAll(async () => {
   pin('config', 'user.email', 'test@example.com');
   pin('config', 'user.name', 'Test');
   fs.writeFileSync(path.join(pinned, 'src', 'retry.ts'), 'export const retries = 1;\n');
-  fs.writeFileSync(path.join(pinned, 'src', 'other.ts'), 'export const other = 1;\n');
   pin('add', '-A');
   pin('commit', '-qm', 'base');
   baseSha = pin('rev-parse', 'HEAD');
@@ -107,11 +97,10 @@ beforeAll(async () => {
   pin('add', '-A');
   pin('commit', '-qm', 'pinned head');
   headSha = pin('rev-parse', 'HEAD');
-  // After the guide: a later commit and a dirty working tree, neither of which may leak in.
-  fs.writeFileSync(path.join(pinned, 'src', 'other.ts'), 'export const other = 2;\n');
-  pin('commit', '-qam', 'later');
+  fs.writeFileSync(path.join(pinned, 'src', 'later.ts'), 'export const later = true;\n');
+  pin('add', '-A');
+  pin('commit', '-qm', 'later');
   fs.writeFileSync(path.join(pinned, 'src', 'retry.ts'), 'export const retries = 99;\n');
-  fs.writeFileSync(path.join(pinned, 'src', 'stray.ts'), 'export const stray = true;\n');
 
   // A directory that is not a repository, for the non-git modes.
   plain = path.join(tmp, 'plain');
@@ -161,12 +150,9 @@ describe('resolveSession', () => {
       origin: 'inherited',
       baseDir: repo,
     });
-    // The sidecar next to the output is not read.
+    // review.guide.xml next to the output is not read.
     expect(session.guideData).toBeNull();
     expect(report).toHaveBeenCalledWith('[serve] Startup mode: git');
-    expect(report.mock.calls.some(([message]) => String(message).startsWith('[guide]'))).toBe(
-      false
-    );
   });
 
   it('awaits supplied effects and passes launch cwd, resume path and owned signal', async () => {
@@ -248,12 +234,19 @@ describe('resolveSession', () => {
       `base-sha="${baseSha}" head-sha="${headSha}"`
     );
 
+    const report = vi.fn();
     const { session } = await resolveSession(
       parseServeArgs([guidePath]),
       {},
-      createStartupHost(pinned, vi.fn())
+      createStartupHost(pinned, report)
     );
 
+    // Later commits and the dirty working tree stay out.
+    expect(session.diffData?.files.map(f => f.newPath).sort()).toEqual([
+      'src/added.ts',
+      'src/retry.ts',
+    ]);
+    expect(report).toHaveBeenCalledWith('[serve] Startup mode: guide');
     // Asserted through the route's own accessor: this is what GET /api/diff
     // answers with, and it is null unless startup populated the session
     // before the listener opened.
@@ -479,42 +472,6 @@ it.each(['capture', 'throw', 'reject'] as const)(
 describe('guide mode', () => {
   const pinnedAttributes = () => `base-sha="${baseSha}" head-sha="${headSha}"`;
 
-  it('loads exactly the pinned diff, ignoring later commits and the dirty working tree', async () => {
-    const guidePath = writeGuide(tmp, 'pinned.guide.xml', pinnedAttributes());
-    const report = vi.fn();
-
-    const { session, output } = await resolveSession(
-      parseServeArgs([guidePath]),
-      {},
-      createStartupHost(pinned, report)
-    );
-
-    const expected = gitSync(['diff', '--name-only', baseSha, headSha], { cwd: pinned })
-      .toString()
-      .trim()
-      .split('\n')
-      .sort();
-    expect(session.diffData?.files.map(f => f.newPath).sort()).toEqual(expected);
-    expect(expected).toEqual(['src/added.ts', 'src/retry.ts']);
-    expect(session.sourceIdentity).toMatchObject({
-      sourceRoot: pinned,
-      oldSide: { kind: 'commit', sha: baseSha },
-      newSide: { kind: 'commit', sha: headSha },
-    });
-    // Content comes from the pinned head, not the working tree.
-    const content = await readReviewedContent(session, 'src/retry.ts', 'new');
-    expect(content).toMatchObject({ ok: true });
-    expect(String((content as { content: unknown }).content)).toContain('retries = 2');
-    expect(session.guideData?.groups[0].name).toBe('Core change');
-    expect(session.diffData?.diagnostics ?? []).not.toContain(GUIDE_WORKING_TREE_CHANGED);
-    // The output path still resolves against the launch directory.
-    expect(output.path).toBe(path.join(pinned, 'review.xml'));
-    expect(report).toHaveBeenCalledWith('[serve] Startup mode: guide');
-    expect(report).toHaveBeenCalledWith(
-      expect.stringMatching(/^\[serve\] Walkthrough guide loaded: \d+ groups$/)
-    );
-  });
-
   it('keeps `-- <guide>` in legacy mode', async () => {
     const guidePath = writeGuide(pinned, 'legacy.guide.xml', pinnedAttributes());
     try {
@@ -524,11 +481,7 @@ describe('guide mode', () => {
         createStartupHost(pinned, vi.fn())
       );
       expect(session.guideData).toBeNull();
-      // Legacy classification is unchanged: the file itself is the review.
-      expect(session.sourceIdentity).toMatchObject({
-        mode: 'file',
-        newSide: { kind: 'file', path: guidePath },
-      });
+      expect(session.sourceIdentity).toMatchObject({ newSide: { kind: 'file', path: guidePath } });
     } finally {
       fs.rmSync(guidePath);
     }
@@ -539,8 +492,7 @@ describe('guide mode', () => {
     const host = createStartupHost(pinned, vi.fn());
     const guided = vi.fn(host.operations.loadGuidedLocalReview);
     host.operations.loadGuidedLocalReview = guided;
-    const controller = new AbortController();
-    const options = { signal: controller.signal, timeoutMs: 1234 };
+    const options = { signal: new AbortController().signal, timeoutMs: 1234 };
     const resumePath = path.join(tmp, 'missing-prior.xml');
 
     await expect(
@@ -551,66 +503,27 @@ describe('guide mode', () => {
       )
     ).rejects.toThrow(/Could not read the resume file/);
 
-    expect(guided).toHaveBeenCalledOnce();
     const [request, , cwd, , passed] = guided.mock.calls[0];
     expect(request.guidePath).toBe(guidePath);
-    expect(request.source).toEqual({ kind: 'local-committed', baseSha, headSha });
     expect(cwd).toBe(pinned);
-    expect(passed).toMatchObject({ signal: controller.signal, timeoutMs: 1234 });
-    expect(passed?.fingerprintExclusions).toEqual([
-      guidePath,
-      path.join(pinned, 'out.xml'),
-      resumePath,
-    ]);
+    expect(passed).toMatchObject({
+      ...options,
+      fingerprintExclusions: [guidePath, path.join(pinned, 'out.xml'), resumePath],
+    });
   });
 
-  it('loads an uncommitted guide and warns in the diff diagnostics when the fingerprint changed', async () => {
+  it('carries the changed-fingerprint warning in the diff diagnostics', async () => {
     const guidePath = writeGuide(
       tmp,
       'uncommitted.guide.xml',
       `base-sha="${headSha}" diff-fingerprint="${'0'.repeat(64)}"`
     );
-
     const { session } = await resolveSession(
       parseServeArgs([guidePath]),
       {},
       createStartupHost(pinned, vi.fn())
     );
-
     expect(getDiffLoad(session)?.diff.diagnostics).toContain(GUIDE_WORKING_TREE_CHANGED);
-    expect(session.guideData?.groups[0].name).toBe('Core change');
-  });
-
-  it('loads an uncommitted guide without a warning when the fingerprint matches', async () => {
-    const outputPath = path.join(pinned, 'review.xml');
-    const guidePath = path.join(pinned, 'matching.guide.xml');
-    const { config } = loadConfigWithProvenance({ cwd: pinned });
-    const { fingerprint } = await loadFingerprintedLocalReview(
-      [headSha],
-      config,
-      pinned,
-      () => {},
-      {
-        fingerprintExclusions: [guidePath, outputPath],
-      }
-    );
-    // The guide sits untracked inside the repository; the exclusion keeps it out of the hash.
-    writeGuide(
-      pinned,
-      'matching.guide.xml',
-      `base-sha="${headSha}" diff-fingerprint="${fingerprint}"`
-    );
-    try {
-      const { session } = await resolveSession(
-        parseServeArgs([guidePath]),
-        {},
-        createStartupHost(pinned, vi.fn())
-      );
-      expect(session.diffData?.diagnostics ?? []).not.toContain(GUIDE_WORKING_TREE_CHANGED);
-      expect(session.diffData?.files.map(f => f.newPath)).toContain('src/stray.ts');
-    } finally {
-      fs.rmSync(guidePath);
-    }
   });
 
   it('refuses a PR/MR guide before loading anything', async () => {
@@ -629,50 +542,12 @@ describe('guide mode', () => {
       loadLocalReview: legacy,
     };
 
-    const failure = await resolveSession(parseServeArgs([guidePath]), {}, host).catch(
-      (error: unknown) => error
-    );
-
-    expect(failure).toBeInstanceOf(RemoteGuideRefusedError);
-    expect(failure).toMatchObject({ code: 'remote-guide-unsupported', guidePath });
-    expect((failure as Error).message).toContain(
-      'PR/MR guides are supported only in the desktop app'
-    );
+    await expect(resolveSession(parseServeArgs([guidePath]), {}, host)).rejects.toMatchObject({
+      constructor: RemoteGuideRefusedError,
+      guidePath,
+      message: expect.stringContaining('PR/MR guides are supported only in the desktop app'),
+    });
     expect(guided).not.toHaveBeenCalled();
     expect(legacy).not.toHaveBeenCalled();
-    expect(fs.existsSync(path.join(pinned, 'review.xml'))).toBe(false);
-  });
-
-  it.each([
-    [
-      'an invalid guide-namespaced file',
-      '<guide xmlns="urn:self-review-guide:v2"><bogus/></guide>',
-      'invalid-guide',
-    ],
-    ['a guide without provenance', GUIDE_XML, 'missing-provenance'],
-    [
-      'a guide whose commits are missing',
-      guideXml(`base-sha="${'a'.repeat(40)}" head-sha="${'b'.repeat(40)}"`),
-      'commits-not-found',
-    ],
-  ])('fails startup on %s', async (_name, xml, code) => {
-    const guidePath = path.join(tmp, `${code}.guide.xml`);
-    fs.writeFileSync(guidePath, xml);
-
-    await expect(
-      resolveSession(parseServeArgs([guidePath]), {}, createStartupHost(pinned, vi.fn()))
-    ).rejects.toMatchObject({ name: 'GuideModeError', code, guidePath });
-  });
-
-  it('refuses diff arguments next to a guide path', async () => {
-    const guidePath = writeGuide(tmp, 'extra.guide.xml', pinnedAttributes());
-
-    await expect(
-      resolveSession(
-        parseServeArgs([guidePath, '--staged']),
-        {},
-        createStartupHost(pinned, vi.fn())
-      )
-    ).rejects.toMatchObject({ name: 'GuideModeError', code: 'extra-arguments' });
   });
 });

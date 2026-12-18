@@ -217,32 +217,18 @@ export function parseAppArgs(args: string[]): CliParseResult {
   });
 }
 
-/** {@link CliArgs} after guide detection. */
-export interface AppInvocation extends CliArgs {
-  /**
-   * Guide mode: the absolute path of the guide named as the only review argument. The guide pins
-   * its own diff, so `gitDiffArgs` is empty. `null` in every other mode.
-   */
-  guidePath: string | null;
-}
+/** `guidePath` is set when a guide is the only review argument; it pins the diff. */
+export type AppInvocation = CliArgs & { guidePath: string | null };
 
-export interface AppInvocationResult extends CliParseResult {
-  args: AppInvocation;
-}
-
-/**
- * {@link parseAppArgs}, then guide detection on the review arguments. A guide that comes with
- * other review arguments is a parse failure. Cancellation and unexpected errors reject.
- */
+/** A guide next to other review arguments is a parse failure; cancellation rejects. */
 export async function parseAppInvocation(
   args: string[],
   options: DetectGuideInvocationOptions = {}
-): Promise<AppInvocationResult> {
+): Promise<CliParseResult & { args: AppInvocation }> {
   const parsed = parseAppArgs(args);
-  const legacy: AppInvocationResult = { ...parsed, args: { ...parsed.args, guidePath: null } };
+  const legacy = { ...parsed, args: { ...parsed.args, guidePath: null } };
   const { subcommand, remoteUrl, gitDiffArgs } = parsed.args;
   if (parsed.exitCode !== null || subcommand !== null || remoteUrl !== null) return legacy;
-
   try {
     const invocation = await detectGuideInvocationInArgs(gitDiffArgs, options);
     if (invocation.kind === 'legacy') return legacy;
