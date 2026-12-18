@@ -1,6 +1,6 @@
 // Pure attachment naming and document planning. Never reads or writes files.
 import * as path from 'node:path';
-import type { Attachment, ReviewState } from './types';
+import type { Attachment, ReviewComment, ReviewState } from './types';
 
 function extFromMediaType(mediaType: string): string {
   // Same reasoning as `assetNameComponent`: anything not in the map falls
@@ -124,20 +124,23 @@ function planDocument<T extends AssetSource>(
       }
       return { ...attachment, fileName: asset.relativePath, data: undefined };
     });
-  const files = state.files.map(file => ({
-    ...file,
-    comments: file.comments.map(comment => ({
-      ...comment,
-      attachments: planList(comment.attachments, comment.id),
-      ...(comment.replies
-        ? {
-            replies: comment.replies.map(reply => ({
-              ...reply,
-              attachments: planList(reply.attachments, `${comment.id}-r-${reply.id}`),
-            })),
-          }
-        : {}),
-    })),
-  }));
-  return { state: { ...state, files }, assets };
+  const planComment = (comment: ReviewComment): ReviewComment => ({
+    ...comment,
+    attachments: planList(comment.attachments, comment.id),
+    ...(comment.replies
+      ? {
+          replies: comment.replies.map(reply => ({
+            ...reply,
+            attachments: planList(reply.attachments, `${comment.id}-r-${reply.id}`),
+          })),
+        }
+      : {}),
+  });
+  // Review-level first, so staged assets follow document order.
+  const reviewLevelComments = state.reviewLevelComments?.map(planComment);
+  const files = state.files.map(file => ({ ...file, comments: file.comments.map(planComment) }));
+  return {
+    state: { ...state, ...(reviewLevelComments ? { reviewLevelComments } : {}), files },
+    assets,
+  };
 }

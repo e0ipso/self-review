@@ -18,14 +18,15 @@ export interface GuideNoteReveal {
   noteId: string;
 }
 
-interface GuideNoteRevealStore {
-  get: () => GuideNoteReveal | null;
-  set: (reveal: GuideNoteReveal | null) => void;
+/** One pending reveal at a time, for `useSyncExternalStore`. */
+export interface RevealStore<Reveal> {
+  get: () => Reveal | null;
+  set: (reveal: Reveal | null) => void;
   subscribe: (listener: () => void) => () => void;
 }
 
-function createStore(): GuideNoteRevealStore {
-  let current: GuideNoteReveal | null = null;
+export function createRevealStore<Reveal>(): RevealStore<Reveal> {
+  let current: Reveal | null = null;
   const listeners = new Set<() => void>();
   return {
     get: () => current,
@@ -41,11 +42,11 @@ function createStore(): GuideNoteRevealStore {
   };
 }
 
-const GuideNoteRevealContext = createContext<GuideNoteRevealStore | null>(null);
+const GuideNoteRevealContext = createContext<RevealStore<GuideNoteReveal> | null>(null);
 
 /** Scope of note reveals: the Chapter Stage and the guide dock that jumps to notes. */
 export function GuideNoteRevealProvider({ children }: { children: ReactNode }) {
-  const [store] = useState(createStore);
+  const [store] = useState(createRevealStore<GuideNoteReveal>);
   return (
     <GuideNoteRevealContext.Provider value={store}>{children}</GuideNoteRevealContext.Provider>
   );

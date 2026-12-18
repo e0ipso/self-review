@@ -1,6 +1,6 @@
 import { useLocalization } from '../../localization/LocalizationContext';
 import { ReviewMarkdown } from '../ReviewMarkdown';
-import React, { useId } from 'react';
+import React, { useContext, useId } from 'react';
 import { ReviewedMedia } from '../ReviewedMedia/ReviewedImage';
 import type { ReviewComment } from '@self-review/types';
 import { Button } from '../ui/button';
@@ -14,6 +14,7 @@ import ReplyDisplay, { PROSE_CLASSES } from './ReplyDisplay';
 import SuggestionBlock from './SuggestionBlock';
 import { AttachmentImage } from './AttachmentImage';
 import { ComposerConcealedContext } from '../../context/useReviewDrafts';
+import { useSurfaceTestId } from '../../context/CommentSurfaceContext';
 
 export interface CommentDisplayProps {
   comment: ReviewComment;
@@ -21,14 +22,18 @@ export interface CommentDisplayProps {
   originalCode?: string;
   /** False when part of the range is in a gap between hunks: keeps the recorded original, marks it. */
   anchorFullyVisible?: boolean;
+  /** Shows the location as a link that goes to the comment in the diff. */
+  onJump?: () => void;
 }
 
 export default function CommentDisplay({
   comment,
   originalCode: originalCodeProp,
   anchorFullyVisible = true,
+  onJump,
 }: CommentDisplayProps) {
   const { t } = useLocalization();
+  const testId = useSurfaceTestId();
   const contentId = useId();
   const {
     isEditing,
@@ -41,6 +46,8 @@ export default function CommentDisplay({
     toggleCollapse,
     deleteThread,
   } = useCommentThread(comment);
+  // A concealing ancestor, such as a closed sheet, also hides this thread's composers.
+  const concealed = useContext(ComposerConcealedContext) || isCollapsed;
 
   const originalCode = originalCodeProp ?? comment.suggestion?.originalCode;
 
@@ -60,7 +67,10 @@ export default function CommentDisplay({
   }
 
   return (
-    <div className='group font-sans text-body text-label' data-testid={`comment-${comment.id}`}>
+    <div
+      className='group font-sans text-body text-label'
+      data-testid={testId(`comment-${comment.id}`)}
+    >
       {/* The header owns the context menu: the body may hold a reply editor, which keeps
           the browser's own text menu. */}
       <ContextMenuArea
@@ -87,12 +97,13 @@ export default function CommentDisplay({
           onEdit={startEditing}
           onDelete={deleteThread}
           onToggleCollapse={toggleCollapse}
+          onJump={onJump}
         />
       </ContextMenuArea>
 
       <ReviewedMedia documentPath={comment.filePath || undefined}>
         <div id={contentId} hidden={isCollapsed}>
-          <ComposerConcealedContext.Provider value={isCollapsed}>
+          <ComposerConcealedContext.Provider value={concealed}>
             <div className={`px-3 pb-2 ${PROSE_CLASSES}`}>
               <ReviewMarkdown>{comment.body}</ReviewMarkdown>
             </div>
@@ -120,7 +131,7 @@ export default function CommentDisplay({
               // A soft divider inset to the text column, not a full-width hairline.
               <div
                 className='relative pt-1 before:absolute before:inset-x-3 before:top-0 before:border-t before:border-separator'
-                data-testid={`thread-${comment.id}`}
+                data-testid={testId(`thread-${comment.id}`)}
               >
                 {comment.replies.map(reply => (
                   <ReplyDisplay key={reply.id} commentId={comment.id} reply={reply} />
@@ -142,7 +153,7 @@ export default function CommentDisplay({
                   variant='glass'
                   size='sm'
                   onClick={startReplying}
-                  data-testid={`reply-btn-${comment.id}`}
+                  data-testid={testId(`reply-btn-${comment.id}`)}
                 >
                   <ReplyIcon aria-hidden='true' />
                   {t('Reply')}

@@ -311,6 +311,40 @@ describe('nested review validation', () => {
   });
 });
 
+describe('parseReviewStateBody review-level comments', () => {
+  const overall = {
+    id: 'c1',
+    filePath: '',
+    lineRange: null,
+    body: 'Retry logic in utils/retry.ts:40 needs a cap',
+    category: 'design',
+    suggestion: null,
+  };
+
+  function body(reviewLevelComments: unknown) {
+    return {
+      timestamp: '2026-09-09T00:00:00.000Z',
+      source: { type: 'git', gitDiffArgs: '--staged', repository: '/repo' },
+      files: [],
+      reviewLevelComments,
+    };
+  }
+
+  it.each([
+    ['a list that is not an array', {}, 'reviewLevelComments must be an array'],
+    [
+      'a comment with a line range',
+      [{ ...overall, lineRange: { side: 'new', start: 1, end: 1 } }],
+      'review.reviewLevelComments[0].lineRange',
+    ],
+  ])('rejects %s', (_name, list, message) => {
+    expect(parseReviewStateBody(body(list))).toEqual({
+      ok: false,
+      error: expect.stringContaining(message),
+    });
+  });
+});
+
 describe('parseReviewStateBody attachment blobs', () => {
   // A PNG signature: eight bytes that are unmistakably not zeros.
   const BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);

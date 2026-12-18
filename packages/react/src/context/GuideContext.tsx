@@ -46,17 +46,23 @@ export interface GuideContextValue {
   setJourneyTab: (tab: JourneyTab | null) => void;
   /** DOM id of the Journey sheet, for the `aria-controls` of every control that opens it. */
   journeySheetId: string;
+  /** Whether the Review comments sheet is open, in every mode. */
+  commentsSheetOpen: boolean;
+  setCommentsSheetOpen: (open: boolean) => void;
+  /** DOM id of the Review comments sheet, for the `aria-controls` of its dock button. */
+  commentsSheetId: string;
 }
 
 /**
- * Walkthrough state of one review session. It lives only here: nothing in it
- * reaches the review state or review.xml.
+ * Walkthrough and dock state of one review session. It lives only here:
+ * nothing in it reaches the review state or review.xml.
  */
 interface GuideSessionState {
   activeChapterKey: GuideChapterKey | null;
   peeked: ReadonlySet<string>;
   checked: ReadonlySet<string>;
   journeyTab: JourneyTab | null;
+  commentsSheetOpen: boolean;
 }
 
 const NOTHING: ReadonlySet<string> = new Set();
@@ -65,6 +71,7 @@ const FRESH_SESSION: GuideSessionState = {
   peeked: NOTHING,
   checked: NOTHING,
   journeyTab: null,
+  commentsSheetOpen: false,
 };
 
 function peekKey(chapter: GuideChapterKey, filePath: string): string {
@@ -96,6 +103,9 @@ const NO_GUIDE: GuideContextValue = {
   journeyTab: null,
   setJourneyTab: () => {},
   journeySheetId: '',
+  commentsSheetOpen: false,
+  setCommentsSheetOpen: () => {},
+  commentsSheetId: '',
 };
 
 const GuideContext = createContext<GuideContextValue>(NO_GUIDE);
@@ -117,7 +127,9 @@ export function GuideProvider({ children, initialGuide }: GuideProviderProps) {
   const [mode, setMode] = useState<GuideMode>('guided');
   const [session, setSession] = useState<GuideSessionState>(FRESH_SESSION);
   const adapter = useAdapter();
-  const journeySheetId = `${useId()}-journey`;
+  const sheetIdBase = useId();
+  const journeySheetId = `${sheetIdBase}-journey`;
+  const commentsSheetId = `${sheetIdBase}-comments`;
   const [owner, setOwner] = useState(adapter);
   const identity = useRef<string | null>(null);
   // A new adapter or a new review identity starts a new review session
@@ -167,8 +179,23 @@ export function GuideProvider({ children, initialGuide }: GuideProviderProps) {
     setSession(state => ({ ...state, checked: toggled(state.checked, checkId) }));
   }, []);
 
+  // One dock sheet at a time: opening either closes the other in the same update.
   const setJourneyTab = useCallback((journeyTab: JourneyTab | null) => {
-    setSession(state => (state.journeyTab === journeyTab ? state : { ...state, journeyTab }));
+    setSession(state => {
+      const commentsSheetOpen = journeyTab === null && state.commentsSheetOpen;
+      return state.journeyTab === journeyTab && state.commentsSheetOpen === commentsSheetOpen
+        ? state
+        : { ...state, journeyTab, commentsSheetOpen };
+    });
+  }, []);
+
+  const setCommentsSheetOpen = useCallback((commentsSheetOpen: boolean) => {
+    setSession(state => {
+      const journeyTab = commentsSheetOpen ? null : state.journeyTab;
+      return state.commentsSheetOpen === commentsSheetOpen && state.journeyTab === journeyTab
+        ? state
+        : { ...state, journeyTab, commentsSheetOpen };
+    });
   }, []);
 
   const value = useMemo(
@@ -186,6 +213,9 @@ export function GuideProvider({ children, initialGuide }: GuideProviderProps) {
       journeyTab: session.journeyTab,
       setJourneyTab,
       journeySheetId,
+      commentsSheetOpen: session.commentsSheetOpen,
+      setCommentsSheetOpen,
+      commentsSheetId,
     }),
     [
       guide,
@@ -199,6 +229,9 @@ export function GuideProvider({ children, initialGuide }: GuideProviderProps) {
       session.journeyTab,
       setJourneyTab,
       journeySheetId,
+      session.commentsSheetOpen,
+      setCommentsSheetOpen,
+      commentsSheetId,
     ]
   );
 

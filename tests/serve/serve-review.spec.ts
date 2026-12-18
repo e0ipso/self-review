@@ -103,6 +103,70 @@ test('a review completed in the browser is written to the output file', async ({
   expect(validation.valid).toBe(true);
 });
 
+/** A 1x1 PNG. */
+const PNG_BASE64 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+const REVIEW_COMMENT = 'The change as a whole needs a migration note';
+
+test('a review-level comment with an image is written before the files and resumed', async ({
+  page,
+}) => {
+  repoDir = createTestRepo();
+  outputDir = mkdtempSync(join(tmpdir(), 'self-review-serve-out-'));
+  const outputPath = join(outputDir, 'review.xml');
+
+  serve = await startServe(['--output', outputPath], repoDir);
+  await page.goto(serve.url);
+  await expect(page.locator('[data-testid^="file-entry-"]')).toHaveCount(FIXTURE_FILE_COUNT, {
+    timeout: 15_000,
+  });
+
+  await triggerCommentIcon(page, COMMENTED_FILE, 5, 'new');
+  await page.locator('[data-testid="comment-input"] textarea').fill('Fix this');
+  await page.locator('[data-testid="add-comment-btn"]').click();
+
+  await page.getByTestId('review-comments-button').click();
+  await page.getByTestId('review-comments-sheet-add-btn').click();
+  const composer = page.getByTestId('sheet-comment-input');
+  await composer.locator('textarea').fill(REVIEW_COMMENT);
+  const dataTransfer = await page.evaluateHandle(base64 => {
+    const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([bytes], 'sketch.png', { type: 'image/png' }));
+    return transfer;
+  }, PNG_BASE64);
+  await composer.locator('textarea').dispatchEvent('drop', { dataTransfer });
+  await expect(composer.getByRole('img', { name: 'Attachment preview' })).toBeVisible();
+  await page.getByTestId('sheet-add-comment-btn').click();
+  await expect(composer).toHaveCount(0);
+
+  await page.locator('[data-testid="finish-review-btn"]').click();
+  await expect(page.getByText('Review saved')).toBeVisible({ timeout: 15_000 });
+  expect(await serve.waitForExit(20_000)).toBe(0);
+
+  const xml = readFileSync(outputPath, 'utf-8');
+  // One review-level comment, as a direct child of <review>, before the first <file>.
+  expect(xml.match(/^ {2}<comment>/gm)).toHaveLength(1);
+  expect(xml.indexOf('  <comment>')).toBeLessThan(xml.indexOf('<file '));
+  const document = readReviewDocument(outputPath);
+  const reviewComment = document.review.comment;
+  expect(reviewComment.body).toBe(REVIEW_COMMENT);
+  const asset = reviewComment.attachment['@_path'] as string;
+  expect(asset).toMatch(/^\.self-review-assets\//);
+  expect(readFileSync(join(outputDir, asset))).toEqual(Buffer.from(PNG_BASE64, 'base64'));
+  expect(commentsFor(document, COMMENTED_FILE)).toHaveLength(1);
+  const validation = await validateAgainstV3Xsd(outputPath);
+  expect(validation.errors).toEqual([]);
+  expect(validation.valid).toBe(true);
+
+  serve = await startServe(['--resume-from', outputPath, '--output', outputPath], repoDir);
+  await page.goto(serve.url);
+  await page.getByTestId('review-comments-button').click();
+  const reviewPart = page.getByTestId('review-comments-sheet-review');
+  await expect(reviewPart).toContainText(REVIEW_COMMENT, { timeout: 15_000 });
+  await expect(reviewPart.getByRole('img', { name: 'Attachment' })).toBeVisible();
+});
+
 function git(cwd: string, ...args: string[]): string {
   return execFileSync('git', args, { cwd, encoding: 'utf-8' }).trim();
 }

@@ -109,27 +109,28 @@ describe('buildRemoteReviewState', () => {
     expect(synthetic!.comments.map(c => c.remoteId)).toEqual(['t1']);
   });
 
-  it('folds review-level threads into a trailing sentinel-path file entry', () => {
+  it('routes anchor-less threads to the review-level list, not a sentinel file', () => {
     const diffFiles = [makeDiffFile('src/a.ts')];
     const comments = mapThreadsToReviewComments([
       makeThread('rt-1', null),
       makeThread('t1', 'src/a.ts'),
+      makeThread('rt-2', null),
     ]);
 
     const state = buildRemoteReviewState({ ...baseArgs, diffFiles, comments });
 
-    const last = state.files[state.files.length - 1];
-    expect(last.path).toBe(REVIEW_LEVEL_FILE_PATH);
-    expect(last.comments.map(c => c.remoteId)).toEqual(['rt-1']);
+    expect(state.reviewLevelComments?.map(c => c.remoteId)).toEqual(['rt-1', 'rt-2']);
+    expect(state.files.map(f => f.path)).toEqual(['src/a.ts']);
   });
 
-  it('emits no sentinel entry when there are no review-level threads', () => {
+  it('emits no review-level list when there are no review-level threads', () => {
     const state = buildRemoteReviewState({
       ...baseArgs,
       diffFiles: [makeDiffFile('src/a.ts')],
       comments: mapThreadsToReviewComments([makeThread('t1', 'src/a.ts')]),
     });
 
+    expect(state.reviewLevelComments).toBeUndefined();
     expect(state.files.some(f => f.path === REVIEW_LEVEL_FILE_PATH)).toBe(false);
   });
 });
@@ -528,9 +529,8 @@ describe('runFetchComments', () => {
     expect(anchored!.replies).toHaveLength(1);
     expect(anchored!.replies![0].remoteId).toBe('reply-10');
 
-    const reviewLevel = parsed.comments.find(c => c.remoteId === 'rt-1');
-    expect(reviewLevel).toBeDefined();
-    expect(reviewLevel!.filePath).toBe(REVIEW_LEVEL_FILE_PATH);
+    expect(written[0].content).not.toContain('<file path=""');
+    expect(parsed.reviewLevelComments.map(c => c.remoteId)).toEqual(['rt-1']);
 
     // No file marked viewed: nothing has been reviewed yet.
     expect(parsed.viewedFiles).toEqual([]);

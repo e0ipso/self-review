@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useId } from 'react';
 import { useLocalization } from '../../localization/LocalizationContext';
+import { useSurfaceTestId } from '../../context/CommentSurfaceContext';
 import type { EmojiMatch } from '../../utils/emoji-data';
 
 export interface EmojiAutocompleteProps {
@@ -23,6 +24,7 @@ export default function EmojiAutocomplete({
   onHover,
 }: EmojiAutocompleteProps) {
   const { t } = useLocalization();
+  const testId = useSurfaceTestId();
   const generatedId = useId();
   const id = popupId ?? `emoji-${generatedId}`;
   const selected = results[selectedIndex];
@@ -63,7 +65,7 @@ export default function EmojiAutocomplete({
           aria-label={t('Emoji suggestions')}
           className='absolute z-50 max-h-56 w-64 overflow-y-auto glass-overlay rounded-xl p-1 text-body text-glass-label'
           style={{ top: position.top, left: position.left }}
-          data-testid='emoji-autocomplete'
+          data-testid={testId('emoji-autocomplete')}
         >
           {results.map((emoji, index) => (
             <div

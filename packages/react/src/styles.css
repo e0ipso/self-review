@@ -25,8 +25,8 @@
  *   separator                               hairlines between regions
  *   control (+control-hover, control-active, control-border,
  *     control-selected: the fill of the selected segment)
- *   tint (+tint-active, tint-foreground)     the accent for default buttons
- *                                           and checked controls
+ *   tint (+tint-active, tint-foreground)     the accent for checked controls
+ *                                           and the solid tinted buttons
  *   link                                    tinted text
  *   selection (+selection-foreground), selection-unfocused
  *   danger (+danger-foreground), success, warning, info
@@ -57,6 +57,7 @@
  *   glass-composer                          the tint of the comment composer
  *                                           card; its text keeps the page
  *                                           text tokens
+ *   glass-action (+glass-action-opacity)    the tinted glass of `glass-action`
  *   glass-control (+glass-control-hover,    the translucent fill of capsule
  *     glass-control-pressed)                controls on glass and threads;
  *                                           their text is label (glass-label
@@ -117,6 +118,11 @@
  *   and without `backdrop-filter`. `glass-strip` is the same glass with no
  *   rim or shadow and the denser `--sr-glass-strip` tint, for the status
  *   strip and the info bars under the toolbar.
+ * Tinted buttons: `glass-action` is the tinted Liquid Glass of the default
+ *   and prominent button variants: `--sr-glass-action` at
+ *   `--sr-glass-action-opacity` over a frosted backdrop, with the glass rim
+ *   and specular edge. It is the opaque `--sr-tint` under reduced
+ *   transparency or increased contrast. Its text is `tint-foreground`.
  * Chips: `tinted-chip` fills a chip with its color at `--sr-chip-alpha`, with
  *   no outline. The color is the text color (`tinted-chip text-status-added`)
  *   or `--sr-chip-color`, set inline for a configured category color; such a
@@ -362,6 +368,10 @@
   --sr-glass-strip: rgb(252 252 253 / 0.945);
   /* The comment composer card: lighter than the comment slot it floats over. */
   --sr-glass-composer: rgb(255 255 255 / 0.7);
+  /* Tinted buttons: the tint itself, nearly opaque, so that white text keeps
+   * AA even over a white backdrop. */
+  --sr-glass-action: #0068da;
+  --sr-glass-action-opacity: 95%;
   /* Capsule controls: a neutral fill at rest, hovered and pressed. */
   --sr-glass-control: rgb(19 23 29 / 0.06);
   --sr-glass-control-hover: rgb(19 23 29 / 0.1);
@@ -477,6 +487,9 @@
   --sr-glass-overlay: rgb(30 32 38 / 0.78);
   --sr-glass-strip: rgb(30 32 38 / 0.9);
   --sr-glass-composer: rgb(52 52 56 / 0.72);
+  /* The tint darkened (80% tint, 20% black): the dark tint is lighter. */
+  --sr-glass-action: #0a5bba;
+  --sr-glass-action-opacity: 88%;
   --sr-glass-control: rgb(244 246 250 / 0.1);
   --sr-glass-control-hover: rgb(244 246 250 / 0.14);
   --sr-glass-control-pressed: rgb(244 246 250 / 0.2);
@@ -676,6 +689,56 @@
   }
 }
 
+/* The gradients stop short of the label band, where the token test checks
+ * the text on the plain fill. */
+@utility glass-action {
+  background-color: var(--sr-tint);
+
+  &:hover {
+    background-color: color-mix(in srgb, var(--sr-tint-active) 92%, black);
+  }
+
+  &:active {
+    background-color: color-mix(in srgb, var(--sr-tint-active) 82%, black);
+  }
+
+  @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+    background-color: color-mix(
+      in srgb,
+      var(--sr-glass-action) var(--sr-glass-action-opacity),
+      transparent
+    );
+    background-image: linear-gradient(
+      color-mix(in srgb, var(--sr-glass-specular) 36%, transparent),
+      transparent 22%,
+      transparent 76%,
+      var(--sr-glass-bounce)
+    );
+    backdrop-filter: var(--sr-glass-frosted-filter);
+    box-shadow:
+      0 0 0 0.6px var(--sr-glass-rim),
+      inset 0 0.75px 0.5px var(--sr-glass-specular),
+      inset 0 0 0 0.5px var(--sr-glass-bounce);
+
+    /* Darker than at rest, so white text only gains contrast. */
+    &:hover {
+      background-color: color-mix(
+        in srgb,
+        color-mix(in srgb, var(--sr-glass-action) 90%, black) var(--sr-glass-action-opacity),
+        transparent
+      );
+    }
+
+    &:active {
+      background-color: color-mix(
+        in srgb,
+        color-mix(in srgb, var(--sr-glass-action) 78%, black) var(--sr-glass-action-opacity),
+        transparent
+      );
+    }
+  }
+}
+
 /* A chip tinted with its own color: the text color, or --sr-chip-color for
  * a color from the configuration. */
 @utility tinted-chip {
@@ -855,12 +918,12 @@
   scroll-margin-top: var(--sr-file-header-height);
 }
 
-/* In Guided mode the guide dock floats over the bottom of the diff; focus
- * outside the dock rests above it. GuideDock publishes the inset. */
+/* The dock floats over the bottom of the diff in every mode; focus outside
+ * the dock rests above it. The dock publishes the inset. */
 .self-review
   [data-scroll-container='diff']
-  :is(button, a, input, textarea, select, [tabindex]):not([data-guide-dock-layer] *) {
-  scroll-margin-bottom: var(--sr-guide-dock-inset, 0px);
+  :is(button, a, input, textarea, select, [tabindex]):not([data-dock-layer] *) {
+  scroll-margin-bottom: var(--sr-dock-inset, 0px);
 }
 
 /* The diff's scroll indicator runs between the chrome over it, as on macOS.
@@ -1181,18 +1244,19 @@
   mask-composite: exclude;
 }
 
-/* The guide dock (components/GuideDock.tsx) and its Journey sheet. The dock
- * row sticks to the bottom of the diff scroller; the scrim under it dims the
- * diff while the sheet is open. The active-chapter lens is a plain tint with
- * no backdrop filter of its own. */
-.self-review .guide-dock-scrim {
+/* The dock (components/DockLayer.tsx, under ReviewDock.tsx in Flat mode and
+ * GuideDock.tsx in Guided mode) and its sheets. The dock row sticks to the
+ * bottom of the diff scroller; the scrim under it dims the diff while a sheet
+ * is open. The active-chapter lens is a plain tint with no backdrop filter of
+ * its own. */
+.self-review .dock-scrim {
   height: 100vh;
   background: color-mix(in srgb, var(--sr-scrim) 50%, transparent);
   opacity: 0;
   transition: opacity 320ms;
 }
 
-.self-review .guide-dock-scrim[data-open='true'] {
+.self-review .dock-scrim[data-open='true'] {
   opacity: 1;
   pointer-events: auto;
 }
@@ -1236,9 +1300,9 @@
   }
 }
 
-/* The sheet folds into the dock's leading end while closed and springs open.
- * Its glass filters nothing while closed (`active={false}`). */
-.self-review .guide-journey-sheet {
+/* A sheet folds into the dock while closed and springs open. Its glass
+ * filters nothing while closed (`active={false}`). */
+.self-review .dock-sheet {
   transform-origin: 50% 100%;
   transform: translateY(57px) scale(0.8, 0.13);
   opacity: 0;
@@ -1249,7 +1313,7 @@
     visibility 0s 280ms;
 }
 
-.self-review .guide-journey-sheet[data-open='true'] {
+.self-review .dock-sheet[data-open='true'] {
   transform: none;
   opacity: 1;
   visibility: visible;
@@ -1259,14 +1323,14 @@
     visibility 0s;
 }
 
-.self-review .guide-journey-sheet-body {
+.self-review .dock-sheet-body {
   max-height: min(30rem, calc(100vh - var(--sr-content-inset-top) - 10rem));
   scrollbar-width: thin;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .self-review .guide-journey-sheet,
-  .self-review .guide-journey-sheet[data-open='true'] {
+  .self-review .dock-sheet,
+  .self-review .dock-sheet[data-open='true'] {
     transform: none;
     transition: none;
   }

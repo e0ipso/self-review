@@ -199,7 +199,13 @@ export const SPANISH_REVIEW = {
       },
     },
   },
-  'Review-level comments': 'Comentarios de la revisión',
+  'comments on the review': {
+    plural: 'count',
+    forms: {
+      one: '{count} comentario sobre la revisión',
+      other: '{count} comentarios sobre la revisión',
+    },
+  },
   'Mark as needs review: {path}': 'Marcar como pendiente de revisión: {path}',
   'Mark as done reviewing: {path}': 'Marcar como revisado: {path}',
   'Mark as needs review': 'Marcar como pendiente de revisión',
@@ -474,4 +480,22 @@ export const SPANISH_REVIEW = {
   'Use these prompts as you read. Checks stay in this session and are not saved to the review.':
     'Usa estas indicaciones mientras lees. Las comprobaciones se quedan en esta sesión y no se guardan en la revisión.',
   'Go to the note in {name}': 'Ir a la nota en {name}',
+  'Review comments': 'Comentarios de la revisión',
+  Review: 'Revisión',
+  Inline: 'En el código',
+  'Add review comment': 'Añadir comentario de la revisión',
+  'Review comment': 'Comentario de la revisión',
+  'No review comments yet.': 'Aún no hay comentarios de la revisión.',
+  'No inline comments yet.': 'Aún no hay comentarios en el código.',
+  file: 'archivo',
+  'Go to file {path}': 'Ir al archivo {path}',
+  'Go to line {line} in {path}': 'Ir a la línea {line} de {path}',
+  'Go to lines {start}–{end} in {path}': 'Ir a las líneas {start}–{end} de {path}',
+  'review comments total': {
+    plural: 'count',
+    forms: {
+      one: 'Comentarios de la revisión: {count} comentario',
+      other: 'Comentarios de la revisión: {count} comentarios',
+    },
+  },
 } satisfies Record<keyof typeof ENGLISH, LocalizedMessage>;

@@ -7,6 +7,8 @@ import type { PublishReviewOptions } from './review-publisher';
 import { nodeFsLayer } from './safe-fs';
 import { nodePublicationFileSystem } from './publication-fs';
 import type { FsLayer } from './safe-fs';
+import { createReviewSession } from './review-session';
+import { loadResumeDocument } from './startup';
 import type { ReviewComment, ReviewState } from './types';
 
 // The real validator runs; the module is wrapped only so a test can make it fail to load.
@@ -242,6 +244,46 @@ describe('publishReview', () => {
       `<attachment path="${ASSETS}/old.png" media-type="image/png" />`
     );
     expect(fs.existsSync(path.join(tmp, ASSETS))).toBe(false);
+  });
+
+  it('round-trips review-level comments through publication and resume', async () => {
+    const overview = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 7]);
+    const reply = { id: 'r1-1', body: 'Agreed', author: 'me', remoteId: 'n-2' };
+    const reviewLevel: ReviewComment = {
+      id: 'r1',
+      filePath: '',
+      lineRange: null,
+      body: 'Overall: see utils/retry.ts:40',
+      category: 'design',
+      suggestion: null,
+      author: 'bot',
+      severity: 'major',
+      confidence: 'low',
+      remoteId: 't-1',
+      attachments: [
+        { id: 'a2', fileName: 'overview.png', mediaType: 'image/png', data: overview.buffer },
+      ],
+      replies: [reply],
+    };
+
+    await publishReview(
+      { ...withAttachment(), reviewLevelComments: [reviewLevel] },
+      outputPath,
+      explicit
+    );
+
+    const [asset] = assetPathsIn(fs.readFileSync(outputPath, 'utf-8'));
+    expect(fs.readFileSync(path.join(tmp, asset))).toEqual(Buffer.from(overview));
+    const session = createReviewSession();
+    loadResumeDocument(session, outputPath);
+    expect(session.resumeComments.map(comment => comment.filePath)).toEqual(['', 'src/main.ts']);
+    expect(session.resumeComments[0]).toEqual({
+      ...reviewLevel,
+      id: expect.any(String),
+      attachments: [{ id: expect.any(String), fileName: asset, mediaType: 'image/png' }],
+      replies: [{ ...reply, id: expect.any(String) }],
+    });
+    expect(session.attachmentOrigins.get(asset)).toBe(path.join(fs.realpathSync(tmp), asset));
   });
 
   it('does not create the asset directory when nothing needs staging', async () => {

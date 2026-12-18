@@ -1,8 +1,9 @@
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import type { Attachment, DiffFile } from '@self-review/types';
+import type { Attachment, DiffFile, ReviewComment } from '@self-review/types';
 import { ReviewProviders } from '../ReviewProviders';
+import { ReviewTestProviders } from '../ReviewTestProviders';
 import { useReviewSaveTransaction } from '../context/ReviewContext';
 import { useReviewDraft, useReviewDraftWork } from './useReviewDraft';
 import { useImageAttachments } from './useImageAttachments';
@@ -98,4 +99,50 @@ it('aborts pending draft work on disclosure and refuses late results after cance
   expect(screen.getByTestId('attached').textContent).toBe('0');
   const saved = capture() as { unlock: () => void };
   saved.unlock();
+});
+
+it('keeps review-level drafts current although no reviewed path is empty', () => {
+  const thread: ReviewComment = {
+    id: 'r1',
+    filePath: '',
+    lineRange: null,
+    body: 'overall',
+    category: 'note',
+    suggestion: null,
+  };
+  let root!: ReturnType<typeof useReviewDraft>;
+  let reply!: ReturnType<typeof useReviewDraft>;
+  function Composers() {
+    root = useReviewDraft({ filePath: '', lineRange: null }, emptyDraftContent());
+    reply = useReviewDraft({ filePath: '', lineRange: null, commentId: 'r1' }, emptyDraftContent());
+    return null;
+  }
+  const view = render(
+    <ReviewTestProviders initialFiles={files} initialSource={source} initialComments={[thread]}>
+      <Composers />
+    </ReviewTestProviders>
+  );
+  act(() => root.setBody('about the whole change'));
+  act(() => reply.setBody('agreed'));
+  expect(root.current()).toBe(true);
+  expect(reply.current()).toBe(true);
+  expect(root.draft.stale).toBe(false);
+
+  // A refreshed snapshot leaves drafts to rebind; review-level ones still have a place to go.
+  view.rerender(
+    <ReviewTestProviders
+      initialFiles={[...files]}
+      initialSource={source}
+      initialComments={[thread]}
+    >
+      <Composers />
+    </ReviewTestProviders>
+  );
+  expect(root.draft.stale).toBe(true);
+  expect(root.canRebind).toBe(true);
+  expect(reply.canRebind).toBe(true);
+  act(() => root.rebind());
+  act(() => reply.rebind());
+  expect(root.current()).toBe(true);
+  expect(reply.current()).toBe(true);
 });

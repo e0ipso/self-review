@@ -1,8 +1,9 @@
 // Runtime boundary for review DTOs, shared by transports and XML publication.
 // Validated DTOs retain supported optional metadata, extension fields and binary assets.
 
-import type { ReviewState } from './types';
+import type { ReviewComment, ReviewState } from './types';
 import { validateLineRange } from './anchor-validation';
+import { REVIEW_LEVEL_FILE_PATH } from './thread-mapper';
 import { ReviewXmlError } from './xml-errors';
 import {
   MAX_IMAGE_BYTES,
@@ -52,6 +53,16 @@ function validateState(value: unknown, requireCommentIds: boolean): void {
   for (const key of ['remoteUrl', 'remoteBaseSha', 'remoteHeadSha'])
     optionalString(state, key, 'review');
   optionalEnum(state, 'remoteForge', ['github', 'gitlab'], 'review');
+  if (state.reviewLevelComments !== undefined) {
+    array(state.reviewLevelComments, 'review.reviewLevelComments').forEach((comment, index) =>
+      validateReviewLevelComment(
+        comment,
+        `review.reviewLevelComments[${index}]`,
+        requireCommentIds,
+        budget
+      )
+    );
+  }
   array(state.files, 'review.files').forEach((value, index) => {
     const at = `review.files[${index}]`;
     const file = record(value, at);
@@ -72,6 +83,22 @@ function validateState(value: unknown, requireCommentIds: boolean): void {
       )
     );
   });
+}
+
+/** Not anchored to a file or a line, so a suggestion has nothing to replace. */
+function validateReviewLevelComment(
+  value: unknown,
+  at: string,
+  requireId: boolean,
+  budget: AttachmentBudget
+): void {
+  const comment = record(value, at);
+  if (comment.filePath !== REVIEW_LEVEL_FILE_PATH)
+    invalid(`${at}.filePath`, 'must be empty for a review-level comment');
+  for (const key of ['lineRange', 'suggestion'])
+    if (comment[key] !== null && comment[key] !== undefined)
+      invalid(`${at}.${key}`, 'must be null for a review-level comment');
+  validateComment(comment, at, REVIEW_LEVEL_FILE_PATH, requireId, budget);
 }
 
 function validateComment(
@@ -205,20 +232,32 @@ function invalid(at: string, reason: string): never {
 /** Only copy branches with historical omissions; buffers and extension fields keep their identity. */
 function normalizeNullableFields(state: ReviewState): ReviewState {
   const files = state.files.map(file => {
-    const comments = file.comments.map(comment =>
-      comment.lineRange === undefined || comment.suggestion === undefined
-        ? {
-            ...comment,
-            lineRange: comment.lineRange ?? null,
-            suggestion: comment.suggestion ?? null,
-          }
-        : comment
-    );
-    return comments.some((comment, index) => comment !== file.comments[index])
-      ? { ...file, comments }
-      : file;
+    const comments = normalizeComments(file.comments);
+    return comments === file.comments ? file : { ...file, comments };
   });
-  return files.some((file, index) => file !== state.files[index]) ? { ...state, files } : state;
+  const reviewLevelComments =
+    state.reviewLevelComments && normalizeComments(state.reviewLevelComments);
+  const filesChanged = files.some((file, index) => file !== state.files[index]);
+  if (!filesChanged && reviewLevelComments === state.reviewLevelComments) return state;
+  return {
+    ...state,
+    files: filesChanged ? files : state.files,
+    ...(reviewLevelComments ? { reviewLevelComments } : {}),
+  };
+}
+
+/** The same array when nothing needed a default. */
+function normalizeComments(comments: ReviewComment[]): ReviewComment[] {
+  const normalized = comments.map(comment =>
+    comment.lineRange === undefined || comment.suggestion === undefined
+      ? {
+          ...comment,
+          lineRange: comment.lineRange ?? null,
+          suggestion: comment.suggestion ?? null,
+        }
+      : comment
+  );
+  return normalized.some((comment, index) => comment !== comments[index]) ? normalized : comments;
 }
 
 /** Intrinsic slot checks accept buffers across realms and refuse detached buffers before staging. */

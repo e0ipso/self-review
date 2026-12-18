@@ -65,11 +65,12 @@ export const GuideJourneySheet = React.forwardRef<HTMLElement, GuideJourneySheet
         // `|| undefined`: React 18 renders `inert={false}` as an inert attribute.
         inert={!open || undefined}
         data-open={open}
+        data-dock-sheet=''
         data-testid='guide-journey-sheet'
-        className={cn('guide-journey-sheet rounded-[1.75rem]', className)}
+        className={cn('dock-sheet rounded-[1.75rem]', className)}
       >
         {tab && (
-          <div className='guide-journey-sheet-body overflow-y-auto overscroll-contain rounded-[inherit] px-6 pt-5 pb-6'>
+          <div className='dock-sheet-body overflow-y-auto overscroll-contain rounded-[inherit] px-6 pt-5 pb-6'>
             <div className='mb-3 flex items-center gap-3'>
               {checks.length > 0 && (
                 <ToggleGroup

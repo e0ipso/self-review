@@ -107,10 +107,7 @@ export function FileSectionHeader({
   const { t, number } = useLocalization();
   const { additions, deletions } = getFileStats(file);
   const hasSourcePath = file.changeType === 'renamed' || file.changeType === 'copied';
-  const displayPath = hasSourcePath
-    ? `${file.oldPath} → ${file.newPath}`
-    : // The empty path is the review-level sentinel (forge threads without an anchor).
-      filePath || t('Review-level comments');
+  const displayPath = hasSourcePath ? `${file.oldPath} → ${file.newPath}` : filePath;
   const changeLabel =
     getChangeTypeInfo(file.changeType).label === '?' ? t('unknown') : t(file.changeType);
 

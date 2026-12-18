@@ -46,6 +46,8 @@ vi.mock('./FileSection', () => ({
   ),
 }));
 
+vi.mock('../ReviewDock', () => ({ default: () => null }));
+
 function render(ui: React.ReactElement) {
   return testingRender(
     <ReviewDisplayProvider

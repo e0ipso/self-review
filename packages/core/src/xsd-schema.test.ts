@@ -267,8 +267,8 @@ describe('XSD conformance', () => {
     expect(result.valid).toBe(true);
   });
 
-  // The amendment is additive on v3: a document written by the previous
-  // release, carrying none of the remote attributes, must keep validating
+  // Both amendments are additive on v3: a document written before them, with
+  // no remote attributes and no review-level comments, must keep validating
   // against the amended schema without any change.
   it('accepts a pre-amendment v3 document from the previous release', async () => {
     const previousReleaseFixture = [
@@ -310,6 +310,61 @@ describe('XSD conformance', () => {
     );
 
     expect(result.valid).toBe(false);
+  });
+});
+
+describe('review-level comment XSD conformance', () => {
+  const FILE = '  <file path="src/main.ts" change-type="modified" viewed="true" />';
+
+  function reviewXml(...children: string[]): string {
+    return [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<review xmlns="urn:self-review:v3" timestamp="2024-01-15T10:30:00Z">',
+      ...children,
+      '</review>',
+    ].join('\n');
+  }
+
+  function comment(attributes: string, children = ''): string {
+    return `  <comment${attributes}><body>b</body><category>bug</category>${children}</comment>`;
+  }
+
+  it('accepts review-level comments with metadata, attachments and replies before the files', async () => {
+    const result = await validate(
+      reviewXml(
+        comment(
+          ' author="bot" severity="minor" confidence="low" remote-id="note_1"',
+          '<attachment path=".self-review-assets/c1-0.png" media-type="image/png" />' +
+            '<reply remote-id="note_2"><body>r</body></reply>'
+        ),
+        comment(''),
+        FILE
+      )
+    );
+
+    expect(result.errors).toEqual([]);
+    expect(result.valid).toBe(true);
+  });
+
+  it('rejects a review-level comment after a file', async () => {
+    expect((await validate(reviewXml(FILE, comment('')))).valid).toBe(false);
+  });
+
+  // Each rejection names the offending part, so it cannot pass merely because
+  // <review> refuses every <comment>.
+  it.each([
+    ['line attributes', ' new-line-start="1" new-line-end="1"', '', "'new-line-start'"],
+    [
+      'a suggestion',
+      '',
+      '<suggestion><original-code>a</original-code><proposed-code>b</proposed-code></suggestion>',
+      "'{urn:self-review:v3}suggestion'",
+    ],
+  ])('rejects %s on a review-level comment', async (_label, attributes, children, offender) => {
+    const result = await validate(reviewXml(comment(attributes, children), FILE));
+
+    expect(result.valid).toBe(false);
+    expect(result.errors.map(error => error.message).join('\n')).toContain(offender);
   });
 });
 

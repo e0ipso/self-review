@@ -15,8 +15,9 @@ import { EmptyDiffMessage } from './EmptyDiffMessage';
 import { DiffDiagnostics } from './DiffDiagnostics';
 import GuideChapterStage, { type GuideStageEntry } from './GuideChapterStage';
 import { GuideNoteRevealProvider } from './guide-note-reveal';
+import { LineRevealProvider } from './line-reveal';
 import GuideDock from '../GuideDock';
-import { cn } from '../../lib/utils';
+import ReviewDock from '../ReviewDock';
 import type { GuideSplitEntry } from '../../utils/guide-split-file';
 import { diffFilePath } from '../../utils/diff-path';
 
@@ -25,7 +26,7 @@ export default function DiffViewer() {
   const { diffFiles, diffSource, diagnostics = [], sessionId } = useDiffReview();
   const config = useAppearance();
   const portalContainer = usePortalContainer();
-  const { mode: guideMode, journeyTab } = useGuide();
+  const { mode: guideMode, journeyTab, commentsSheetOpen } = useGuide();
   const chapters = useGuideChapters();
 
   const displaySections = useMemo(
@@ -33,6 +34,8 @@ export default function DiffViewer() {
     [diffFiles, chapters, guideMode]
   );
   const guided = guideMode === 'guided' && chapters.length > 0;
+  // An open dock sheet covers the diff, which takes no focus or input.
+  const covered = journeyTab !== null || commentsSheetOpen;
 
   const { expanded: expandedState, setExpanded } = useReviewExpansion();
   const isExpanded = (filePath: string) => expandedState.get(filePath) ?? false;
@@ -101,7 +104,17 @@ export default function DiffViewer() {
   );
 
   if (diffFiles.length === 0) {
-    return <EmptyDiffMessage diffSource={diffSource} diagnostics={diagnostics} />;
+    const message = <EmptyDiffMessage diffSource={diffSource} diagnostics={diagnostics} />;
+    if (diffSource.type === 'welcome' || diffSource.type === 'loading') return message;
+    // Review-level comments need the dock even when no file changed.
+    return (
+      <div className='flex flex-1 flex-col'>
+        <div className='flex flex-1 flex-col' inert={covered || undefined}>
+          {message}
+        </div>
+        <ReviewDock />
+      </div>
+    );
   }
 
   const renderEntry = (
@@ -127,35 +140,37 @@ export default function DiffViewer() {
   };
 
   return (
-    // Guided mode is a column, so the dock row sits at the bottom of a short chapter.
-    <div
-      className={cn('flex-1', guided && 'flex flex-col')}
-      data-testid='diff-viewer'
-      data-diff-viewer
-    >
-      {diagnostics.length > 0 && (
-        <div className='px-4 pt-4'>
-          <DiffDiagnostics
-            diagnostics={diagnostics}
-            title={t('Part of this diff could not be reviewed')}
-          />
-        </div>
-      )}
-      {guided ? (
-        <GuideNoteRevealProvider>
-          {/* The open Journey sheet covers the stage, which takes no focus or input. */}
-          <div inert={journeyTab !== null || undefined}>
-            <GuideChapterStage
-              chapters={chapters}
-              sections={displaySections}
-              renderEntry={renderEntry}
+    // A column, so the dock row sits at the bottom of a short diff.
+    <div className='flex flex-1 flex-col' data-testid='diff-viewer' data-diff-viewer>
+      <LineRevealProvider>
+        {diagnostics.length > 0 && (
+          <div className='px-4 pt-4'>
+            <DiffDiagnostics
+              diagnostics={diagnostics}
+              title={t('Part of this diff could not be reviewed')}
             />
           </div>
-          <GuideDock chapters={chapters} sections={displaySections} />
-        </GuideNoteRevealProvider>
-      ) : (
-        displaySections.flatMap(section => section.entries.map(entry => renderEntry(entry)))
-      )}
+        )}
+        {guided ? (
+          <GuideNoteRevealProvider>
+            <div inert={covered || undefined}>
+              <GuideChapterStage
+                chapters={chapters}
+                sections={displaySections}
+                renderEntry={renderEntry}
+              />
+            </div>
+            <GuideDock chapters={chapters} sections={displaySections} />
+          </GuideNoteRevealProvider>
+        ) : (
+          <>
+            <div inert={covered || undefined}>
+              {displaySections.flatMap(section => section.entries.map(entry => renderEntry(entry)))}
+            </div>
+            <ReviewDock />
+          </>
+        )}
+      </LineRevealProvider>
     </div>
   );
 }

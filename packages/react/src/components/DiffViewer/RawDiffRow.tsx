@@ -82,6 +82,7 @@ export const RawDiffRow = React.memo(function RawDiffRow({
             label={commentLabel(gutterSide, number)}
             tabIndex={-1}
             data-comment-side={gutterSide}
+            data-comment-line={number}
             data-review-navigation=''
             aria-keyshortcuts='ArrowUp ArrowDown ArrowLeft ArrowRight Home End'
             onStartDrag={() => onDragStart(coordinate, gutterSide)}

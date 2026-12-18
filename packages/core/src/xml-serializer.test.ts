@@ -1540,3 +1540,112 @@ describe('lossless text encoding', () => {
     errorSpy.mockRestore();
   });
 });
+
+describe('review-level comments', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  const file: FileReviewState = {
+    path: 'src/main.ts',
+    changeType: 'modified',
+    viewed: true,
+    comments: [
+      {
+        id: 'f1',
+        filePath: 'src/main.ts',
+        lineRange: { side: 'new', start: 1, end: 1 },
+        body: 'Anchored',
+        category: 'bug',
+        suggestion: null,
+      },
+    ],
+  };
+
+  function reviewLevel(overrides: Partial<ReviewComment> = {}): ReviewComment {
+    return {
+      id: 'c1',
+      filePath: '',
+      lineRange: null,
+      body: 'Overall: see utils/retry.ts:40',
+      category: 'design',
+      suggestion: null,
+      ...overrides,
+    };
+  }
+
+  function stateWith(reviewLevelComments?: ReviewComment[]): ReviewState {
+    return {
+      timestamp: '2024-01-15T10:30:00Z',
+      source: { type: 'git', gitDiffArgs: '--staged', repository: '/repo' },
+      files: [file],
+      ...(reviewLevelComments ? { reviewLevelComments } : {}),
+    };
+  }
+
+  it('writes them under the review root, before every file, with no line attributes or suggestion', async () => {
+    const { xml } = await serializeReview(
+      stateWith([
+        reviewLevel({
+          author: 'bot',
+          severity: 'major',
+          confidence: 'high',
+          remoteId: 't-1',
+          attachments: [
+            { id: 'a1', fileName: '.self-review-assets/shot.png', mediaType: 'image/png' },
+          ],
+          replies: [{ id: 'r1', body: 'Agreed', author: 'me', remoteId: 'n-2' }],
+        }),
+        reviewLevel({ id: 'c2', body: 'Second', category: 'note' }),
+      ]),
+      TEST_OUTPUT_PATH
+    );
+
+    expect(xml).toBe(
+      [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<review xmlns="urn:self-review:v3" timestamp="2024-01-15T10:30:00Z" git-diff-args="--staged" repository="/repo">',
+        '  <comment author="bot" severity="major" confidence="high" remote-id="t-1">',
+        '    <body>Overall: see utils/retry.ts:40</body>',
+        '    <category>design</category>',
+        '    <attachment path=".self-review-assets/shot.png" media-type="image/png" />',
+        '    <reply author="me" remote-id="n-2">',
+        '      <body>Agreed</body>',
+        '    </reply>',
+        '  </comment>',
+        '  <comment>',
+        '    <body>Second</body>',
+        '    <category>note</category>',
+        '  </comment>',
+        '  <file path="src/main.ts" change-type="modified" viewed="true">',
+        '    <comment new-line-start="1" new-line-end="1">',
+        '      <body>Anchored</body>',
+        '      <category>bug</category>',
+        '    </comment>',
+        '  </file>',
+        '</review>',
+      ].join('\n')
+    );
+  });
+
+  it('leaves the document byte-identical when the list is absent or empty', async () => {
+    const { xml: absent } = await serializeReview(stateWith(), TEST_OUTPUT_PATH);
+    const { xml: empty } = await serializeReview(stateWith([]), TEST_OUTPUT_PATH);
+
+    expect(empty).toBe(absent);
+    expect(absent).not.toMatch(/<review[^>]*>\n {2}<comment/);
+  });
+
+  it('names a review-level location for an illegal character', async () => {
+    const comment = reviewLevel({ replies: [{ id: 'r7', body: 'bad\u0001' }] });
+
+    await expect(serializeReview(stateWith([comment]), TEST_OUTPUT_PATH)).rejects.toMatchObject({
+      field: 'body',
+      commentId: 'c1',
+      replyId: 'r7',
+      reviewLevel: true,
+      filePath: undefined,
+      message: expect.stringContaining('review-level comment c1'),
+    });
+  });
+});

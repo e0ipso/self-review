@@ -81,6 +81,9 @@ export function createReviewDraftStore(owner: () => { snapshotId: number; locked
     isMounted: (key: string) => !!mounted.get(key)?.size,
     /** True when a mounted composer for the draft is on the page and not hidden. */
     isShown: (key: string) => [...(mounted.get(key)?.values() ?? [])].some(Boolean),
+    /** True when any mounted composer is on the page and not hidden. */
+    isAnyShown: () =>
+      [...mounted.values()].some(registrations => [...registrations.values()].some(Boolean)),
     mount(key: string, shown = true) {
       const id = Symbol('composer');
       const registrations = mounted.get(key) ?? new Map<symbol, boolean>();

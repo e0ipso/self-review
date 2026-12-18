@@ -9,6 +9,8 @@ export interface CommentThreadsProps {
    * outside the loaded diff. Without it, every anchor counts as fully visible.
    */
   getOriginalCode?: (comment: ReviewComment) => string | undefined;
+  /** Shows each location as a link that goes to the comment in the diff. */
+  onJump?: (comment: ReviewComment) => void;
 }
 
 /**
@@ -17,7 +19,7 @@ export interface CommentThreadsProps {
  * pad the stack; they paint no band or hairlines around it.
  */
 
-export function CommentThreads({ comments, getOriginalCode }: CommentThreadsProps) {
+export function CommentThreads({ comments, getOriginalCode, onJump }: CommentThreadsProps) {
   return (
     <div className='space-y-2'>
       {comments.map(comment => {
@@ -30,6 +32,7 @@ export function CommentThreads({ comments, getOriginalCode }: CommentThreadsProp
               anchorFullyVisible={
                 !getOriginalCode || comment.lineRange === null || visibleCode !== undefined
               }
+              onJump={onJump && (() => onJump(comment))}
             />
           </div>
         );

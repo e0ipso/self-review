@@ -7,6 +7,7 @@ import { useConfiguration } from './ConfigContext';
 import { useLocalization } from '../localization/LocalizationContext';
 import { UnfinishedReviewDraftError } from './review-drafts';
 import { useReviewServices } from './ReviewServicesContext';
+import { reviewStateOf } from '../utils/review-level-comments';
 export type { ReviewContextValue, ReviewProviderProps } from './review-context';
 export { ReviewProvider } from '../ReviewSessionProvider';
 export { reviewSessionIdentity } from './review-session';
@@ -58,6 +59,14 @@ export function useProgressReview() {
 export function useReviewFiles() {
   return useSessionSelection(state => state.files);
 }
+/** Review-level comments in document order. Re-renders only when that list changes. */
+export function useReviewLevelComments() {
+  return useSessionSelection(state => state.reviewLevelComments);
+}
+/** Thread count only, so replies and edits on review-level threads do not re-render. */
+export function useReviewLevelCommentCount() {
+  return useSessionSelection(state => state.reviewLevelComments.length);
+}
 /** Recorded-versus-live head of a resumed remote review, or null. */
 export function useRemoteDrift() {
   return useSessionSelection(state => state.resumedReview?.remoteDrift ?? null);
@@ -74,6 +83,11 @@ export function useReviewSessionId() {
 }
 export function useReviewSnapshotId() {
   return useSessionSelection(state => state.snapshotId);
+}
+
+/** Every diff entry, including the untracked files Show New Files hides. */
+export function useAllDiffFiles() {
+  return useSessionSelection(state => state.allDiffFiles);
 }
 
 /** The diff stream does not subscribe to comment mutations. */
@@ -159,11 +173,7 @@ export function useReviewSaveTransaction(): ReviewSaveTransaction {
         const timestamp = clock.current().toISOString();
         const owner = store.lockMutations();
         return {
-          state: {
-            timestamp,
-            source: state.diffSource,
-            files: state.files,
-          },
+          state: reviewStateOf(timestamp, state.diffSource, state.files, state.reviewLevelComments),
           current: () =>
             live.current &&
             store.ownsMutations(owner) &&

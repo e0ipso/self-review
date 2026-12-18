@@ -398,13 +398,15 @@ it('keeps an unknown save guarded until the reviewer explicitly confirms a retry
     const capsule = (name: string) =>
       view.getByRole('button', { name }).className.split(' ').filter(Boolean);
     expect(capsule('Allow retry after checking output')).toEqual(
-      expect.arrayContaining(['bg-tint', 'rounded-full'])
+      expect.arrayContaining(['glass-action', 'rounded-full'])
     );
     fireEvent.click(view.getByRole('button', { name: 'Allow retry after checking output' }));
     expect(view.getByTestId('allow-retry-confirm').textContent).toContain(
       'confirmed that this review was not saved'
     );
-    expect(capsule('Allow Retry')).toEqual(expect.arrayContaining(['bg-tint', 'rounded-full']));
+    expect(capsule('Allow Retry')).toEqual(
+      expect.arrayContaining(['glass-action', 'rounded-full'])
+    );
     expect(capsule('Cancel')).toEqual(
       expect.arrayContaining(['bg-glass-control', 'text-glass-label', 'rounded-full'])
     );

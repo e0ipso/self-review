@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { parseReviewXmlString } from './xml-parser';
 import { ReviewXmlError } from './xml-errors';
+import { MAX_REVIEW_ATTACHMENTS } from './input-budgets';
 import { serializeReview } from './xml-serializer';
 import type { ReviewState, FileReviewState, ReviewComment } from './types';
 
@@ -1944,5 +1945,52 @@ describe('unanchored suggestion fences', () => {
     expect(parsed.importDiagnostics).toEqual([
       'a.ts: comment 1 (remote-id thread) anchor suggestion has no line anchor; kept as file-level feedback',
     ]);
+  });
+});
+
+describe('review-level comments', () => {
+  const doc = (children: string) => `<?xml version="1.0" encoding="UTF-8"?>
+<review xmlns="urn:self-review:v3" timestamp="t" git-diff-args="" repository="/repo">
+${children}
+  <file path="a.ts" change-type="modified" viewed="false">
+    <comment new-line-start="2" new-line-end="2"><body>file</body><category>bug</category></comment>
+  </file>
+</review>`;
+
+  it('downgrades line attributes and a suggestion with a diagnostic', () => {
+    const result = parseReviewXmlString(
+      doc(`  <comment old-line-start="1" old-line-end="1" remote-id="t-7" severity="minor">
+    <body>Hmm</body>
+    <category>note</category>
+    <suggestion><original-code>a</original-code><proposed-code>b</proposed-code></suggestion>
+    <reply><body>kept</body></reply>
+  </comment>`)
+    );
+
+    const [comment] = result.reviewLevelComments;
+    expect(comment).toMatchObject({
+      filePath: '',
+      lineRange: null,
+      suggestion: null,
+      severity: 'minor',
+      replies: [{ body: 'kept' }],
+    });
+    expect(comment.body).toContain('Hmm\n\n_Imported suggestion could not be anchored');
+    expect(result.importDiagnostics).toEqual([
+      'review-level comment 1 (remote-id t-7): removed the line attributes and moved the ' +
+        'suggestion into the body (a review-level comment has no line anchor)',
+    ]);
+    expect(result.comments[0].lineRange).toEqual({ side: 'new', start: 2, end: 2 });
+  });
+
+  it('counts their attachments toward the document limit', () => {
+    const attachment = '<attachment path="x.png" media-type="image/png" />';
+    const document = (count: number) =>
+      doc(`  <comment><body>b</body><category>c</category>${attachment.repeat(count)}</comment>`);
+
+    expect(() => parseReviewXmlString(document(MAX_REVIEW_ATTACHMENTS))).not.toThrow();
+    expect(() => parseReviewXmlString(document(MAX_REVIEW_ATTACHMENTS + 1))).toThrowError(
+      expect.objectContaining({ code: 'input-too-large' })
+    );
   });
 });

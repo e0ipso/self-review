@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import type { Reply, ReviewComment } from '@self-review/types';
 import type { ReviewSessionStore } from './review-session';
 import type { ReviewCommands } from './review-commands';
+import { findReviewComment, isReviewLevelPath } from '../utils/review-level-comments';
 
 /** How long the undo offer stays after a delete. */
 export const UNDO_WINDOW_MS = 10_000;
@@ -76,16 +77,15 @@ export function DeletionUndoProvider({
   }, [last, setLast]);
 
   const value = useMemo<DeletionUndo>(() => {
-    const threadOf = (commentId: string) =>
-      store
-        .getSnapshot()
-        .files.flatMap(file => file.comments)
-        .find(comment => comment.id === commentId);
+    const threadOf = (commentId: string) => findReviewComment(store.getSnapshot(), commentId);
+    const siblingsOf = (comment: ReviewComment) => {
+      const snapshot = store.getSnapshot();
+      if (isReviewLevelPath(comment.filePath)) return snapshot.reviewLevelComments;
+      return snapshot.files.find(file => file.path === comment.filePath)?.comments ?? [];
+    };
     return {
       deleteComment: comment => {
-        const siblings =
-          store.getSnapshot().files.find(file => file.path === comment.filePath)?.comments ?? [];
-        const index = siblings.findIndex(existing => existing.id === comment.id);
+        const index = siblingsOf(comment).findIndex(existing => existing.id === comment.id);
         commands.deleteComment(comment.id);
         setLast({ kind: 'comment', comment, index: Math.max(index, 0) });
       },

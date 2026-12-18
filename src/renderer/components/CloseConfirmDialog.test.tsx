@@ -6,9 +6,11 @@ const context = vi.hoisted(() => ({
   files: [] as FileReviewState[],
   diffSource: { type: 'directory' as const, sourcePath: '/picked' },
 }));
+const noReviewLevelComments = vi.hoisted((): ReviewComment[] => []);
 vi.mock('../../../packages/react/src/context/ReviewContext', () => ({
   useReview: () => context,
   useReviewFiles: () => context.files,
+  useReviewLevelComments: () => noReviewLevelComments,
   useReviewSessionId: () => 1,
   useReviewSnapshotId: () => 0,
   useReviewSaveTransaction: () => ({

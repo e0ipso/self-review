@@ -2,6 +2,7 @@ import React from 'react';
 import type { ReviewComment, CommentSeverity, CommentConfidence } from '@self-review/types';
 import { useLocalization, type MessageKey } from '../../localization/LocalizationContext';
 import { useCategories } from '../../context/ConfigContext';
+import { useSurfaceTestId } from '../../context/CommentSurfaceContext';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Tooltip, TooltipTrigger, TooltipContent } from '../ui/tooltip';
@@ -82,8 +83,26 @@ const STATUS_CHIP = 'tinted-chip border-transparent text-status-modified';
 
 type CommentMetadata = Pick<
   ReviewComment,
-  'id' | 'author' | 'lineRange' | 'category' | 'severity' | 'confidence' | 'orphaned'
+  'id' | 'filePath' | 'author' | 'lineRange' | 'category' | 'severity' | 'confidence' | 'orphaned'
 >;
+
+/** `line 7`, `lines 9–10`, or `file` for a file comment, and the name of a link to it. */
+function describeLocation(
+  t: ReturnType<typeof useLocalization>['t'],
+  { filePath: path, lineRange }: CommentMetadata
+) {
+  if (!lineRange) return { text: t('file'), linkName: t('Go to file {path}', { path }) };
+  const { start, end } = lineRange;
+  return start === end
+    ? {
+        text: t('line {line}', { line: start }),
+        linkName: t('Go to line {line} in {path}', { line: start, path }),
+      }
+    : {
+        text: t('lines {start}\u2013{end}', { start, end }),
+        linkName: t('Go to lines {start}\u2013{end} in {path}', { start, end, path }),
+      };
+}
 
 /** Metadata and thread actions do not depend on the Markdown body or editor drafts. */
 export function CommentHeader({
@@ -94,6 +113,7 @@ export function CommentHeader({
   onEdit,
   onDelete,
   onToggleCollapse,
+  onJump,
 }: {
   comment: CommentMetadata;
   contentId: string;
@@ -102,8 +122,11 @@ export function CommentHeader({
   onEdit: () => void;
   onDelete: () => void;
   onToggleCollapse: () => void;
+  onJump?: () => void;
 }) {
   const { t } = useLocalization();
+  const testId = useSurfaceTestId();
+  const location = describeLocation(t, comment);
   const categories = useCategories();
   const categoryDef = categories?.find(cat => cat.name === comment.category);
   const author = comment.author ?? t('You');
@@ -117,7 +140,7 @@ export function CommentHeader({
           aria-expanded={!isCollapsed}
           aria-controls={contentId}
           className='rounded-sm text-label-secondary'
-          data-testid={`comment-collapse-toggle-${comment.id}`}
+          data-testid={testId(`comment-collapse-toggle-${comment.id}`)}
         >
           <DisclosureChevron open={!isCollapsed} />
           <span className='sr-only'>{t(isCollapsed ? 'Expand' : 'Collapse')}</span>
@@ -133,15 +156,23 @@ export function CommentHeader({
           )}
           <span className='truncate'>{author}</span>
         </span>
-        {comment.lineRange && (
-          <span className='text-caption text-label-secondary'>
-            {comment.lineRange.start === comment.lineRange.end
-              ? t('line {line}', { line: comment.lineRange.start })
-              : t('lines {start}–{end}', {
-                  start: comment.lineRange.start,
-                  end: comment.lineRange.end,
-                })}
-          </span>
+        {onJump ? (
+          <Button
+            type='button'
+            variant='link'
+            size='mini'
+            className='px-0'
+            aria-label={location.linkName}
+            title={location.linkName}
+            data-testid={testId(`comment-jump-${comment.id}`)}
+            onClick={onJump}
+          >
+            {location.text}
+          </Button>
+        ) : (
+          comment.lineRange && (
+            <span className='text-caption text-label-secondary'>{location.text}</span>
+          )
         )}
         {comment.category &&
           (categoryDef ? (
@@ -172,7 +203,7 @@ export function CommentHeader({
                 : String(comment.severity)
             }
             styles={SEVERITY_STYLES[comment.severity]}
-            testId={`comment-severity-${comment.severity}`}
+            testId={testId(`comment-severity-${comment.severity}`)}
           />
         )}
         {comment.confidence && (
@@ -183,7 +214,7 @@ export function CommentHeader({
                 : String(comment.confidence)
             }
             styles={CONFIDENCE_STYLES[comment.confidence]}
-            testId={`comment-confidence-${comment.confidence}`}
+            testId={testId(`comment-confidence-${comment.confidence}`)}
           />
         )}
         {comment.orphaned && (
@@ -194,7 +225,11 @@ export function CommentHeader({
         {comment.lineRange && !anchorFullyVisible && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <Badge variant={null} className={STATUS_CHIP} data-testid='comment-anchor-partial'>
+              <Badge
+                variant={null}
+                className={STATUS_CHIP}
+                data-testid={testId('comment-anchor-partial')}
+              >
                 {t('Partly hidden')}
               </Badge>
             </TooltipTrigger>

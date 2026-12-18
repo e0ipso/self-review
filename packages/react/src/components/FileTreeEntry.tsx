@@ -67,7 +67,6 @@ export const FileTreeEntry = React.memo(function FileTreeEntry({
   const { t, number } = useLocalization();
   const detailsId = useId();
   const filePath = file.newPath || file.oldPath;
-  const displayPath = filePath || t('Review-level comments');
   const stats = getFileStats(file);
   const changeType = getChangeTypeInfo(file.changeType);
   const changeLabel = changeType.label === '?' ? t('unknown') : t(file.changeType);
@@ -76,7 +75,7 @@ export const FileTreeEntry = React.memo(function FileTreeEntry({
     <div
       role='treeitem'
       aria-selected={isActive}
-      aria-label={displayPath}
+      aria-label={filePath}
       aria-describedby={[
         `${detailsId}-type`,
         commentCount > 0 && `${detailsId}-comments`,
@@ -115,7 +114,7 @@ export const FileTreeEntry = React.memo(function FileTreeEntry({
           {changeType.label}
         </span>
 
-        <RowPath path={displayPath} />
+        <RowPath path={filePath} />
 
         <span className='flex shrink-0 items-center gap-1.5 text-caption tabular-nums'>
           {stats.additions > 0 && (

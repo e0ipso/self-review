@@ -80,7 +80,7 @@ export interface MaterializedRemoteSession {
 
 /** A session whose diff is loaded and whose threads are mapped against it. */
 export interface RemoteSession extends MaterializedRemoteSession {
-  /** Review-level threads keep the sentinel `filePath: ''` (REVIEW_LEVEL_FILE_PATH). */
+  /** Review-level threads carry `filePath: ''` (REVIEW_LEVEL_FILE_PATH). */
   fetchedComments: ReviewComment[];
 }
 

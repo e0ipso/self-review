@@ -20,12 +20,13 @@ const payload: DiffLoadPayload = {
 
 /** Serialises the review state under test into assertable text. */
 function StateProbe() {
-  const { files, diffFiles, diffSource } = useReview();
+  const { files, reviewLevelComments, diffFiles, diffSource } = useReview();
   return (
     <>
       <div data-testid='probe'>
         {files.map(f => `${f.path}:${f.viewed}:${f.comments.length}`).join('|')}
       </div>
+      <div data-testid='review-level-probe'>{reviewLevelComments.map(c => c.body).join('|')}</div>
       <div data-testid='diff-probe'>{diffFiles.map(f => f.newPath || f.oldPath).join('|')}</div>
       <div data-testid='source-probe'>{diffSource.type}</div>
     </>
@@ -88,7 +89,7 @@ describe('ReviewProvider resume flow', () => {
 });
 
 describe('ReviewProvider resume merge for paths absent from the diff', () => {
-  it('retains review-level and missing-file comments as synthetic entries', async () => {
+  it('keeps review-level comments in their own list and missing-file comments as synthetic entries', async () => {
     renderWithResume({
       comments: [
         {
@@ -118,10 +119,11 @@ describe('ReviewProvider resume merge for paths absent from the diff', () => {
     await waitFor(() => {
       // Comments survive in review state (they must round-trip on save)…
       expect(screen.getByTestId('probe').textContent).toBe(
-        'src/a.ts:false:0|src/b.ts:false:0|:false:1|gone/old.ts:false:1'
+        'src/a.ts:false:0|src/b.ts:false:0|gone/old.ts:false:1'
       );
-      // …and synthetic diff entries exist so the UI can render them.
-      expect(screen.getByTestId('diff-probe').textContent).toBe('src/a.ts|src/b.ts||gone/old.ts');
+      expect(screen.getByTestId('review-level-probe').textContent).toBe('overall remark');
+      // …and only the missing file gets a synthetic diff entry; no '' file is built.
+      expect(screen.getByTestId('diff-probe').textContent).toBe('src/a.ts|src/b.ts|gone/old.ts');
     });
   });
 });

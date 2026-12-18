@@ -7,6 +7,8 @@ import { useCommentDisclosure } from '../context/ReviewDisplayContext';
 import { useReviewShortcutPolicy } from '../context/ReviewShortcutContext';
 import { useReviewTitle } from '../hooks/useReviewTitle';
 import { useGuideChecks } from '../hooks/useGuideChecks';
+import { useComposerShown } from '../context/useReviewDrafts';
+import { useDialogOpen } from '../context/DialogPresenceContext';
 import { Button } from './ui/button';
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
@@ -247,13 +249,16 @@ function FinishReviewButton({ onFinishReview }: { onFinishReview: () => void }) 
   const { outputPathInfo } = useOutputPath();
   const source = useReviewSource();
   const writable = outputPathInfo.outputPathWritable;
+  // One tinted action per view: an open composer or dialog owns it.
+  const composerShown = useComposerShown();
+  const dialogOpen = useDialogOpen();
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         {/* A disabled button gets no pointer events; the span keeps the reason reachable. */}
         <span className='inline-flex shrink-0'>
           <Button
-            variant='prominent'
+            variant={composerShown || dialogOpen ? 'glass' : 'prominent'}
             data-testid='finish-review-btn'
             data-hint-action='finish-review'
             onClick={() => onFinishReview()}

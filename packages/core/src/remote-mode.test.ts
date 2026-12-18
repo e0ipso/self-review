@@ -14,7 +14,7 @@ import type {
   ForgeThread,
   MaterializeResult,
 } from './index';
-import { CommandCancelledError, REVIEW_LEVEL_FILE_PATH } from './index';
+import { CommandCancelledError } from './index';
 import { DEFAULT_GIT_COMMAND_TIMEOUT_MS, materialize } from './materializer';
 import { createIgnoreFilter } from './ignore-filter';
 import { mapThreadsToReviewComments } from './thread-mapper';
@@ -1022,7 +1022,7 @@ describe('remote state assembly serializes to valid XML', () => {
 
     const fetched = mapThreadsToReviewComments([
       makeThread('t1', 'src/a.ts'),
-      // Anchor-less thread → review-level sentinel path ''.
+      // Anchor-less thread: review-level, filePath ''.
       { root: { remoteId: 't2', author: 'octocat', body: 'overall' }, replies: [], anchor: null },
     ]);
     const local: ReviewComment = {
@@ -1045,16 +1045,8 @@ describe('remote state assembly serializes to valid XML', () => {
             viewed: false,
             comments: [fetched[0], local],
           },
-          {
-            // Documented choice: review-level threads live in a file entry
-            // on the sentinel path so every comment stays inside a
-            // <file path="..."> element.
-            path: REVIEW_LEVEL_FILE_PATH,
-            changeType: 'modified',
-            viewed: false,
-            comments: [fetched[1]],
-          },
         ],
+        reviewLevelComments: [fetched[1]],
       },
       {
         remoteUrl: PR_URL,
@@ -1081,7 +1073,8 @@ describe('remote state assembly serializes to valid XML', () => {
       expect(xml).toContain('remote-id="t1"');
       expect(xml).toContain('remote-id="t2"');
       expect(xml).toContain('author="octocat"');
-      expect(xml).toContain('<file path=""');
+      expect(xml).not.toContain('<file path=""');
+      expect(xml).toMatch(/<review [^>]*>\s*<comment [^>]*remote-id="t2"/);
       // The new local comment carries neither remote-id nor author: slice
       // from its own <comment opening tag to the body text.
       const bodyIdx = xml.indexOf('my new finding');

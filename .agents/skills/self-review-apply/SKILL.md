@@ -17,6 +17,10 @@ Non-obvious semantics (keep in sync with `assets/self-review-v3.xsd`):
 - **Line number pairing:** A comment has exactly one pair, `new-line-start`/`new-line-end` (for
   added/context lines) OR `old-line-start`/`old-line-end` (for deleted lines). Never both. If
   neither pair is present, it's a file-level comment.
+- **Review-level comments:** A `<comment>` directly under `<review>`, before every `<file>`, is
+  about the change as a whole or code the diff does not touch. It has no line attributes and no
+  `<suggestion>`. A location outside the diff is named in the body, for example `utils/retry.ts:40`.
+  Otherwise it has the same body, category, attachments, replies and attributes as a file comment.
 - **`viewed` attribute:** `true` = reviewer looked at this file. `false` = reviewer did not mark it
   as viewed. Distinguishes "reviewed, no comments" from "not yet reviewed."
 - **`path` on renames:** For renamed files (`change-type="renamed"`), `path` is the **new** path.
@@ -59,6 +63,10 @@ it, whatever the root comment claims about how consequential or certain it is.
 
 ```xml
 <review xmlns="urn:self-review:v3" timestamp="2026-02-28T14:30:00.000Z" git-diff-args="--staged" repository="/absolute/path/to/repo">
+  <comment>
+    <body>Retries are unbounded. `utils/retry.ts:40` never gives up.</body>
+    <category>bug</category>
+  </comment>
   <file path="src/parse.ts" change-type="modified" viewed="true">
     <comment new-line-start="42" new-line-end="44" author="Claude Opus 5" severity="major" confidence="medium">
       <body>`parseId` can return undefined here.</body>
@@ -140,7 +148,9 @@ pass `--min-severity=major --min-confidence=high`.
 
 Skip files with zero comments. For files with comments, create one **TaskCreate** task per file,
 then spawn subagents to work on independent files concurrently. For small reviews (3 or fewer
-files **with comments**), apply changes directly without subagents.
+files **with comments**), apply changes directly without subagents. Group the review-level
+comments into one more task. Each may name a file in its body, so read the code it points to
+before you change anything.
 
 For each file:
 
@@ -161,6 +171,9 @@ For each file:
 
 4. **Complete all changes for one file before moving to the next.**
 
+For the review-level task, treat each comment like any other: read its thread, find the code it
+means, and make the change. A comment with no code to change gets an answer in the summary.
+
 ## 6. Summary
 
 After all feedback has been applied, output a clearly delimited summary section.
@@ -169,10 +182,11 @@ After all feedback has been applied, output a clearly delimited summary section.
 
 List each change that was made, grouped by logical unit of work (e.g., "refactored validation logic",
 "updated API error handling") rather than by file. Keep entries concise (one line per change).
+Include the changes made for review-level comments.
 
 ### Questions & Answers
 
-For every `question` category comment in the review:
+For every `question` category comment in the review, including review-level ones:
 
 - Quote the question.
 - Provide your answer.

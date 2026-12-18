@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import MDEditor, { commands, type ICommand } from '@uiw/react-md-editor';
 import type { Attachment } from '@self-review/types';
 import { useResolvedTheme } from '../../context/ConfigContext';
+import { useSurfaceTestId } from '../../context/CommentSurfaceContext';
 import { Button } from '../ui/button';
 import { LiquidGlass } from '../ui/liquid-glass';
 import { cn } from '../../lib/utils';
@@ -113,6 +114,7 @@ export function ComposerCore({
     [t]
   );
   const resolvedTheme = useResolvedTheme();
+  const scopeTestId = useSurfaceTestId();
   const editorContainerRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const editorSize = useComposerHeight(editorContainerRef, body);
@@ -154,7 +156,7 @@ export function ComposerCore({
           compact ? 'rounded-xl' : 'rounded-2xl',
           isDragging && 'outline-2 outline-tint'
         )}
-        data-testid={testId}
+        data-testid={scopeTestId(testId)}
         data-dragging={isDragging ? 'true' : undefined}
       >
         <AttachmentDropZone
@@ -167,7 +169,7 @@ export function ComposerCore({
           <div
             className={cn('relative px-2 pt-1', compact ? 'rounded-lg' : 'rounded-xl')}
             data-color-mode={resolvedTheme}
-            data-testid='composer-editor'
+            data-testid={scopeTestId('composer-editor')}
             ref={editorContainerRef}
           >
             <MDEditor

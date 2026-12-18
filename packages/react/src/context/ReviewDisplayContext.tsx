@@ -9,9 +9,12 @@ import React, {
   useState,
   useSyncExternalStore,
 } from 'react';
-import type { DiffFile, FileReviewState } from '@self-review/types';
+import type { DiffFile, FileReviewState, ReviewComment } from '@self-review/types';
 import { usePortalContainer } from './ConfigContext';
 import { diffFilePath } from '../utils/diff-path';
+import { allReviewComments } from '../utils/review-level-comments';
+
+const NO_COMMENTS: ReviewComment[] = [];
 
 /** Above this file count all sections start collapsed. Large payloads always do. */
 export const COLLAPSE_THRESHOLD = 50;
@@ -62,12 +65,14 @@ export function ReviewDisplayProvider({
   sessionId = 0,
   isLargePayload,
   reviewFiles,
+  reviewLevelComments = NO_COMMENTS,
   children,
 }: {
   files: DiffFile[];
   sessionId?: number;
   isLargePayload: boolean;
   reviewFiles: FileReviewState[];
+  reviewLevelComments?: ReviewComment[];
   children: React.ReactNode;
 }) {
   const [seenSession, setSeenSession] = useState(sessionId);
@@ -133,7 +138,7 @@ export function ReviewDisplayProvider({
   );
   const disclosure = useMemo<Disclosure>(() => {
     const isCollapsed = (id: string) => collapsed.get(id) ?? defaultCollapsed;
-    const ids = reviewFiles.flatMap(file => file.comments.map(comment => comment.id));
+    const ids = allReviewComments({ files: reviewFiles, reviewLevelComments }).map(c => c.id);
     return {
       isCollapsed,
       allCollapsed: ids.length ? ids.every(isCollapsed) : defaultCollapsed,
@@ -143,7 +148,7 @@ export function ReviewDisplayProvider({
         setCollapsed(new Map());
       },
     };
-  }, [collapsed, defaultCollapsed, reviewFiles]);
+  }, [collapsed, defaultCollapsed, reviewFiles, reviewLevelComments]);
   return (
     <ExpansionContext.Provider value={expansion}>
       <FileExpansionContext.Provider value={fileExpansion.store}>

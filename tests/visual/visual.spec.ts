@@ -104,6 +104,19 @@ for (const theme of THEMES) {
       await expectScreen(page, 'comment-thread', theme);
     });
 
+    test('review comments sheet', async ({ page }) => {
+      await open(page, theme, { comments: 'resumed' });
+      await showLoginThreads(page);
+      await page.getByTestId('review-comments-button').click();
+      await page.getByTestId('review-comments-sheet-add-btn').click();
+      const composer = page.getByTestId('sheet-comment-input');
+      await composer.locator('textarea').fill('Add a migration note for the session change.');
+      await page.getByTestId('sheet-add-comment-btn').click();
+      await composer.waitFor({ state: 'detached' });
+      await page.mouse.move(120, 700);
+      await expectScreen(page, 'review-comments-sheet', theme);
+    });
+
     test('composer open', async ({ page }) => {
       await open(page, theme);
       await openComposer(page);

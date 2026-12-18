@@ -150,8 +150,8 @@ export interface Reply {
 
 export interface ReviewComment {
   id: string;
-  filePath: string;
-  lineRange: LineRange | null; // null = file-level comment
+  filePath: string; // '' = review-level comment
+  lineRange: LineRange | null; // null = file-level or review-level comment
   body: string;
   category: string;
   suggestion: Suggestion | null;
@@ -183,6 +183,12 @@ export interface ReviewState {
   timestamp: string;
   source: DiffSource;
   files: FileReviewState[];
+  /**
+   * Comments on the change as a whole, serialized as `<review>/<comment>` before every `<file>`.
+   * Each has `filePath: ''`, `lineRange: null` and `suggestion: null`. Undefined and `[]` both
+   * mean none.
+   */
+  reviewLevelComments?: ReviewComment[];
   // Remote provenance. Set only for a review taken against a remote PR/MR;
   // a purely local review carries none of these, and absent behaves like
   // absent severity/confidence: the serializer omits the attribute and the
@@ -441,11 +447,8 @@ export interface DiffLoadPayload {
 export interface ResumeLoadPayload {
   /**
    * Comments to restore. In a remote session this includes fetched forge
-   * threads mapped to `ReviewComment`s; review-level threads (no file
-   * anchor) keep the mapper's sentinel `filePath: ''`
-   * (REVIEW_LEVEL_FILE_PATH). The renderer surfaces those under a synthetic
-   * review-level entry and, on submit, keeps them in a `FileReviewState`
-   * with `path: ''` so the serializer emits a legal `<file path="">`.
+   * threads mapped to `ReviewComment`s. Review-level comments carry
+   * `filePath: ''`; the renderer keeps them in `ReviewState.reviewLevelComments`.
    */
   comments: ReviewComment[];
   /** Paths the prior review marked as done. Absent when nothing was marked. */

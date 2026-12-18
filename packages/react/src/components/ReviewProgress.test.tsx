@@ -5,7 +5,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { useConfig } from '../context/ConfigContext';
 import { useReview } from '../context/ReviewContext';
 import ReviewProgress from './ReviewProgress';
-it('counts viewed files and comments over the visible paths when untracked files are hidden', () => {
+it('counts viewed files over the visible paths when untracked files are hidden', () => {
   const files = ['tracked', 'untracked'].map(path => ({
     oldPath: path,
     newPath: path,
@@ -40,4 +40,20 @@ it('counts viewed files and comments over the visible paths when untracked files
   expect(
     screen.getByTestId('review-progress').querySelector('[style]')?.getAttribute('style')
   ).toContain('100%');
+});
+
+it('counts review-level comments when the diff has no files', () => {
+  function Comment() {
+    const { addComment } = useReview();
+    return <button onClick={() => addComment('', null, 'Overall', 'note', null)}>Comment</button>;
+  }
+  render(
+    <ReviewTestProviders initialFiles={[]}>
+      <Comment />
+      <ReviewProgress />
+    </ReviewTestProviders>
+  );
+  fireEvent.click(screen.getByText('Comment'));
+  expect(screen.queryByTestId('review-progress')).toBeNull();
+  expect(screen.getByTestId('review-stats').textContent).toBe('1');
 });

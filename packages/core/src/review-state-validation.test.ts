@@ -3,7 +3,7 @@ import { runInNewContext } from 'node:vm';
 import { validateReviewState, validateReviewForSerialization } from './review-state-validation';
 import { ReviewXmlError } from './xml-errors';
 import { createReviewSession, submitReviewState } from './review-handlers';
-import type { ReviewState } from './types';
+import type { ReviewComment, ReviewState } from './types';
 
 function review(): ReviewState {
   return {
@@ -230,5 +230,51 @@ describe('comment ownership', () => {
     expect(normalized.files[0].comments[0].attachments).toBe(comment.attachments);
     expect(normalized.files[0].comments[0].replies).toBe(comment.replies);
     expect(legacy.files[0].comments[0]).not.toHaveProperty('lineRange');
+  });
+});
+
+describe('review-level comments', () => {
+  function reviewLevel(patch: Partial<ReviewComment> = {}): ReviewComment {
+    return {
+      id: 'rl',
+      filePath: '',
+      lineRange: null,
+      body: 'About the change as a whole',
+      category: 'design',
+      suggestion: null,
+      replies: [{ id: 'rl-r', body: 'reply' }],
+      ...patch,
+    };
+  }
+
+  it.each([
+    [{ filePath: 'a.ts' }, 'filePath must be empty for a review-level comment'],
+    [{ lineRange: { side: 'new', start: 1, end: 1 } }, 'lineRange must be null'],
+    [{ suggestion: { originalCode: 'a', proposedCode: 'b' } }, 'suggestion must be null'],
+  ])('rejects %o with a located error', (patch, reason) => {
+    const state = {
+      ...review(),
+      reviewLevelComments: [reviewLevel(patch as Partial<ReviewComment>)],
+    };
+    expect(() => validateReviewState(state)).toThrowError(
+      expect.objectContaining({
+        code: 'invalid-state',
+        message: expect.stringContaining(`review.reviewLevelComments[0].${reason}`),
+      })
+    );
+  });
+
+  it('defaults omitted nullable fields without touching files or the input', () => {
+    const state = review();
+    const { lineRange: _range, suggestion: _suggestion, ...historical } = reviewLevel();
+    const legacy = { ...state, reviewLevelComments: [historical as ReviewComment] };
+
+    const validated = validateReviewState(legacy);
+
+    expect(validated.reviewLevelComments).toEqual([
+      { ...historical, lineRange: null, suggestion: null },
+    ]);
+    expect(validated.files).toBe(state.files);
+    expect(legacy.reviewLevelComments[0]).not.toHaveProperty('lineRange');
   });
 });

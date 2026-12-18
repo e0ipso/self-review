@@ -220,7 +220,8 @@ anchor rules, and its [skills index](.ai/kenkeep/nodes/skills/index.md) for revi
   unvalidated XML if the validator cannot load; guide loading rejects an unvalidated guide. Core
   library code throws typed errors and never calls `process.exit`.
 - Added/context-line comments use only new-line anchors; deleted-line comments use only old-line
-  anchors. File-level comments use neither. Validate imported anchors centrally and downgrade
+  anchors. File-level comments use neither. Review-level comments (`<comment>` directly under
+  `<review>`) use no anchors and no suggestion. Validate imported anchors centrally and downgrade
   unusable suggestions to visible file-level feedback with diagnostics.
 - Preserve optional author, severity, confidence, and remote provenance fields. Missing severity or
   confidence stays undefined and falls below thresholds. Replies remain flat and ordered; the root

@@ -175,8 +175,11 @@ export const ENGLISH = {
       },
     },
   },
+  'comments on the review': {
+    plural: 'count',
+    forms: { one: '{count} comment on the review', other: '{count} comments on the review' },
+  },
   ...sourceMessages(
-    'Review-level comments',
     'Mark as needs review: {path}',
     'Mark as done reviewing: {path}',
     'Mark as needs review',
@@ -364,6 +367,23 @@ export const ENGLISH = {
     'Use these prompts as you read. Checks stay in this session and are not saved to the review.',
     'Go to the note in {name}'
   ),
+  ...sourceMessages(
+    'Review comments',
+    'Review',
+    'Inline',
+    'Add review comment',
+    'Review comment',
+    'No review comments yet.',
+    'No inline comments yet.',
+    'file',
+    'Go to file {path}',
+    'Go to line {line} in {path}',
+    'Go to lines {start}\u2013{end} in {path}'
+  ),
+  'review comments total': {
+    plural: 'count',
+    forms: { one: 'Review comments: {count} comment', other: 'Review comments: {count} comments' },
+  },
   files: { plural: 'count', forms: { one: '{count} file', other: '{count} files' } },
   'file comments': {
     plural: 'count',

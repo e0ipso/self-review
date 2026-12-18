@@ -73,10 +73,52 @@ function decodeAttachmentList(list: unknown[]): ParseResult<unknown[]> {
 }
 
 /**
- * Walk the files, decoding blobs and checking every id that becomes a file
- * name. Leave other nested values for the shared runtime validator; only this
- * transport understands base64 fields and serialized ArrayBuffer mistakes.
+ * Decode one comment list, checking every id that becomes a file name. Leave
+ * other nested values for the shared runtime validator; only this transport
+ * understands base64 fields and serialized ArrayBuffer mistakes.
  */
+export function decodeCommentAttachments(comments: unknown[]): ParseResult<unknown[]> {
+  const decodedComments: unknown[] = [];
+  for (const comment of comments) {
+    if (!isRecord(comment)) {
+      decodedComments.push(comment);
+      continue;
+    }
+    const commentIdError = checkId(comment, 'comment');
+    if (commentIdError) return { ok: false, error: commentIdError };
+    const next: Record<string, unknown> = { ...comment };
+
+    if (Array.isArray(comment.attachments)) {
+      const result = decodeAttachmentList(comment.attachments);
+      if (!result.ok) return result;
+      next.attachments = result.value;
+    }
+
+    if (Array.isArray(comment.replies)) {
+      const decodedReplies: unknown[] = [];
+      for (const reply of comment.replies) {
+        if (!isRecord(reply)) {
+          decodedReplies.push(reply);
+          continue;
+        }
+        const replyIdError = checkId(reply, 'reply');
+        if (replyIdError) return { ok: false, error: replyIdError };
+        if (!Array.isArray(reply.attachments)) {
+          decodedReplies.push(reply);
+          continue;
+        }
+        const result = decodeAttachmentList(reply.attachments);
+        if (!result.ok) return result;
+        decodedReplies.push({ ...reply, attachments: result.value });
+      }
+      next.replies = decodedReplies;
+    }
+
+    decodedComments.push(next);
+  }
+  return { ok: true, value: decodedComments };
+}
+
 export function decodeFileAttachments(files: unknown[]): ParseResult<unknown[]> {
   const decodedFiles: unknown[] = [];
   for (const file of files) {
@@ -84,45 +126,9 @@ export function decodeFileAttachments(files: unknown[]): ParseResult<unknown[]> 
       decodedFiles.push(file);
       continue;
     }
-    const decodedComments: unknown[] = [];
-    for (const comment of file.comments) {
-      if (!isRecord(comment)) {
-        decodedComments.push(comment);
-        continue;
-      }
-      const commentIdError = checkId(comment, 'comment');
-      if (commentIdError) return { ok: false, error: commentIdError };
-      const next: Record<string, unknown> = { ...comment };
-
-      if (Array.isArray(comment.attachments)) {
-        const result = decodeAttachmentList(comment.attachments);
-        if (!result.ok) return result;
-        next.attachments = result.value;
-      }
-
-      if (Array.isArray(comment.replies)) {
-        const decodedReplies: unknown[] = [];
-        for (const reply of comment.replies) {
-          if (!isRecord(reply)) {
-            decodedReplies.push(reply);
-            continue;
-          }
-          const replyIdError = checkId(reply, 'reply');
-          if (replyIdError) return { ok: false, error: replyIdError };
-          if (!Array.isArray(reply.attachments)) {
-            decodedReplies.push(reply);
-            continue;
-          }
-          const result = decodeAttachmentList(reply.attachments);
-          if (!result.ok) return result;
-          decodedReplies.push({ ...reply, attachments: result.value });
-        }
-        next.replies = decodedReplies;
-      }
-
-      decodedComments.push(next);
-    }
-    decodedFiles.push({ ...file, comments: decodedComments });
+    const decoded = decodeCommentAttachments(file.comments);
+    if (!decoded.ok) return decoded;
+    decodedFiles.push({ ...file, comments: decoded.value });
   }
   return { ok: true, value: decodedFiles };
 }

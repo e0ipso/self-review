@@ -339,6 +339,33 @@ describe('submission protocol', () => {
     expect(fs.readFileSync(asset)).toEqual(Buffer.from(bytes));
   });
 
+  it('publishes review-level comments and their reply attachment bytes', async () => {
+    const bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const attachment = { id: 'a1', fileName: 's.png', mediaType: 'image/png', data: bytes.buffer };
+    const state = reviewState({
+      reviewLevelComments: [
+        {
+          id: 'overall',
+          filePath: '',
+          lineRange: null,
+          body: 'Cap the retries',
+          category: 'design',
+          suggestion: null,
+          replies: [{ id: 'r1', body: 'Agreed.', attachments: [attachment] }],
+        },
+      ],
+    });
+
+    expect((await submit(encodeReviewStateForWire(state))).status).toBe(200);
+
+    const xml = fs.readFileSync(outputPath, 'utf-8');
+    expect(xml).toMatch(/<review [^>]*>\s*<comment>\s*<body>Cap the retries<\/body>/);
+    const relative = xml.match(/<attachment path="([^"]+)"/)![1];
+    expect(fs.readFileSync(path.join(path.dirname(outputPath), relative))).toEqual(
+      Buffer.from(bytes)
+    );
+  });
+
   it('does nothing for a rejected submission or any other request', async () => {
     expect((await submit({ nope: true })).status).toBe(400);
     expect((await fetch(base + 'api/diff', { headers: AUTH })).status).toBe(200);

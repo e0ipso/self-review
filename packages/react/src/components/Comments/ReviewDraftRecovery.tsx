@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import type { ReviewDraft } from '../../context/review-drafts';
+import type { DraftLocation, ReviewDraft } from '../../context/review-drafts';
 import { useReviewDrafts } from '../../context/useReviewDrafts';
 import { ReviewStatusItem } from '../../context/ReviewNoticeContext';
-import { useLocalization } from '../../localization/LocalizationContext';
+import { useLocalization, type MessageKey } from '../../localization/LocalizationContext';
 import { FilePen } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '../ui/popover';
@@ -52,7 +52,7 @@ export function ReviewDraftRecovery() {
                       className='min-w-0 flex-1 truncate text-callout'
                       title={draft.location.filePath || undefined}
                     >
-                      {draft.location.filePath || t('Reply')}
+                      {draft.location.filePath || t(pathlessDraftLabel(draft.location))}
                     </span>
                     {!drafts.isMounted(draft.key) && (
                       <Button
@@ -87,6 +87,11 @@ export function ReviewDraftRecovery() {
   );
 }
 
+/** Replies and review-level comments have no file path to name the draft by. */
+function pathlessDraftLabel(location: DraftLocation): MessageKey {
+  return location.commentId ? 'Reply' : 'Review comment';
+}
+
 /** A sheet with the draft's own composer. Submitting or cancelling the draft closes it. */
 function DraftSheet({ draft, onClose }: { draft: ReviewDraft; onClose: () => void }) {
   const { t } = useLocalization();
@@ -102,7 +107,9 @@ function DraftSheet({ draft, onClose }: { draft: ReviewDraft; onClose: () => voi
         <div className='grid gap-1 pe-6'>
           <DialogTitle>{t('Continue draft')}</DialogTitle>
           <DialogDescription className='truncate' title={location.filePath || undefined}>
-            {t('Unfinished draft: {path}', { path: location.filePath || t('Reply') })}
+            {t('Unfinished draft: {path}', {
+              path: location.filePath || t(pathlessDraftLabel(location)),
+            })}
           </DialogDescription>
         </div>
         {location.commentId ? (

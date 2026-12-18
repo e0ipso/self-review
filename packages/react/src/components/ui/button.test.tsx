@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { Button } from './button';
 
-it('makes glass and prominent buttons capsules at every size', () => {
+it('makes default, glass and prominent buttons capsules at every size', () => {
   render(
     <>
       <Button variant='glass'>Cancel</Button>
@@ -11,11 +11,12 @@ it('makes glass and prominent buttons capsules at every size', () => {
         Comment
       </Button>
       <Button variant='glass' size='icon-sm' aria-label='Attach' />
+      <Button size='mini'>Start</Button>
       <Button variant='secondary'>Plain</Button>
     </>
   );
   const classes = (name: string) => screen.getByRole('button', { name }).className.split(' ');
-  for (const name of ['Cancel', 'Comment', 'Attach']) {
+  for (const name of ['Cancel', 'Comment', 'Attach', 'Start']) {
     expect(classes(name)).toContain('rounded-full');
     expect(classes(name)).not.toContain('rounded-md');
     expect(classes(name)).not.toContain('border');
@@ -23,6 +24,11 @@ it('makes glass and prominent buttons capsules at every size', () => {
   expect(classes('Cancel')).toEqual(
     expect.arrayContaining(['bg-glass-control', 'text-label', 'h-7'])
   );
-  expect(classes('Comment')).toEqual(expect.arrayContaining(['bg-tint', 'h-6']));
+  expect(classes('Comment')).toEqual(
+    expect.arrayContaining(['glass-action', 'text-tint-foreground', 'h-6'])
+  );
+  expect(classes('Start')).toEqual(
+    expect.arrayContaining(['glass-action', 'text-tint-foreground', 'h-5.5'])
+  );
   expect(classes('Plain')).toEqual(expect.arrayContaining(['rounded-md', 'border']));
 });
