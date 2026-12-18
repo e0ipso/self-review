@@ -573,7 +573,7 @@ it('keeps a void recovery-close request visibly waiting without claiming host ac
     expect.arrayContaining(['text-danger', 'rounded-full'])
   );
   expect(capsule('Check publication status')).toEqual(
-    expect.arrayContaining(['bg-tint', 'rounded-full'])
+    expect.arrayContaining(['glass-action', 'rounded-full'])
   );
   fireEvent.click(screen.getByText('Discard & Quit'));
   expect(discardAndQuit).toHaveBeenCalledOnce();

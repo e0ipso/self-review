@@ -83,7 +83,7 @@ it('renders its actions as alert capsules that leave the controlled sheet open',
     />
   );
   const classes = (name: string) => screen.getByRole('button', { name }).className.split(' ');
-  expect(classes('Check')).toEqual(expect.arrayContaining(['bg-tint', 'rounded-full']));
+  expect(classes('Check')).toEqual(expect.arrayContaining(['glass-action', 'rounded-full']));
   expect(classes('Later')).toEqual(
     expect.arrayContaining(['bg-glass-control', 'text-glass-label', 'rounded-full'])
   );

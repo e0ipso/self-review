@@ -585,6 +585,30 @@ describe.each(Object.entries(themes))('%s theme tokens', (_theme, palette) => {
     });
   });
 
+  // Tinted buttons (`glass-action`): the glass-action color at its opacity over the frosted
+  // backdrop, or the opaque tint as the fallback. The specular and bounce gradients stay clear of
+  // the label band, so the label lies on the plain fill. A white image is the lightest backdrop.
+  describe('tinted glass buttons', () => {
+    const color = rgb('glass-action', palette);
+    const share = percentage(palette['glass-action-opacity']);
+    const backdrops: Array<[string, Rgb]> = [
+      ['white', [255, 255, 255]],
+      ...diffSurfaces,
+      ...overlayFills,
+      ...composerFills,
+    ];
+    const fills: Array<[string, Rgb]> = [
+      ...backdrops.map(([over, backdrop]): [string, Rgb] => [
+        `glass over ${over}`,
+        mix(color, saturate(backdrop, frostedBoost), share),
+      ]),
+      ['the solid fallback', rgb('tint', palette)],
+    ];
+    it.each(fills)('tint-foreground text is AA on %s', (_fill, fill) => {
+      expect(contrast(rgb('tint-foreground', palette), fill)).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+
   // Inline notes must not read as context lines (`bg-content`) or as comment threads
   // (`bg-window/60` over the content). Distance is Euclidean in sRGB channels.
   it.each([
@@ -667,6 +691,28 @@ it.each([
   const fallback = body.slice(start, body.indexOf('}', start));
   expect(declaration(fallback, 'background-color')).toBe('var(--sr-glass-solid)');
   expect(declaration(fallback, 'box-shadow')).toContain('var(--sr-separator)');
+});
+
+// The tinted glass pairs composite these tokens. The opaque tint is the default, and the glass
+// applies only when the system asks for neither less transparency nor more contrast.
+describe('glass-action', () => {
+  const body = ruleBody('@utility glass-action');
+  const query =
+    '@media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {';
+  const glass = body.slice(body.indexOf(query));
+
+  it('is the opaque tint outside the glass query', () => {
+    expect(body.indexOf(query)).toBeGreaterThan(0);
+    expect(declaration(body.slice(0, body.indexOf(query)), 'background-color')).toBe(
+      'var(--sr-tint)'
+    );
+  });
+
+  it('paints the glass with --sr-glass-action at --sr-glass-action-opacity', () => {
+    const fill = declaration(glass, 'background-color');
+    expect(fill).toContain('var(--sr-glass-action) var(--sr-glass-action-opacity)');
+    expect(declaration(glass, 'backdrop-filter')).toBe('var(--sr-glass-frosted-filter)');
+  });
 });
 
 it('tinted-chip mixes its color at --sr-chip-alpha', () => {

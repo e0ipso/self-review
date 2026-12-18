@@ -21,6 +21,19 @@ export interface ReviewDrafts {
   cancel: (draft: ReviewDraft) => void;
 }
 
+const getNoneShown = () => false;
+
+/** True while any composer of the session is shown. Outside a review session there is none. */
+export function useComposerShown(): boolean {
+  const store = useContext(SessionStoreContext)?.drafts ?? null;
+  // A boolean snapshot, so typing in a composer does not re-render the caller.
+  return useSyncExternalStore(
+    store?.subscribe ?? emptySubscribe,
+    store?.isAnyShown ?? getNoneShown,
+    store?.isAnyShown ?? getNoneShown
+  );
+}
+
 /** The session's drafts. Outside a review session there are none. */
 export function useReviewDrafts(): ReviewDrafts {
   const store = useContext(SessionStoreContext)?.drafts ?? null;

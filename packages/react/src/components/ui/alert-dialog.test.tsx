@@ -27,7 +27,7 @@ it('is a glass sheet whose default action is the prominent capsule and Cancel a 
   expect(classes(screen.getByTestId('alert'))).toContain('glass-overlay');
   expect(classes(screen.getByTestId('alert'))).not.toContain('bg-window');
   const button = (name: string) => classes(screen.getByRole('button', { name }));
-  expect(button('Save')).toEqual(expect.arrayContaining(['bg-tint', 'rounded-full']));
+  expect(button('Save')).toEqual(expect.arrayContaining(['glass-action', 'rounded-full']));
   expect(button('Cancel')).toEqual(
     expect.arrayContaining(['bg-glass-control', 'text-glass-label', 'rounded-full'])
   );

@@ -25,8 +25,8 @@
  *   separator                               hairlines between regions
  *   control (+control-hover, control-active, control-border,
  *     control-selected: the fill of the selected segment)
- *   tint (+tint-active, tint-foreground)     the accent for default buttons
- *                                           and checked controls
+ *   tint (+tint-active, tint-foreground)     the accent for checked controls
+ *                                           and the solid tinted buttons
  *   link                                    tinted text
  *   selection (+selection-foreground), selection-unfocused
  *   danger (+danger-foreground), success, warning, info
@@ -57,6 +57,11 @@
  *   glass-composer                          the tint of the comment composer
  *                                           card; its text keeps the page
  *                                           text tokens
+ *   glass-action (+glass-action-opacity)    the tinted glass of `glass-action`,
+ *                                           the default and prominent buttons:
+ *                                           the tint darkened so that
+ *                                           tint-foreground keeps AA over a
+ *                                           white backdrop
  *   glass-control (+glass-control-hover,    the translucent fill of capsule
  *     glass-control-pressed)                controls on glass and threads;
  *                                           their text is label (glass-label
@@ -117,6 +122,11 @@
  *   and without `backdrop-filter`. `glass-strip` is the same glass with no
  *   rim or shadow and the denser `--sr-glass-strip` tint, for the status
  *   strip and the info bars under the toolbar.
+ * Tinted buttons: `glass-action` is the tinted Liquid Glass of the default
+ *   and prominent button variants: `--sr-glass-action` at
+ *   `--sr-glass-action-opacity` over a frosted backdrop, with the glass rim
+ *   and specular edge. It is the opaque `--sr-tint` under reduced
+ *   transparency or increased contrast. Its text is `tint-foreground`.
  * Chips: `tinted-chip` fills a chip with its color at `--sr-chip-alpha`, with
  *   no outline. The color is the text color (`tinted-chip text-status-added`)
  *   or `--sr-chip-color`, set inline for a configured category color; such a
@@ -362,6 +372,10 @@
   --sr-glass-strip: rgb(252 252 253 / 0.945);
   /* The comment composer card: lighter than the comment slot it floats over. */
   --sr-glass-composer: rgb(255 255 255 / 0.7);
+  /* Tinted buttons: the tint darkened (84% tint, 16% black), so that white
+   * text keeps AA even over a white backdrop. */
+  --sr-glass-action: #0057b7;
+  --sr-glass-action-opacity: 88%;
   /* Capsule controls: a neutral fill at rest, hovered and pressed. */
   --sr-glass-control: rgb(19 23 29 / 0.06);
   --sr-glass-control-hover: rgb(19 23 29 / 0.1);
@@ -477,6 +491,8 @@
   --sr-glass-overlay: rgb(30 32 38 / 0.78);
   --sr-glass-strip: rgb(30 32 38 / 0.9);
   --sr-glass-composer: rgb(52 52 56 / 0.72);
+  /* Darker than the light ratio (80% tint): the dark tint is lighter. */
+  --sr-glass-action: #0a5bba;
   --sr-glass-control: rgb(244 246 250 / 0.1);
   --sr-glass-control-hover: rgb(244 246 250 / 0.14);
   --sr-glass-control-pressed: rgb(244 246 250 / 0.2);
@@ -673,6 +689,58 @@
     box-shadow:
       0 0 0 1px var(--sr-separator),
       var(--sr-shadow-glass);
+  }
+}
+
+/* The tinted Liquid Glass of the one main action. The opaque tint is the
+ * default, so that reduced transparency and increased contrast keep it. The
+ * specular and bounce gradients stop short of the label band, where the
+ * token test checks the text on the plain fill. */
+@utility glass-action {
+  background-color: var(--sr-tint);
+
+  &:hover {
+    background-color: color-mix(in srgb, var(--sr-tint-active) 92%, black);
+  }
+
+  &:active {
+    background-color: color-mix(in srgb, var(--sr-tint-active) 82%, black);
+  }
+
+  @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+    background-color: color-mix(
+      in srgb,
+      var(--sr-glass-action) var(--sr-glass-action-opacity),
+      transparent
+    );
+    background-image: linear-gradient(
+      color-mix(in srgb, var(--sr-glass-specular) 36%, transparent),
+      transparent 22%,
+      transparent 76%,
+      var(--sr-glass-bounce)
+    );
+    backdrop-filter: var(--sr-glass-frosted-filter);
+    box-shadow:
+      0 0 0 0.6px var(--sr-glass-rim),
+      inset 0 0.75px 0.5px var(--sr-glass-specular),
+      inset 0 0 0 0.5px var(--sr-glass-bounce);
+
+    /* Darker than at rest, so white text only gains contrast. */
+    &:hover {
+      background-color: color-mix(
+        in srgb,
+        color-mix(in srgb, var(--sr-glass-action) 90%, black) var(--sr-glass-action-opacity),
+        transparent
+      );
+    }
+
+    &:active {
+      background-color: color-mix(
+        in srgb,
+        color-mix(in srgb, var(--sr-glass-action) 78%, black) var(--sr-glass-action-opacity),
+        transparent
+      );
+    }
   }
 }
 

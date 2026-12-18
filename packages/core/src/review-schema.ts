@@ -18,9 +18,15 @@ export const XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
     fed to an LLM so it can understand the structure of review feedback.
 
     Key concepts:
-    - A <review> contains one <file> per file in the diff.
+    - A <review> contains zero or more review-level <comment> elements,
+      then one <file> per file in the diff.
+    - A review-level <comment> is about the change as a whole, or about
+      code the diff does not touch. It has no line attributes and no
+      <suggestion>. It names a location outside the diff in its body, as
+      plain text such as "utils/retry.ts:40".
     - A <file> contains zero or more <comment> elements.
-    - A <comment> with no line attributes is a file-level comment.
+    - A <comment> in a <file> with no line attributes is a file-level
+      comment.
     - A <comment> with old-line-start/old-line-end refers to lines
       in the pre-change version of the file (typically deleted lines).
     - A <comment> with new-line-start/new-line-end refers to lines
@@ -48,6 +54,10 @@ export const XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
       against a remote pull/merge request records its provenance. Purely
       additive: a document carrying none of them is unchanged. See
       ReviewType.
+    - The review root gained optional review-level <comment> children,
+      before every <file>, for feedback about the change as a whole or
+      about code outside the diff. Purely additive: a document with no
+      review-level comments is unchanged. See ReviewLevelCommentType.
   -->
 
   <!-- ===== Root element ===== -->
@@ -55,8 +65,9 @@ export const XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
   <xs:element name="review" type="sr:ReviewType">
     <xs:annotation>
       <xs:documentation>
-        Root element of a self-review output file. Contains one file element
-        per file in the git diff, including files with no comments.
+        Root element of a self-review output file. Contains zero or more
+        review-level comment elements, then one file element per file in
+        the git diff, including files with no comments.
       </xs:documentation>
     </xs:annotation>
   </xs:element>
@@ -65,6 +76,14 @@ export const XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
 
   <xs:complexType name="ReviewType">
     <xs:sequence>
+      <xs:element name="comment" type="sr:ReviewLevelCommentType" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation>
+          <xs:documentation>
+            Optional review-level comments. They come before every file
+            element. See ReviewLevelCommentType.
+          </xs:documentation>
+        </xs:annotation>
+      </xs:element>
       <xs:element name="file" type="sr:FileType" minOccurs="0" maxOccurs="unbounded" />
     </xs:sequence>
     <xs:attribute name="timestamp" type="xs:dateTime" use="required">
@@ -187,7 +206,7 @@ export const XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
   <xs:complexType name="CommentType">
     <xs:annotation>
       <xs:documentation>
-        A review comment. Three forms:
+        A comment in a file element. Three forms:
 
         1. File-level comment: no line attributes present.
            Applies to the file as a whole.
@@ -209,27 +228,14 @@ export const XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
         is how consequential the finding is if it is real, confidence is how
         sure the author is that it is real. They are independent, and an
         automated consumer is expected to threshold on both.
+
+        A comment directly under the review root is a
+        ReviewLevelCommentType instead, with no line attributes and no
+        suggestion.
       </xs:documentation>
     </xs:annotation>
     <xs:sequence>
-      <xs:element name="body" type="xs:string">
-        <xs:annotation>
-          <xs:documentation>
-            The comment text. May contain markdown formatting.
-          </xs:documentation>
-        </xs:annotation>
-      </xs:element>
-      <xs:element name="category" type="xs:string">
-        <xs:annotation>
-          <xs:documentation>
-            Required category tag for this comment (e.g., "bug", "style",
-            "nit", "question", "security"). Categories are defined in the
-            project-level .self-review.yaml configuration. Every comment
-            must have a category to help AI agents prioritize and triage
-            feedback.
-          </xs:documentation>
-        </xs:annotation>
-      </xs:element>
+      <xs:group ref="sr:CommentBodyAndCategoryGroup" />
       <xs:element name="suggestion" type="sr:SuggestionType" minOccurs="0">
         <xs:annotation>
           <xs:documentation>
@@ -239,23 +245,7 @@ export const XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
           </xs:documentation>
         </xs:annotation>
       </xs:element>
-      <xs:element name="attachment" type="sr:AttachmentType" minOccurs="0" maxOccurs="unbounded">
-        <xs:annotation>
-          <xs:documentation>
-            Optional image attachment. The path attribute references an image file
-            stored in the .self-review-assets/ directory alongside the XML output.
-          </xs:documentation>
-        </xs:annotation>
-      </xs:element>
-      <xs:element name="reply" type="sr:ReplyType" minOccurs="0" maxOccurs="unbounded">
-        <xs:annotation>
-          <xs:documentation>
-            Optional ordered list of replies to this comment. The comment
-            itself is the root of the thread; each reply is a later turn in
-            the conversation about it.
-          </xs:documentation>
-        </xs:annotation>
-      </xs:element>
+      <xs:group ref="sr:CommentAttachmentsAndRepliesGroup" />
     </xs:sequence>
     <xs:attribute name="old-line-start" type="xs:positiveInteger" use="optional">
       <xs:annotation>
@@ -289,67 +279,34 @@ export const XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
         </xs:documentation>
       </xs:annotation>
     </xs:attribute>
-    <xs:attribute name="author" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>
-          The author of this comment. When present, indicates the comment
-          was generated by a bot or LLM (e.g., "Claude Sonnet 4.6").
-          When absent, the comment is assumed to be authored by the human
-          reviewer.
-        </xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="severity" type="sr:SeverityEnum" use="optional">
-      <xs:annotation>
-        <xs:documentation>
-          How consequential this finding is if it turns out to be real.
-          Judge the impact of the problem, not how confident you are that
-          the problem exists, and not how much work the fix is.
+    <xs:attributeGroup ref="sr:CommentMetadataAttributeGroup" />
+  </xs:complexType>
 
-          This attribute has no schema default on purpose. When it is
-          absent, a consumer must treat the comment as falling below any
-          severity floor it applies, i.e. absent never satisfies a
-          threshold. Comments written by a human in the self-review UI
-          normally carry no severity.
-        </xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="confidence" type="sr:ConfidenceEnum" use="optional">
-      <xs:annotation>
-        <xs:documentation>
-          How sure the author is that this finding is real, i.e. that it
-          describes an actual defect in the code as written rather than a
-          hypothetical one.
+  <xs:complexType name="ReviewLevelCommentType">
+    <xs:annotation>
+      <xs:documentation>
+        A review-level comment: a direct child of the review root, before
+        every file element. It holds feedback about the change as a whole,
+        or about code that the diff does not touch.
 
-          Confidence is about the evidence, not about how strongly the
-          comment is worded. A finding whose argument depends on a
-          constraint that is not visible in the diff, on a caller that was
-          not read, or on a failure scenario that was imagined rather than
-          traced, is low confidence however plausible its prose sounds.
-          LLM reviewers systematically overstate certainty here; a
-          consumer thresholding on this attribute is relying on it being
-          lowered honestly.
+        It has the same body, category, attachments, replies and optional
+        author, severity, confidence and remote-id as a comment in a file
+        (see CommentType), with two differences:
 
-          This attribute has no schema default on purpose. When it is
-          absent, a consumer must treat the comment as falling below any
-          confidence floor it applies, i.e. absent never satisfies a
-          threshold.
-        </xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="remote-id" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>
-          Identifier of the remote discussion thread or comment this
-          comment was fetched from, in the id space of the forge named by
-          remote-forge on the review root. Provenance and forward
-          machinery: it lets a consumer trace the finding back to its
-          origin, and a future posting feature reply to the existing
-          thread instead of opening a new one. Absent on comments
-          authored locally.
-        </xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
+        1. It has no line attributes, because it is not anchored to a file
+           or a line. To point at a location outside the diff, name it in
+           the body as plain text, for example "utils/retry.ts:40".
+
+        2. It has no suggestion, because a suggestion replaces code at an
+           anchored line range. A proposed change goes in the body as a
+           fenced code block.
+      </xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:group ref="sr:CommentBodyAndCategoryGroup" />
+      <xs:group ref="sr:CommentAttachmentsAndRepliesGroup" />
+    </xs:sequence>
+    <xs:attributeGroup ref="sr:CommentMetadataAttributeGroup" />
   </xs:complexType>
 
   <xs:complexType name="ReplyType">
@@ -481,6 +438,134 @@ export const XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
       </xs:annotation>
     </xs:attribute>
   </xs:complexType>
+
+  <!-- ===== Groups shared by CommentType and ReviewLevelCommentType ===== -->
+
+  <xs:group name="CommentBodyAndCategoryGroup">
+    <xs:annotation>
+      <xs:documentation>
+        The first two children of every comment, in this order.
+      </xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="body" type="xs:string">
+        <xs:annotation>
+          <xs:documentation>
+            The comment text. May contain markdown formatting.
+          </xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="category" type="xs:string">
+        <xs:annotation>
+          <xs:documentation>
+            Required category tag for this comment (e.g., "bug", "style",
+            "nit", "question", "security"). Categories are defined in the
+            project-level .self-review.yaml configuration. Every comment
+            must have a category to help AI agents prioritize and triage
+            feedback.
+          </xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:group>
+
+  <xs:group name="CommentAttachmentsAndRepliesGroup">
+    <xs:annotation>
+      <xs:documentation>
+        The last children of every comment, in this order: attachments,
+        then replies.
+      </xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="attachment" type="sr:AttachmentType" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation>
+          <xs:documentation>
+            Optional image attachment. The path attribute references an image file
+            stored in the .self-review-assets/ directory alongside the XML output.
+          </xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="reply" type="sr:ReplyType" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation>
+          <xs:documentation>
+            Optional ordered list of replies to this comment. The comment
+            itself is the root of the thread; each reply is a later turn in
+            the conversation about it.
+          </xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:group>
+
+  <xs:attributeGroup name="CommentMetadataAttributeGroup">
+    <xs:annotation>
+      <xs:documentation>
+        The optional attributes of every comment, with or without a line
+        anchor.
+      </xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="author" type="xs:string" use="optional">
+      <xs:annotation>
+        <xs:documentation>
+          The author of this comment. When present, indicates the comment
+          was generated by a bot or LLM (e.g., "Claude Sonnet 4.6").
+          When absent, the comment is assumed to be authored by the human
+          reviewer.
+        </xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="severity" type="sr:SeverityEnum" use="optional">
+      <xs:annotation>
+        <xs:documentation>
+          How consequential this finding is if it turns out to be real.
+          Judge the impact of the problem, not how confident you are that
+          the problem exists, and not how much work the fix is.
+
+          This attribute has no schema default on purpose. When it is
+          absent, a consumer must treat the comment as falling below any
+          severity floor it applies, i.e. absent never satisfies a
+          threshold. Comments written by a human in the self-review UI
+          normally carry no severity.
+        </xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="confidence" type="sr:ConfidenceEnum" use="optional">
+      <xs:annotation>
+        <xs:documentation>
+          How sure the author is that this finding is real, i.e. that it
+          describes an actual defect in the code as written rather than a
+          hypothetical one.
+
+          Confidence is about the evidence, not about how strongly the
+          comment is worded. A finding whose argument depends on a
+          constraint that is not visible in the diff, on a caller that was
+          not read, or on a failure scenario that was imagined rather than
+          traced, is low confidence however plausible its prose sounds.
+          LLM reviewers systematically overstate certainty here; a
+          consumer thresholding on this attribute is relying on it being
+          lowered honestly.
+
+          This attribute has no schema default on purpose. When it is
+          absent, a consumer must treat the comment as falling below any
+          confidence floor it applies, i.e. absent never satisfies a
+          threshold.
+        </xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="remote-id" type="xs:string" use="optional">
+      <xs:annotation>
+        <xs:documentation>
+          Identifier of the remote discussion thread or comment this
+          comment was fetched from, in the id space of the forge named by
+          remote-forge on the review root. Provenance and forward
+          machinery: it lets a consumer trace the finding back to its
+          origin, and a future posting feature reply to the existing
+          thread instead of opening a new one. Absent on comments
+          authored locally.
+        </xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+  </xs:attributeGroup>
 
   <!-- ===== Simple types ===== -->
 

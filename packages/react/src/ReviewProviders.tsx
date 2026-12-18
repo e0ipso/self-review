@@ -14,6 +14,7 @@ import {
 import { ReviewServicesProvider, type ReviewServices } from './context/ReviewServicesContext';
 import { TooltipProvider } from './components/ui/tooltip';
 import { ReviewNoticeAreaProvider } from './context/ReviewNoticeContext';
+import { DialogPresenceProvider } from './context/DialogPresenceContext';
 
 export interface ReviewProvidersProps
   extends
@@ -61,7 +62,9 @@ export function ReviewProviders({
                       previewRenderer={previewRenderer}
                       diagramRenderer={diagramRenderer}
                     >
-                      <TooltipProvider>{children}</TooltipProvider>
+                      <TooltipProvider>
+                        <DialogPresenceProvider>{children}</DialogPresenceProvider>
+                      </TooltipProvider>
                     </PreviewRenderingProvider>
                   </DiffNavigationProvider>
                 </ReviewProvider>

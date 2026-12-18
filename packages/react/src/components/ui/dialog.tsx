@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useLocalization } from '../../localization/LocalizationContext';
 import { usePortalContainer } from '../../context/ConfigContext';
+import { useDialogPresence } from '../../context/DialogPresenceContext';
 
 // Sheets hang below the toolbar over a light scrim, on the regular glass of every overlay.
 
@@ -35,6 +36,12 @@ const DialogTrigger = React.forwardRef<
 );
 DialogTrigger.displayName = 'DialogTrigger';
 
+// The popup mounts only while the dialog is open (or fading out), so this marks the dialog open.
+function DialogPresence(): null {
+  useDialogPresence();
+  return null;
+}
+
 const DialogContent = React.forwardRef<
   HTMLDivElement,
   WithClassName<DialogPrimitive.Popup.Props> & { showClose?: boolean }
@@ -45,6 +52,7 @@ const DialogContent = React.forwardRef<
     <DialogPrimitive.Portal container={portalContainer ?? undefined}>
       <DialogPrimitive.Backdrop className={sheetBackdropClassName} />
       <DialogPrimitive.Popup ref={ref} className={cn(sheetPopupClassName, className)} {...props}>
+        <DialogPresence />
         {children}
         {showClose && (
           <DialogPrimitive.Close className='focus-ring absolute end-3 top-3 inline-flex size-6 items-center justify-center rounded-full text-glass-label-secondary transition-colors hover:bg-glass-control-hover hover:text-glass-label active:bg-glass-control-pressed disabled:pointer-events-none'>

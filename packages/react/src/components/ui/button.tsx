@@ -2,18 +2,18 @@ import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../../lib/utils';
 
-// macOS push-button roles. `default` is the one accent-filled button of a
-// view; `secondary` is the plain push button; `destructive` keeps the push
-// button and turns its label red; `ghost` is a borderless toolbar button.
-// On glass and in comment threads, buttons are capsules: `glass` sits on the
-// translucent capsule fill and `prominent` is the one tinted action. Capsule
-// text is `label` (add `text-glass-label` on an overlay), never secondary.
+// macOS push-button roles. `default` and `prominent` are the one tinted
+// action of a view, a tinted glass capsule; `secondary` is the plain push
+// button; `destructive` keeps the push button and turns its label red; `ghost`
+// is a borderless toolbar button. `glass` is the capsule on the translucent
+// fill. Its text is `label` (add `text-glass-label` on an overlay), never
+// secondary.
 const buttonVariants = cva(
   'focus-ring inline-flex items-center justify-center gap-1.5 whitespace-nowrap font-medium transition-colors duration-150 ease-out disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        default: 'bg-tint text-tint-foreground active:bg-tint-active',
+        default: 'glass-action text-tint-foreground',
         secondary:
           'border border-control-border bg-control text-label hover:bg-control-hover active:bg-control-active',
         destructive:
@@ -22,7 +22,7 @@ const buttonVariants = cva(
         link: 'cursor-pointer text-link underline-offset-4 hover:underline',
         glass:
           'bg-glass-control text-label hover:bg-glass-control-hover active:bg-glass-control-pressed',
-        prominent: 'bg-tint text-tint-foreground active:bg-tint-active',
+        prominent: 'glass-action text-tint-foreground',
       },
       size: {
         default: 'h-7 rounded-md px-3 text-body [&_svg]:size-4',
@@ -33,7 +33,7 @@ const buttonVariants = cva(
       },
     },
     // After the sizes, so that the capsule radius replaces theirs.
-    compoundVariants: [{ variant: ['glass', 'prominent'], className: 'rounded-full' }],
+    compoundVariants: [{ variant: ['default', 'glass', 'prominent'], className: 'rounded-full' }],
     defaultVariants: {
       variant: 'default',
       size: 'default',
