@@ -33,8 +33,8 @@
       # exactly one architecture per run and can never install one
       # architecture's hash under another.
       srcHashes = {
-        "x86_64-linux" = "sha256-e/EO3xXR5azx41WwX7nYi5XXedNunsfuIZk90xmEWks=";
-        "aarch64-linux" = "sha256-EDwpOU+uvIDMibIyjrNVM70/VkMu0xEZSjp1yFlgQlw=";
+        "x86_64-linux" = "sha256-FAKGIZrK4OutrzeVnQMiwg9yowXBI0Ai1w9ebOJlIOs=";
+        "aarch64-linux" = "sha256-+Cua73SjV9YYkIUhaR7XEwmp+dYGcMAa4Ji2t5NIYns=";
       };
 
       mkSelfReview =
