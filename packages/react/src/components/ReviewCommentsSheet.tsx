@@ -12,20 +12,15 @@ import { ReviewLevelCommentsPart } from './ReviewLevelCommentsPart';
 import { InlineCommentsPart } from './InlineCommentsPart';
 
 export interface ReviewCommentsSheetProps {
-  /** Close and leave focus to the opener. */
   onClose: () => void;
-  /** Close and go to a file or line comment in the diff. */
   onJumpToComment: (comment: ReviewComment) => void;
   className?: string;
 }
 
 /**
- * The Review comments sheet over the dock, in every mode: the review-level
- * threads ("Review"), then the file and line threads ("Inline"). It is always
- * mounted, so it can morph in and out of the dock; while closed it is hidden,
- * inert and its glass filters nothing. Its content mounts on first open and
- * stays while it closes; composers in it then count as hidden. Inline threads
- * also show in the diff, so the sheet is its own comment surface.
+ * The Review comments sheet over the dock: review-level threads, then file and line threads.
+ * Always mounted, so it can morph in and out of the dock. Its content mounts on first open and
+ * stays while closed, when its composers count as hidden.
  */
 export const ReviewCommentsSheet = React.forwardRef<HTMLElement, ReviewCommentsSheetProps>(
   function ReviewCommentsSheet({ onClose, onJumpToComment, className }, ref) {
@@ -97,7 +92,6 @@ export const ReviewCommentsSheet = React.forwardRef<HTMLElement, ReviewCommentsS
   }
 );
 
-/** One part of the sheet under its heading. */
 function CommentsSheetPart({
   title,
   testId,

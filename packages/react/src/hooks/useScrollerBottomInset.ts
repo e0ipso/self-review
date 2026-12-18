@@ -4,9 +4,7 @@ import { useLayoutEffect, type RefObject } from 'react';
  * Publishes the dock row's height on the diff scroller as `--sr-dock-inset`,
  * the bottom scroll margin of focusable diff content (styles.css), so focus
  * never rests under the dock. A scroll padding would also cover the sticky
- * dock itself, and focusing a dock control would then scroll to the row's
- * place in flow. The row sits in flow at the end of the diff, so the last
- * lines scroll clear of it.
+ * dock, and focusing a dock control would then scroll the diff.
  */
 export function useScrollerBottomInset(layerRef: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {

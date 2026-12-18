@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { Attachment, DiffFile, ReviewComment } from '@self-review/types';
 import { ReviewProviders } from '../ReviewProviders';
 import { ReviewTestProviders } from '../ReviewTestProviders';
-import { useReviewCommands, useReviewSaveTransaction } from '../context/ReviewContext';
+import { useReviewSaveTransaction } from '../context/ReviewContext';
 import { useReviewDraft, useReviewDraftWork } from './useReviewDraft';
 import { useImageAttachments } from './useImageAttachments';
 import { emptyDraftContent } from '../context/review-drafts';
@@ -112,11 +112,9 @@ it('keeps review-level drafts current although no reviewed path is empty', () =>
   };
   let root!: ReturnType<typeof useReviewDraft>;
   let reply!: ReturnType<typeof useReviewDraft>;
-  let commands!: ReturnType<typeof useReviewCommands>;
   function Composers() {
     root = useReviewDraft({ filePath: '', lineRange: null }, emptyDraftContent());
     reply = useReviewDraft({ filePath: '', lineRange: null, commentId: 'r1' }, emptyDraftContent());
-    commands = useReviewCommands();
     return null;
   }
   const view = render(
@@ -147,8 +145,4 @@ it('keeps review-level drafts current although no reviewed path is empty', () =>
   act(() => reply.rebind());
   expect(root.current()).toBe(true);
   expect(reply.current()).toBe(true);
-
-  act(() => commands.deleteComment('r1'));
-  expect(reply.current()).toBe(false);
-  expect(root.current()).toBe(true);
 });

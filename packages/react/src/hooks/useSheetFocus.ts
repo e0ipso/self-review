@@ -1,22 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 
-const noPendingFocus = () => {};
-
 /**
  * Moves focus into a dock sheet when it opens, and back out when it closes.
- * `shown` names what the sheet shows (a tab), or null while it is closed; a
- * change between two names keeps focus where it is. The control that opened
- * or switched the sheet from outside it is the opener; a control in another
- * dock sheet is not. On close, `takePendingFocus` runs first, so the
- * destination of a jump from the sheet takes focus; focus left in the sheet
- * (or lost) then returns to the opener, after the stage has moved focus for a
- * chapter the sheet brought on stage. The stage under the open sheet is inert,
- * so nothing on it can take focus before the sheet closes.
+ * `shown` names what the sheet shows (a tab), or null while it is closed. The
+ * opener is the control outside every dock sheet that opened or switched it.
+ * On close, `takePendingFocus` runs first, so a jump's destination wins; focus
+ * left in the sheet (or lost) then returns to the opener. The stage under the
+ * open sheet is inert, so nothing on it can take focus before the sheet closes.
  */
 export function useSheetFocus(
   shown: string | null,
   refs: { sheet: RefObject<HTMLElement | null>; fallback: RefObject<HTMLElement | null> },
-  takePendingFocus: () => void = noPendingFocus
+  takePendingFocus: () => void
 ) {
   const { sheet: sheetRef, fallback: fallbackRef } = refs;
   const opener = useRef<HTMLElement | null>(null);

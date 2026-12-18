@@ -46,10 +46,7 @@ export interface GuideContextValue {
   setJourneyTab: (tab: JourneyTab | null) => void;
   /** DOM id of the Journey sheet, for the `aria-controls` of every control that opens it. */
   journeySheetId: string;
-  /**
-   * Whether the Review comments sheet is open. It is its own sheet, in every mode: opening it
-   * closes the Journey sheet, and opening the Journey sheet closes it.
-   */
+  /** Whether the Review comments sheet is open, in every mode. */
   commentsSheetOpen: boolean;
   setCommentsSheetOpen: (open: boolean) => void;
   /** DOM id of the Review comments sheet, for the `aria-controls` of its dock button. */
@@ -90,7 +87,7 @@ function toggled(set: ReadonlySet<string>, key: string): ReadonlySet<string> {
 /**
  * Default value used when no GuideProvider is mounted: behaves exactly like
  * "no guide loaded", so components that consult the guide render today's
- * flat experience unchanged. The dock's sheets need the provider to open.
+ * flat experience unchanged.
  */
 const NO_GUIDE: GuideContextValue = {
   guide: null,

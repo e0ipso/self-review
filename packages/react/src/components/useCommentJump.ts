@@ -47,10 +47,10 @@ function commentTarget(
 }
 
 /**
- * Jumps from the comments sheet to a comment in the diff. The jump closes the sheet and scrolls
- * to the comment's entry, which brings its chapter on stage. Once the sheet has closed and the
- * stage is no longer inert, `takePendingFocus` (for `useSheetFocus`) focuses the file, expands
- * it and reveals the line. `sections` are the Chapter Stage's keyed sections in Guided mode.
+ * Jumps from the comments sheet to a comment in the diff: closes the sheet and scrolls to the
+ * comment's entry, which brings its chapter on stage. Once the stage is no longer inert,
+ * `takePendingFocus` focuses the file, expands it and reveals the line. `sections` are the
+ * Chapter Stage's keyed sections in Guided mode.
  */
 export function useCommentJump(sections?: readonly KeyedSection[]) {
   const { setCommentsSheetOpen } = useGuide();

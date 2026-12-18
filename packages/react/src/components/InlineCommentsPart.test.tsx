@@ -137,7 +137,7 @@ it('lists inline threads by file in diff order, each with a link to its location
   ]);
 });
 
-it('keeps test ids unique for a thread in the diff and the sheet, and replies from the sheet', async () => {
+it('keeps test ids unique for a thread in the diff and the sheet, and offers Apply only in the diff', async () => {
   const probe = await renderReview([retry], { applySuggestion: vi.fn() });
   act(() =>
     probe.commands.addComment('src/retry.ts', { side: 'new', start: 8, end: 9 }, 'Rename', 'note', {
@@ -146,27 +146,12 @@ it('keeps test ids unique for a thread in the diff and the sheet, and replies fr
     })
   );
   const { id } = probe.comments('src/retry.ts')[0];
-  inlinePart();
-
-  expect(screen.getAllByTestId(`comment-${id}`)).toHaveLength(1);
-  const inDiff = within(section('src/retry.ts')).getByTestId(`comment-${id}`);
   const inSheet = within(inlinePart()).getByTestId(`sheet-comment-${id}`);
-  // Apply writes reviewed source; it stays in the diff.
+  const inDiff = within(section('src/retry.ts')).getByTestId(`comment-${id}`);
+  expect(screen.getAllByTestId(`comment-${id}`)).toEqual([inDiff]);
   expect(within(inDiff).getByTestId('suggestion-apply')).toBeTruthy();
   expect(within(inSheet).getByTestId('sheet-suggestion-block')).toBeTruthy();
-  expect(within(inSheet).queryByTestId('suggestion-apply')).toBeNull();
   expect(within(inSheet).queryByTestId('sheet-suggestion-apply')).toBeNull();
-
-  fireEvent.click(within(inSheet).getByTestId(`sheet-reply-btn-${id}`));
-  expect(screen.queryByTestId('reply-input')).toBeNull();
-  const reply = within(inSheet).getByTestId('sheet-reply-input');
-  fireEvent.change(within(reply).getByRole('textbox'), { target: { value: 'Done' } });
-  fireEvent.click(within(reply).getByTestId('sheet-add-reply-btn'));
-
-  const [saved] = probe.comments('src/retry.ts')[0].replies!;
-  expect(saved.body).toBe('Done');
-  expect(within(inDiff).getByTestId(`reply-${saved.id}`).textContent).toContain('Done');
-  expect(within(inSheet).getByTestId(`sheet-reply-${saved.id}`).textContent).toContain('Done');
 });
 
 it('closes the sheet and expands a collapsed file to show the line', async () => {

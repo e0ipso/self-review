@@ -10,10 +10,7 @@ function createDialogPresenceStore() {
     register() {
       open += 1;
       emit();
-      let registered = true;
       return () => {
-        if (!registered) return;
-        registered = false;
         open -= 1;
         emit();
       };

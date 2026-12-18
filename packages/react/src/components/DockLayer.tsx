@@ -4,11 +4,10 @@ import { useScrollerBottomInset } from '../hooks/useScrollerBottomInset';
 export interface DockLayerProps {
   /** Whether a sheet is open: the scrim dims the diff. */
   open: boolean;
-  /** Close the open sheet: the scrim was clicked. */
+  /** The scrim was clicked. */
   onDismiss: () => void;
   /** The dock's sheets, placed above the bar. */
   sheets: ReactNode;
-  /** The bar. */
   children: ReactNode;
   'data-testid': string;
 }

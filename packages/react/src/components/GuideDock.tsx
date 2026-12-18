@@ -77,10 +77,9 @@ function prefersReducedMotion(): boolean {
  * menus, lists, the file tree). Escape closes the open sheet.
  */
 function useChapterKeys({
-  open,
   direction,
   onStep,
-  onEscape,
+  ...keys
 }: {
   open: boolean;
   direction: 'ltr' | 'rtl';
@@ -88,8 +87,7 @@ function useChapterKeys({
   onEscape: () => void;
 }) {
   useDockKeys({
-    open,
-    onEscape,
+    ...keys,
     onKey: event => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const step = chapterStepForKey(event.key, direction);

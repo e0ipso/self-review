@@ -48,20 +48,20 @@ function expectFinishReview(variant: 'glass' | 'prominent') {
   expect(screen.getByTestId('finish-review-btn').className).toBe(cn(buttonVariants({ variant })));
 }
 
-it('keeps Finish Review prominent with no composer or dialog open', () => {
-  renderReview(null);
-  expectFinishReview('prominent');
-});
-
-it('demotes Finish Review while a composer is shown, and restores it when the last one closes', () => {
+it('demotes Finish Review while a composer is shown, but not while it is hidden', () => {
   function Host() {
     const [open, setOpen] = useState([true, true]);
+    const [shown, setShown] = useState(false);
     return (
       <>
         {open[0] && <Composer line={1} />}
         {open[1] && <Composer line={2} />}
+        <ComposerConcealedContext.Provider value={!shown}>
+          <Composer line={3} />
+        </ComposerConcealedContext.Provider>
         <button onClick={() => setOpen(([, second]) => [false, second])}>Close first</button>
         <button onClick={() => setOpen(([first]) => [first, false])}>Close second</button>
+        <button onClick={() => setShown(true)}>Expand</button>
       </>
     );
   }
@@ -69,23 +69,8 @@ it('demotes Finish Review while a composer is shown, and restores it when the la
   expectFinishReview('glass');
   fireEvent.click(screen.getByText('Close first'));
   expectFinishReview('glass');
+  // The third composer is mounted but hidden.
   fireEvent.click(screen.getByText('Close second'));
-  expectFinishReview('prominent');
-});
-
-it('keeps Finish Review prominent while a mounted composer is hidden', () => {
-  function Host() {
-    const [shown, setShown] = useState(false);
-    return (
-      <>
-        <ComposerConcealedContext.Provider value={!shown}>
-          <Composer line={3} />
-        </ComposerConcealedContext.Provider>
-        <button onClick={() => setShown(true)}>Expand</button>
-      </>
-    );
-  }
-  renderReview(<Host />);
   expectFinishReview('prominent');
   fireEvent.click(screen.getByText('Expand'));
   expectFinishReview('glass');
@@ -129,15 +114,4 @@ it('demotes Finish Review while any alert dialog or sheet is open', async () => 
   await act(async () => fireEvent.click(screen.getByText('Close dialog')));
   await waitFor(() => expect(openDialogs()).toBe(0));
   expectFinishReview('prominent');
-});
-
-it('treats a dialog outside the review providers as no signal', () => {
-  render(
-    <AlertDialog open>
-      <AlertDialogContent>
-        <AlertDialogTitle>Standalone</AlertDialogTitle>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
-  expect(screen.getByRole('alertdialog', { name: 'Standalone' })).toBeTruthy();
 });

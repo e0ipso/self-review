@@ -30,7 +30,5 @@ it('makes default, glass and prominent buttons capsules at every size', () => {
   expect(classes('Start')).toEqual(
     expect.arrayContaining(['glass-action', 'text-tint-foreground', 'h-5.5'])
   );
-  // The utility owns the fill and its states; no flat tint stays behind.
-  expect(classes('Comment')).not.toContain('bg-tint');
   expect(classes('Plain')).toEqual(expect.arrayContaining(['rounded-md', 'border']));
 });

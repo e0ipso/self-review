@@ -57,11 +57,7 @@
  *   glass-composer                          the tint of the comment composer
  *                                           card; its text keeps the page
  *                                           text tokens
- *   glass-action (+glass-action-opacity)    the tinted glass of `glass-action`,
- *                                           the default and prominent buttons:
- *                                           the tint darkened so that
- *                                           tint-foreground keeps AA over a
- *                                           white backdrop
+ *   glass-action (+glass-action-opacity)    the tinted glass of `glass-action`
  *   glass-control (+glass-control-hover,    the translucent fill of capsule
  *     glass-control-pressed)                controls on glass and threads;
  *                                           their text is label (glass-label
@@ -692,10 +688,8 @@
   }
 }
 
-/* The tinted Liquid Glass of the one main action. The opaque tint is the
- * default, so that reduced transparency and increased contrast keep it. The
- * specular and bounce gradients stop short of the label band, where the
- * token test checks the text on the plain fill. */
+/* The gradients stop short of the label band, where the token test checks
+ * the text on the plain fill. */
 @utility glass-action {
   background-color: var(--sr-tint);
 

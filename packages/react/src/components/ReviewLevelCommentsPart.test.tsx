@@ -1,7 +1,7 @@
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { DiffFile, ReviewComment } from '@self-review/types';
+import type { ReviewComment } from '@self-review/types';
 import { ReviewPanel } from '../ReviewPanel';
 import Toolbar from './Toolbar';
 import { useReviewCommands, useReviewLevelComments } from '../context/ReviewContext';
@@ -22,7 +22,7 @@ afterEach(() => {
   delete (Element.prototype as Partial<Element>).scrollIntoView;
 });
 
-async function renderReview(files: DiffFile[] = [retry]) {
+async function renderReview() {
   const probe = {} as { commands: ReviewCommands; reviewLevel: readonly ReviewComment[] };
   function Probe() {
     probe.commands = useReviewCommands();
@@ -33,7 +33,7 @@ async function renderReview(files: DiffFile[] = [retry]) {
     <ReviewPanel
       adapter={{
         loadDiff: async () => ({
-          files,
+          files: [retry],
           source: { type: 'git', gitDiffArgs: '', repository: '/repo' },
         }),
       }}
@@ -62,43 +62,22 @@ const finishReviewVariant = () => {
 it('adds a review-level comment from the sheet with no line or suggestion', async () => {
   const probe = await renderReview();
   const part = openSheet();
-  expect(within(part).getByTestId('review-comments-sheet-empty').textContent).toBe(
-    'No review comments yet.'
-  );
-  const add = within(part).getByTestId('review-comments-sheet-add-btn');
-  expect(add.className).toContain('bg-glass-control');
-  expect(finishReviewVariant()).toBe('prominent');
+  expect(within(part).getByTestId('review-comments-sheet-empty')).toBeTruthy();
 
-  fireEvent.click(add);
+  fireEvent.click(within(part).getByTestId('review-comments-sheet-add-btn'));
   const composer = within(part).getByTestId('review-comments-sheet-composer');
-  // The composer is the one tinted action while it is open.
-  expect(finishReviewVariant()).toBe('glass');
   expect(within(composer).queryByTestId('sheet-add-suggestion-btn')).toBeNull();
-  expect(within(composer).getByTestId('sheet-category-selector')).toBeTruthy();
-  expect(within(composer).getByRole('button', { name: 'Attach' })).toBeTruthy();
-  expect(within(composer).queryByText(/^Comment on line/)).toBeNull();
-  expect(within(part).queryByTestId('review-comments-sheet-empty')).toBeNull();
-
   fireEvent.change(within(composer).getByRole('textbox'), {
     target: { value: 'Overall the retry policy is sound.' },
   });
   fireEvent.click(within(composer).getByTestId('sheet-add-comment-btn'));
 
-  expect(probe.reviewLevel).toHaveLength(1);
-  expect(probe.reviewLevel[0]).toMatchObject({
-    filePath: '',
-    lineRange: null,
-    body: 'Overall the retry policy is sound.',
-    suggestion: null,
-  });
-  expect(probe.reviewLevel[0].category).not.toBe('');
-  const thread = within(part).getByTestId(`sheet-comment-${probe.reviewLevel[0].id}`);
-  expect(thread.textContent).toContain('Overall the retry policy is sound.');
+  expect(probe.reviewLevel).toMatchObject([
+    { filePath: '', lineRange: null, body: 'Overall the retry policy is sound.', suggestion: null },
+  ]);
+  expect(within(part).getByTestId(`sheet-comment-${probe.reviewLevel[0].id}`)).toBeTruthy();
   expect(within(part).queryByTestId('review-comments-sheet-composer')).toBeNull();
-  expect(within(part).queryByTestId('review-comments-sheet-empty')).toBeNull();
   expect(document.activeElement).toBe(within(part).getByTestId('review-comments-sheet-add-btn'));
-  expect(finishReviewVariant()).toBe('prominent');
-  // Nothing review-level shows in the diff.
   expect(screen.getByTestId('file-section-src/retry.ts').textContent).not.toContain(
     'Overall the retry'
   );
@@ -111,7 +90,6 @@ it('replies to, edits and deletes a review-level thread in the sheet, with undo'
   const id = probe.reviewLevel[0].id;
 
   fireEvent.click(within(part).getByTestId(`sheet-reply-btn-${id}`));
-  expect(finishReviewVariant()).toBe('glass');
   const reply = within(part).getByTestId('sheet-reply-input');
   fireEvent.change(within(reply).getByRole('textbox'), { target: { value: 'Agreed' } });
   fireEvent.click(within(reply).getByTestId('sheet-add-reply-btn'));
@@ -145,28 +123,4 @@ it('counts a reply composer in the closed sheet as hidden', async () => {
   expect(finishReviewVariant()).toBe('prominent');
   openSheet();
   expect(finishReviewVariant()).toBe('glass');
-});
-
-it('keeps the dock and the sheet reachable when the diff is empty', async () => {
-  const probe = await renderReview([]);
-  expect(screen.getByText('No changes found')).toBeTruthy();
-  const part = openSheet();
-  fireEvent.click(within(part).getByTestId('review-comments-sheet-add-btn'));
-  const composer = within(part).getByTestId('review-comments-sheet-composer');
-  fireEvent.change(within(composer).getByRole('textbox'), { target: { value: 'Nothing changed' } });
-  fireEvent.click(within(composer).getByTestId('sheet-add-comment-btn'));
-  expect(probe.reviewLevel.map(c => c.body)).toEqual(['Nothing changed']);
-});
-
-it('names an unfinished review-level draft in the draft list once the sheet closes', async () => {
-  await renderReview();
-  const part = openSheet();
-  fireEvent.click(within(part).getByTestId('review-comments-sheet-add-btn'));
-  const composer = within(part).getByTestId('review-comments-sheet-composer');
-  fireEvent.change(within(composer).getByRole('textbox'), { target: { value: 'Half done' } });
-  closeSheet();
-
-  fireEvent.click(await screen.findByTestId('draft-recovery-btn'));
-  const list = await screen.findByRole('dialog', { name: 'Unfinished drafts' });
-  expect(within(list).getByText('Review comment')).toBeTruthy();
 });

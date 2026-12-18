@@ -93,7 +93,6 @@ export function createReviewStateCommands(
       ...updates,
       id: comment.id,
       filePath: comment.filePath,
-      ...(isReviewLevelPath(comment.filePath) ? { lineRange: null, suggestion: null } : {}),
     }));
   const deleteComment = (id: string) => changeThread(id, () => null);
   /** Puts a deleted thread back at its old position. A thread that still exists is left alone. */
