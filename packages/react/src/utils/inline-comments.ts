@@ -23,7 +23,7 @@ function diffPosition(file: DiffFile, comment: ReviewComment): number {
   return Number.MAX_SAFE_INTEGER;
 }
 
-/** The threads of each file shown in the diff, in diff order; files without threads are left out. */
+/** The threads of each of `diffFiles`, in diff order; files without threads are left out. */
 export function groupInlineComments(
   diffFiles: readonly DiffFile[],
   reviewFiles: readonly FileReviewState[]

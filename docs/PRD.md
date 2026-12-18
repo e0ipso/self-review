@@ -365,7 +365,7 @@ The commenting system is the core interaction of the application. It closely mir
 - **Purpose:** Feedback about the change as a whole, or about code the diff does not touch. A review-level comment has no file or line anchor and no suggestion. To point outside the diff, write the location in the body (e.g., `utils/retry.ts:40`).
 - **Dock:** An always-present Liquid Glass dock at the bottom of the viewport holds a "Review comments" pill showing the comment total. In Guided mode the same pill is a separate button next to Journey.
 - **Comments sheet:** The pill opens a Liquid Glass sheet with two parts. The Review part lists review-level threads, with "Add review comment", reply, edit and delete. The Inline part lists file and line comments grouped by file, with links that jump to the line.
-- **Counts:** The pill and the status bar show the same total: review-level threads plus inline threads on visible files.
+- **Counts:** The pill and the status bar show the same total: review-level threads plus every inline thread, including those on files that "Show New Files" hides. The Inline part lists those threads too, and a jump to one shows the file again.
 
 #### 5.4.4 Suggestions (Code Replacement Proposals)
 

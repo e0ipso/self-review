@@ -65,17 +65,16 @@ export function useLineRevealFocus(
   useEffect(() => {
     const element = section.current;
     if (!reveal || !store || !element) return;
-    const row = byData(element, '[data-line-number]', {
-      lineSide: reveal.side,
-      lineNumber: String(reveal.line),
+    // By its comment control: a Unified context row is labelled with its new line only.
+    const control = byData(element, '[data-comment-side]', {
+      commentSide: reveal.side,
+      commentLine: String(reveal.line),
     });
-    if (!row && !settled) return;
+    if (!control && !settled) return;
     store.set(null);
-    if (!row) return;
-    row.scrollIntoView({ block: 'center' });
-    byData(row, '[data-comment-side]', { commentSide: reveal.side })?.focus({
-      preventScroll: true,
-    });
+    if (!control) return;
+    control.closest('[data-line-side]')?.scrollIntoView({ block: 'center' });
+    control.focus({ preventScroll: true });
   }, [reveal, store, section, settled]);
 }
 

@@ -85,6 +85,11 @@ export function useReviewSnapshotId() {
   return useSessionSelection(state => state.snapshotId);
 }
 
+/** Every diff entry, including the untracked files Show New Files hides. */
+export function useAllDiffFiles() {
+  return useSessionSelection(state => state.allDiffFiles);
+}
+
 /** The diff stream does not subscribe to comment mutations. */
 export function useDiffReview() {
   const all = useSessionSelection(state => state.allDiffFiles);

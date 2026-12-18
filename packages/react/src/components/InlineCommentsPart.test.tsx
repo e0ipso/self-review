@@ -5,6 +5,7 @@ import type { DiffFile, DiffHunk, GuideLoadPayload, ReviewComment } from '@self-
 import type { ReviewAdapter } from '../adapter';
 import { ReviewPanel } from '../ReviewPanel';
 import { useReviewCommands, useReviewFiles } from '../context/ReviewContext';
+import { useConfig } from '../context/ConfigContext';
 import type { ReviewCommands } from '../context/review-commands';
 import { testDiffFile, testHunk, testHunkRows } from '../test-helpers';
 
@@ -34,6 +35,7 @@ afterEach(() => {
 interface Probe {
   commands: ReviewCommands;
   comments: (path: string) => readonly ReviewComment[];
+  updateConfig: ReturnType<typeof useConfig>['updateConfig'];
 }
 
 async function renderReview(
@@ -43,6 +45,7 @@ async function renderReview(
   const probe = {} as Probe;
   function Read() {
     probe.commands = useReviewCommands();
+    probe.updateConfig = useConfig().updateConfig;
     const reviewFiles = useReviewFiles();
     probe.comments = path => reviewFiles.find(file => file.path === path)?.comments ?? [];
     return null;
@@ -191,6 +194,38 @@ it('switches a rendered preview to its raw lines to show the line', async () => 
   expectLineShown('docs/guide.md', 2);
 });
 
+it('keeps threads on files Show New Files hides, and shows the file again on a jump', async () => {
+  const fresh = testDiffFile('src/fresh.ts', {
+    changeType: 'added',
+    isUntracked: true,
+    hunks: [testHunkRows('@@ -0,0 +1,2 @@', ['+one', '+two'])],
+  });
+  const probe = await renderReview([retry, fresh]);
+  addComment(probe, 'src/fresh.ts', [2, 2], 'New file');
+  act(() => probe.updateConfig({ showUntracked: false }));
+  expect(screen.queryByTestId('file-section-src/fresh.ts')).toBeNull();
+  expect(screen.getByTestId('review-comments-button').getAttribute('aria-label')).toBe(
+    'Review comments: 1 comment'
+  );
+  expect(screen.getByTestId('review-stats').textContent).toBe('1');
+
+  jump('Go to line 2 in src/fresh.ts');
+  expect(sheet()).toBeNull();
+  expectLineShown('src/fresh.ts', 2);
+});
+
+it('shows an old-side line of an unchanged row in Unified view', async () => {
+  const probe = await renderReview([retry]);
+  act(() => probe.updateConfig({ diffView: 'unified' }));
+  // Old line 7 is the unchanged row "d", new line 8.
+  addComment(probe, 'src/retry.ts', [7, 7], 'Old side', 'old');
+
+  jump('Go to line 7 in src/retry.ts');
+  const row = lineRow('src/retry.ts', 8)!;
+  expect(scrollIntoView.mock.contexts.at(-1)).toBe(row);
+  expect(document.activeElement).toBe(within(row).getByTestId('comment-icon-old-7'));
+});
+
 // src/retry.ts is split: chapter 1 shows its first hunk, chapter 2 its second.
 const split = testDiffFile('src/retry.ts', {
   hunks: [
@@ -266,4 +301,70 @@ it('waits for lazily loaded hunks before showing the line', async () => {
     ])
   );
   expectLineShown('lazy.txt', 2);
+});
+
+it('moves to the chapter that shows the line once lazily loaded hunks arrive', async () => {
+  let resolve!: (hunks: DiffHunk[]) => void;
+  const loadFileContent = vi.fn(
+    () =>
+      new Promise<DiffHunk[]>(done => {
+        resolve = done;
+      })
+  );
+  const lazy: DiffFile = { ...split, hunks: [], contentLoaded: false };
+  const probe = await renderReview([lazy, client], {
+    guide: splitGuide,
+    loadDiff: async () => ({
+      files: [lazy, client],
+      source: { type: 'git', gitDiffArgs: '', repository: '/repo' },
+      isLargePayload: true,
+    }),
+    reads: { loadFileContent },
+  });
+  addComment(probe, 'src/retry.ts', [22, 22], 'Second hunk');
+  // Until its hunks load, each chapter of the file shows it whole.
+  expect(chapterHeading()).toBe('Retry policy');
+
+  jump('Go to line 22 in src/retry.ts');
+  await waitFor(() => expect(loadFileContent).toHaveBeenCalled());
+  await act(async () => resolve(split.hunks));
+  expect(chapterHeading()).toBe('Callers');
+  expectLineShown('src/retry.ts', 22);
+});
+
+it('goes to the section that shows the full file of a chapter with two slices of it', async () => {
+  const three = testDiffFile('src/retry.ts', {
+    hunks: [...split.hunks, testHunkRows('@@ -40,2 +42,3 @@', [' j', '+k', ' l'])],
+  });
+  // Retry policy shows the first and second hunks as two slices; Callers shows the third.
+  const probe = await renderReview([three, client], {
+    guide: {
+      groups: [
+        {
+          name: 'Retry policy',
+          implicit: false,
+          slices: [
+            { path: 'src/retry.ts', newLines: { start: 1, end: 10 }, notes: [] },
+            { path: 'src/client.ts', notes: [] },
+            { path: 'src/retry.ts', newLines: { start: 21, end: 24 }, notes: [] },
+          ],
+        },
+        {
+          name: 'Callers',
+          implicit: false,
+          slices: [{ path: 'src/retry.ts', newLines: { start: 42, end: 44 }, notes: [] }],
+        },
+      ],
+    },
+  });
+  addComment(probe, 'src/retry.ts', [22, 22], 'Second slice');
+  const retrySections = () => screen.getAllByTestId('file-section-src/retry.ts');
+  fireEvent.click(within(retrySections()[0]).getByRole('button', { name: 'Show full file' }));
+
+  jump('Go to line 22 in src/retry.ts');
+  const row = retrySections()[0].querySelector<HTMLElement>(
+    '[data-line-side="new"][data-line-number="22"]'
+  )!;
+  expect(scrollIntoView.mock.contexts.at(-1)).toBe(row);
+  expect(document.activeElement).toBe(within(row).getByTestId('comment-icon-new-22'));
 });

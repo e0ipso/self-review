@@ -1,18 +1,18 @@
 import React, { useMemo } from 'react';
 import type { ReviewComment } from '@self-review/types';
 import { useLocalization } from '../localization/LocalizationContext';
-import { useDiffReview, useReviewFiles } from '../context/ReviewContext';
+import { useAllDiffFiles, useReviewFiles } from '../context/ReviewContext';
 import { groupInlineComments } from '../utils/inline-comments';
 import { CommentThreads } from './Comments/CommentThreads';
 import TruncatedPath from './TruncatedPath';
 
 /**
- * The Inline part of the comments sheet: the file and line threads of the files the diff
- * shows, by file in diff order. Each location is a link to the comment in the diff.
+ * The Inline part of the comments sheet: every file and line thread, also on files Show New
+ * Files hides, by file in diff order. Each location is a link to the comment in the diff.
  */
 export function InlineCommentsPart({ onJump }: { onJump: (comment: ReviewComment) => void }) {
   const { t } = useLocalization();
-  const { diffFiles } = useDiffReview();
+  const diffFiles = useAllDiffFiles();
   const reviewFiles = useReviewFiles();
   const groups = useMemo(
     () => groupInlineComments(diffFiles, reviewFiles),

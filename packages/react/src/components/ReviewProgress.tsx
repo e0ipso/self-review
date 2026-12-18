@@ -19,41 +19,44 @@ export default function ReviewProgress() {
   }, [summaries, diffFiles]);
   const totalFiles = diffFiles.length;
 
-  if (totalFiles === 0) return null;
+  // Review-level comments need no files, so their total shows without file progress.
+  if (totalFiles === 0 && comments.total === 0) return null;
 
-  const percentage = Math.round((viewedCount / totalFiles) * 100);
+  const percentage = totalFiles > 0 ? Math.round((viewedCount / totalFiles) * 100) : 0;
 
   return (
     <div className='flex items-center gap-3'>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <div
-            className='flex items-center gap-1.5 text-caption text-label-secondary'
-            data-testid='review-progress'
-          >
-            <Eye aria-hidden='true' className='size-3' />
-            <span className='tabular-nums'>
-              {number(viewedCount)}/{number(totalFiles)}
-            </span>
+      {totalFiles > 0 && (
+        <Tooltip>
+          <TooltipTrigger asChild>
             <div
-              role='progressbar'
-              aria-label={t('Review progress')}
-              aria-valuemin={0}
-              aria-valuemax={totalFiles}
-              aria-valuenow={viewedCount}
-              className='h-1 w-16 overflow-hidden rounded-full bg-control-active'
+              className='flex items-center gap-1.5 text-caption text-label-secondary'
+              data-testid='review-progress'
             >
+              <Eye aria-hidden='true' className='size-3' />
+              <span className='tabular-nums'>
+                {number(viewedCount)}/{number(totalFiles)}
+              </span>
               <div
-                className='h-full rounded-full bg-tint transition-[width] duration-200 ease-out motion-reduce:transition-none'
-                style={{ width: `${percentage}%` }}
-              />
+                role='progressbar'
+                aria-label={t('Review progress')}
+                aria-valuemin={0}
+                aria-valuemax={totalFiles}
+                aria-valuenow={viewedCount}
+                className='h-1 w-16 overflow-hidden rounded-full bg-control-active'
+              >
+                <div
+                  className='h-full rounded-full bg-tint transition-[width] duration-200 ease-out motion-reduce:transition-none'
+                  style={{ width: `${percentage}%` }}
+                />
+              </div>
             </div>
-          </div>
-        </TooltipTrigger>
-        <TooltipContent>
-          {t('files viewed', { viewed: viewedCount, total: totalFiles, percent: percentage })}
-        </TooltipContent>
-      </Tooltip>
+          </TooltipTrigger>
+          <TooltipContent>
+            {t('files viewed', { viewed: viewedCount, total: totalFiles, percent: percentage })}
+          </TooltipContent>
+        </Tooltip>
+      )}
       {comments.total > 0 && (
         <Tooltip>
           <TooltipTrigger asChild>
