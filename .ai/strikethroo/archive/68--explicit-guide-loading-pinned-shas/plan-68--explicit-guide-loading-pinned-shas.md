@@ -278,3 +278,23 @@ graph TD
 ### Execution Summary
 - Total Phases: 6
 - Total Tasks: 11
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-18
+
+### Results
+All 11 tasks across 6 phases are complete. `self-review <guide.xml>` and `self-review-serve <guide.xml>` load exactly the diff a guide pins: committed SHA pairs, uncommitted diffs with a git-only fingerprint and a "Working tree changed" warning, and PR/MR commits fetched by SHA (desktop only; serve refuses). Sidecar discovery and `guide-file` are removed; the Welcome screen has a guide card. Docs, skills, AGENTS.md and Kenkeep are updated, with a breaking-change note. Diff outside `.ai/`: +3,673 / −1,474.
+
+### Noteworthy Events
+- The first phase 5 result carried an 11k-line generated fingerprint bundle (+16k PR). At the user's request it was replaced with a git-only fingerprint (task 11), and a simplification pass cut insertions by 31% (target 50% not met without dropping requirements).
+- Self Validation steps 1–8 ran live: serve pinned diff, repository hint, missing-SHA refusal with no output written, `--` legacy behavior, invalid guide, `guide-file` warning, fingerprint warning in API and UI, desktop guided render, live PR #195 guide pinned to an older head (225 files, not the 237 at the latest head) with the temporary clone removed after quit. All suites pass (visual 30, webapp e2e 122 + 1 unrelated flaky, serve e2e 12).
+- The Electron scenario "A narrow right-to-left review clears the Linux window controls" fails identically on base 6cb1761; it is pre-existing.
+- Code review gate result: {"kind":"reviewed","harness":"codex","baseCommit":"6cb1761ef6520dae7cca12e3e7f40d6d8c110e07","reviewFile":"/home/e0ipso/workspace/apps/self-review/.ai/strikethroo/plans/68--explicit-guide-loading-pinned-shas/review/review.xml","verdict":{"kind":"review-recorded"},"counts":{"total":8,"critical":1,"major":4,"minor":3,"info":0,"unlabelled":0},"detail":"The reviewer raised 8 finding(s) (1 critical, 4 major, 3 minor). They are recorded, not applied: read them and decide which to act on. See /home/e0ipso/workspace/apps/self-review/.ai/strikethroo/plans/68--explicit-guide-loading-pinned-shas/review/findings.json.","action":"continue","codeReview":"Address; Harness: codex; model: CLI-selected (exact model unknown). Findings: 8."}
+- Acted on: guide path equal to the output path (critical; now refused as `guide-is-output`), glob pathspecs in labels (refused; bare paths remain indistinguishable from revisions), staged guides loading untracked files from Welcome (staged guides no longer load untracked files), critique diffing the typed range instead of the pinned SHAs, out-of-tree output exclusion in the guide skill's fingerprint block.
+- Not acted on: serve's unconditional import of new core exports against Core 2.0.4 (release sync pins the core range to the released version; left for the user to decide whether to drop the README's 2.0.4 claim), non-UTF-8 untracked filenames skipping the drift warning (rare), and `&#58;`/malformed-attribute namespace sniff edge cases (pathological input).
+
+### Necessary follow-ups
+- Decide on the serve README's Core 2.0.4 peer claim.
+- The fingerprint warning appears under the generic "Part of this diff could not be reviewed" banner heading, which is misleading for a mismatch warning.
