@@ -280,11 +280,10 @@ Give it the stack outline (slugs and descriptions) as context, so its overview c
 before the step and what comes next. A step of one or two files may have a single group; the
 guide skill's 2–5 group range is for whole diffs, and a stack step is already one layer.
 
-Each guide covers only its own step. A note or rationale may name another step by slug where this
-step uses something an earlier step added or adds something a later step uses ("the caller
-arrives in 04-ui"). Take such a seam only from the outline; if the outline does not show it,
-leave it out. Never read another step through its branch, because step branches can move. Never
-slice, anchor, or judge another step's files.
+Each guide covers only its own step: it never slices, anchors, or judges another step's files.
+Where this step uses something an earlier step added, or adds something a later step uses, a note
+or rationale may name that step by slug ("the caller arrives in 04-ui"). Take such links only from
+the outline, and leave out any it does not show. Never read another step's branch: it can move.
 
 To pre-seed review comments as well, run the `self-review-critique` skill
 (`../self-review-critique/SKILL.md`) for each step instead, with:
