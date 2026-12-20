@@ -27,9 +27,9 @@ export const GUIDE_XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
     - The optional <overview> is short Markdown prose shown before the
       first chapter, orienting the reviewer to the change as a whole.
     - Each <group> is one chapter of the walkthrough. It names a set of
-      changes that belong together (for example "Core change", "Tests",
-      "Generated/mechanical") and explains, in one line, why they are
-      grouped and where they sit in the reading order.
+      changes that belong together, named for what changed (for example
+      "Retry wrapper" or "Client and job callers"), and explains, in one
+      line, where it sits in the reading order.
     - Each <slice> inside a group points at one diff file by its
       repository-relative path, optionally narrowed to a line range, and
       carries a one-line description of the role that part of the file
@@ -63,8 +63,10 @@ export const GUIDE_XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
       in a stale guide) is not dropped: the consumer shows it at the top
       of its slice. If the slice claims no hunk at all, its notes move to
       the slice that shows the hunk nearest their line.
-    - Notes orient; they do not judge. A note explains what a line does or
-      why it matters. A check asks the reviewer to verify one thing.
+    - Notes orient; they do not judge. A note says what the code alone
+      does not say: why it is shaped this way, what it connects to, or
+      what changed from before. It never restates what the line plainly
+      does. A check asks the reviewer to verify one thing.
     - Check state is session-local. It lives only in the review UI and is
       never written to review.xml.
 
@@ -167,10 +169,11 @@ export const GUIDE_XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
       <xs:element name="group" type="sg:GroupType" minOccurs="0" maxOccurs="unbounded">
         <xs:annotation>
           <xs:documentation>
-            Ordered reading groups (chapters). The first group should hold
-            the changes the reviewer must understand first (the core of
-            the change); later groups hold consequences, tests, and
-            mechanical fallout.
+            Ordered reading groups (chapters), in dependency order: the
+            contract or data shape first, then the code that implements
+            it, then its callers. A test goes in the group of the code it
+            proves. Later groups hold mechanical fallout such as
+            snapshots, fixtures, lockfiles, and generated files.
           </xs:documentation>
         </xs:annotation>
       </xs:element>
@@ -223,10 +226,10 @@ export const GUIDE_XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
       <xs:element name="rationale" type="xs:string">
         <xs:annotation>
           <xs:documentation>
-            One line explaining why these changes form a group and what
-            the reviewer should look for in them (e.g., "The retry wrapper
-            everything else calls; read this first"). Plain text, a single
-            sentence; no Markdown, no line breaks.
+            One line saying why this group comes at this point in the
+            reading order, or what changed from before (e.g., "Every later
+            chapter calls this wrapper, so its contract comes first").
+            Plain text, a single sentence; no Markdown, no line breaks.
           </xs:documentation>
         </xs:annotation>
       </xs:element>
@@ -245,9 +248,10 @@ export const GUIDE_XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
     <xs:attribute name="name" type="xs:string" use="required">
       <xs:annotation>
         <xs:documentation>
-          Short display name for the group, e.g. "Core change", "Tests",
-          "Generated/mechanical". Shown as the chapter heading; keep it to
-          a few words.
+          Short display name for the group that says what changed, e.g.
+          "Retry wrapper", not a category such as "Core change" or
+          "Tests". Shown as the chapter heading; keep it to a few words
+          and put the word that tells it apart first.
         </xs:documentation>
       </xs:annotation>
     </xs:attribute>
@@ -343,9 +347,9 @@ export const GUIDE_XSD_SCHEMA = `<?xml version="1.0" encoding="UTF-8"?>
       <xs:element name="text" type="xs:string">
         <xs:annotation>
           <xs:documentation>
-            The insight: plain prose, one or two sentences, explaining
-            what the line does or why it matters. No Markdown, no
-            verdicts.
+            The insight: plain prose, one or two sentences, saying what
+            the code alone does not say, such as why it is shaped this way
+            or what changed from before. No Markdown, no verdicts.
           </xs:documentation>
         </xs:annotation>
       </xs:element>

@@ -280,6 +280,12 @@ Give it the stack outline (slugs and descriptions) as context, so its overview c
 before the step and what comes next. A step of one or two files may have a single group; the
 guide skill's 2–5 group range is for whole diffs, and a stack step is already one layer.
 
+Each guide covers only its own step. A note or rationale may name another step by slug where this
+step uses something an earlier step added or adds something a later step uses ("the caller
+arrives in 04-ui"). Take such a seam only from the outline; if the outline does not show it,
+leave it out. Never read another step through its branch, because step branches can move. Never
+slice, anchor, or judge another step's files.
+
 To pre-seed review comments as well, run the `self-review-critique` skill
 (`../self-review-critique/SKILL.md`) for each step instead, with:
 
@@ -294,7 +300,7 @@ Run the steps in sequence. When subagents are available, running one per step in
 optional speed-up; brief each subagent with:
 
 - the skill to run and its exact arguments, from above;
-- the whole stack outline;
+- the whole stack outline, and the rule above for naming other steps;
 - the read-only rule: no checkout, no edits outside its output file;
 - a request to report the file count, the groups and the `xmllint` result.
 
