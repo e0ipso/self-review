@@ -2,7 +2,7 @@ import React, { useId, useRef } from 'react';
 import { BookOpen } from 'lucide-react';
 import { useLocalization } from '../../localization/LocalizationContext';
 import { useGuide } from '../../context/GuideContext';
-import type { GuideChapterNote } from '../../utils/guide-chapters';
+import type { GuideChapterNote } from '../../../../core/src/guide-chapters';
 import { Checkbox } from '../ui/checkbox';
 import { useGuideNoteRevealFocus } from './guide-note-reveal';
 

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { DiffFile, ResolvedGuideGroup } from '@self-review/types';
 import { testHunkRows } from '../test-helpers';
 import { buildGuideDisplaySections } from './guide-display';
-import { partitionGuideChapters } from './guide-chapters';
+import { partitionGuideChapters } from '../../../core/src/guide-chapters';
 
 function makeFile(path: string, oldPath?: string): DiffFile {
   return {

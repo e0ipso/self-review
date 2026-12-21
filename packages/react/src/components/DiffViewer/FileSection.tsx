@@ -10,7 +10,7 @@ import { useReviewCommands, useFileReview, useReviewSource } from '../../context
 import { useOptionalDiffNavigation } from '../../context/DiffNavigationContext';
 import { usePreviewRenderer } from '../../context/PreviewRenderingContext';
 import { resolveFilePreview } from '../../services/content-preview';
-import type { GuideHunkPart } from '../../utils/guide-chapters';
+import type { GuideHunkPart } from '../../../../core/src/guide-chapters';
 import { chapterRunStarts, type GuideSplitEntry } from '../../utils/guide-split-file';
 import { GuideChapterMarker } from './GuideChapterMarker';
 import { useGuideNoteRevealIn, type GuideNoteReveal } from './guide-note-reveal';

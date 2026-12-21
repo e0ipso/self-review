@@ -1,5 +1,5 @@
 import type { DiffFile, DiffLine } from '@self-review/types';
-import type { GuideChapterNote } from '../../utils/guide-chapters';
+import type { GuideChapterNote } from '../../../../core/src/guide-chapters';
 
 export interface GuideNotePlacement {
   /** Notes whose line the slice does not show, in guide order, for the top of the slice. */

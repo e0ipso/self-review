@@ -4,7 +4,7 @@ import React from 'react';
 import { fireEvent, render, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import type { DiffFile } from '@self-review/types';
-import type { GuideHunkPart } from '../../utils/guide-chapters';
+import type { GuideHunkPart } from '../../../../core/src/guide-chapters';
 import UnifiedView from './UnifiedView';
 import SplitView from './SplitView';
 

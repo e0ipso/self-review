@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { GuideChapterNote } from '../../utils/guide-chapters';
+import type { GuideChapterNote } from '../../../../core/src/guide-chapters';
 
 export const NO_GUIDE_NOTES: readonly GuideChapterNote[] = [];
 

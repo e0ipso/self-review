@@ -1,5 +1,5 @@
 import type { DiffFile } from '@self-review/types';
-import type { GuideChapter, GuideChapterNote } from './guide-chapters';
+import type { GuideChapter, GuideChapterNote } from '../../../core/src/guide-chapters';
 
 /** A guide note with a check: a verification prompt the reviewer can tick. */
 export interface GuideCheck {

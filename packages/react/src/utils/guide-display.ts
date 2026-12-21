@@ -1,5 +1,5 @@
 import type { DiffFile } from '@self-review/types';
-import type { GuideChapter, GuideChapterSlice } from './guide-chapters';
+import type { GuideChapter, GuideChapterSlice } from '../../../core/src/guide-chapters';
 
 /**
  * Presentation mode for the file tree when a walkthrough guide is loaded.

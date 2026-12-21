@@ -4,7 +4,7 @@ import { useAppearance } from '../../context/ConfigContext';
 import { useLocalization } from '../../localization/LocalizationContext';
 import { diffFilePath } from '../../utils/diff-path';
 import { getLanguageFromPath } from '../../utils/file-type-utils';
-import type { GuideChapterNote, GuideHunkPart } from '../../utils/guide-chapters';
+import type { GuideChapterNote, GuideHunkPart } from '../../../../core/src/guide-chapters';
 import EmptyLinePane from './EmptyLinePane';
 import { placeGuideNotes, splitRowNotes } from './guide-note-placement';
 import { useGuideNotes } from './guide-notes-context';

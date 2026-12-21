@@ -13,6 +13,10 @@ CLI args → git diff → parsed AST → XML output.
 - **Node.js only.** This package uses `child_process`, `fs`, and Node-only libraries
   (`xmllint-wasm`, `fast-xml-parser`, `yaml`, `ignore`). It cannot be imported in browser or
   renderer code.
+- **Browser-safe exceptions.** `guide-chapters.ts` (guide chapter partition and note placement) and
+  `diff-path.ts` use no Node API and import only types and each other. Keep them that way:
+  `@self-review/react` bundles them by relative source path, and its `src/architecture.test.ts`
+  applies its browser import checks to them.
 - **No imports from `@self-review/react`.** Dependency flows one way: `core` depends on `types`,
   never on `react`. The shared defaults come from `@self-review/config`: `src/config.ts` imports
   `packages/config/src/index.ts` by relative source path, a browser-safe module that `react` also

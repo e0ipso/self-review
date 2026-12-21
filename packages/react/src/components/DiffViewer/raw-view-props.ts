@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { DiffFile, LineRange } from '@self-review/types';
 import type { DragState, DragStartHandler } from './useDragSelection';
 import type { ExpansionDirection, ExpansionPosition } from './expansion-plan';
-import type { GuideHunkPart } from '../../utils/guide-chapters';
+import type { GuideHunkPart } from '../../../../core/src/guide-chapters';
 
 /** The interaction contract both raw layouts (unified and split) share. */
 export interface RawViewProps {

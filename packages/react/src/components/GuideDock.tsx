@@ -12,7 +12,7 @@ import { useDockKeys } from '../hooks/useDockKeys';
 import { fileHeaderControl, useSheetFocus } from '../hooks/useSheetFocus';
 import { diffFilePath } from '../utils/diff-path';
 import type { keyDiffEntries } from '../utils/diff-entry-keys';
-import type { GuideChapter } from '../utils/guide-chapters';
+import type { GuideChapter } from '../../../core/src/guide-chapters';
 import type { GuideCheck } from '../utils/guide-checks';
 import {
   chapterStepForKey,

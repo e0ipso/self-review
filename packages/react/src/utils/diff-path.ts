@@ -1,6 +1,3 @@
-import type { DiffFile } from '@self-review/types';
-
-/** The path a diff entry is reviewed under: the new path, or the old one for a deletion. */
-export function diffFilePath(file: Pick<DiffFile, 'newPath' | 'oldPath'>): string {
-  return file.newPath || file.oldPath;
-}
+// The helper lives in core so the guide chapter partition shares it. Browser-safe,
+// bundled by source path like packages/config (see architecture.test.ts).
+export { diffFilePath } from '../../../core/src/diff-path';

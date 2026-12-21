@@ -6,10 +6,59 @@ import type {
   GuideNote,
   ResolvedGuideGroup,
 } from '@self-review/types';
-import { testDiffFile, testHunkRows } from '../test-helpers';
 import { partitionGuideChapters, projectGuideChapters, type GuideChapter } from './guide-chapters';
-import { collectGuideChecks } from './guide-checks';
 import { diffFilePath } from './diff-path';
+
+function testDiffFile(path: string, overrides: Partial<DiffFile> = {}): DiffFile {
+  return {
+    oldPath: path,
+    newPath: path,
+    changeType: 'modified',
+    isBinary: false,
+    hunks: [],
+    ...overrides,
+  };
+}
+
+/** A hunk from its header and unified-diff rows whose line numbers are contiguous. */
+function testHunkRows(header: string, rows: string[]): DiffHunk {
+  const range = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(header);
+  if (!range) throw new Error(`Invalid fixture hunk: ${header}`);
+  const hunk: DiffHunk = {
+    header,
+    oldStart: Number(range[1]),
+    oldLines: Number(range[2] ?? 1),
+    newStart: Number(range[3]),
+    newLines: Number(range[4] ?? 1),
+    lines: [],
+  };
+  let oldNumber = hunk.oldStart;
+  let newNumber = hunk.newStart;
+  for (const row of rows) {
+    const marker = row[0];
+    if (marker !== ' ' && marker !== '+' && marker !== '-') {
+      throw new Error(`Missing diff marker in ${header}`);
+    }
+    hunk.lines.push({
+      type: marker === ' ' ? 'context' : marker === '+' ? 'addition' : 'deletion',
+      oldLineNumber: marker === '+' ? null : oldNumber++,
+      newLineNumber: marker === '-' ? null : newNumber++,
+      content: row.slice(1),
+    });
+  }
+  return hunk;
+}
+
+/** Each note with a check, as [note ID, index of the chapter that shows it], in reading order. */
+function listedChecks(chapters: GuideChapter[]): [string, number][] {
+  return chapters.flatMap((chapter, chapterIndex) =>
+    chapter.slices.flatMap(slice =>
+      slice.notes.flatMap((note): [string, number][] =>
+        note.check ? [[note.id, chapterIndex]] : []
+      )
+    )
+  );
+}
 
 // Four hunks of one file. New-side spans: 1-5, 21-24, 42-43, and a
 // deletion-only hunk with a zero-length new span at 60 (old 60-61).
@@ -361,9 +410,7 @@ describe('notes of slices that claim nothing', () => {
         fallbackToTop: true,
       },
     ]);
-    expect(
-      collectGuideChecks(chapters).map(({ note, chapterIndex }) => [note.id, chapterIndex])
-    ).toEqual([['0:a.ts:new:12', 0]]);
+    expect(listedChecks(chapters)).toEqual([['0:a.ts:new:12', 0]]);
   });
 
   it('moves the notes of a slice an earlier slice outran to the slice that shows their line', () => {
@@ -395,9 +442,7 @@ describe('notes of slices that claim nothing', () => {
       { id: '1:src/retry.ts:new:3', anchor: { hunkIndex: 0, lineIndex: 2 }, fallbackToTop: false },
     ]);
     // Each check is listed once, under the chapter that now shows its note.
-    expect(
-      collectGuideChecks(chapters).map(({ note, chapterIndex }) => [note.id, chapterIndex])
-    ).toEqual([
+    expect(listedChecks(chapters)).toEqual([
       ['0:src/retry.ts:new:1', 0],
       ['1:src/retry.ts:new:3', 0],
     ]);
@@ -683,7 +728,7 @@ describe('partition coverage', () => {
         shown.map(([note, file]) => `${diffFilePath(file)} ${note.side}:${note.line}`).sort(),
         `seed ${seed}`
       ).toEqual(written.map(([note, path]) => `${path} ${note.side}:${note.line}`).sort());
-      expect(collectGuideChecks(chapters).length, `seed ${seed}`).toBe(
+      expect(listedChecks(chapters).length, `seed ${seed}`).toBe(
         written.filter(([note]) => note.check).length
       );
     }

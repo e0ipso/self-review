@@ -13,7 +13,7 @@ import {
 import { GuideProvider, useGuide } from '../context/GuideContext';
 import { LocalizationProvider } from '../localization/LocalizationContext';
 import { buildGuideStops } from '../utils/guide-stops';
-import { partitionGuideChapters } from '../utils/guide-chapters';
+import { partitionGuideChapters } from '../../../core/src/guide-chapters';
 
 afterEach(cleanup);
 

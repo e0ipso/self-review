@@ -10,7 +10,7 @@ import PreviewErrorBoundary from './PreviewErrorBoundary';
 import { RawDiffContent } from './RawDiffContent';
 import type { ExpansionDirection, ExpansionPosition } from './expansion-plan';
 import type { LazyLoadState } from './useLazyFileContent';
-import type { GuideHunkPart } from '../../utils/guide-chapters';
+import type { GuideHunkPart } from '../../../../core/src/guide-chapters';
 
 export interface FileSectionBodyProps {
   file: DiffFile;

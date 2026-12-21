@@ -1,4 +1,8 @@
-import type { GuideChapter, GuideChapterSlice, GuideHunkPart } from './guide-chapters';
+import type {
+  GuideChapter,
+  GuideChapterSlice,
+  GuideHunkPart,
+} from '../../../core/src/guide-chapters';
 
 /** A part of a split file and the chapter that shows it. */
 export interface ChapterHunkPart extends GuideHunkPart {

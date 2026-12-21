@@ -16,7 +16,7 @@ import { useActiveChapter } from '../../hooks/useActiveChapter';
 import { reviewElement } from '../../utils/review-root';
 import { diffFilePath } from '../../utils/diff-path';
 import type { keyDiffEntries } from '../../utils/diff-entry-keys';
-import type { GuideChapter, GuideChapterNote } from '../../utils/guide-chapters';
+import type { GuideChapter, GuideChapterNote } from '../../../../core/src/guide-chapters';
 import { guideChapterKey } from '../../utils/guide-chapter-key';
 import {
   fullFileParts,

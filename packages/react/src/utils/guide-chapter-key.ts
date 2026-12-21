@@ -1,4 +1,4 @@
-import type { GuideChapter } from './guide-chapters';
+import type { GuideChapter } from '../../../core/src/guide-chapters';
 
 /**
  * A chapter's identity across repartitions: the payload index of its group,

@@ -54,7 +54,12 @@ describe('browser package boundaries', () => {
 
   it('keeps runtime imports browser-safe and free of internal cycles', () => {
     const configRoot = path.resolve(root, '../../config/src');
-    const files = [...sources(root), ...sources(configRoot)];
+    // Pure core modules this package bundles by source path, like packages/config.
+    // They are scanned with the rest, so their own imports must stay browser-safe.
+    const sharedCoreModules = ['guide-chapters.ts', 'diff-path.ts'].map(name =>
+      path.resolve(root, '../../core/src', name)
+    );
+    const files = [...sources(root), ...sources(configRoot), ...sharedCoreModules];
     const edges = new Map<string, string[]>();
     const forbidden = new Set([
       ...builtinModules,
@@ -104,14 +109,18 @@ describe('browser package boundaries', () => {
           errors.push(`${path.relative(root, file)} imports ${specifier}`);
         if (!specifier.startsWith('.')) continue;
         const target = path.resolve(path.dirname(file), specifier);
-        if (!target.startsWith(root + path.sep) && !target.startsWith(configRoot + path.sep))
-          errors.push(`${file} crosses package boundary: ${specifier}`);
         const resolved = [
           target,
           target + '.ts',
           target + '.tsx',
           path.join(target, 'index.ts'),
         ].find(candidate => files.includes(candidate));
+        if (
+          !target.startsWith(root + path.sep) &&
+          !target.startsWith(configRoot + path.sep) &&
+          !(resolved && sharedCoreModules.includes(resolved))
+        )
+          errors.push(`${file} crosses package boundary: ${specifier}`);
         if (resolved) dependencies.push(resolved);
       }
       edges.set(file, dependencies);

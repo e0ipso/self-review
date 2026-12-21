@@ -5,7 +5,7 @@ import {
   countCheckedGuideChecks,
   type GuideCheck,
 } from '../utils/guide-checks';
-import type { GuideChapter } from '../utils/guide-chapters';
+import type { GuideChapter } from '../../../core/src/guide-chapters';
 import { useGuideChapters } from './useGuideChapters';
 
 export interface GuideChecks {

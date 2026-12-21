@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useGuide } from '../context/GuideContext';
-import type { GuideChapter } from '../utils/guide-chapters';
+import type { GuideChapter } from '../../../core/src/guide-chapters';
 import { guideChapterKey, guideChapterPosition } from '../utils/guide-chapter-key';
 
 export interface ActiveChapter {

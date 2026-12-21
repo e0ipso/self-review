@@ -1,7 +1,7 @@
 import type { DiffFile } from '@self-review/types';
 import { keyDiffEntries } from './diff-entry-keys';
 import { diffFilePath } from './diff-path';
-import type { GuideChapter } from './guide-chapters';
+import type { GuideChapter } from '../../../core/src/guide-chapters';
 import {
   buildGuideDisplaySections,
   type GuideDisplayEntry,

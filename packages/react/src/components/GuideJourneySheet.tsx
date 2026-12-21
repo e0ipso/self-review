@@ -3,7 +3,7 @@ import { ArrowUpRight, ListChecks, X } from 'lucide-react';
 import { useLocalization } from '../localization/LocalizationContext';
 import { useGuide, type JourneyTab } from '../context/GuideContext';
 import { useChapterText } from '../hooks/useChapterText';
-import type { GuideChapter } from '../utils/guide-chapters';
+import type { GuideChapter } from '../../../core/src/guide-chapters';
 import type { GuideCheck } from '../utils/guide-checks';
 import { cn } from '../lib/utils';
 import { LiquidGlass } from './ui/liquid-glass';

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DiffFile, ResolvedGuideGroup } from '@self-review/types';
 import { testHunkRows } from '../test-helpers';
-import { partitionGuideChapters } from './guide-chapters';
+import { partitionGuideChapters } from '../../../core/src/guide-chapters';
 import { buildGuideStops, countGuideFiles, findGuideResume } from './guide-stops';
 
 const file = (path: string): DiffFile => ({

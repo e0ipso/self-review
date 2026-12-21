@@ -2,7 +2,7 @@ import React from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { GuideProvider, useGuide } from '../context/GuideContext';
-import type { GuideChapter } from '../utils/guide-chapters';
+import type { GuideChapter } from '../../../core/src/guide-chapters';
 import { useActiveChapter } from './useActiveChapter';
 
 const chapter = (name: string, groupIndex?: number): GuideChapter => ({

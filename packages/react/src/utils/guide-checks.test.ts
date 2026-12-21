@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { GuideLoadPayload } from '@self-review/types';
 import { testDiffFile, testHunkRows } from '../test-helpers';
-import { partitionGuideChapters } from './guide-chapters';
+import { partitionGuideChapters } from '../../../core/src/guide-chapters';
 import { collectGuideChecks, countCheckedGuideChecks } from './guide-checks';
 
 const retry = testDiffFile('src/retry.ts', {
