@@ -5,7 +5,7 @@ import {
   partitionGuideChapters,
   projectGuideChapters,
   type GuideChapter,
-} from '../../../core/src/guide-chapters';
+} from '../utils/guide-chapters';
 
 const NO_CHAPTERS: GuideChapter[] = [];
 

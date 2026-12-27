@@ -54,8 +54,7 @@ describe('browser package boundaries', () => {
 
   it('keeps runtime imports browser-safe and free of internal cycles', () => {
     const configRoot = path.resolve(root, '../../config/src');
-    // Pure core modules this package bundles by source path, like packages/config.
-    // They are scanned with the rest, so their own imports must stay browser-safe.
+    // Core modules this package bundles by source path; scanned so they stay browser-safe.
     const sharedCoreModules = ['guide-chapters.ts', 'diff-path.ts'].map(name =>
       path.resolve(root, '../../core/src', name)
     );
