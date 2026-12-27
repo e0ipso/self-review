@@ -16,6 +16,10 @@ entry point and exports individual components for custom composition.
 - **No imports from `@self-review/core`.** Core has Node-only dependencies. Importing from it, even
   a single function, risks pulling Node code into the browser bundle. Use `@self-review/types` for
   shared type definitions.
+- **Browser-safe core modules by source path.** `src/utils/guide-chapters.ts` and
+  `src/utils/diff-path.ts` re-export the core modules of the same name, which tsup bundles. Import
+  them through those files. `src/architecture.test.ts` lists the allowed core modules; add one only
+  when it and its imports are browser-safe.
 - **`file-type-utils.ts` is duplicated from `@self-review/core`.** The file at
   `src/utils/file-type-utils.ts` is an intentional copy of `packages/core/src/file-type-utils.ts`.
   Both copies must be kept in sync. See the comment in the file for rationale.

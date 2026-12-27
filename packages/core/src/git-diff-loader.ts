@@ -9,6 +9,7 @@ import {
   isOutputLimitError,
 } from './git';
 import { parseDiffWithDiagnosticsAsync } from './diff-parser-async';
+import { diffFilePath } from './diff-path';
 import { findUnsupportedGitDiffOptions } from './git-diff-args';
 import { loadSyntheticFilesAsync } from './synthetic-diff';
 import { formatBytes, resolveSourceBudgets, type SourceBudgets } from './input-budgets';
@@ -41,18 +42,13 @@ export interface LoadGitDiffResult {
   diagnostics: string[];
 }
 
-/** The path a diff entry is keyed by throughout the review. */
-function entryPath(file: DiffFile): string {
-  return file.newPath || file.oldPath;
-}
-
 /**
  * Tracked wins on a path collision (after `git rm --cached f`, `f` is both a
  * deletion and untracked); two entries would share React keys and comment state.
  */
 export function dedupeUntrackedByPath(tracked: DiffFile[], untracked: DiffFile[]): DiffFile[] {
-  const seen = new Set(tracked.map(entryPath));
-  return untracked.filter(file => !seen.has(entryPath(file)));
+  const seen = new Set(tracked.map(diffFilePath));
+  return untracked.filter(file => !seen.has(diffFilePath(file)));
 }
 
 export async function loadGitDiffWithUntracked(
@@ -139,7 +135,7 @@ export async function loadGitDiffWithUntracked(
   checkLoadingCancelled(options.signal);
   const prefix = identity.pathPrefix === '' ? '' : `${identity.pathPrefix}/`;
   const reviewPath = (rootPath: string) => rootPath.slice(prefix.length);
-  const trackedPaths = new Set(files.map(entryPath));
+  const trackedPaths = new Set(files.map(diffFilePath));
   const untrackedPaths = listed.filter(
     filePath =>
       filePath.startsWith(prefix) &&
@@ -192,7 +188,7 @@ export async function loadGitDiffWithUntracked(
     if (untrackedFiles.length > 0 && identity.newSide.kind !== 'working-tree') {
       identity.fileSources = new Map(
         untrackedFiles.map(file => [
-          entryPath(file),
+          diffFilePath(file),
           {
             oldSide: { kind: 'none' as const },
             newSide: { kind: 'working-tree' as const },

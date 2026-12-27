@@ -126,6 +126,16 @@ export { GUIDE_XSD_SCHEMA } from './guide-schema';
 export { parseGuideXml, reconcileGuide, IMPLICIT_GUIDE_GROUP_NAME } from './guide-parser';
 export type { GuideParseResult } from './guide-parser';
 
+// Walkthrough guide chapters: hunk partition and note placement
+export { partitionGuideChapters, projectGuideChapters } from './guide-chapters';
+export type {
+  GuideChapter,
+  GuideChapterSlice,
+  GuideChapterNote,
+  GuideHunkPart,
+  GuideNoteAnchor,
+} from './guide-chapters';
+
 // Git operations
 export {
   GitCommandError,
