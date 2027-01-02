@@ -1,22 +1,12 @@
 # @self-review/types
 
-Shared TypeScript type definitions for the self-review workspace. Zero runtime dependencies.
+Define all types in [src/index.ts](src/index.ts), the single source of truth for types shared across
+packages or with Electron. Keep the layout flat at the current scale. Electron re-exports shared
+types through [src/shared/types.ts](../../src/shared/types.ts).
 
-## Purpose
+Evaluate my claims on their merits. Push back when the evidence warrants it, and explain why.
 
-Single source of truth for all data structures shared across packages and the Electron app.
-`@self-review/config`, `@self-review/core` and `@self-review/react` depend on this package. The
-Electron app's `src/shared/types.ts` re-exports from here.
-
-## Constraints
-
-- **Zero runtime dependencies.** This package must never add runtime `dependencies` in
-  `package.json`. It exists solely for type exports.
-- **Types only.** No runtime code, no utility functions, no constants. If it emits JavaScript, it
-  does not belong here.
-- **No imports from sibling packages.** This is a leaf dependency, it must never import from any
-  sibling package (`@self-review/config`, `core`, `react` or `serve`).
-
-## Structure
-
-All types live in `src/index.ts`. No subdirectories needed at current scale.
+- Export only types and interfaces. Never add runtime code, including constants, utility functions,
+  or enums that emit JavaScript.
+- Never add runtime dependencies to [package.json](package.json).
+- Never import from sibling workspace packages, even with `import type`.
